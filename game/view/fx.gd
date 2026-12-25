@@ -28,20 +28,20 @@ func lightning(a: Vector3, b: Vector3) -> void:
 		var p := a
 		for i in 6:
 			var u := (i + 1) / 6.0; var q := a.lerp(b, u) + Vector3(rng.randfn(0, 0.09), rng.randfn(0, 0.09), rng.randfn(0, 0.09)) * (0.0 if i == 5 else 1.0); seg(p, q, 0.10 if k == 0 else 0.05, Color(1.0, 0.92, 0.55, 0.95), 0.16 + 0.05 * k); p = q
-func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1, c, 2.0, 0.7, 0.0, true)
+func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1, c, 2.0, 0.15, 0.0, true)
 func event(e: Array) -> void:
 	var p := Vector3(e[1], 0.0, -float(e[2]))
 	match e[0]:
 		Sim.Ev.SHOT:
 			var el: int = e[4] if e.size() > 4 else -1; add(p + Vector3(0, 0.75, -0.3), Vector3.ZERO, 0.07 if el < 0 else 0.14, 0.20 if el < 0 else 0.45, 0.08, Color(0.8, 0.9, 1.0, 0.45) if el < 0 else Color(EL[el], 0.8), 0.0, 1.0)
 		Sim.Ev.ICE:
-			ring(p, Color(0.55, 0.88, 1.0, 0.7), 0.9)
+			ring(p, Color(0.22, 0.62, 1.0, 0.85), 0.9)
 			for i in 5: add(p + Vector3(0, 0.45, 0), Vector3(rng.randfn(0, 0.9), rng.randf_range(0.5, 1.7), rng.randfn(0, 0.9)), 0.35, 0.10, 0.03, Color(0.75, 0.95, 1.0, 1.0), 1.0, 1.0, 5.0)
 		Sim.Ev.ZAP:
 			var q := Vector3(e[3], 0.55, -float(e[4]))
 			lightning(q + Vector3(0.15, 2.4, 0.1) if e[5] == 1 else p + Vector3(0, 0.55, 0), q); add(q, Vector3.ZERO, 0.16, 0.75, 0.25, Color(1.0, 0.9, 0.5, 0.9), 1.0, 1.0)
 		Sim.Ev.FIRE:
-			ring(p, Color(1.0, 0.5, 0.15, 0.8), 1.0 if e[3] == 1 else 1.7)
+			ring(p, Color(1.0, 0.32, 0.05, 0.9), 1.0 if e[3] == 1 else 1.7)
 			for i in 9: add(p + Vector3(rng.randfn(0, 0.12), 0.3, rng.randfn(0, 0.12)), Vector3(rng.randfn(0, 0.5), rng.randf_range(0.8, 1.9), rng.randfn(0, 0.5)), rng.randf_range(0.25, 0.5), 0.34, 0.06, Color(1.0, rng.randf_range(0.30, 0.62), 0.10, 0.85), 0.0, 0.9)
 		Sim.Ev.ARCANE:
 			add(p + Vector3(0, 0.55, 0), Vector3.ZERO, 0.2, 0.7, 0.15, Color(0.75, 0.45, 1.0, 0.95), 1.0, 1.0)
