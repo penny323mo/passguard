@@ -7,48 +7,48 @@
 | 需求 | 測試 | 依據 | 證據 | 結果 |
 |---|---|---|---|---|
 | PG-REQ-001 | T08、真機 | v0.9 | — | NOT TESTED |
-| PG-REQ-002 | 真機 | v0.9 | — | NOT TESTED |
-| PG-REQ-003 | 截圖 | DEC-009、v0.9 p18 | — | NOT TESTED |
-| PG-REQ-004 | T09、V07 | DEC-001 | — | NOT TESTED |
-| PG-REQ-005 | T10 | DEC-001 | — | NOT TESTED |
-| PG-REQ-006 | T01、T11 | v0.9 | — | NOT TESTED |
-| PG-REQ-007 | 資料驗證 | v0.9 | — | NOT TESTED |
-| PG-REQ-008 | P01、T02 | DEC-002 | — | NOT TESTED |
-| PG-REQ-009 | T12 | DEC-002 | — | NOT TESTED |
-| PG-REQ-010 | T02、單元 | DEC-002 | — | NOT TESTED |
-| PG-REQ-011 | T05、T12 | DEC-002 | — | NOT TESTED |
-| PG-REQ-012 | T01、T02 | v0.9 | — | NOT TESTED |
-| PG-REQ-013 | T15 | DEC-006 | — | NOT TESTED |
-| PG-REQ-020 | T08 | v0.9 | — | NOT TESTED |
-| PG-REQ-021 | T07、資料驗證 | DEC-007 | — | NOT TESTED |
-| PG-REQ-022 | T07 | v0.9 | — | NOT TESTED |
-| PG-REQ-023 | 單元 | v0.9 p9 | — | NOT TESTED |
-| PG-REQ-024 | T03 | v0.9 | — | NOT TESTED |
-| PG-REQ-025 | T05 | v0.9 | — | NOT TESTED |
-| PG-REQ-030 | 單元、T03 | v0.9 | — | NOT TESTED |
-| PG-REQ-031 | T13 | v0.9 p10 | — | NOT TESTED |
-| PG-REQ-034 | 單元 | v0.9 | — | NOT TESTED |
-| PG-REQ-040 | 單元 | v0.9 | — | NOT TESTED |
-| PG-REQ-041 | T04 | v0.9 | — | NOT TESTED |
-| PG-REQ-042 | T04 | DEC-002 | — | NOT TESTED |
-| PG-REQ-044 | T06、V04 | v0.9 p12 | — | NOT TESTED |
-| PG-REQ-050 | 單元 | v0.9 p15 | — | NOT TESTED |
-| PG-REQ-053 | T14 | v0.9 | — | NOT TESTED |
-| PG-REQ-055 | T14 | DEC-004 | — | NOT TESTED |
+| PG-REQ-002 | 真機 | v0.9 | 模擬 375 pt 屏最細 51.9 pt（EVD-062）；真機未測 | NOT TESTED |
+| PG-REQ-003 | 截圖 | DEC-009、v0.9 p18 | Mac／模擬環境：EVD-062 截圖 | NOT TESTED |
+| PG-REQ-004 | T09、V07 | DEC-001 | Mac／模擬環境：對局測試；網頁觸控 M1-kill-gives-card | NOT TESTED |
+| PG-REQ-005 | T10 | DEC-001 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-006 | T01、T11 | v0.9 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-007 | 資料驗證 | v0.9 | Mac／模擬環境：出兵表及卡表無有關欄位 | NOT TESTED |
+| PG-REQ-008 | P01、T02 | DEC-002 | Mac／模擬環境：觸控測試可提放；P95 未量度 | NOT TESTED |
+| PG-REQ-009 | T12 | DEC-002 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-010 | T02、單元 | DEC-002 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-011 | T05、T12 | DEC-002 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-012 | T01、T02 | v0.9 | Mac／模擬環境：對局測試；M1-refused-card-returns | NOT TESTED |
+| PG-REQ-013 | T15 | DEC-006 | Mac／模擬環境：T15-second-language（EVD-062） | NOT TESTED |
+| PG-REQ-020 | T08 | v0.9 | Mac／模擬環境：T14-replay 十二關 | NOT TESTED |
+| PG-REQ-021 | T07、資料驗證 | DEC-007 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-022 | T07 | v0.9 | Mac／模擬環境：對局測試；stages.test 十二關 | NOT TESTED |
+| PG-REQ-023 | 單元 | v0.9 p9 | Mac／模擬環境：核心規則測試 | NOT TESTED |
+| PG-REQ-024 | T03 | v0.9 | Mac／模擬環境：T03 得 24、16、10 | NOT TESTED |
+| PG-REQ-025 | T05 | v0.9 | Mac／模擬環境：核心規則測試 | NOT TESTED |
+| PG-REQ-030 | 單元、T03 | v0.9 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-031 | T13 | v0.9 p10 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-034 | 單元 | v0.9 | Mac／模擬環境：對局測試 | NOT TESTED |
+| PG-REQ-040 | 單元 | v0.9 | Mac／模擬環境：核心及對局測試；投石拋物線四項 | NOT TESTED |
+| PG-REQ-041 | T04 | v0.9 | Mac／模擬環境：T04 | NOT TESTED |
+| PG-REQ-042 | T04 | DEC-002 | Mac／模擬環境：T04 | NOT TESTED |
+| PG-REQ-044 | T06、V04 | v0.9 p12 | Mac／模擬環境：核心規則測試 | NOT TESTED |
+| PG-REQ-050 | 單元 | v0.9 p15 | Mac／模擬環境：核心及對局測試 | NOT TESTED |
+| PG-REQ-053 | T14 | v0.9 | Mac／模擬環境：T14 十二關各兩種打法 | NOT TESTED |
+| PG-REQ-055 | T14 | DEC-004 | Mac／模擬環境：十二關網頁全程（EVD-062） | NOT TESTED |
 | PG-REQ-060 | V01–V07 | DEC-009、M0 指令 §6 | EVD-027 至 032、040、041 | UNVERIFIED（待 Owner 評分） |
 | PG-REQ-061 | 素材登記 | v0.9 | [素材登記](../assets/ASSET-REGISTER.md) | UNVERIFIED |
 | PG-REQ-062 | P02 | DEC-003 | EVD-050：iPhone Safari 160 人 P95 51 ms、變慢後 20.5 fps | **FAIL** |
-| PG-REQ-063 | V01–V05 | v0.9 p17、p20 | — | NOT TESTED |
-| PG-REQ-064 | 真機 | v0.9 | — | NOT TESTED |
+| PG-REQ-063 | V01–V05 | v0.9 p17、p20 | Mac／模擬環境：EVD-062 截圖；未逐項驗收 | NOT TESTED |
+| PG-REQ-064 | 真機 | v0.9 | Mac／模擬環境：設定五項有效；同步未在真機聽證 | NOT TESTED |
 | PG-REQ-065 | M0 | M0 指令 | — | BLOCKED |
 | PG-REQ-070 | T08 | v0.9 | EVD-033 | UNVERIFIED |
 | PG-REQ-071 | T08 | v0.9 | EVD-033；EVD-041 原生與 Web 同刻戰況一致 | UNVERIFIED |
-| PG-REQ-072 | T08 | v0.9 | — | NOT TESTED |
+| PG-REQ-072 | T08 | v0.9 | Mac／模擬環境：SAVE 測試；斷網及重載（EVD-062） | NOT TESTED |
 | PG-REQ-073 | 真機 | v0.9 | EVD-044：Mac Chrome 斷網啟動 | UNVERIFIED |
 | PG-REQ-080 | W01 | CR-001 | EVD-050：Safari 內完成五輪戰鬥 | PASS（只限 iPhone Safari；PWA 未測） |
 | PG-REQ-081 | W02 | CR-001 | 兩站逐檔雜湊一致；EVD-044 | UNVERIFIED |
 | PG-REQ-082 | W01 | CR-001 | EVD-044 | UNVERIFIED |
-| PG-REQ-083 | W04 | CR-001 | — | NOT TESTED |
+| PG-REQ-083 | W04 | CR-001 | Mac／模擬環境：未在 iPhone 測試 | NOT TESTED |
 | PG-REQ-084 | W05 | CR-001 | EVD-044 | UNVERIFIED |
 | PG-REQ-085 | W06 | CR-001 | EVD-045 | UNVERIFIED |
 | PG-REQ-086 | W07 | CR-001 | EVD-044、EVD-033 | UNVERIFIED |

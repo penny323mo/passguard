@@ -23,6 +23,10 @@ try {
   await drag(cell(s, 7), cell(s, 6)); s = await st(); ok('M1-merge-by-drag', s.squads[6] === 'archer2' && !s.squads[7], JSON.stringify(s.squads)); await shot('merged');
   const c0 = s.clock; s = await until(q => q.clock > c0 + 6); await tap(s.pause[0] * W, s.pause[1] * H); s = await st(); ok('M1-pause', s.screen === 'PAUSE'); const c1 = s.clock; await wait(700); ok('M1-time-stops', (await st()).clock === c1); await shot('paused');
   await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 60000 }); await wait(700); s = await st(); ok('M1-offers-saved-battle', !!(s.buttons || {})['繼續上一場']); await shot('resume'); await press('繼續上一場'); s = await until(s => s.screen === 'BATTLE'); ok('M1-battle-restored', Math.abs(s.clock - c1) < 1.5 && s.squads[6] === 'archer2', `${c1} -> ${s.clock}`);
+  // no network at all: cold reload, then a battle in each mode
+  const n0 = errs.length; await p.setOfflineMode(true); await p.reload({ waitUntil: 'load' }).catch(() => {}); const up = await p.waitForFunction('window.__ready===true', { timeout: 60000 }).then(() => true, () => false); await wait(800); ok('M1-offline-start', up && (await st()).screen === 'MENU');
+  for (const [m, id] of [['mode_A', 'A01'], ['mode_B', 'B01']]) { await press('出征'); await press(m); await press(id); await press('迎戰'); s = await until(s => s.screen === 'BATTLE' && s.clock > 1); ok('M1-offline-battle-' + id, s.screen === 'BATTLE'); await tap(s.pause[0] * W, s.pause[1] * H); await press('離開戰場'); await press('返回'); await press('返回'); }
+  errs.splice(n0, errs.length, ...errs.slice(n0).filter(e => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e))); await p.setOfflineMode(false);
   ok('M1-no-page-errors', errs.length === 0, errs.slice(0, 3).join(' | ').slice(0, 400));
 } catch (e) { ok('run', false, e.message + ' ' + errs.slice(0, 3).join(' | ').slice(0, 300)); await shot('error'); } finally { await b.close(); rmSync(prof, { recursive: true, force: true }); }
 console.log('FAILED', fails); process.exit(fails ? 1 : 0);

@@ -66,7 +66,7 @@ func _draw() -> void:
 		if k == Sim.Kind.HERO:
 			var q: Dictionary = s.squads[s.squad[i]]
 			if q.el >= 0:
-				var p := to_screen(s.x[i], s.d[i], top) + Vector2(0, -34); draw_circle(p, 27, Color(0, 0, 0, 0.6)); draw_texture_rect(Ui.art("el_" + ["ice", "thunder", "fire", "arcane"][q.el]), Rect2(p - Vector2(24, 24), Vector2(48, 48)), false)
+				var p := to_screen(s.x[i], s.d[i], top) + Vector2(0, -34); var ec: Color = [Color("2f8fd0"), Color("c08a12"), Color("c2401a"), Color("7a3fc4")][q.el]; draw_circle(p, 34, Color(0.04, 0.05, 0.08, 0.85)); draw_circle(p, 30, ec.darkened(0.25)); draw_texture_rect(Ui.art("el_" + ["ice", "thunder", "fire", "arcane"][q.el]), Rect2(p - Vector2(29, 29), Vector2(58, 58)), false, Color(1.35, 1.35, 1.35))
 				for z in int(q.etier): Ui.diamond(self, p + Vector2((z - (q.etier - 1) * 0.5) * 20.0, 34), 8, Ui.GOLD)
 	# possible places for the held card
 	if sel >= 0 and b.find(sel) >= 0:
