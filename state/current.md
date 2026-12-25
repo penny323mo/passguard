@@ -10,9 +10,9 @@ M1_PRODUCTION
 | Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
 | Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
-| M1 | 進行中：兩個模式各六關、林道及石堡兩個場景 |
+| M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 51 |
-| 遊戲程式 | M1：A01–A06、B01–B06 由主畫面至結算可玩 |
+| 遊戲程式 | v1.0.0：A01–A06、B01–B06 由主畫面至結算可玩 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -37,6 +37,11 @@ M1_PRODUCTION
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
 
+## v1.0.0 正式版（EVD-067，`../evidence/m1/v1.0.0/`）
+- 內容：元素弓手、兵團合陣兩個模式各六關；主選單、選關、卡牌、戰鬥、結算、存檔及續戰、戰鬥紀錄、設定、音樂音效；離線可玩。程式內容與 rc.5 相同。
+- iOS 模擬器對照完成：曾在真 iPhone 運行的 M0 版 `3dc3696b` 與 rc.4 在同一虛擬機同樣斷圖，所以該環境**不能判斷遊戲好壞**。這不證明 iPhone 沒有問題。
+- **未驗收**：iPhone Safari 效能（最後真機紀錄 160 人 20.5 fps，FAIL）、iPhone PWA、20 分鐘真機耐久、Owner 美術評分。沒有可由 Agent 操作的真機，BLOCKED。
+
 ## v1.0.0-rc.5（EVD-066）
 - 修正只在網頁版出現的畫面缺陷：砲擊及煙塵變成邊緣生硬的白色色塊；遠霧過濃令敵兵褪色。以往截圖用原生繪圖器，所以沒有發現。
 - **以後畫面檢查必須加 `--rendering-method gl_compatibility`，與網頁版一致。**
@@ -46,7 +51,7 @@ M1_PRODUCTION
 - 相鄰士兵同時倒地不再用同一動作（修正前約三分一相同）；ANM-01 至 09 全部有自動檢查。
 - 將領預警加深淺雙線，灰階下可辨；冰、火圈保留元素顏色。
 - 本機網頁版十二關 12/12 由倒數至勝利。線上版本亦 12/12（兩個網址各六關），操作及斷網測試兩邊零失敗。
-- 正式版 1.0.0 等待：iOS 模擬器對照（曾在 iPhone 運行的 M0 版 `3dc3696b` 對 rc.2），分辨斷圖是環境還是遊戲問題。五次因 GitHub 無 macOS 機而未開始（NOT TESTED）。
+- iOS 模擬器對照結果見 v1.0.0。
 - 試過剔走畫面外的場景物件：Godot 本身已處理，只減 0–6% 三角形，且闊屏畫面有細微差別，已還原。
 - 逐條核對 SDD 後補上：戰鬥畫面顯示版本（PG-REQ-082）；二階四元素、射界內外、同步同時結算的測試；24 個打法各重複十次，結果全部一致。由 rc.4 發佈；線上十二關 12/12（兩個網址各六關），13 個檔案兩邊雜湊一致。
 - GPU 開支（Mac，160 人，每畫面 3.55 ms）：去除 MSAA 為 2.85 ms，解析度 0.7 倍為 2.6 ms；兩者都降低畫質，不採用。Depth prepass 早已在網頁版關閉。
