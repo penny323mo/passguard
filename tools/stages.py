@@ -25,7 +25,7 @@ stage('A01',101,'forest','hero@R4','',AC,'''
 39 l@1.5:3x1,l@4.5:3x1 >arcane
 46 G@2:1x1 >tornado ?tip_general
 54 G@4:1x1 >hero
-61 l@3:3x1''')
+61 l@3:3x1''',more=1)
 stage('A02',102,'forest','hero@R2 hero@R4','',AC,'''
 0 l@1.6:3x1-5,l@4.4:3x1-5 >thunder
 7 l@3:3x2 >fire
@@ -39,7 +39,7 @@ stage('A02',102,'forest','hero@R2 hero@R4','',AC,'''
 54 l@3:3x3 >tornado
 60 G@3:1x1 >ice ?tip_general
 66 l@1.6:3x2,l@4.4:3x2 >hero
-74 x@3:3x2''')
+74 x@3:3x2''',more=1)
 stage('A03',103,'forest','hero@R2 hero@R4','ice',AC,'''
 0 l@3:3x2-5 >arcane
 7 g@2:1x1 >hero
@@ -111,11 +111,11 @@ stage('B01',201,'forest','archer@R2','guard',BC,'''
 16 x@2:3x2 >guard ?tip_merge
 17 x@4:3x2 >guard
 23 l@3:3x3 >cavalry
-30 g@4:2x1 >archer
-35 l@1.6:3x2,l@4.4:3x3 >archer
+30 g@4:1x1 >archer
+36 l@1.6:3x2,l@4.4:3x2 >archer
 42 x@3:3x2 >catapult
-48 G@3:1x1 >cavalry ?tip_general
-55 l@1.8:3x3 >guard
+50 G@3:1x1 >cavalry ?tip_general
+57 l@1.8:3x3 >guard
 61 x@4:3x2
 66 g@2:1x1''')
 stage('B02',202,'forest','archer@R2 archer@R4','guard',BC,'''
@@ -131,7 +131,7 @@ stage('B02',202,'forest','archer@R2 archer@R4','guard',BC,'''
 59 g@4:2x1 >cavalry
 65 G@2:1x1 >guard ?tip_general
 70 l@3:3x3,l@4.5:3x3 >archer
-78 x@1.6:3x2,x@4.4:3x2''')
+78 x@1.6:3x2,x@4.4:3x2''',more=1)
 stage('B03',203,'forest','archer@R2 archer@R4 guard@F3','catapult',BC,'''
 0 l@3:3x3-5 >guard
 7 g@2:1x1 >archer
@@ -147,7 +147,7 @@ stage('B03',203,'forest','archer@R2 archer@R4 guard@F3','catapult',BC,'''
 69 g@4:2x1 >cavalry
 75 G@3:1x1 >guard ?tip_general
 80 l@1.5:3x3,l@4.5:3x3 >archer
-88 g@3:2x1,x@1.5:3x2''')
+88 g@3:2x1,x@1.5:3x2''',more=1)
 stage('B04',204,'fort','archer@R2 archer@R3 guard@F3','guard catapult',BC,'''
 0 l@3:3x3-5 >archer
 6 x@3:3x2 >guard
@@ -162,8 +162,8 @@ stage('B04',204,'fort','archer@R2 archer@R3 guard@F3','guard catapult',BC,'''
 71 x@3:3x3 >archer
 77 G@2:1x1 >catapult
 82 l@2:3x3,l@3:3x3,l@4:3x3 >cavalry
-90 g@2:1x1,g@4:1x1,x@3:3x2''')
-stage('B05',205,'fort','archer@R2 archer@R4 guard@F2','guard',BC,'''
+90 g@2:1x1,g@4:1x1,x@3:3x2''',more=1)
+stage('B05',205,'fort','archer@R2 archer@R4 guard@F2 guard@F4','guard',BC,'''
 0 l@1.5:3x3-5 >archer
 5 l@4.5:3x3 >guard
 11 x@1.5:3x2 >catapult
@@ -179,7 +179,7 @@ stage('B05',205,'fort','archer@R2 archer@R4 guard@F2','guard',BC,'''
 70 G@4.2:1x1 >cavalry
 74 l@1.5:3x3,l@1.5:3x3+1.5 >guard
 80 l@4.5:3x3,l@4.5:3x3+1.5 >cavalry
-88 x@1.5:3x2,g@3:2x1,x@4.5:3x2''')
+88 x@1.5:3x2,g@3:2x1,x@4.5:3x2''',more=1)
 stage('B06',206,'fort','archer@R2 archer@R3 archer@R4 guard@F2 guard@F4','guard catapult',BC,'''
 0 l@2:3x3-5,l@4:3x3-5 >guard
 7 x@3:3x3 >archer

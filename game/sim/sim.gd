@@ -95,7 +95,7 @@ func add_friend(k: int, c: int, tier := 1) -> int:
 func add_foes(k: int, cx: float, dep: float, cols: int, rows: int) -> int:
 	return add_wave(k, cx, dep, cols, rows).size()
 func add_wave(k: int, cx: float, dep: float, cols: int, rows: int) -> Array[int]:
-	var id := -1; var m: Array[int] = []; var sp := 0.34 if k < Kind.GIANT else 0.78
+	var id := -1; var m: Array[int] = []; var sp := 0.44 if k < Kind.GIANT else 0.92
 	for r in rows:
 		for c in cols:
 			var i := spawn(k, true, cx + (c - (cols - 1) * 0.5) * sp + (rnd() - 0.5) * 0.05, dep + r * sp * 1.05 + (rnd() - 0.5) * 0.06, id, r * cols + c)
