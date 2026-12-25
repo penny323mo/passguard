@@ -22,7 +22,8 @@ func want(s: Sim, i: int) -> String:
 	return "idle"
 
 func update(s: Sim, i: int, dt: float) -> void:
-	var A: UnitAssets = assets[s.kind[i]]; var w := want(s, i); var restart := s.st[i] == Sim.St.ATTACK and s.st_t[i] < st_prev[i]; st_prev[i] = s.st_t[i]
+	var A: UnitAssets = assets[s.kind[i]]; if A == null: return
+	var w := want(s, i); var restart := s.st[i] == Sim.St.ATTACK and s.st_t[i] < st_prev[i]; st_prev[i] = s.st_t[i]
 	if g[i] != s.gen[i]: g[i] = s.gen[i]; clip[i] = w; fade[i] = 0.0; t[i] = float(hash(i * 7919 + g[i]) % 1000) / 1000.0 * 2.0
 	elif clip[i] != w or restart:
 		prev_row[i] = row[i]; fade[i] = 1.0; clip[i] = w

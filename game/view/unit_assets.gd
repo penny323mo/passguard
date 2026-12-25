@@ -3,6 +3,12 @@ class_name UnitAssets extends RefCounted
 var name: String; var nb: int; var rows: int; var clips: Dictionary; var data: PackedFloat32Array
 var lods: Array[ArrayMesh] = []; var tex: ImageTexture; var tris: Array[int] = []
 
+## One entry per Sim.Kind. The element archer shares the archer files; the catapult is a rigid model drawn by Machines.
+static func all(bones := false) -> Array:
+	var a := []
+	for n in Sim.NAMES: a.append(null if n == "catapult" else (a[0] if n == "hero" else UnitAssets.new(n, bones)))
+	return a
+
 func _init(n: String, bones := false) -> void:
 	name = n; var b := "res://assets/units/%s" % n; var f := FileAccess.open(b + "_anim.bin", FileAccess.READ); rows = f.get_32(); nb = f.get_32(); data = f.get_buffer(rows * nb * 48).to_float32_array()
 	clips = JSON.parse_string(FileAccess.get_file_as_string(b + "_anim.json"))
@@ -13,7 +19,8 @@ func _init(n: String, bones := false) -> void:
 		o[i+4] = m[i+8]; o[i+5] = m[i+10]; o[i+6] = -m[i+9]; o[i+7] = m[i+11]
 		o[i+8] = -m[i+4]; o[i+9] = -m[i+6]; o[i+10] = m[i+5]; o[i+11] = -m[i+7]
 	data = o; tex = ImageTexture.create_from_image(Image.create_from_data(nb * 3, rows, false, Image.FORMAT_RGBAF, o.to_byte_array()))
-	for l in 3: lods.append(_mesh("%s_lod%d.mesh.bin" % [b, l], bones))
+	for l in 3: # the finest mesh is only for rendering pictures; web builds leave it out
+		var p := "%s_lod%d.mesh.bin" % [b, l]; lods.append(_mesh(p if FileAccess.file_exists(p) else "%s_lod1.mesh.bin" % b, bones) if l != 0 or not Platform.web() else null)
 
 func _mesh(path: String, bones: bool) -> ArrayMesh:
 	var f := FileAccess.open(path, FileAccess.READ); var nv := f.get_32(); var ni := f.get_32(); var r := f.get_buffer(nv * 48).to_float32_array(); var bi := f.get_buffer(nv * 16).to_float32_array(); var bw := f.get_buffer(nv * 16).to_float32_array(); var idx := f.get_buffer(ni * 4).to_int32_array()

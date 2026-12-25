@@ -28,6 +28,9 @@
 | DEC-012 | 批准在免費配額內為 PassGuard 建立獨立 GitHub repo（Private）、Pages、Supabase 及 Vercel project | CR-001 第 9 節 |
 | DEC-013 | Owner 把 repo 改為 Public；GitHub Pages 及 Vercel 同時提供公開連結 | Owner 2026-12-26；更新 DEC-012 的 Private |
 | DEC-014 | 城牆須有前後兩排垛口，中間是行人通道 | Owner 2026-12-26 |
+| DEC-015 | Supabase 雲端部署暫緩；保留 schema、migration、RLS、同步接口及本地存檔；不影響其他 Supabase project；維持 SDD v1.1 基線 | Owner 2026-12-26 |
+| DEC-016 | M0-R1：批准在 M0 內診斷及優化效能；Owner 不擔任 QA；批准內屏及不同比例版面，以環境延伸填滿，核心戰場不變；最低 iPhone 型號暫不鎖定 | Owner 2026-12-26 |
+| DEC-017 | M0 以 CONDITIONAL PROCEED、TECHNICAL DEBT RETAINED 結束；**批准進入 M1 正式開發**。玩法、美術、效能及 QA 三線並行；兩個模式各先完成一關完整循環；取代「M0 全部驗收後才進入 M1」 | Owner 2026-12-26 |
 
 **三類資料分開：** 影片所見（A 報告 OBSERVED）、推斷（INFERRED）、Owner 決策（DEC）。採用某機制不等於影片已證實原遊戲有此規則。
 
@@ -155,7 +158,7 @@ M0 可以用試作量度這些項目，但不得當作正式規格。
 | iPhone Safari 記憶體上限導致頁面重載 | 高 | 減少貼圖及模型佔用；量度 WASM 記憶體 | iPhone 20 分鐘測試 |
 | Safari 清除網站儲存 | 中 | 要求持久儲存；雲端同步；說明加入主畫面 | 真機 |
 | Vercel 及 Pages 的存檔不共用 | 中 | 屬瀏覽器限制；只以雲端同步共享 | W09 |
-| Supabase 免費 project 名額已滿；免費 project 閒置會暫停 | 高 | Owner 決定名額；本地優先，不影響遊玩 | 帳戶核對 |
+| Supabase 免費 project 名額已滿 | 已接受 | DEC-015：暫緩；本地優先，不影響遊玩 | 帳戶核對 |
 | GitHub Free 的私有 repo 不支援 Pages | 已解決 | DEC-013：repo 改為 Public | 帳戶核對 |
 | 即時抽兵被濫用作無敵閃避 | 中 | 原位失守、最長提起時間、冷卻不重置 | M0、M1 |
 | 擊殺掉落造成強者愈強或死局 | 中 | 保底發牌 | M3 模擬 |

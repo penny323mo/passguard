@@ -1,0 +1,62 @@
+class_name Machines extends Node3D
+## Stone throwers, their stones, and the marks on the ground (sweep warning, stone target, column cards).
+const PIVOT := Vector3(0, 0.46, -0.02)
+var pool: Array = []; var stones: Array = []; var parts: Dictionary; var mats := {}; var marks: Array = []; var live: Array = []; var column: MeshInstance3D
+func _init() -> void:
+	var g: Node = load("res://assets/env/catapult.glb").instantiate()
+	for m in g.find_children("*", "MeshInstance3D", true, false): parts[String(m.name)] = m.mesh
+	g.free()
+	for k: Array in [["wood", Color(0.46, 0.31, 0.19), 0.0, 0.8], ["iron", Color(0.40, 0.42, 0.46), 0.85, 0.42], ["rope", Color(0.72, 0.62, 0.42), 0.0, 0.95], ["stone", Color(0.52, 0.51, 0.49), 0.0, 0.9]]:
+		var m := StandardMaterial3D.new(); m.albedo_color = k[1]; m.metallic = k[2]; m.roughness = k[3]
+		if k[0] != "iron": m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 2.2; m.albedo_texture = load("res://assets/env/%s.jpg" % ("dead_tree_trunk_diff" if k[0] != "stone" else "rock_wall_08_diff_1k")); m.albedo_color = k[1].lightened(0.45)
+		mats[k[0]] = m
+	column = mark(2, Color(0.45, 0.8, 1.0, 0.9)); column.visible = false
+func _part(p: Node3D, n: String) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = parts[n]; m.material_override = mats[n.get_slice("_", 1)]; p.add_child(m); return m
+func _machine() -> Dictionary:
+	var r := Node3D.new(); add_child(r); _part(r, "base_wood"); _part(r, "base_iron"); var arm := Node3D.new(); arm.position = PIVOT; r.add_child(arm)
+	for n in ["arm_wood", "arm_iron", "arm_rope"]: _part(arm, n)
+	return {"root": r, "arm": arm, "stone": _part(arm, "arm_stone")}
+func mark(shape: int, c: Color) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2, 2); m.mesh = p; var s := ShaderMaterial.new(); s.shader = load("res://shaders/mark.gdshader"); s.set_shader_parameter("shape", shape); s.set_shader_parameter("col", c); s.render_priority = 1; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
+func _put(shape: int, c: Color, x: float, d: float, sz: float, yaw: float, life: float, arc := 110.0) -> void:
+	var m: MeshInstance3D = null
+	for q: Array in marks: if q[1] == shape and not q[0].visible: m = q[0]
+	if m == null: m = mark(shape, c); marks.append([m, shape])
+	m.visible = true; m.position = Vector3(x, 0.03, -d); m.rotation.y = yaw + PI; m.scale = Vector3(sz, 1, sz); m.material_override.set_shader_parameter("half_arc", deg_to_rad(arc * 0.5)); live.append([m, 0.0, life])
+func event(e: Array) -> void:
+	match e[0]:
+		Sim.Ev.WARN: _put(0, Color(1.0, 0.22, 0.10, 0.95), e[1], e[2], e[4], e[3], e[6], e[5])
+		Sim.Ev.VORTEX: aim(int(e[1] + 2.0), Color(0.7, 0.95, 0.85, 0.8)); live.append([column, 0.0, 0.45])
+		Sim.Ev.CHARGE: aim(int(round(e[1] + 2.0)), Color(0.45, 0.8, 1.0, 0.8)); live.append([column, 0.0, 0.45])
+func aim(col: int, c := Color(0.45, 0.8, 1.0, 0.9)) -> void:
+	column.visible = col >= 0
+	if col >= 0: column.position = Vector3(col - 2.0, 0.025, -4.4); column.scale = Vector3(0.5, 1, 4.6); column.material_override.set_shader_parameter("col", c); column.material_override.set_shader_parameter("fade", 1.0)
+func clear() -> void:
+	for l: Array in live: l[0].visible = false
+	live.clear(); column.visible = false
+func refresh(s: Sim, alpha: float, dt: float) -> void:
+	var w := 0
+	for l: Array in live:
+		l[1] += dt; l[0].material_override.set_shader_parameter("k", minf(1.0, l[1] / l[2])); l[0].material_override.set_shader_parameter("fade", clampf((l[2] + 0.12 - l[1]) / 0.12, 0.0, 1.0))
+		if l[1] >= l[2] + 0.12: l[0].visible = false; continue
+		live[w] = l; w += 1
+	live.resize(w); var n := 0
+	for i in s.n:
+		if not s.used[i] or s.kind[i] != Sim.Kind.CATAPULT: continue
+		if n >= pool.size(): pool.append(_machine())
+		var p: Dictionary = pool[n]; n += 1; var t := s.st_t[i] + alpha * Sim.DT; var a := 0.06; var st := s.st[i]
+		if st == Sim.St.ATTACK: # winch down, release at 0.65 s, swing and settle
+			if t < 0.55: a = lerpf(0.06, -0.12, smoothstep(0.0, 0.5, t))
+			elif t < 0.72: a = lerpf(-0.12, 1.75, pow((t - 0.55) / 0.17, 1.6))
+			else: a = lerpf(1.75, 0.06, smoothstep(0.85, 1.3, t)) + 0.10 * sin((t - 0.72) * 34.0) * exp(-(t - 0.72) * 9.0)
+		p.arm.rotation.x = a; p.stone.visible = not (st == Sim.St.ATTACK and t > 0.66 and t < 1.2); p.root.visible = true; var lift := 0.0
+		if st == Sim.St.LIFT: lift = 0.38 * minf(1.0, t * 9.0)
+		var fall := clampf(t / 0.5, 0.0, 1.0) if st == Sim.St.DEAD else 0.0
+		p.root.position = Vector3(lerpf(s.px[i], s.x[i], alpha), lift - fall * 0.10 - maxf(0.0, t - 1.6) * 0.4 * float(st == Sim.St.DEAD), -lerpf(s.pd[i], s.d[i], alpha)); p.root.rotation = Vector3(0, lerp_angle(s.pyaw[i], s.yaw[i], alpha) + PI, fall * 0.28)
+	for q in range(n, pool.size()): pool[q].root.visible = false
+	while stones.size() < s.stones.size() * 2: var m := MeshInstance3D.new(); m.mesh = parts.arm_stone; m.material_override = mats.stone; add_child(m); stones.append(m); stones.append(mark(1, Color(1.0, 0.78, 0.35, 0.8)))
+	for q in stones.size() / 2:
+		var on := q < s.stones.size(); stones[q * 2].visible = on; stones[q * 2 + 1].visible = on
+		if not on: continue
+		var p: Dictionary = s.stones[q]; var u: float = clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var h: float = lerpf(1.35, 0.1, u) + 4.0 * u * (1.0 - u) * 1.9
+		var b := Basis.from_euler(Vector3(p.t * 9.0, p.t * 5.0, 0)); stones[q * 2].transform = Transform3D(b, Vector3(lerpf(p.x0, p.x1, u), h, -lerpf(p.d0, p.d1, u)) - b * Vector3(0, 0.075, 0.88)); var k: MeshInstance3D = stones[q * 2 + 1]; k.position = Vector3(p.x1, 0.03, -p.d1); k.scale = Vector3(1.05, 1, 1.05); k.material_override.set_shader_parameter("k", u)

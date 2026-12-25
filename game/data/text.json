@@ -1,0 +1,17 @@
+{
+ "zh": {
+  "title": "守隘", "tagline": "一關當前，萬軍莫開", "play": "出征", "resume_battle": "繼續上一場", "settings": "設定", "back": "返回",
+  "choose_mode": "選擇戰法", "mode_A": "元素弓手", "mode_A_sub": "少數精銳，附上冰、雷、火、奧術", "mode_B": "兵團合陣", "mode_B_sub": "整隊佈防，兩隊相合成大陣",
+  "choose_level": "選擇關卡", "level": "第 %d 關", "A01": "林間初試", "A01_sub": "六兵一將，看你如何分配元素", "B01": "合陣初戰", "B01_sub": "盾在前，弓在後，留一隊補缺口", "best": "最佳：城門剩 %d", "never": "未通關", "locked": "先通過上一關", "more_later": "更多關卡製作中",
+  "preview": "戰前情報", "enemies": "來犯敵軍", "cards": "本關卡牌", "march": "迎戰", "countdown_go": "開戰",
+  "light": "輕步兵", "axe": "雙斧兵", "giant": "巨漢", "general": "敵將", "light_d": "人多，走得快", "axe_d": "雙斧連擊，傷害高", "giant_d": "體大力沉，砸地傷及四周", "general_d": "重甲，橫掃前先看地面紅光",
+  "hero": "弓手", "hero_d": "放入空格。可附一種元素", "archer": "弓兵隊", "archer_d": "放入空格。兩隊相合成九人", "guard": "盾兵隊", "guard_d": "擋住正面攻擊", "catapult": "投石砲", "catapult_d": "只可放後排，轟擊最密集處", "cavalry": "騎兵", "cavalry_d": "選一列，衝散整列敵軍",
+  "ice": "寒冰", "ice_d": "箭令敵人減慢", "thunder": "雷電", "thunder_d": "箭在敵人之間跳躍", "fire": "烈火", "fire_d": "箭令敵人持續燃燒", "arcane": "奧術", "arcane_d": "箭貫穿兩名敵人", "tornado": "龍捲風", "tornado_d": "選一列，把敵人吹退",
+  "why_bad_place": "放在發亮的格內", "why_occupied": "這格已有部隊", "why_rear_only": "投石砲只可放後排", "why_need_archer": "元素要放在弓手身上", "why_locked": "這名弓手已附另一種元素", "why_max_tier": "元素已升至最高", "why_gone": "",
+  "why_move": "這裡放不下", "discard": "棄卡", "queued": "候補 %d",
+  "tip_move": "拖動弓手，移到敵人前方", "tip_enchant": "把元素卡拖到弓手身上", "tip_general": "敵將來襲！紅光亮起就拉開部隊", "tip_line": "盾兵放前排，弓兵放後排", "tip_merge": "把同類小隊拖到一起，合成大陣",
+  "wave": "第 %d / %d 波", "paused": "暫停", "resume": "繼續", "restart": "重新開始", "quit": "離開戰場",
+  "win": "守住了", "lose": "城門失守", "win_sub": "敵軍已退", "lose_sub": "重整旗鼓，再守一次", "gate_left": "城門", "time": "時間", "kills": "擊倒", "leak_map": "敵軍從哪裡突破", "no_leak": "無一敵軍通過", "again": "再戰", "next": "下一關", "replay": "重看戰鬥", "levels": "關卡", "replaying": "重播中", "speed": "%d 倍速", "new_best": "新紀錄",
+  "sound": "音效", "music": "音樂", "flash": "減少閃光", "vibrate": "震動", "hand": "慣用手", "left": "左手", "right": "右手", "on": "開", "off": "關", "perf": "效能測試", "version": "版本 %s", "loading": "整備軍隊", "newer_save": "存檔來自較新版本，本版不會改動它"
+ }
+}

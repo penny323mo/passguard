@@ -110,4 +110,30 @@ def castle():
     for ob in obs:
         ob.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); ob.data.color_attributes.active_color_index=0; ob.data.materials.append(bpy.data.materials.new('x')); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob; bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
     export(obs,'castle')
-for f in sys.argv[sys.argv.index('--')+2:] or ['atlas','trees','rocks','castle']: globals()[f]()
+def catapult():
+    """Stone thrower. 'base_*' stays on the ground, 'arm_*' turns round the axle at the origin of its own object (0, 0, .46)."""
+    reset(); G={'base_wood':[],'base_iron':[],'arm_wood':[],'arm_iron':[],'arm_rope':[],'arm_stone':[]}
+    def box(c,s,l,bev=.012,rx_=0):
+        x=np.array([(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)])*np.array(s)/2; p=mod(Part(x,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'s'),('BEVEL',dict(width=bev,segments=2))); p.mv(rx(rx_)); p.V+=np.array(c); G[l].append(p)
+    for sx in(-1,1):
+        box((sx*.27,0,.17),(.085,1.12,.095),'base_wood'); box((sx*.27,.02,.40),(.075,.085,.42),'base_wood'); box((sx*.27,-.19,.36),(.055,.42,.055),'base_wood',.01,math.radians(48)); box((sx*.27,.23,.36),(.055,.42,.055),'base_wood',.01,math.radians(-48)); box((sx*.27,.02,.56),(.10,.13,.07),'base_iron',.01)
+        for y in(-.40,.40):
+            w=rev([(.02,-.045),(.05,-.050),(.055,-.030),(.135,-.026),(.140,-.034),(.178,-.034),(.182,0),(.178,.034),(.140,.034),(.135,.026),(.055,.030),(.05,.050),(.02,.045)],'s',20,sharp=30); w.mv(ry(math.pi/2)); w.V+=[sx*.375,y,.182]; G['base_wood'].append(w)
+            t=rev([(.176,-.037),(.190,-.037),(.190,.037),(.176,.037)],'s',20); t.mv(ry(math.pi/2)); t.V+=[sx*.375,y,.182]; G['base_iron'].append(t); h=ell((sx*.435,y,.182),(.030,.040,.040),'s',8,6); G['base_iron'].append(h)
+    for y in(-.47,-.16,.18,.47): box((0,y,.19),(.56,.075,.06),'base_wood')
+    box((0,-.10,.60),(.62,.085,.085),'base_wood'); box((0,-.10,.60),(.16,.11,.11),'base_iron'); G['base_wood'].append(tube([(-.33,.02,.46),(.33,.02,.46)],[.035]*2,'s',10,up=(0,0,1)))
+    for k in range(7): G['arm_rope'].append(rev([(.052,-.018),(.066,0),(.052,.018)],'s',14).mv(ry(math.pi/2))); G['arm_rope'][-1].V+=[(k-3)*.042,0,0]
+    a=tube([(0,-.16,0),(0,.25,0),(0,.80,0)],[.046,.042,.032],'s',8,up=(0,0,1)); G['arm_wood'].append(a)
+    for y in(.18,.42,.62): t=tube([(0,y-.02,0),(0,y+.02,0)],[.049,.048],'s',8,up=(0,0,1)); G['arm_iron'].append(t)
+    c=rev([(.02,-.055),(.09,-.045),(.135,.005),(.140,.045),(.120,.045),(.105,.012),(.02,-.02)],'s',16); c.V+=[0,.88,.02]; G['arm_wood'].append(c); st=ell((0,.88,.075),(.092,.095,.088),'s',9,7); st.V+=rng.normal(size=st.V.shape)*.006; G['arm_stone'].append(st)
+    obs=[]
+    for n,l in G.items():
+        V=[];F=[]
+        for p in l: o=len(V); V+=list(p.V); F+=[tuple(i+o for i in f) for f in p.F]
+        ob=to_obj(Part(V,F,'s'),n); bm=bmesh.new(); bm.from_mesh(ob.data)
+        for e in bm.edges:
+            if len(e.link_faces)==2: e.smooth=e.calc_face_angle(0)<.6
+        for f in bm.faces: f.smooth=True
+        bm.to_mesh(ob.data); bm.free(); obs.append(ob); print(n,sum(len(f)-2 for f in F))
+    export(obs,'catapult')
+for f in sys.argv[sys.argv.index('--')+2:] or ['atlas','trees','rocks','castle','catapult']: globals()[f]()

@@ -2,6 +2,8 @@
 
 依據 CR-001 第 3E、4 節。Migration：[`supabase/migrations/`](../../supabase/migrations/)。
 
+**狀態：雲端部署暫緩（DEC-015）。** 沒有建立遠端 project，網頁版不包含同步程式。以下設計、migration、RLS 及 `web/cloud.mjs` 全部保留，恢復時直接使用。
+
 **原則：** 沒有網絡、沒有登入或 Supabase 停用時，單機遊戲完全正常。
 
 ## 資料表

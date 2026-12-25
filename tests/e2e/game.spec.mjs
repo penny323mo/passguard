@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test';
+const errors = new WeakMap(); const last = p => p.evaluate(() => PG.diag().rows.at(-1)); const rows = (p, n) => p.waitForFunction(n => PG.diag().rows.length >= n, n, { timeout: 30000 });
+const open = async (page, q = '') => { const e = []; errors.set(page, e); page.on('pageerror', x => e.push(x.message)); page.on('console', m => { if (m.type() === 'error') e.push(m.text()); }); await page.goto(q); await page.waitForFunction('window.__ready===true', null, { timeout: 40000 }); };
+test.afterEach(async ({ page }) => { expect(errors.get(page) || []).toEqual([]); });
+
+test('starts, runs and reports diagnostics', async ({ page }) => {
+  await open(page); await rows(page, 3); const d = await page.evaluate(() => PG.diag()); expect(d.build).toMatch(/^0\.1\.0/); expect(d.rows.at(-1)).toMatchObject({ vis: 'v' });
+  for (const k of ['fps', 'p95', 'p99', 'live', 'sim', 'anim', 'draws', 'prims', 'px', 'scale']) expect(d.rows.at(-1), k).toHaveProperty(k); expect(d.rows.at(-1).live).toBeGreaterThan(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pg:diag:' + new URL('.', location.href).pathname) || 'null')?.rows.length)).toBeGreaterThan(0);
+});
+test('unfold and fold keep the battle running @layout', async ({ page }) => {
+  await open(page, '?dense=1'); await rows(page, 3); const a = await last(page), v = page.viewportSize();
+  for (const s of [{ width: 626, height: 819 }, { width: 890, height: 555 }, { width: 402, height: 700 }, v]) {
+    await page.setViewportSize(s); await page.waitForTimeout(700); const c = await page.evaluate(() => { const r = document.getElementById('canvas').getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, sx: scrollX, sy: scrollY }; });
+    expect(c.w).toBeGreaterThanOrEqual(s.width - 1); expect(c.h).toBe(s.height); expect(Math.abs(c.left)).toBeLessThan(1); expect(c.sx + c.sy).toBe(0);
+  }
+  await page.waitForTimeout(1500); const z = await last(page); expect(z.clock).toBeGreaterThan(a.clock); expect(z.kills).toBeGreaterThanOrEqual(a.kills); expect(await page.evaluate(() => PG.diag().events.filter(e => e.type === 'viewport').length)).toBeGreaterThan(2);
+});
+test('saves and restores progress', async ({ page }) => {
+  await open(page); await page.evaluate(() => PG.save(JSON.stringify({ schema: 1, body: '{}', sum: '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a' }))); await page.reload(); await page.waitForFunction('window.__ready===true', null, { timeout: 40000 }); expect(await page.evaluate(() => PG.saved)).toContain('44136fa355b3');
+});
+test('hidden page is recorded and the game goes on', async ({ page }) => {
+  await open(page); await rows(page, 2); await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
+  const n = await page.evaluate(() => PG.diag().rows.length); await rows(page, n + 2); expect(await page.evaluate(() => PG.diag().events.filter(e => e.type === 'visibility').length)).toBe(2);
+});
+for (const t of [4, 20]) test(`battle picture at ${t} s @visual`, async ({ page }) => { await open(page, `?dense=1&auto=1&freeze=${t}`); await page.waitForTimeout(800); await expect(page).toHaveScreenshot(`dense-${t}.png`); });

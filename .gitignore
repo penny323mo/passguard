@@ -46,3 +46,7 @@ __pycache__/
 # Node
 node_modules/
 .vercel/
+
+# Playwright
+test-results/
+playwright-report/

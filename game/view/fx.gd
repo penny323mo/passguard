@@ -4,7 +4,7 @@ const N := 700
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
 func _init() -> void:
 	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/fx.gdshader")
-	for m: MultiMesh in [mm, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m == mm else 128; m.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = mt; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(n)
+	for m: MultiMesh in [mm, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m == mm else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c: Array in [[Vector3(0, 0, -0.20), Vector3(0.008, 0.008, 0.40), Color(0.45, 0.31, 0.18)], [Vector3(0, 0, -0.41), Vector3(0.024, 0.010, 0.06), Color(0.8, 0.82, 0.85)], [Vector3(0, 0, -0.03), Vector3(0.035, 0.004, 0.07), Color(0.95, 0.93, 0.88)], [Vector3(0, 0, -0.03), Vector3(0.004, 0.035, 0.07), Color(0.95, 0.93, 0.88)]]:
 		var b := BoxMesh.new(); b.size = c[1]; var a := b.get_mesh_arrays()
@@ -17,10 +17,42 @@ func dust(p: Vector3, n: int, s := 1.0) -> void:
 func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:
 	add(p, Vector3.ZERO, 0.11, 0.42, 0.20, Color(c, 0.95), 1.0, 1.0)
 	for i in n: add(p, dir * rng.randf_range(0.6, 2.2) + Vector3(rng.randfn(0, 0.8), rng.randf_range(0.4, 1.9), rng.randfn(0, 0.8)), 0.16 + rng.randf() * 0.16, 0.075, 0.02, Color(c, 1.0), 1.0, 1.0, 6.0)
+const EL := [Color(0.50, 0.85, 1.0), Color(1.0, 0.86, 0.35), Color(1.0, 0.45, 0.12), Color(0.72, 0.38, 1.0)]
+var segs: Array = []                         # short bright lines: [a, b, width, colour, age, life]
+func seg(a: Vector3, b: Vector3, w: float, c: Color, life: float) -> void:
+	if segs.size() < 180: segs.append([a, b, w, c, 0.0, life])
+func lightning(a: Vector3, b: Vector3) -> void:
+	for k in 2:
+		var p := a
+		for i in 6:
+			var u := (i + 1) / 6.0; var q := a.lerp(b, u) + Vector3(rng.randfn(0, 0.09), rng.randfn(0, 0.09), rng.randfn(0, 0.09)) * (0.0 if i == 5 else 1.0); seg(p, q, 0.10 if k == 0 else 0.05, Color(1.0, 0.92, 0.55, 0.95), 0.16 + 0.05 * k); p = q
+func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1, c, 2.0, 0.7, 0.0, true)
 func event(e: Array) -> void:
 	var p := Vector3(e[1], 0.0, -float(e[2]))
 	match e[0]:
-		Sim.Ev.SHOT: add(p + Vector3(0, 0.75, -0.3), Vector3.ZERO, 0.07, 0.20, 0.08, Color(0.8, 0.9, 1.0, 0.45), 0.0, 1.0)
+		Sim.Ev.SHOT:
+			var el: int = e[4] if e.size() > 4 else -1; add(p + Vector3(0, 0.75, -0.3), Vector3.ZERO, 0.07 if el < 0 else 0.14, 0.20 if el < 0 else 0.45, 0.08, Color(0.8, 0.9, 1.0, 0.45) if el < 0 else Color(EL[el], 0.8), 0.0, 1.0)
+		Sim.Ev.ICE:
+			ring(p, Color(0.55, 0.88, 1.0, 0.7), 0.9)
+			for i in 5: add(p + Vector3(0, 0.45, 0), Vector3(rng.randfn(0, 0.9), rng.randf_range(0.5, 1.7), rng.randfn(0, 0.9)), 0.35, 0.10, 0.03, Color(0.75, 0.95, 1.0, 1.0), 1.0, 1.0, 5.0)
+		Sim.Ev.ZAP:
+			var q := Vector3(e[3], 0.55, -float(e[4]))
+			lightning(q + Vector3(0.15, 2.4, 0.1) if e[5] == 1 else p + Vector3(0, 0.55, 0), q); add(q, Vector3.ZERO, 0.16, 0.75, 0.25, Color(1.0, 0.9, 0.5, 0.9), 1.0, 1.0)
+		Sim.Ev.FIRE:
+			ring(p, Color(1.0, 0.5, 0.15, 0.8), 1.0 if e[3] == 1 else 1.7)
+			for i in 9: add(p + Vector3(rng.randfn(0, 0.12), 0.3, rng.randfn(0, 0.12)), Vector3(rng.randfn(0, 0.5), rng.randf_range(0.8, 1.9), rng.randfn(0, 0.5)), rng.randf_range(0.25, 0.5), 0.34, 0.06, Color(1.0, rng.randf_range(0.30, 0.62), 0.10, 0.85), 0.0, 0.9)
+		Sim.Ev.ARCANE:
+			add(p + Vector3(0, 0.55, 0), Vector3.ZERO, 0.2, 0.7, 0.15, Color(0.75, 0.45, 1.0, 0.95), 1.0, 1.0)
+			for i in 4: add(p + Vector3(0, 0.55, 0), Vector3(rng.randfn(0, 1.2), rng.randfn(0.6, 0.8), rng.randfn(0, 1.2)), 0.28, 0.12, 0.02, Color(0.80, 0.5, 1.0, 1.0), 1.0, 1.0)
+		Sim.Ev.ENCHANT:
+			var c: Color = EL[e[3]]; ring(p, c, 2.0, 0.6); ring(p, c, 1.2, 0.4)
+			for i in 22: var a := i / 22.0 * TAU; add(p + Vector3(cos(a) * 0.45, 0.05, sin(a) * 0.45), Vector3(-cos(a) * 0.3, rng.randf_range(1.2, 2.8), -sin(a) * 0.3), rng.randf_range(0.4, 0.8), 0.16, 0.03, c, 1.0, 1.0)
+		Sim.Ev.THROW: dust(p, 6, 0.9)
+		Sim.Ev.BOOM:
+			dust(p, 16, 2.0); ring(p, Color(1.0, 0.75, 0.4, 0.9), 2.3, 0.45); add(p + Vector3(0, 0.3, 0), Vector3.ZERO, 0.14, 1.3, 0.5, Color(1.0, 0.8, 0.45, 0.9), 0.0, 0.9)
+			for i in 12: add(p + Vector3(0, 0.2, 0), Vector3(rng.randfn(0, 1.4), rng.randf_range(1.5, 3.6), rng.randfn(0, 1.4)), rng.randf_range(0.4, 0.7), 0.11, 0.07, Color(0.32, 0.27, 0.22, 1.0), 0.0, 0.0, 7.0)
+		Sim.Ev.SWEEP:
+			for i in 9: var a := float(e[3]) + deg_to_rad(-55.0 + i * 13.75); var v := Vector3(sin(a), 0, cos(a)); add(p + v * 1.15 + Vector3(0, 0.35, 0), v * 0.8, 0.26, 0.55, 0.9, Color(1.0, 0.72, 0.4, 0.55), 0.0, 0.7); dust(p + v * 1.1, 1, 1.0)
 		Sim.Ev.HIT:
 			var h := 1.05 if e.size() > 6 and e[6] == Sim.Kind.GIANT else 0.6; var dir := Vector3(e[4], 0.2, -float(e[5])) if e.size() > 5 else Vector3.UP
 			if e[3] == -1: dust(p, 2, 0.6)
@@ -36,6 +68,15 @@ func event(e: Array) -> void:
 			add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.4, 0.6, 2.4, Color(0.45, 0.72, 1.0, 0.9), 2.0, 0.7, 0.0, true)
 		Sim.Ev.GATE: spark(p + Vector3(0, 0.5, 0), Vector3.UP, 14, Color(1.0, 0.3, 0.2))
 func refresh(s: Sim, alpha: float, dt: float) -> void:
+	for i in s.n:
+		if s.alive[i] and s.burn_n[i] > 0 and rng.randf() < dt * 22.0: add(Vector3(s.x[i] + rng.randfn(0, 0.09), rng.randf_range(0.2, 0.8), -s.d[i]), Vector3(0, 0.9, 0), 0.38, 0.26, 0.05, Color(1.0, rng.randf_range(0.35, 0.6), 0.1, 0.8), 0.0, 0.9)
+		if s.alive[i] and s.kind[i] == Sim.Kind.HERO and s.squad[i] >= 0:
+			var q: Dictionary = s.squads[s.squad[i]]
+			if q.el >= 0 and rng.randf() < dt * (4.0 if q.etier == 1 else 12.0): var a := rng.randf() * TAU; add(Vector3(s.x[i] + cos(a) * 0.3, 0.1, -s.d[i] + sin(a) * 0.3), Vector3(0, 0.9, 0), 0.8, 0.10, 0.02, EL[q.el], 1.0, 1.0)
+	for v: Dictionary in s.vortex: # a leaning funnel of dust that walks up the column
+		var c := Vector3(float(v.col) - 2.0, 0, -maxf(0.0, (v.t - 0.4) / 1.1 * 10.0))
+		for i in 7: var h := rng.randf(); var a: float = rng.randf() * TAU; var r := 0.14 + h * 0.62; add(c + Vector3(cos(a) * r + sin(h * 4.0 + v.t * 6.0) * 0.12, h * 2.3, sin(a) * r), Vector3(-sin(a), 0.35, cos(a)) * 3.2, 0.24, 0.42 + 0.3 * h, 0.30, Color(0.74, 0.80, 0.74, 0.30), 0.0, 0.25)
+		if rng.randf() < 0.6: dust(c, 2, 1.3)
 	for i in s.n: # gallop dust follows the hooves
 		if s.st[i] == Sim.St.CHARGE and s.alive[i] and rng.randf() < dt * 34.0: dust(Vector3(s.x[i] + rng.randfn(0, 0.08), 0.02, -s.d[i] + 0.4), 1, 1.0)
 	var b := cam.global_basis; var w := 0; var o := 0
@@ -50,8 +91,22 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		buf[o+12] = c.r; buf[o+13] = c.g; buf[o+14] = c.b; buf[o+15] = c.a * (1.0 - u * u); buf[o+16] = p[7]; buf[o+17] = p[8]; buf[o+18] = p[11]; buf[o+19] = 0.0; P[w] = p; w += 1; o += 20
 	P.resize(w); mm.visible_instance_count = w
 	if w > 0: mm.buffer = buf
-	var k := mini(s.proj.size(), 128); ar.visible_instance_count = k; tr.visible_instance_count = k
+	var k := mini(s.proj.size(), 128)
 	for i in k:
 		var p: Dictionary = s.proj[i]; var u := clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var f := func(t: float) -> Vector3: var L := Vector2(p.x1 - p.x0, p.d1 - p.d0).length(); return Vector3(lerpf(p.x0, p.x1, t), lerpf(0.78, p.h1, t) + 4.0 * t * (1.0 - t) * L * 0.10, -lerpf(p.d0, p.d1, t))
 		var a: Vector3 = f.call(u); var v: Vector3 = (f.call(u + 0.02) - f.call(u - 0.02)).normalized(); var bs := Basis.looking_at(v); ar.set_instance_transform(i, Transform3D(bs, a)); var side := v.cross(cam.global_position - a).normalized(); var ln := minf(1.3, u * p.dur * 13.0)
-		tr.set_instance_transform(i, Transform3D(Basis(side * 0.042, v * ln, side.cross(v)), a - v * ln * 0.5)); tr.set_instance_color(i, Color(0.72, 0.86, 1.0, 0.42)); tr.set_instance_custom_data(i, Color(3.0, 0.6, 0, 0))
+		var el: int = p.get("el", -1); tr.set_instance_transform(i, Transform3D(Basis(side * (0.042 if el < 0 else 0.10), v * ln, side.cross(v)), a - v * ln * 0.5)); tr.set_instance_color(i, Color(0.72, 0.86, 1.0, 0.42) if el < 0 else Color(EL[el], 0.9)); tr.set_instance_custom_data(i, Color(3.0, 0.6, 0, 0))
+	var n := k; var na := k
+	for z: Dictionary in s.bolts:
+		if na >= 128: break
+		var a := Vector3(z.x + z.vx * alpha * Sim.DT, 0.55, -(z.d + z.vd * alpha * Sim.DT)); var v := Vector3(z.vx, 0, -z.vd).normalized(); ar.set_instance_transform(na, Transform3D(Basis.looking_at(v), a)); na += 1
+		_line(n, a - v * minf(1.5, z.t * 13.0), a, 0.13, Color(EL[3], 0.95)); n += 1
+	ar.visible_instance_count = na; w = 0
+	for g: Array in segs:
+		g[4] += dt
+		if g[4] >= g[5]: continue
+		if n < 320: _line(n, g[0], g[1], g[2], Color(g[3], g[3].a * (1.0 - g[4] / g[5]))); n += 1
+		segs[w] = g; w += 1
+	segs.resize(w); tr.visible_instance_count = n
+func _line(i: int, a: Vector3, b: Vector3, w: float, c: Color) -> void:
+	var v := b - a; var m := (a + b) * 0.5; var side := v.cross(cam.global_position - m).normalized(); tr.set_instance_transform(i, Transform3D(Basis(side * w, v, side.cross(v.normalized())), m)); tr.set_instance_color(i, c); tr.set_instance_custom_data(i, Color(3.0, 0.8, 0, 0))

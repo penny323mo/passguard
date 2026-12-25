@@ -60,9 +60,9 @@ const PG = window.PG = (() => {
     try { const m = await get('main'); if (!m || await intact(m)) return m; const p = await get('previous'); console.warn('main save damaged, using previous copy'); return await intact(p) ? p : m; } catch (e) { console.warn('no local storage', e); return ''; }
   }
 
-  // ---------- canvas: portrait, sharp, centred on wide screens
+  // ---------- canvas: fills the screen. The game keeps the board the same size and shows more forest on wide screens
   function fit() {
-    const W = innerWidth, H = innerHeight, w = Math.min(W, Math.round(H * 0.62)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || 3);
+    const W = innerWidth, H = innerHeight, w = Math.min(W, Math.round(H * 2.3)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || 3);
     canvas.style.width = w + 'px'; canvas.style.height = H + 'px'; const cw = Math.round(w * d), ch = Math.round(H * d); if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   }
   function guard() {
@@ -71,7 +71,7 @@ const PG = window.PG = (() => {
     addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
     // After a lost WebGL context no further frame may run.
     let lost = false, gl = null; const raf = window.requestAnimationFrame.bind(window);
-    const onLost = () => { if (lost) return; lost = true; log.context_lost = 1; fail('畫面資源被系統回收，進度已保存。請重新載入。'); };
+    const onLost = () => { if (lost) return; lost = true; log.context_lost = 1; note('webglcontextlost', {}); keep(); fail('畫面資源被系統回收，進度已保存。請重新載入。'); };
     window.requestAnimationFrame = f => raf(t => { if (lost) return; if (window.__ready) { gl = gl || canvas.getContext('webgl2'); if (gl && gl.isContextLost()) return onLost(); } f(t); });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); e.stopImmediatePropagation(); onLost(); }); // the engine would open a blocking alert()
     let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = performance.now(); else if (hid) { (log.background = log.background || []).push(Math.round(performance.now() - hid)); fit(); } });
@@ -83,8 +83,8 @@ const PG = window.PG = (() => {
   const device = () => ({ ua: navigator.userAgent, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, screen: [screen.width, screen.height], dpr: devicePixelRatio, cores: navigator.hardwareConcurrency, wasm_mb: mem ? +(mem.buffer.byteLength / 1048576).toFixed(1) : null, js_heap_mb: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null });
   const args = o => ['--', ...Object.entries(o).map(([k, v]) => `--${k}=${v}`)];
   function gameArgs() {
-    if (q.get('mode') === 'bench') return args({ mode: 'bench', count: +q.get('count') || 160, secs: +q.get('secs') || 60, crowd: q.get('crowd') === 'r1' ? 'r1' : 'r3', load: +q.get('load') || 1, fixed: q.get('fixed') === '1' ? 1 : 0 });
-    const o = { mode: q.get('mode') === 'demo' ? 'demo' : 'play', secs: 100000 }; for (const k of ['dense', 'auto']) if (q.get(k) === '1') o[k] = 1; return args(o);
+    if (q.get('mode') === 'bench') return args({ mode: 'bench', count: +q.get('count') || 160, secs: +q.get('secs') || 60, crowd: q.get('crowd') === 'r1' ? 'r1' : 'r3', load: +q.get('load') || 1, x: (q.get('x') || '').replace(/[^a-z0-9,]/g, ''), lod: +(q.get('lod') || 1), scale: Math.min(1, Math.max(0.3, +q.get('scale') || 1)), fixed: q.get('fixed') === '1' ? 1 : 0 });
+    const o = { mode: q.get('mode') === 'demo' ? 'demo' : 'play', secs: 100000 }; if (q.get('freeze')) Object.assign(o, { skip: Math.min(60, +q.get('freeze') || 0), x: 'freeze' }); for (const k of ['dense', 'auto']) if (q.get(k) === '1') o[k] = 1; for (const k of ['tour', 'plan']) if (/^\w+$/.test(q.get(k) || '')) o[k] = q.get(k); if (q.get('probe') === '1') o.probe = 1; if (q.get('scale')) o.scale = +q.get('scale') || 1; return args(o);
   }
   function show(text) {
     $('cover').hidden = false; $('bar').hidden = true; $('acts').textContent = ''; const o = $('out'); o.hidden = false; o.textContent = text;
@@ -101,7 +101,7 @@ const PG = window.PG = (() => {
     msg('測試完成'); show(JSON.stringify(r));
   }
   const suiteUrl = n => `${base}?mode=bench&count=${SUITE[n - 1]}&secs=40&suite=${n}`;
-  const testMenu = () => { $('cover').hidden = false; $('bar').hidden = true; msg('效能測試期間請保持畫面開啟'); act('短測：30 至 200 人，約 4 分鐘', () => { localStorage.removeItem(key); location.href = suiteUrl(1); }); act('耐久：160 人，20 分鐘', () => { location.href = `${base}?mode=bench&count=160&secs=1215`; }); act('返回遊戲', () => { location.href = base; }); };
+  const testMenu = () => { $('cover').hidden = false; $('bar').hidden = true; msg('效能測試期間請保持畫面開啟'); act('短測：30 至 200 人，約 4 分鐘', () => { localStorage.removeItem(key); location.href = suiteUrl(1); }); act('耐久：160 人，20 分鐘', () => { location.href = `${base}?mode=bench&count=160&secs=1215`; }); { const last = localStorage.getItem(DKEY); if (last) act('上一局診斷紀錄', () => { msg('只存於此裝置，按分享才會傳出'); show(last); }); } act('返回遊戲', () => { location.href = base; }); };
   async function start(cfg) {
     canvas = $('canvas'); T('page_ms'); guard(); fit(); const lock = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
     await prepare(); api.saved = await loadSave();
@@ -110,6 +110,18 @@ const PG = window.PG = (() => {
     Object.assign(cfg, { canvas, canvasResizePolicy: 0, args: gameArgs(), focusCanvas: true }); if (q.get('mode') === 'bench') lock();
     try { await new Engine(cfg).startGame({ onProgress: (a, b) => { if (b > 0) msg('載入遊戲', a / b); } }); } catch (e) { fail('遊戲啟動失敗：' + (e.message || e), e); }
   }
-  const api = { tests() { location.href = base + '?test'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
+  // ---------- diagnostics: kept on this device only, shared only when the player presses the button
+  const DKEY = 'pg:diag:' + base, D = { build: '', started: new Date().toISOString(), device: null, rows: [], events: [] }; let saveAt = 0, best = 0, slow = false;
+  const note = (type, info) => { D.events.push({ at_ms: Math.round(performance.now()), type, ...info }); if (D.events.length > 200) D.events.shift(); };
+  function tick(json) {
+    const r = JSON.parse(json); r.px = canvas.width + 'x' + canvas.height; r.vis = document.visibilityState[0]; D.rows.push(r); if (D.rows.length > 1800) D.rows.shift();
+    const l = D.rows.slice(-5), f = l.reduce((a, x) => a + x.fps, 0) / l.length; if (l.length === 5) { best = Math.max(best, f); if (!slow && f < best * 0.8) { slow = true; note('slowdown', { from: +best.toFixed(1), to: +f.toFixed(1), clock: r.clock, live: r.live }); } else if (slow && f > best * 0.93) { slow = false; note('recovered', { to: +f.toFixed(1), clock: r.clock }); } }
+    if (performance.now() - saveAt > 10000) keep();
+  }
+  function keep() { saveAt = performance.now(); D.build = log.build || ''; D.device = device(); D.page = log; try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { D.rows.splice(0, 300); } }
+  addEventListener('resize', () => note('viewport', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio })); document.addEventListener('visibilitychange', () => { note('visibility', { state: document.visibilityState }); if (document.hidden && D.rows.length) keep(); });
+  addEventListener('error', e => note('error', { message: String(e.message) })); addEventListener('unhandledrejection', e => note('error', { message: String(e.reason) }));
+  const inset = side => { const e = document.createElement('div'); e.style.cssText = `position:fixed;visibility:hidden;height:env(safe-area-inset-${side})`; document.body.append(e); const h = e.offsetHeight; e.remove(); return h / Math.max(1, innerHeight); };
+  const api = { get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
   return api;
 })();

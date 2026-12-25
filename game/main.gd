@@ -1,6 +1,6 @@
 extends Node3D
 ## M0 prototype. Modes: play (default), demo, bench, shot. Arguments after "--": mode= count= crowd=r3|r1 secs= out= seed= lod= shots=t1,t2 scale=
-var sim: Sim; var conf: Dictionary; var env: BattleEnv; var fx: Fx; var crowd: Node3D; var cam: Camera3D; var arg := {"mode": "play", "count": "160", "crowd": "r3", "secs": "60", "out": "", "seed": "12345", "lod": "1", "shots": "", "scale": "1.0", "skip": "0", "load": "1", "dense": "0", "auto": "0", "shoton": "", "look": "", "fixed": "1", "phone": "0", "top": "0", "live": ""}
+var sim: Sim; var conf: Dictionary; var env: BattleEnv; var fx: Fx; var crowd: Node3D; var cam: Camera3D; var arg := {"mode": "play", "count": "160", "crowd": "r3", "secs": "60", "out": "", "seed": "12345", "lod": "1", "shots": "", "scale": "1.0", "skip": "0", "load": "1", "dense": "0", "auto": "0", "shoton": "", "look": "", "fixed": "1", "phone": "0", "top": "0", "live": "", "x": ""}
 static var again := {} # options chosen with the on-screen test buttons, kept across a restart
 var acc := 0.0; var clock := 0.0; var held := -1; var touch_at := -1; var lat: Array[float] = []; var hud: Label; var rng := RandomNumberGenerator.new(); var script_i := 0; var rec := {}; var target := 160; var wave := 0; var hand: Node2D; var hand_pos := Vector2(-999, -999); var shots: Array = []; var saved_at := -1.0; var drag_to := Vector2.ZERO
 
@@ -11,8 +11,14 @@ func _ready() -> void:
 	if arg.top == "1": get_window().always_on_top = true; get_window().position = Vector2i(80, 160)
 	save = SaveData.load_from(Platform.load_save())
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); rng.seed = int(arg.seed); sim = Sim.new(conf, int(arg.seed)); target = int(arg.count)
-	var A := []; for n in Sim.NAMES: A.append(UnitAssets.new(n, arg.crowd == "r1"))
+	var A := UnitAssets.all(arg.crowd == "r1")
 	env = BattleEnv.new(); add_child(env); crowd = CrowdR3.new(A, int(arg.lod)) if arg.crowd == "r3" else CrowdR1.new(A, int(arg.lod)); add_child(crowd); fx = Fx.new(); add_child(fx)
+	var x := String(arg.x).split(",", false) # controlled experiments: switch one cost off at a time
+	if "noshadow" in x: env.sun.shadow_enabled = false
+	if "nocrowd" in x: crowd.visible = false
+	if "nofx" in x: fx.visible = false
+	for g in ["plants", "ground", "castle", "rocks"]:
+		if "no" + g in x: get_tree().call_group(g, "hide")
 	cam = Camera3D.new(); cam.fov = 30.0; cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); _frame()
 	if arg.mode != "bench": get_viewport().scaling_3d_scale = float(arg.scale)
 	var ui := CanvasLayer.new(); add_child(ui); var tr_ := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = [Color(0.05, 0.055, 0.07, 0.0), Color(0.05, 0.055, 0.07, 0.92)]; gt.gradient = gr; gt.fill_to = Vector2(0, 1); tr_.texture = gt; tr_.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); tr_.offset_top = -330; tr_.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(tr_); hud = Label.new(); hud.position = Vector2(48, 150); hud.add_theme_font_size_override("font_size", 40); hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); hud.add_theme_constant_override("outline_size", 12); ui.add_child(hud); hand = _hand(); ui.add_child(hand)
@@ -24,17 +30,15 @@ func _ready() -> void:
 	if arg.mode == "bench" and arg.fixed == "1": # draw at the exact phone pixel count, whatever the desktop window size; extra copies find the GPU limit above the display refresh rate
 		get_viewport().disable_3d = true
 		for i in int(arg.load):
-			var sv := SubViewport.new(); sv.size = Vector2i(1206, 2622); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.msaa_3d = Viewport.MSAA_2X; sv.scaling_3d_scale = float(arg.scale); sv.world_3d = get_viewport().world_3d; add_child(sv); var c := Camera3D.new(); c.fov = cam.fov; c.near = cam.near; c.far = cam.far; c.transform = cam.transform; sv.add_child(c); c.current = true; views.append(sv)
+			var sv := SubViewport.new(); sv.size = Vector2i(1206, 2622); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.msaa_3d = Viewport.MSAA_DISABLED if "msaa0" in String(arg.x) else Viewport.MSAA_2X; sv.scaling_3d_scale = float(arg.scale); sv.world_3d = get_viewport().world_3d; add_child(sv); var c := Camera3D.new(); c.fov = cam.fov; c.near = cam.near; c.far = cam.far; c.transform = cam.transform; sv.add_child(c); c.current = true; views.append(sv)
 		var tr2 := TextureRect.new(); tr2.texture = views[0].get_texture(); tr2.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr2.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(tr2); RenderingServer.viewport_set_measure_render_time(views[0].get_viewport_rid(), true)
 	RenderingServer.frame_post_draw.connect(_drawn)
 	Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	for i in int(float(arg.skip) * 60): _script(); sim.step(); sim.events.clear(); clock += Sim.DT
 
 func _frame() -> void:
-	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
-	var vs := get_viewport().get_visible_rect().size; var asp := vs.x / vs.y; cam.fov = 38.0; var hf := 2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * asp); var dist := 5.0 / 0.76 * 0.5 / tan(hf * 0.5); var pitch := deg_to_rad(55.0)
-	cam.rotation = Vector3(-pitch, 0, 0); var fwd := Vector3(0, -sin(pitch), -cos(pitch)); var up := Vector3(0, cos(pitch), -sin(pitch)); var board := Vector3(0, 0, -1.0) # board centre is placed at 27 % from the bottom edge
-	var y := -(1.0 - 2.0 * 0.27) * tan(deg_to_rad(cam.fov) * 0.5); cam.position = board - (fwd + up * y) * dist
+	var vs := get_viewport().get_visible_rect().size; env.place(cam, vs)
+	if button_box: var half := minf(vs.x - 60.0, 1300.0) * 0.5; button_box.offset_left = -half; button_box.offset_right = half
 	if arg.look != "": var v := String(arg.look).split_floats(","); _look(v[0], v[1], v[2])
 
 func _hand() -> Node2D:
@@ -48,14 +52,16 @@ func ground(p: Vector2) -> Vector2:
 	var o := cam.project_ray_origin(p); var r := cam.project_ray_normal(p); var q := o + r * (-o.y / r.y); return Vector2(q.x, -q.z)
 
 # ------------------------------------------------------------ input: drag a squad at any time, also in melee
+var finger := -1
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch and e.index == 0:
+	if e is InputEventScreenTouch and (e.index == finger or finger < 0 and e.pressed):
+		finger = e.index if e.pressed else -1
 		var g := ground(e.position)
 		if e.pressed:
 			held = sim.friend_squad_near(g.x, g.y)
 			if held >= 0: sim.cmd_lift(held); touch_at = Time.get_ticks_usec(); _hover(g)
 		elif held >= 0: sim.cmd_drop(held, g.x, g.y); held = -1; _hover(Vector2(99, 99))
-	elif e is InputEventScreenDrag and e.index == 0 and held >= 0: var g := ground(e.position); sim.cmd_drag(held, g.x, g.y + 0.15); _hover(g)
+	elif e is InputEventScreenDrag and e.index == finger and held >= 0: var g := ground(e.position); sim.cmd_drag(held, g.x, g.y + 0.15); _hover(g)
 	elif e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_5: sim.cmd_cavalry(e.keycode - KEY_1)
 
 func _hover(g: Vector2) -> void:
@@ -77,9 +83,10 @@ func _wave(dep := 15.0) -> void:
 		3: _foes_at(3, L[1], dep, 3, 3); _foes_at(4, L[3], dep, 3, 2)
 		4: _foes_at(4, L[0], dep, 3, 3); _foes_at(5, L[3] - 0.3, dep, 2, 1)
 		5: _foes_at(3, L[3], dep, 3, 3); _foes_at(3, L[0], dep, 3, 2)
+var button_box: HBoxContainer; var tele := Telemetry.new()
 func _buttons(ui: CanvasLayer) -> void:
 	## Test buttons for the prototype only. Cards and kill drops (DEC-001) are M1 work and are not simulated here.
-	var box := HBoxContainer.new(); box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); box.offset_top = -230; box.offset_bottom = -110; box.offset_left = 30; box.offset_right = -30; box.add_theme_constant_override("separation", 16); ui.add_child(box)
+	var box := HBoxContainer.new(); box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); box.offset_top = -230; box.offset_bottom = -110; button_box = box; box.add_theme_constant_override("separation", 16); ui.add_child(box); _frame()
 	for b: Array in [["弓兵", func() -> void: _reserve(0)], ["盾兵", func() -> void: _reserve(1)], ["騎兵", _best_charge], ["一般", func() -> void: again = {"dense": "0"}; get_tree().reload_current_scene()], ["160 人", func() -> void: again = {"dense": "1"}; get_tree().reload_current_scene()], ["測試", Platform.open_tests]]:
 		if b[0] == "測試" and not Platform.web(): continue
 		var n := Button.new(); n.text = b[0]; n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; n.focus_mode = Control.FOCUS_NONE; n.add_theme_font_size_override("font_size", 40); n.pressed.connect(b[1]); box.add_child(n)
@@ -222,6 +229,7 @@ func _script() -> void:
 
 func _process(dt: float) -> void:
 	var step_dt := minf(dt, 0.1); acc += step_dt; var us := 0.0; var k := 0
+	if "freeze" in String(arg.x): acc = 0.0; step_dt = 0.0 # a fixed picture for visual comparison
 	while acc >= Sim.DT and k < 5:
 		_script(); sim.step(); us += sim.us_last; acc -= Sim.DT; clock += Sim.DT; k += 1
 		if arg.mode == "bench": _top_up()
@@ -230,6 +238,8 @@ func _process(dt: float) -> void:
 	sim.events.clear(); var a := acc / Sim.DT; crowd.refresh(sim, a, step_dt); fx.refresh(sim, a, step_dt)
 	if arg.mode == "bench": _measure(us, k)
 	else:
+		var row := tele.frame(us, k, crowd.us_anim, crowd.us_write, get_viewport())
+		if not row.is_empty(): row.merge({"live": sim.live_foe + sim.live_friend, "foe": sim.live_foe, "kills": sim.kills, "clock": snappedf(clock, 0.1), "squads": sim.squads.size(), "gate": sim.gate_hp}); Platform.tick(JSON.stringify(row))
 		hud.text = "PassGuard M0　技術試作　%s\n敵 %d　我 %d　活兵 %d　擊殺 %d\n%d FPS" % [ProjectSettings.get_setting("application/config/version"), sim.live_foe, sim.live_friend, sim.live_foe + sim.live_friend, sim.kills, Engine.get_frames_per_second()]
 		if arg.mode == "play": hud.text += "　測試模式：自動補兵、城門不扣血" if sim.gate_infinite else ("　城門 %d　最佳 %d" % [sim.gate_hp, save.best_kills("normal")] if sim.gate_hp > 0 else "　城門失守，按「一般」重開")
 	if arg.shoton != "" and clock > float(arg.skip) + 0.3 and shots.is_empty():

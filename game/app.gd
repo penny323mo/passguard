@@ -1,0 +1,199 @@
+extends Node3D
+## The game: menus, one battle at a time, results and saving. The M0 stress scene (main.gd) is only reached through its test routes.
+enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
+var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
+var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "hand": false}
+var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
+var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
+	var Stress := load("res://main.gd")
+	if arg.mode in ["bench", "demo", "stress"] or arg.has("dense") or arg.has("auto") or arg.has("skip") or not Stress.again.is_empty(): var m: Node3D = Stress.new(); add_child(m); set_process(false); set_process_unhandled_input(false); return
+	if arg.mode == "portraits": add_child(Portraits.new(arg.out)); set_process(false); return
+	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true)
+	env = BattleEnv.new(); add_child(env); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
+	cam = Camera3D.new(); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); get_viewport().scaling_3d_scale = clampf(float(arg.scale), 0.3, 1.0)
+	layer = CanvasLayer.new(); add_child(layer); scrim = TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = [Color(0.04, 0.05, 0.07, 0.0), Color(0.04, 0.05, 0.07, 0.94)]; gt.gradient = gr; gt.fill_to = Vector2(0, 1); scrim.texture = gt; scrim.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); scrim.offset_top = -640; scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(scrim)
+	menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
+	if arg.has("tour"): add_child(Tour.new(self, arg))
+
+func _frame() -> void:
+	env.place(cam, get_viewport().get_visible_rect().size)
+	if low > 0.0: # the title looks at the same field from lower down
+		var f := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-33.0), deg_to_rad(8.0), 0)), Vector3(1.0, 4.7, 5.6)); cam.transform = cam.transform.interpolate_with(f, smoothstep(0.0, 1.0, low))
+
+# ------------------------------------------------------------ screens
+func unlocked(id: String) -> bool:
+	var l: Array = stages.order[stages[id].mode]; var i := l.find(id); return i <= 0 or save.best_kills(l[i - 1]) > 0
+func _menu() -> void:
+	at = At.MENU; held = -1; machines.aim(-1); _lit(-1)
+	if hud: hud.queue_free(); hud = null
+	if show_bot == null: _attract()
+	sfx.muted = true; sfx.song("menu"); scrim.visible = false
+func _attract() -> void: # a quiet battle runs behind the menus
+	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()
+	for i in 240: b.step(); b.sim.events.clear(); b.events.clear()
+func go_title() -> void: _menu(); low = 1.0; _frame(); menus.title(_saved_battle() != "")
+func go_modes() -> void: _menu(); menus.modes()
+func go_levels(m: String) -> void: _menu(); menus.levels(m)
+func go_preview(id: String) -> void: _menu(); menus.preview(id)
+func go_settings(from_pause := false) -> void: menus.settings(from_pause)
+func toggle(k: String) -> void:
+	opt[k] = not opt[k]; save.body.settings = opt.duplicate(); _store(); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
+	if hud: hud.reduce = opt.flash; hud.left_hand = opt.hand
+func _store() -> void: Platform.store_save(save.pack())
+
+# ------------------------------------------------------------ battle
+func _open(nb: Battle, counting: bool) -> void:
+	b = nb; stage_id = b.id; show_bot = null; low = 0.0; _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
+	if hud: hud.queue_free()
+	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
+func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Battle.new(conf, id, stages[id]), true)
+func restart() -> void: start_stage(stage_id)
+func start_replay() -> void: var l := b.log.duplicate(); _open(Battle.new(conf, stage_id, stages[stage_id]), false); replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
+func resume_saved() -> void:
+	var o := Battle.thaw(_saved_battle(), conf, stages); save.body.erase("battle")
+	if o == null: _store(); go_title(); return
+	replay_i = -1; partial = true; _open(o, true)
+func _saved_battle() -> String: return String(save.body.get("battle", ""))
+func pause_battle() -> void:
+	if at != At.BATTLE and at != At.COUNT: return
+	_let_go(); at = At.PAUSE; _snapshot(); paused_menu()
+func paused_menu() -> void: menus.paused()
+func unpause() -> void: menus.close(); at = At.COUNT if replay_i < 0 else At.BATTLE; count = 1.6; counted = 0
+func quit_battle() -> void: save.body.erase("battle"); _store(); var m: String = b.stage.mode; show_bot = null; low = 1.0; _frame(); go_levels(m)
+func _snapshot() -> void:
+	if replay_i >= 0 or b.out != Battle.Out.RUN or arg.has("tour"): return
+	snap = 0.0; save.body.battle = b.freeze(); _store()
+func _finish() -> void:
+	at = At.OVER; over_t = 1.5; _let_go(); sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
+	if replay_i >= 0: return
+	save.body.erase("battle")
+	if b.out == Battle.Out.WIN: fresh = b.sim.gate_hp > save.best_kills(b.id); save.set_best_kills(b.id, b.sim.gate_hp); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
+	if not arg.has("tour"): _store()
+func _results() -> void:
+	var l: Array = stages.order[b.stage.mode]; var i := l.find(b.id); menus.result(b, fresh, not partial, l[i + 1] if b.out == Battle.Out.WIN and i + 1 < l.size() else "")
+
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT or w == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if hud and not arg.has("tour"): pause_battle()
+	elif w == NOTIFICATION_WM_GO_BACK_REQUEST and menus and menus.back.is_valid(): menus.back.call()
+
+func _process(dt: float) -> void:
+	if b == null: return
+	if arg.has("probe"): Platform.probe(JSON.stringify(_probe()))
+	if dt > 1.0 and at == At.BATTLE and not arg.has("tour"): pause_battle() # the page was asleep
+	dt = minf(dt, 0.1); var run := at == At.BATTLE or at == At.OVER or at == At.MENU; var n := 0
+	if at == At.COUNT:
+		count -= dt; var c := ceili(count)
+		if c != counted and c > 0 and counted != 0: sfx.play("count"); hud.say(str(c), 1.0)
+		if counted != 0 or c <= 0: counted = c
+		if count <= 0.0: at = At.BATTLE; sfx.play("start"); hud.say(Tx.t("countdown_go"), 1.1)
+	if run:
+		acc += dt * (speed if at == At.BATTLE else 1)
+		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
+		if n >= 4 * speed: acc = 0.0
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
+	if at == At.BATTLE:
+		snap += dt
+		if snap > 5.0: _snapshot()
+	elif at == At.OVER and over_t > 0.0:
+		over_t -= dt
+		if over_t <= 0.0: _results()
+	if at == At.BATTLE:
+		var row := tele.frame(step_us, n, crowd.us_anim, crowd.us_write, get_viewport()); step_us = 0.0
+		if not row.is_empty(): row.live = b.sim.live_foe + b.sim.live_friend; row.clock = snappedf(b.clock(), 0.1); _adapt(row.fps); Platform.tick(JSON.stringify(row))
+	elif tele.last > 0: tele.last = 0; tele.ms.clear()
+
+var slow := 0; var smooth_ := 0
+func _adapt(fps: float) -> void:
+	## A phone that has throttled keeps its frame rate by drawing the 3D view at fewer pixels. The interface stays sharp.
+	var vp := get_viewport(); slow = slow + 1 if fps < 54.0 else 0; smooth_ = smooth_ + 1 if fps > 58.0 else 0
+	if slow >= 2 and vp.scaling_3d_scale > 0.61: vp.scaling_3d_scale = maxf(0.6, vp.scaling_3d_scale - 0.14); slow = 0
+	elif smooth_ >= 25 and vp.scaling_3d_scale < float(arg.scale) - 0.01: vp.scaling_3d_scale = minf(float(arg.scale), vp.scaling_3d_scale + 0.07); smooth_ = 0
+
+func _step() -> void:
+	if show_bot: show_bot.step(b)
+	elif bot and at == At.BATTLE: bot.step(b)
+	if replay_i >= 0: while replay_i < replay.size() and int(replay[replay_i][0]) <= b.sim.tick: b.apply(replay[replay_i]); replay_i += 1
+	var t0 := Time.get_ticks_usec(); var out := b.out
+	if out == Battle.Out.RUN: b.step()
+	else: b.sim.step()
+	step_us += Time.get_ticks_usec() - t0
+	for e: Array in b.sim.events:
+		fx.event(e); machines.event(e); sfx.event(e)
+	b.sim.events.clear()
+	if hud:
+		for e: Dictionary in b.events:
+			if e.type == "card": sfx.play("card")
+			elif e.type == "refill": pass
+			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")
+			hud.event(e)
+		for uid: int in hud.cards.keys(): if b.find(uid) < 0 and not b.queue.any(func(h: Dictionary) -> bool: return h.uid == uid): hud.drop_card(uid)
+	b.events.clear()
+	if out == Battle.Out.RUN and b.out != Battle.Out.RUN: if hud: _finish()
+	if show_bot and b.out != Battle.Out.RUN: _attract()
+
+# ------------------------------------------------------------ one finger: cards from the hand, squads on the field at any time
+func ground(p: Vector2) -> Vector2:
+	var o := cam.project_ray_origin(p); var r := cam.project_ray_normal(p); var q := o + r * (-o.y / minf(r.y, -0.01)); return Vector2(q.x, -q.z)
+func _lit(c: int, state := 0.0) -> void: env.grid_mat.set_shader_parameter("lit", Vector4(c % 5, c / 5, state, 0) if c >= 0 else Vector4(-1, -1, 0, 0))
+func _let_go() -> void:
+	if held >= 0: var o: int = b.sim.squads[held].origin; b.drop(held, b.sim.cell_x(o), b.sim.cell_d(o)); held = -1
+	if hud: hud.sel = -1; hud.hover = -1; hud.hold = 0.0
+	machines.aim(-1); _lit(-1)
+var finger := -1 # browsers may number every new touch differently, so the first finger down is the one that plays
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed and finger < 0: finger = e.index
+		elif e.index != finger: return
+		elif not e.pressed: finger = -1
+	elif e is InputEventScreenDrag and e.index != finger: return
+	if hud == null or replay_i >= 0 and at == At.BATTLE or not (at == At.BATTLE or at == At.COUNT): return
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			var u := hud.card_at(e.position)
+			if u >= 0: hud.sel = u; hud.hold = 0.0; hud.sel_at = e.position; grab = e.position; sfx.play("pick"); return
+			var g := ground(e.position); var q := b.sim.friend_squad_near(g.x, g.y)
+			if at == At.BATTLE and q >= 0 and b.lift(q): held = q; sfx.play("pick"); _hover_squad(g)
+		elif hud.sel >= 0: _play_card(e.position)
+		elif held >= 0:
+			var g := ground(e.position); var r := b.drop(held, g.x, g.y); held = -1; _lit(-1)
+			if r == 0 and b.sim.cell_at(g.x, g.y) < 0: hud.complain(Tx.t("why_move"))
+	elif e is InputEventScreenDrag:
+		if hud.sel >= 0: hud.sel_at = e.position; _hover_card(e.position)
+		elif held >= 0: var g := ground(e.position); b.drag(held, g.x, g.y + 0.15); _hover_squad(g)
+func _hover_squad(g: Vector2) -> void:
+	var c := b.sim.cell_at(g.x, g.y); var st := 0.0
+	if c >= 0: var o := b.sim.squad_at(c, held); st = 1.0 if o >= 0 and b.sim.squads[o].kind == b.sim.squads[held].kind and b.sim.squads[o].tier == 1 and b.sim.squads[held].tier == 1 and b.sim.squads[o].kind in [Sim.Kind.ARCHER, Sim.Kind.GUARD] else 0.0
+	_lit(c, st)
+func _target(p: Vector2) -> Vector2i: # cell and column under the card; the column cards reach the whole field
+	var g := ground(p + Vector2(0, -40)); return Vector2i(b.sim.cell_at(g.x, g.y), clampi(int(floor(g.x + 2.5)), 0, 4) if absf(g.x) < 2.9 and g.y > -0.3 else -1)
+func _hover_card(p: Vector2) -> void:
+	var i := b.find(hud.sel); if i < 0: return
+	var card: String = b.hand[i].card; var t := _target(p); var wide := card in ["tornado", "cavalry"]; hud.hover = -1 if wide else t.x; hud.bad = b.why_not(card, t.x, t.y); machines.aim(t.y if wide else -1)
+func _play_card(p: Vector2) -> void:
+	var u := hud.sel; var t := _target(p); var i := b.find(u); var toss := hud.hold > 0.5 and hud.bin().has_point(p); hud.sel = -1; hud.hover = -1; hud.hold = 0.0; machines.aim(-1)
+	if i < 0: return
+	if toss: b.discard(u); sfx.play("tap")
+	elif p.distance_to(grab) < 40.0 or hud.card_at(p) >= 0: hud.complain(Tx.t(b.hand[i].card + "_d")); return # a tap explains the card
+	elif at != At.BATTLE: return
+	else:
+		var r := b.play(u, t.x, t.y)
+		if r != "": sfx.play("deny"); hud.complain(Tx.t("why_" + r)); return
+		Platform.vibrate(15)
+	hud.drop_card(u)
+
+func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch
+	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
+	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}}
+	for q: int in b.sim.mine:
+		var s: Dictionary = b.sim.squads[q]
+		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)
+	for c in 10: o.cells.append(f.call(cam.unproject_position(Vector3(b.sim.cell_x(c), 0, -b.sim.cell_d(c)))))
+	if hud: o.shown = hud.cards.size(); o.pause = f.call(hud.btn.get_global_rect().get_center()); o.slots = [f.call(hud.slot(0)), f.call(hud.slot(1)), f.call(hud.slot(2))]
+	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): o.buttons[n.t if n.t != "" else String(n.name)] = f.call(n.get_global_rect().get_center())
+	return o

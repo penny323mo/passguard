@@ -18,6 +18,9 @@
 - 未經 Owner 明確批准，不得進入下一個 Phase。
 - 規格有缺漏或矛盾時，記錄並詢問 Owner，不得自行補作。
 
+## Owner 不是 QA
+Owner 只負責產品方向、玩法、美術方向、正常遊玩及最終驗收。測試、診斷及證據由 Agent 負責，不可要求 Owner 逐個版本測試、收集日誌或填表。詳見 [docs/specs/QA-GOVERNANCE.md](docs/specs/QA-GOVERNANCE.md)。
+
 ## 永遠不可
 - 虛構遊戲規格、參考影片內容、測試結果、證據或已完成的工作。
 - 使用本機 Codex 配額（包括 Codex CLI、Codex plugin 及其 subagent）。
@@ -32,10 +35,10 @@
 ## 須先獲 Owner 批准
 - 安裝新依賴或工具。
 - GitHub 或 Supabase 付費、任何破壞性 migration。
-- 進入 M1 或更後階段。
+- 進入 M2 或更後階段（M1 已批准，DEC-017）。
 
 ## 已獲批准（DEC-012，只限 PassGuard 及免費配額）
-GitHub repo 及 push、CI、GitHub Pages、Vercel Preview、獨立 Supabase project。
+GitHub repo 及 push、CI、GitHub Pages、Vercel Preview。Supabase 雲端部署暫緩（DEC-015）；現有 schema、migration、RLS、同步接口及本地存檔必須保留。
 
 DEC-013：Owner 已把 repo 改為 **Public**，並要求 GitHub Pages 及 Vercel 雙平台公開連結。因此任何提交都會公開：不可包含參考影片、對照片、個人資料或憑證。兩個平台只發佈同一個 `v*` release 的檔案。
 

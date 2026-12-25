@@ -1,0 +1,137 @@
+class_name Battle extends RefCounted
+## One stage from the first card to the result: deals, waves, hand, commands and outcome. Holds no nodes and reads no clock.
+enum Out { RUN, WIN, LOSE }
+const DT := Sim.DT
+const HAND := 3
+const EL := {"ice": Sim.El.ICE, "thunder": Sim.El.THUNDER, "fire": Sim.El.FIRE, "arcane": Sim.El.ARCANE}
+const UNIT := {"hero": Sim.Kind.HERO, "archer": Sim.Kind.ARCHER, "guard": Sim.Kind.GUARD, "catapult": Sim.Kind.CATAPULT}
+const FOES := {"light": Sim.Kind.LIGHT, "axe": Sim.Kind.AXE, "giant": Sim.Kind.GIANT, "general": Sim.Kind.GENERAL}
+var sim: Sim; var stage: Dictionary; var id := ""; var out := Out.RUN
+var hand: Array = []                         # {uid, card}
+var queue: Array = []
+var next_uid := 1; var next_wave := 0
+var carriers: Array = []                     # {card, due, units: [[index, generation]], done}
+var events: Array = []                       # {type, ...}; drained by the view
+var log: Array = []                          # accepted commands, for replays
+var leaks := [0, 0, 0, 0, 0]; var first_leak := -1.0; var dealt := 0; var played := 0; var peak := 0
+
+func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
+	id = stage_id; stage = st; sim = Sim.new(conf, int(st.seed)); sim.gate_hp = int(st.gate)
+	for u: Array in st.start: sim.add_friend(UNIT[u[0]], cell(u[1]))
+	for c: String in st.hand: _deal(c, Vector2.INF, "start")
+	sim.events.clear(); events.clear() # the view reads the opening hand directly
+
+## "F1".."F5" is the front row, "R1".."R5" the rear.
+static func cell(s: String) -> int: return int(s.substr(1)) - 1 + (0 if s[0] == "F" else 5)
+func clock() -> float: return sim.tick * DT
+func waves_left() -> int: return stage.waves.size() - next_wave
+
+func step() -> void:
+	if out != Out.RUN: return
+	_waves(); sim.step(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	for e: Array in sim.events:
+		if e[0] == Sim.Ev.GATE:
+			leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
+			if first_leak < 0.0: first_leak = clock()
+	if sim.gate_hp <= 0: _end(Out.LOSE)
+	elif next_wave >= stage.waves.size() and sim.live_foe == 0: _end(Out.WIN)
+
+func _end(o: int) -> void: out = o; events.append({"type": "end", "win": o == Out.WIN})
+
+func _waves() -> void:
+	while next_wave < stage.waves.size() and float(stage.waves[next_wave].t) <= clock():
+		var w: Dictionary = stage.waves[next_wave]; next_wave += 1; var units := []
+		for g: Array in w.foes: # [kind, column 1-5, across, deep, optional extra depth]
+			for i in sim.add_wave(FOES[g[0]], float(g[1]) - 3.0, float(sim.cfg.trial.entry_depth) + (float(g[4]) if g.size() > 4 else 0.0), g[2], g[3]): units.append([i, sim.gen[i]])
+		if w.has("card"): carriers.append({"card": w.card, "due": clock() + float(w.get("due", stage.due)), "units": units, "done": false})
+		if w.has("say"): events.append({"type": "say", "key": w.say})
+
+func _drops() -> void:
+	## A card appears where its squad fell. If the squad is still there at the due time, or slipped past, it comes anyway, once.
+	for c: Dictionary in carriers:
+		if c.done: continue
+		var left := 0; var fell := 0; var at := Vector2.INF; var newest := 1e9
+		for u: Array in c.units:
+			var i: int = u[0]
+			if sim.gen[i] != u[1] or not sim.used[i]: continue
+			if sim.alive[i]: left += 1
+			else:
+				fell += 1
+				if sim.st_t[i] < newest: newest = sim.st_t[i]; at = Vector2(sim.x[i], sim.d[i])
+		if left == 0 and fell > 0: c.done = true; _deal(c.card, at, "kill")
+		elif left == 0 or clock() >= c.due: c.done = true; _deal(c.card, Vector2.INF, "due")
+
+func _deal(card: String, at: Vector2, why: String) -> void:
+	var c := {"uid": next_uid, "card": card}; next_uid += 1; dealt += 1
+	if hand.size() < HAND: hand.append(c)
+	else: queue.append(c)
+	events.append({"type": "card", "uid": c.uid, "card": card, "at": at, "why": why, "queued": hand.size() >= HAND and not hand.has(c)})
+
+func find(uid: int) -> int:
+	for i in hand.size(): if hand[i].uid == uid: return i
+	return -1
+func _use(i: int) -> void:
+	hand.remove_at(i)
+	if not queue.is_empty(): hand.append(queue.pop_front()); events.append({"type": "refill", "uid": hand[-1].uid})
+
+## Why a card cannot go to this place; "" means it can. col is used by the two column cards.
+func why_not(card: String, c: int, col: int) -> String:
+	if card in ["tornado", "cavalry"]: return "" if col >= 0 else "bad_place"
+	if c < 0: return "bad_place"
+	var q := sim.squad_at(c)
+	if UNIT.has(card):
+		if q >= 0: return "occupied"
+		return "rear_only" if card == "catapult" and c < 5 else ""
+	if q < 0 or sim.squads[q].kind != Sim.Kind.HERO: return "need_archer"
+	var s: Dictionary = sim.squads[q]
+	if s.el != Sim.El.NONE and s.el != EL[card]: return "locked"
+	return "max_tier" if s.etier >= 2 else ""
+
+func play(uid: int, c: int, col: int) -> String:
+	var i := find(uid)
+	if out != Out.RUN or i < 0: return "gone"
+	var card: String = hand[i].card; var r := why_not(card, c, col)
+	if r != "": return r
+	if card == "tornado": sim.cmd_tornado(col)
+	elif card == "cavalry": sim.cmd_cavalry(col)
+	elif UNIT.has(card): sim.add_friend(UNIT[card], c); sim.events.append([Sim.Ev.DROP, sim.cell_x(c), sim.cell_d(c), 0])
+	else: sim.cmd_enchant(sim.squad_at(c), EL[card])
+	played += 1; _use(i); log.append([sim.tick, "play", uid, c, col]); return ""
+
+func discard(uid: int) -> bool:
+	var i := find(uid)
+	if i < 0 or out != Out.RUN: return false
+	_use(i); log.append([sim.tick, "discard", uid]); return true
+func lift(q: int) -> bool:
+	if out != Out.RUN or not sim.cmd_lift(q): return false
+	log.append([sim.tick, "lift", q]); return true
+func drag(q: int, x: float, d: float) -> void: sim.cmd_drag(q, x, d); log.append([sim.tick, "drag", q, x, d])
+func drop(q: int, x: float, d: float) -> int: log.append([sim.tick, "drop", q, x, d]); return sim.cmd_drop(q, x, d)
+func apply(c: Array) -> void:
+	match c[1]:
+		"play": play(c[2], c[3], c[4])
+		"discard": discard(c[2])
+		"lift": lift(c[2])
+		"drag": drag(c[2], c[3], c[4])
+		"drop": drop(c[2], c[3], c[4])
+
+func stars() -> int: return 0 if out != Out.WIN else (3 if sim.gate_hp >= int(stage.gate) else (2 if sim.gate_hp * 2 >= int(stage.gate) else 1))
+func state_hash() -> int: return hash([sim.state_hash(), hand, queue, next_wave, out])
+
+# ---------------------------------------------------------------- snapshot: every script variable of both objects
+static func _vars(o: Object, skip: Array) -> Dictionary:
+	var r := {}
+	for p in o.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not p.name in skip: r[p.name] = o.get(p.name)
+	return r
+static func _put(o: Object, v: Dictionary) -> void:
+	for k: String in v:
+		if v[k] is Array: (o.get(k) as Array).assign(v[k])
+		else: o.set(k, v[k])
+func freeze() -> String: return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": id, "battle": _vars(self, ["sim", "stage", "events", "log"]), "sim": _vars(sim, ["cfg", "K", "events"])}).compress(FileAccess.COMPRESSION_DEFLATE))
+static func thaw(text: String, conf: Dictionary, stages: Dictionary) -> Battle:
+	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(4 << 20, FileAccess.COMPRESSION_DEFLATE)
+	if raw.is_empty(): return null
+	var o: Variant = bytes_to_var(raw)
+	if not (o is Dictionary) or o.get("v") != 1 or not stages.has(o.get("id")): return null
+	var b := Battle.new(conf, o.id, stages[o.id]); _put(b, o.battle); _put(b.sim, o.sim); return b

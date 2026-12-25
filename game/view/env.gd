@@ -1,6 +1,6 @@
 class_name BattleEnv extends Node3D
 ## Forest pass: ground blend, rocks, trees, undergrowth, gate wall, light. Fixed seed so that every run looks the same.
-var grid_mat: ShaderMaterial; var sun: DirectionalLight3D; var rng := RandomNumberGenerator.new()
+var grid_mat: ShaderMaterial; var sun: DirectionalLight3D; var rng := RandomNumberGenerator.new(); var wide: Array[Node3D] = []
 func tx(n: String) -> Texture2D: return load("res://assets/env/%s.jpg" % n)
 func meshes(n: String) -> Dictionary:
 	var r: Dictionary = {}; var s: Node = load("res://assets/env/%s.glb" % n).instantiate()
@@ -18,20 +18,51 @@ func _init() -> void:
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color(0.45, 0.58, 0.80); sm.sky_horizon_color = Color(0.92, 0.86, 0.74); sm.ground_bottom_color = Color(0.30, 0.25, 0.18); sm.ground_horizon_color = Color(0.62, 0.54, 0.42); sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY; e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_depth_begin = 20.0; e.fog_depth_end = 40.0; e.fog_light_color = Color(0.50, 0.55, 0.52); e.fog_density = 0.35; e.fog_sky_affect = 0.0; e.adjustment_enabled = true; e.adjustment_saturation = 0.98; e.adjustment_contrast = 1.08; we.environment = e; add_child(we)
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-52, 38, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 1.75; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 27.0; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 0.8; sun.shadow_opacity = 0.86; add_child(sun)
-	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(20, 34); g.mesh = pm; g.position = Vector3(0, 0, -11); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/ground.gdshader")
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(64, 34); g.mesh = pm; g.position = Vector3(0, 0, -11); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/ground.gdshader")
 	for k: Array in [["path", "park_dirt"], ["soil", "brown_mud_leaves_01"], ["grass", "leafy_grass"]]: gm.set_shader_parameter(k[0] + "_d", tx(k[1] + "_diff_1k")); gm.set_shader_parameter(k[0] + "_n", tx(k[1] + "_nor_gl_1k"))
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; gm.set_shader_parameter("noise", ImageTexture.create_from_image(_seamless(fn))); g.material_override = gm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
-	_grid(); _castle(); _rocks(); _plants()
+	g.add_to_group("ground"); _grid()
+	for part: Array in [["castle", _castle], ["rocks", _rocks], ["plants", _plants]]:
+		var n0 := get_child_count(); part[1].call()
+		for i in range(n0, get_child_count()): get_child(i).add_to_group(part[0])
+	var n1 := get_child_count(); _sides()
+	for i in range(n1, get_child_count()): wide.append(get_child(i))
+	set_wide(false)
+const PHONE_ASPECT := 0.62
+func place(cam: Camera3D, vs: Vector2) -> void:
+	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
+	## Wider screens (unfolded phone, landscape) keep the board size of a phone-shaped view and show more forest at the sides.
+	var asp := vs.x / vs.y; cam.fov = 38.0; var hf := 2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * minf(asp, PHONE_ASPECT)); var dist := 5.0 / 0.76 * 0.5 / tan(hf * 0.5); var pitch := deg_to_rad(55.0)
+	cam.rotation = Vector3(-pitch, 0, 0); var fwd := Vector3(0, -sin(pitch), -cos(pitch)); var up := Vector3(0, cos(pitch), -sin(pitch)); var board := Vector3(0, 0, -1.0) # board centre is placed at 27 % from the bottom edge
+	var y := -(1.0 - 2.0 * 0.27) * tan(deg_to_rad(cam.fov) * 0.5); cam.position = board - (fwd + up * y) * dist
+	set_wide(asp > PHONE_ASPECT)
+func set_wide(on: bool) -> void:
+	for n in wide: n.visible = on
+func _sides() -> void:
+	## Only for wide screens: the wall and the forest go on past the phone view. Nothing here touches the battlefield.
+	for c in castle_parts: for sx in [-1.0, 1.0]: var i := MeshInstance3D.new(); i.mesh = c.mesh; i.material_override = c.material_override; i.position = c.position + Vector3(sx * 9.0, 0, 0); add_child(i)
+	_forest(func(side: float, z: float) -> void: for x in [7.6, 9.6, 11.8, 14.2, 16.8]: _tree(side * (x + rng.randf_range(-0.6, 0.6)), z + rng.randf_range(-0.6, 0.6), rng.randf_range(0.95, 1.35)), 2.1, 2.6)
+	var xf := []
+	for j in 60: var side := -1.0 if j % 2 else 1.0; xf.append(at(side * rng.randf_range(5.2, 15.0), rng.randf_range(-19.0, 0.0), rng.randf_range(0.9, 1.7)))
+	multi(foliage["bush0"], leaf_low, xf, false)
 func _seamless(fn: FastNoiseLite) -> Image:
 	var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); return im
 func _grid() -> void:
 	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(5, 2); m.mesh = p; m.position = Vector3(0, 0.012, -1); grid_mat = ShaderMaterial.new(); grid_mat.shader = load("res://shaders/grid.gdshader"); m.material_override = grid_mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+var castle_parts: Array[MeshInstance3D] = []; var foliage: Dictionary; var leaf: ShaderMaterial; var leaf_low: ShaderMaterial; var bark: StandardMaterial3D; var tr: Array = []
+func _tree(x: float, z: float, s: float) -> void: tr[rng.randi() % 3].append(at(x, z, s))
+func _forest(row: Callable, a: float, b: float) -> void:
+	tr = [[], [], []]
+	for side in [-1.0, 1.0]:
+		var z := -20.0
+		while z < 0.4: row.call(side, z); z += rng.randf_range(a, b)
+	for k in 3: multi(foliage["tree%d_leaf" % k], leaf, tr[k]); multi(foliage["tree%d_bark" % k], bark, tr[k])
 func _castle() -> void:
 	var ms := meshes("castle"); var st := StandardMaterial3D.new(); st.albedo_texture = tx("rock_wall_08_diff_1k"); st.normal_enabled = true; st.normal_texture = tx("rock_wall_08_nor_gl_1k"); st.uv1_triplanar = true; st.uv1_world_triplanar = true; st.uv1_scale = Vector3.ONE * 0.55; st.roughness = 0.9; st.albedo_color = Color(1.05, 1.0, 0.94); st.vertex_color_use_as_albedo = true
-	var rf := StandardMaterial3D.new(); rf.albedo_color = Color(0.16, 0.26, 0.46); rf.albedo_texture = tx("rock_wall_08_diff_1k"); rf.uv1_triplanar = true; rf.uv1_scale = Vector3.ONE * 1.3; rf.roughness = 0.7
+	var rf := StandardMaterial3D.new(); rf.albedo_color = Color(0.40, 0.62, 1.10); rf.albedo_texture = tx("rock_wall_08_diff_1k"); rf.uv1_triplanar = true; rf.uv1_scale = Vector3.ONE * 1.3; rf.roughness = 0.7
 	var wd := StandardMaterial3D.new(); wd.albedo_color = Color(0.42, 0.30, 0.20); wd.roughness = 0.8
 	var fl: StandardMaterial3D = st.duplicate(); fl.albedo_color = Color(1.42, 1.34, 1.20); fl.uv1_scale = Vector3.ONE * 0.9
-	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else wd); i.position = Vector3(0, 0, 0.42); add_child(i)
+	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else wd); i.position = Vector3(0, 0, 0.42); add_child(i); castle_parts.append(i)
 func _rocks() -> void:
 	for n: String in ["namaqualand_boulder_02", "rock_moss_set_01", "dead_tree_trunk"]:
 		var ms := meshes(n); var m := StandardMaterial3D.new(); m.albedo_texture = tx(n + "_diff"); m.normal_enabled = true; m.normal_texture = tx(n + "_nor_gl"); m.roughness = 0.9; m.albedo_color = Color(1.25, 1.2, 1.1); var keys := ms.keys(); keys.sort(); var idx := 0
@@ -44,11 +75,8 @@ func _rocks() -> void:
 func _plants() -> void:
 	var ms := meshes("foliage"); var at_: Texture2D = load("res://assets/env/leaf_atlas.png"); var lm := ShaderMaterial.new(); lm.shader = load("res://shaders/foliage.gdshader"); lm.set_shader_parameter("atlas", at_); lm.set_shader_parameter("tint", Color(0.80, 0.95, 0.70)); lm.set_shader_parameter("sway", 0.05); var gm: ShaderMaterial = lm.duplicate(); gm.set_shader_parameter("sway", 0.03); gm.set_shader_parameter("tint", Color(0.80, 0.88, 0.60))
 	var bm := StandardMaterial3D.new(); bm.albedo_texture = tx("dead_tree_trunk_diff"); bm.albedo_color = Color(0.75, 0.66, 0.56); bm.roughness = 0.95
-	var tr := [[], [], []]
-	for side in [-1.0, 1.0]:
-		var z := -20.0
-		while z < 0.4: tr[rng.randi() % 3].append(at(side * rng.randf_range(4.05, 4.45) - z * 0.012 * side * side, z, rng.randf_range(0.78, 1.02))); tr[rng.randi() % 3].append(at(side * rng.randf_range(5.2, 6.4), z + 0.6, rng.randf_range(0.95, 1.3))); z += rng.randf_range(1.15, 1.7)
-	for k in 3: multi(ms["tree%d_leaf" % k], lm, tr[k]); multi(ms["tree%d_bark" % k], bm, tr[k])
+	foliage = ms; leaf = lm; leaf_low = gm; bark = bm
+	_forest(func(side: float, z: float) -> void: tr[rng.randi() % 3].append(at(side * rng.randf_range(4.05, 4.45) - z * 0.012, z, rng.randf_range(0.78, 1.02))); tr[rng.randi() % 3].append(at(side * rng.randf_range(5.2, 6.4), z + 0.6, rng.randf_range(0.95, 1.3))), 1.15, 1.7)
 	for b in 2:
 		var xf := []
 		for j in 42: var side := -1.0 if j % 2 else 1.0; xf.append(at(side * (3.15 + absf(rng.randfn(0.0, 0.45))), rng.randf_range(-20.0, 0.0), rng.randf_range(0.7, 1.5)))

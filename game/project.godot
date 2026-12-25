@@ -1,7 +1,7 @@
 config_version=5
 
 [application]
-config/name="PassGuard M0"
+config/name="PassGuard"
 config/version="0.1.0-dev"
 config/icon="res://icon.png"
 run/main_scene="res://main.tscn"
@@ -24,6 +24,9 @@ texture={
 "compress/high_quality": false,
 "mipmaps/generate": true
 }
+wav={
+"compress/mode": 2
+}
 
 [input_devices]
 pointing/emulate_touch_from_mouse=true
@@ -35,6 +38,7 @@ common/physics_ticks_per_second=60
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
 renderer/rendering_method.web="gl_compatibility"
+driver/depth_prepass/enable.web=false
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 lights_and_shadows/directional_shadow/size=2048

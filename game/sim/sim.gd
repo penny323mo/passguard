@@ -1,10 +1,11 @@
 class_name Sim extends RefCounted
 ## Fixed 60 Hz battle simulation. Holds no nodes. Depth d is the distance from the gate line; world z = -d.
 
-enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT }
+enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE }
-const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant"]
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW }
+enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
+const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
 const DT := 1.0 / 60.0
 const GX := 14          # spatial grid, 0.6 cell
@@ -26,6 +27,13 @@ var engaged := PackedInt32Array()            # attackers on each friendly
 var squads: Array = []                       # Dictionary per squad
 var proj: Array = []                         # {x0,d0,x1,d1,t,dur,tgt,gen,dmg}
 var events: Array = []                       # [type, x, d, extra]; drained by the view
+var slow_t := PackedFloat32Array(); var slow_k := PackedFloat32Array()      # ice
+var burn_n := PackedInt32Array(); var burn_t := PackedFloat32Array(); var burn_d := PackedFloat32Array() # fire
+var bolts: Array = []                        # arcane arrows: {x,d,vx,vd,t,left,mult,vol}
+var zaps: Array = []                         # pending lightning jumps: {t,x,d,dmg,mults,hit}
+var stones: Array = []                       # catapult shots: {x0,d0,x1,d1,t,dur}
+var vortex: Array = []                       # tornado: {col,t,hit}
+var last_dead := Vector2.ZERO
 var gate_hp := 5
 var gate_leaks := 0
 var kills := 0
@@ -45,8 +53,8 @@ func _init(conf: Dictionary, seed_ := 12345) -> void:
 	for k in NAMES: K.append(conf.kinds[k])
 	for a in [alive, used, foe, fired]: a.resize(MAXU)
 	for a in [kind, squad, slot, st, tgt, gen, var_a, engaged, nxt]: a.resize(MAXU)
-	for a in [x, d, px, pd, yaw, pyaw, hp, st_t, cd, home, spd, flash, kx, kd, delay]: a.resize(MAXU)
-	head.resize(GX * GD)
+	for a in [x, d, px, pd, yaw, pyaw, hp, st_t, cd, home, spd, flash, kx, kd, delay, slow_t, slow_k, burn_t, burn_d]: a.resize(MAXU)
+	burn_n.resize(MAXU); head.resize(GX * GD)
 
 func rnd() -> float:
 	rng_state = (rng_state * 1103515245 + 12345) & 0x7fffffff
@@ -60,6 +68,7 @@ func cell_at(wx: float, wd: float) -> int:
 
 func slot_off(tier: int, s: int) -> Vector2:
 	var sp: float = cfg.trial.spacing_view
+	if tier == 0: return Vector2.ZERO        # one archer or one machine
 	if tier == 1: return [Vector2(0, 0.10), Vector2(-0.30, -0.08), Vector2(0.30, -0.08)][s]
 	return Vector2((s % 3 - 1) * sp, (1 - s / 3) * sp)
 
@@ -71,24 +80,27 @@ func spawn(k: int, is_foe: bool, ux: float, ud: float, sq: int, sl: int) -> int:
 	used[i] = 1; alive[i] = 1; kind[i] = k; foe[i] = 1 if is_foe else 0; squad[i] = sq; slot[i] = sl
 	x[i] = ux; d[i] = ud; px[i] = ux; pd[i] = ud; yaw[i] = 0.0 if is_foe else PI; pyaw[i] = yaw[i]; hp[i] = K[k].hp
 	st[i] = St.IDLE; st_t[i] = rnd() * 2.0; cd[i] = rnd() * 0.3; tgt[i] = -1; fired[i] = 0; home[i] = ux; gen[i] += 1
-	spd[i] = float(K[k].speed) * (0.96 + 0.08 * rnd()); flash[i] = 0; kx[i] = 0; kd[i] = 0; delay[i] = 0.1 * rnd(); var_a[i] = int(rnd() * 3.0); engaged[i] = 0
+	spd[i] = float(K[k].speed) * (0.96 + 0.08 * rnd()); flash[i] = 0; kx[i] = 0; kd[i] = 0; delay[i] = 0.1 * rnd(); var_a[i] = int(rnd() * 3.0); engaged[i] = 0; slow_t[i] = 0; burn_n[i] = 0
 	return i
 
 func add_friend(k: int, c: int, tier := 1) -> int:
 	if squad_at(c) >= 0: return -1
+	if k == Kind.HERO or k == Kind.CATAPULT: tier = 0
 	var id := squads.size(); var m: Array[int] = []
-	for s in (3 if tier == 1 else 9):
+	for s in [1, 3, 9][tier]:
 		var o := slot_off(tier, s); m.append(spawn(k, false, cell_x(c) + o.x, cell_d(c) + o.y, id, s))
-	squads.append({"foe": false, "kind": k, "tier": tier, "cell": c, "m": m, "lift": false, "lift_t": 0.0, "lx": 0.0, "ld": 0.0, "cd": 0.3, "form": 0.0, "vol": 0.0, "dead": false})
+	squads.append({"foe": false, "kind": k, "tier": tier, "cell": c, "m": m, "lift": false, "lift_t": 0.0, "lx": 0.0, "ld": 0.0, "cd": 0.3, "form": 0.0, "vol": 0.0, "dead": false, "el": El.NONE, "etier": 0, "origin": c})
 	mine.append(id); return id
 
 func add_foes(k: int, cx: float, dep: float, cols: int, rows: int) -> int:
-	var id := -1; var m: Array[int] = []; var sp := 0.34 if k != Kind.GIANT else 0.78
+	return add_wave(k, cx, dep, cols, rows).size()
+func add_wave(k: int, cx: float, dep: float, cols: int, rows: int) -> Array[int]:
+	var id := -1; var m: Array[int] = []; var sp := 0.34 if k < Kind.GIANT else 0.78
 	for r in rows:
 		for c in cols:
 			var i := spawn(k, true, cx + (c - (cols - 1) * 0.5) * sp + (rnd() - 0.5) * 0.05, dep + r * sp * 1.05 + (rnd() - 0.5) * 0.06, id, r * cols + c)
 			if i >= 0: m.append(i)
-	return m.size()
+	return m
 
 func squad_at(c: int, except := -1) -> int:
 	for i in mine:
@@ -121,9 +133,11 @@ func cmd_drop(id: int, wx: float, wd: float) -> int:
 	s.lift = false; var c := cell_at(wx, wd); var o := squad_at(c, id) if c >= 0 else -1; var res := 1
 	if s.dead: return 0
 	if c < 0: c = s.origin; res = 0; events.append([Ev.REFUSE, wx, wd, 0])
+	elif s.kind == Kind.CATAPULT and c < 5: c = s.origin; res = 0; events.append([Ev.REFUSE, wx, wd, 0])
+	elif o >= 0 and squads[o].kind == Kind.CATAPULT and s.origin < 5: c = s.origin; res = 0; events.append([Ev.REFUSE, wx, wd, 0])
 	elif o >= 0:
 		var t: Dictionary = squads[o]
-		if t.kind == s.kind and t.tier == 1 and s.tier == 1 and s.kind != Kind.LANCER: _merge(id, o); return 2
+		if t.kind == s.kind and t.tier == 1 and s.tier == 1 and s.kind in [Kind.ARCHER, Kind.GUARD]: _merge(id, o); return 2
 		t.cell = s.origin; t.form = 0.5; res = 3
 	s.cell = c; s.form = 0.0
 	for i: int in s.m:
@@ -158,24 +172,35 @@ func cmd_cavalry(col: int, count := 3) -> void:
 	squads.append({"foe": false, "kind": Kind.LANCER, "tier": 1, "cell": -9, "m": m, "lift": false, "dead": false, "hit": {}, "cd": 0.0, "form": 0.0, "origin": -9, "lift_t": 0.0}); mine.append(id)
 	events.append([Ev.CHARGE, float(col) - 2.0, 2.9, id])
 
+func cmd_enchant(id: int, el: int) -> bool:
+	var s: Dictionary = squads[id]
+	if s.dead or s.kind != Kind.HERO or s.etier >= 2 or s.el != El.NONE and s.el != el: return false
+	s.el = el; s.etier += 1
+	for i: int in s.m: events.append([Ev.ENCHANT, x[i], d[i], el, s.etier, i])
+	return true
+
+func cmd_tornado(col: int) -> void: vortex.append({"col": col, "t": 0.0, "hit": {}}); events.append([Ev.VORTEX, float(col) - 2.0, 0.0, 0])
+
 # ---------------------------------------------------------------- step
 func _state(i: int, s: int) -> void: st[i] = s; st_t[i] = 0.0; fired[i] = 0
 
-func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0) -> void:
+func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
 	if not alive[i] or st[i] == St.LIFT and cfg.trial.lift_immune: return
 	var k := kind[i]; var front := false
+	if k == Kind.GENERAL and not elemental: dmg *= 0.65            # heavy armour
 	if k == Kind.GUARD:                          # 120 degree frontal shield
 		var a := absf(angle_difference(yaw[i], atan2(fx - x[i], -(fd - d[i]))))
 		if a < deg_to_rad(60): dmg *= 0.6; front = true
 	hp[i] -= maxf(1.0, roundf(dmg)); flash[i] = 1.0
-	var dx := x[i] - fx; var dd := d[i] - fd; var l := maxf(sqrt(dx * dx + dd * dd), 0.01); push *= 0.25 if k == Kind.GIANT else 1.0
+	var dx := x[i] - fx; var dd := d[i] - fd; var l := maxf(sqrt(dx * dx + dd * dd), 0.01); push *= 0.25 if k == Kind.GIANT or k == Kind.GENERAL else 1.0
 	kx[i] += dx / l * push; kd[i] += dd / l * push
-	events.append([Ev.STEEL if front else Ev.HIT, x[i], d[i], by, dx / l, dd / l, k])
+	if by == -2: events.append([Ev.BURN, x[i], d[i], i])
+	else: events.append([Ev.STEEL if front else Ev.HIT, x[i], d[i], by, dx / l, dd / l, k])
 	if hp[i] <= 0.0:
 		alive[i] = 0; _state(i, St.DEAD); events.append([Ev.DEATH, x[i], d[i], k])
-		if foe[i]: kills += 1
+		if foe[i]: kills += 1; last_dead = Vector2(x[i], d[i])
 	elif k == Kind.GUARD and st[i] in [St.IDLE, St.BRACE, St.BLOCK]: _state(i, St.BLOCK)
-	elif k != Kind.GIANT and st[i] in [St.IDLE, St.MOVE] and not (k == Kind.ARCHER): _state(i, St.HIT)
+	elif by != -2 and k in [Kind.LIGHT, Kind.AXE, Kind.LANCER] and st[i] in [St.IDLE, St.MOVE]: _state(i, St.HIT)
 
 func _grid() -> void:
 	head.fill(-1)
@@ -202,7 +227,7 @@ func _nearest(i: int, r: float, want_foe: int, half_w: float) -> int:
 func step() -> void:
 	var t0 := Time.get_ticks_usec(); tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
-	_grid(); _friends(); _foes(); _charge(); _separate(); _projectiles(); _finish()
+	_grid(); _friends(); _foes(); _charge(); _separate(); _projectiles(); _magic(); _finish()
 	us_last = Time.get_ticks_usec() - t0
 
 func _turn(i: int, a: float, rate := 9.0) -> void: yaw[i] = lerp_angle(yaw[i], a, minf(1.0, rate * DT))
@@ -225,21 +250,22 @@ func _friends() -> void:
 		s.cd -= DT; s.form = maxf(0.0, s.form - DT)
 		if tick % 9 == id % 9: _refill(s)
 		var volley := false
-		if s.kind == Kind.ARCHER and s.cd <= 0.0 and s.form <= 0.0:
+		if s.kind == Kind.CATAPULT: _catapult(id, s); continue
+		if (s.kind == Kind.ARCHER or s.kind == Kind.HERO) and s.cd <= 0.0 and s.form <= 0.0:
 			for i: int in s.m:
 				if alive[i] and st[i] == St.IDLE:
 					var t := _aim(i, s, volley)
 					if t < 0: break
 					tgt[i] = t; volley = true
 			if volley:
-				s.cd = K[0].period
+				s.cd = K[s.kind].period
 				for i: int in s.m:
 					if alive[i] and tgt[i] >= 0: delay[i] = (slot[i] / 3) * 0.05 * (1 if s.tier == 2 else 0) + rnd() * 0.03; _state(i, St.ATTACK); st_t[i] = -delay[i]
 			else: s.cd = 0.1
 		for i: int in s.m:
 			if not alive[i]: continue
 			any = true; st_t[i] += DT; cd[i] -= DT; var o := slot_off(s.tier, slot[i]); var hx := cx + o.x; var hd := cdp + o.y; var dx := hx - x[i]; var dd := hd - d[i]; var l := sqrt(dx * dx + dd * dd)
-			if s.kind == Kind.ARCHER: _archer(i, s, l, dx, dd)
+			if s.kind != Kind.GUARD: _archer(i, s, l, dx, dd)
 			else: _guard(i, s, l, dx, dd)
 		if not any: s.dead = true
 
@@ -256,9 +282,10 @@ func _archer(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 		if not fired[i] and st_t[i] >= 0.45:
 			fired[i] = 1; var t := tgt[i]
 			if t >= 0:
-				var dist := Vector2(x[t] - x[i], d[t] - d[i]).length(); var dur := clampf(dist / 13.0, 0.18, 0.55)
-				proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(K[0].dmg if s.tier == 1 else K[0].dmg9), "h1": 0.45 if kind[t] != Kind.GIANT else 0.9})
-				events.append([Ev.SHOT, x[i], d[i], s.tier])
+				var dist := Vector2(x[t] - x[i], d[t] - d[i]).length(); var dur := clampf(dist / 13.0, 0.18, 0.55); var P: Dictionary = K[s.kind]
+				if s.el == El.ARCANE: _arcane(i, t, s)
+				else: proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(P.dmg if s.tier < 2 else P.dmg9), "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.9, "el": s.el, "et": s.etier})
+				events.append([Ev.SHOT, x[i], d[i], s.tier, s.el])
 		if st_t[i] >= 1.0: _state(i, St.IDLE); tgt[i] = -1
 		return
 	if _walk_to(i, l, dx, dd, s.form): return
@@ -267,7 +294,7 @@ func _archer(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 
 func _aim(i: int, s: Dictionary, _v: bool) -> int:
 	## nearest to the gate inside range and 1.25 columns; members spread over the leading targets
-	var best := -1; var bv := 1e9; var cx := cell_x(s.cell); var r2: float = K[0].range * K[0].range; var lat: float = K[0].lateral
+	var best := -1; var bv := 1e9; var cx := cell_x(s.cell); var r2: float = K[s.kind].range * K[s.kind].range; var lat: float = K[s.kind].lateral
 	for j in n:
 		if not foe[j] or not alive[j]: continue
 		var dx := x[j] - cx
@@ -322,15 +349,21 @@ func _foes() -> void:
 		if not foe[i] or not alive[i]: continue
 		var k := kind[i]; var P: Dictionary = K[k]; st_t[i] += DT; cd[i] -= DT; var t := tgt[i]
 		if t >= 0 and (not alive[t] or st[t] == St.LIFT or st[t] == St.CHARGE): t = -1; tgt[i] = -1
-		var contact: float = P.contact; var tot: float = [0, 0, 0, 0.95, 1.1, 1.8][k]; var reach: float = float(P.range) + (0.26 if k != Kind.GIANT else 0.15)
+		var contact: float = P.contact; var tot: float = P.total; var big := k == Kind.GIANT or k == Kind.GENERAL; var reach: float = float(P.range) + (0.15 if big else 0.26)
 		if st[i] == St.ATTACK:
-			if t >= 0 and st_t[i] < contact * 0.8: _face(i, t, 8.0)
+			if t >= 0 and st_t[i] < contact * 0.8 and k != Kind.GENERAL: _face(i, t, 8.0)
 			if not fired[i] and st_t[i] >= contact:
 				fired[i] = 1
 				if k == Kind.GIANT:
 					var sx := x[i] + sin(yaw[i]) * 0.7; var sd := d[i] - cos(yaw[i]) * 0.7; events.append([Ev.SLAM, sx, sd, 0])
 					for j in n:
 						if alive[j] and not foe[j] and (x[j] - sx) ** 2 + (d[j] - sd) ** 2 < 0.64: hurt(j, P.dmg, x[i], d[i], k, 0.5)
+				elif k == Kind.GENERAL:                  # the arc was fixed when the warning appeared
+					events.append([Ev.SWEEP, x[i], d[i], yaw[i]])
+					for j in n:
+						if alive[j] and not foe[j]:
+							var qx := x[j] - x[i]; var qd := d[j] - d[i]
+							if qx * qx + qd * qd < float(P.arc_r) ** 2 and absf(angle_difference(yaw[i], atan2(qx, -qd))) < deg_to_rad(float(P.arc) * 0.5): hurt(j, P.dmg, x[i], d[i], k, 0.6)
 				elif t >= 0 and Vector2(x[t] - x[i], d[t] - d[i]).length() < reach + 0.15: hurt(t, P.dmg, x[i], d[i], k, 0.12)
 			if st_t[i] >= tot: _state(i, St.IDLE)
 			continue
@@ -338,12 +371,14 @@ func _foes() -> void:
 			if st_t[i] < 0.36: continue
 			_state(i, St.IDLE)
 		if t < 0 and (tick + i) % 9 == 0 and d[i] < 4.0: t = _nearest(i, 1.5 if d[i] < 2.8 else 1.25, 0, 0.75 if d[i] > 2.2 else 0.95); tgt[i] = t
-		var vx := 0.0; var vd := -1.0; var sp := spd[i]
+		var vx := 0.0; var vd := -1.0; var sp := spd[i] * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0)
 		if t >= 0:
 			var dx := x[t] - x[i]; var dd := d[t] - d[i]; var l := sqrt(dx * dx + dd * dd)
 			if l < reach:
 				_face(i, t, 8.0)
-				if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(P.period) * (0.95 + 0.1 * rnd())
+				if cd[i] <= 0.0:
+					_state(i, St.ATTACK); cd[i] = float(P.period) * (0.95 + 0.1 * rnd())
+					if k == Kind.GENERAL: yaw[i] = atan2(dx, -dd); pyaw[i] = yaw[i]; events.append([Ev.WARN, x[i], d[i], yaw[i], P.arc_r, P.arc, contact])
 				elif st[i] == St.MOVE: _state(i, St.IDLE)
 				continue
 			vx = dx / l; vd = dd / l
@@ -351,7 +386,7 @@ func _foes() -> void:
 		else:
 			vx = clampf((home[i] - x[i]) * 0.8, -0.4, 0.4)
 		# queue behind a comrade who stands still, or slip around him
-		var ax := x[i] + vx * 0.36; var ad := d[i] + vd * (0.36 if k != Kind.GIANT else 0.62); var block := -1; var g := clampi(int((ax + 4.2) / GS), 0, GX - 1) + clampi(int((ad + 1.8) / GS), 0, GD - 1) * GX; var j := head[g]
+		var ax := x[i] + vx * 0.36; var ad := d[i] + vd * (0.62 if big else 0.36); var block := -1; var g := clampi(int((ax + 4.2) / GS), 0, GX - 1) + clampi(int((ad + 1.8) / GS), 0, GD - 1) * GX; var j := head[g]
 		var rr := (float(P.radius) + 0.13) ** 2
 		while j >= 0:
 			if j != i and foe[j] and (x[j] - ax) ** 2 + (d[j] - ad) ** 2 < rr and (st[j] != St.MOVE or spd[j] < sp * 0.6 and k != kind[j]): block = j; break
@@ -382,7 +417,7 @@ func _charge() -> void:
 			if t > float(P.time) + 0.15: # leaves at a gallop up the road edge; removed when out of the fight
 				_release(i); continue
 			for j in n: # riders swerve round giants, who stagger aside: neither side passes through the other
-				if foe[j] and alive[j] and kind[j] == Kind.GIANT:
+				if foe[j] and alive[j] and (kind[j] == Kind.GIANT or kind[j] == Kind.GENERAL):
 					var gx := x[i] - x[j]; var gd := d[j] - d[i]
 					if gd > -0.75 and gd < 2.4 and absf(gx) < 0.74:
 						var side := signf(gx) if absf(gx) > 0.03 else 1.0; var need := 0.74 - absf(gx); var near := clampf(2.2 - gd, 0.2, 1.0)
@@ -394,7 +429,7 @@ func _charge() -> void:
 					var dx := x[j] - x[i]; var dd := d[j] - d[i]
 					if absf(dx) < 0.36 + float(K[kind[j]].radius) * 0.5 and dd > -0.2 and dd < minf(0.95, 0.25 + t * 1.6): # the lance comes down during the first strides
 						s.hit[j * 1000 + gen[j]] = true; hurt(j, P.dmg, x[i] + dx * 0.4, d[i], Kind.LANCER, 0.0); var sd := signf(dx) if absf(dx) > 0.02 else (1.0 if j % 2 else -1.0)
-						if kind[j] != Kind.GIANT: kx[j] += sd * 3.4; kd[j] += 2.6
+						if kind[j] != Kind.GIANT and kind[j] != Kind.GENERAL: kx[j] += sd * 3.4; kd[j] += 2.6
 		if not any: s.dead = true
 
 func _separate() -> void:
@@ -424,11 +459,119 @@ func _projectiles() -> void:
 		p.t += DT; var t: int = p.tgt; var ok: bool = alive[t] == 1 and gen[t] == p.gen
 		if ok: p.x1 = x[t]; p.d1 = d[t]
 		if p.t >= p.dur:
-			if ok: hurt(t, p.dmg, p.x0, p.d0, Kind.ARCHER, 0.25)
+			if ok:
+				var el: int = p.get("el", El.NONE); hurt(t, p.dmg, p.x0, p.d0, Kind.ARCHER, 0.25, el != El.NONE)
+				match el:
+					El.ICE:
+						_slow(t)
+						if p.et == 2: for j in _around(x[t], d[t], 0.7, 2, {t: 1}): _slow(j)
+					El.THUNDER: events.append([Ev.ZAP, x[t], d[t], x[t], d[t], 1]); zaps.append({"t": 0.06, "x": x[t], "d": d[t], "dmg": p.dmg, "mults": [0.65, 0.40] if p.et == 1 else [0.65, 0.40, 0.25], "hit": {t: 1}})
+					El.FIRE:
+						_burn(t, 5.0); events.append([Ev.FIRE, x[t], d[t], p.et])
+						if p.et == 2: for j in _around(x[t], d[t], 0.75, 3, {t: 1}): _burn(j, 2.5)
 			else: events.append([Ev.HIT, p.x1, p.d1, -1, 0.0, 1.0, -1])
 			continue
 		proj[w] = p; w += 1
 	proj.resize(w)
+
+func _heavy(i: int) -> bool: return kind[i] == Kind.GIANT or kind[i] == Kind.GENERAL
+func _slow(i: int) -> void:
+	if alive[i]: slow_t[i] = 1.8; slow_k[i] = 0.175 if _heavy(i) else 0.35; events.append([Ev.ICE, x[i], d[i], i])
+func _burn(i: int, dmg: float) -> void:
+	if not alive[i]: return
+	if burn_n[i] <= 0: burn_t[i] = 0.5; burn_d[i] = dmg
+	burn_n[i] = 4; burn_d[i] = maxf(burn_d[i], dmg)
+## The nearest living enemies round a point, nearest first.
+func _around(px_: float, pd_: float, r: float, most: int, skip: Dictionary) -> Array:
+	var c := []
+	for j in n:
+		if foe[j] and alive[j] and not skip.has(j):
+			var v := (x[j] - px_) ** 2 + (d[j] - pd_) ** 2
+			if v <= r * r: c.append([v, j])
+	c.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
+	return c.slice(0, most).map(func(a: Array) -> int: return a[1])
+
+func _arcane(i: int, t: int, s: Dictionary) -> void:
+	## Straight arrows. One volley hurts an enemy once, with the highest value that reaches him.
+	var a := atan2(x[t] - x[i], d[t] - d[i]); var vol := {}; var fan := [[0.0, [1.0, 0.7]]]
+	if s.etier == 2: fan += [[0.21, [0.5]], [-0.21, [0.5]]]
+	for f: Array in fan: bolts.append({"x": x[i], "d": d[i], "vx": sin(a + f[0]) * 13.0, "vd": cos(a + f[0]) * 13.0, "t": 0.0, "mult": f[1].duplicate(), "vol": vol, "own": {}, "dmg": float(K[s.kind].dmg)})
+
+func _magic() -> void:
+	var w := 0
+	for b: Dictionary in bolts:
+		b.t += DT; var ox: float = b.x; var od: float = b.d; b.x += b.vx * DT; b.d += b.vd * DT; var c := []
+		for j in n:
+			if foe[j] and alive[j] and not b.own.has(j):
+				var u := clampf(((x[j] - ox) * b.vx + (d[j] - od) * b.vd) * DT / ((b.vx ** 2 + b.vd ** 2) * DT * DT), 0.0, 1.0); var r: float = float(K[kind[j]].radius) + 0.10
+				if (x[j] - ox - b.vx * DT * u) ** 2 + (d[j] - od - b.vd * DT * u) ** 2 < r * r: c.append([u, j])
+		c.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0] or p[0] == q[0] and p[1] < q[1])
+		for h: Array in c:
+			if b.mult.is_empty(): break
+			var j: int = h[1]; b.own[j] = 1; var dmg: float = b.dmg * float(b.mult.pop_front()); var had: float = b.vol.get(j, 0.0)
+			if dmg > had: b.vol[j] = dmg; hurt(j, dmg - had, ox, od, Kind.HERO, 0.2, true); events.append([Ev.ARCANE, x[j], d[j], 0])
+		if not b.mult.is_empty() and b.t < 7.0 / 13.0 + 0.05: bolts[w] = b; w += 1
+	bolts.resize(w); w = 0
+	for z: Dictionary in zaps:
+		z.t -= DT
+		if z.t <= 0.0:
+			var c := _around(z.x, z.d, 1.2, 1, z.hit)
+			if c.is_empty(): continue
+			var j: int = c[0]; z.hit[j] = 1; events.append([Ev.ZAP, z.x, z.d, x[j], d[j], 0]); hurt(j, z.dmg * float(z.mults.pop_front()), z.x, z.d, Kind.HERO, 0.0, true); z.x = x[j]; z.d = d[j]; z.t = 0.06
+			if z.mults.is_empty(): continue
+		zaps[w] = z; w += 1
+	zaps.resize(w); w = 0
+	for p: Dictionary in stones:
+		p.t += DT
+		if p.t >= p.dur:
+			events.append([Ev.BOOM, p.x1, p.d1, 0])
+			for j: int in _around(p.x1, p.d1, K[Kind.CATAPULT].splash, 8, {}): hurt(j, K[Kind.CATAPULT].dmg, p.x1, p.d1 - 0.3, Kind.CATAPULT, 1.6)
+			continue
+		stones[w] = p; w += 1
+	stones.resize(w); w = 0
+	for v: Dictionary in vortex:
+		v.t += DT; var reach: float = (v.t - 0.4) / 1.1 * 10.0
+		if reach > 0.0:
+			for j in n:
+				if foe[j] and alive[j] and not v.hit.has(j) and absf(x[j] - (float(v.col) - 2.0)) < 0.55 and d[j] < reach and d[j] > reach - 1.2:
+					v.hit[j] = 1
+					if kind[j] == Kind.GENERAL: continue
+					kd[j] += 2.2 if kind[j] == Kind.GIANT else 8.8; tgt[j] = -1 # 0.3 and 1.2 cells after damping
+					if kind[j] != Kind.GIANT: _state(j, St.HIT)
+		if v.t < 1.6: vortex[w] = v; w += 1
+	vortex.resize(w)
+	for i in n:
+		if slow_t[i] > 0.0: slow_t[i] -= DT
+		if burn_n[i] > 0 and alive[i]:
+			burn_t[i] -= DT
+			if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i], x[i], d[i] - 0.1, -2, 0.0, true)
+
+func _catapult(_id: int, s: Dictionary) -> void:
+	var i: int = s.m[0] if not s.m.is_empty() else -1; var P: Dictionary = K[Kind.CATAPULT]
+	if i < 0 or not alive[i]: s.dead = true; return
+	st_t[i] += DT; x[i] = cell_x(s.cell); d[i] = cell_d(s.cell)
+	if st[i] == St.ATTACK:
+		if not fired[i] and st_t[i] >= 0.65:
+			fired[i] = 1; var o: Vector2 = s.aim; stones.append({"x0": x[i], "d0": d[i] + 0.3, "x1": o.x, "d1": o.y, "t": 0.0, "dur": clampf(o.distance_to(Vector2(x[i], d[i])) / 8.0, 0.55, 0.95)}); events.append([Ev.THROW, x[i], d[i], 0])
+		if st_t[i] >= 1.3: _state(i, St.IDLE)
+		_turn(i, atan2(s.aim.x - x[i], d[i] - s.aim.y), 6.0); return
+	if st[i] != St.IDLE and st_t[i] > 0.2: _state(i, St.IDLE)
+	if s.cd > 0.0: return
+	var best := Vector2.ZERO; var bv := 0.0 # densest patch of the grid inside 2 to 8 cells; it aims where they will be
+	for gd in range(5, GD - 1):
+		for gx in range(1, GX - 1):
+			if head[gd * GX + gx] < 0: continue
+			var c := 0; var sx := 0.0; var sd := 0.0
+			for a in 9:
+				var j := head[(gd + a / 3 - 1) * GX + gx + a % 3 - 1]
+				while j >= 0:
+					if foe[j]: c += 1; sx += x[j]; sd += d[j] - (0.45 if st[j] == St.MOVE else 0.0)
+					j = nxt[j]
+			if c == 0: continue
+			var q := Vector2(sx / c, sd / c); var l := q.distance_to(Vector2(x[i], d[i])); var v := c - q.y * 0.05
+			if l >= float(P.min) and l <= float(P.range) and v > bv: bv = v; best = q
+	if bv > 0.0: s.aim = best; s.cd = P.period; _state(i, St.ATTACK)
+	else: s.cd = 0.15
 
 func _finish() -> void:
 	live_foe = 0; live_friend = 0

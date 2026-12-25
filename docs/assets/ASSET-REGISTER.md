@@ -29,3 +29,11 @@ OpenGameArt Pony、Knight（mid poly）；Quaternius Knight；KayKit Adventurers
 
 ## 沒有使用
 StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參考影片的任何圖像或角色。
+
+## M1 新增
+| 素材 | 來源 | 授權 |
+|---|---|---|
+| 音樂及全部音效 | `tools/pipeline/audio.py` 自行合成 | 自製 |
+| 元素圖示、卡面、選單圖 | `tools/pipeline/icons.py`、`game/view/portraits.gd` 渲染 | 自製；人物底模同上 |
+| 敵將、投石砲 | `tools/pipeline/units.py`、`env.py` | 自製；人物底模同上 |
+| `title.ttf` | Noto Serif TC（google/fonts），SHA-256 `0077e18f…3d1b09c6`，取 wght 900 子集 | SIL OFL 1.1 |

@@ -1,0 +1,69 @@
+extends SceneTree
+## Rules of the real game: cards, elements, catapult, general, results, replay, snapshot, balance.
+var conf: Dictionary; var stages: Dictionary; var fails := 0; var total := 0
+func ok(id: String, c: bool, note := "") -> void:
+	total += 1; fails += int(not c); print(("PASS " if c else "FAIL ") + id + ("  " + note if note != "" else ""))
+func mk(start: Array, hand: Array, waves: Array, gate := 5) -> Battle: return Battle.new(conf, "A01", {"mode": "A", "gate": gate, "seed": 5, "due": 20, "start": start, "hand": hand, "waves": waves})
+func run(b: Battle, secs: float) -> Array:
+	var ev := []
+	for i in roundi(secs * 60): b.step(); ev.append_array(b.sim.events); b.sim.events.clear()
+	return ev
+func foe(b: Battle, k: int, x: float, d: float) -> int: var i := b.sim.spawn(k, true, x, d, -1, 0); b.sim._state(i, Sim.St.HIT); return i
+const FAR := [{"t": 0, "foes": [["light", 5, 1, 1]]}]
+func bolt(b: Battle, t: int, el: int, et: int, dmg := 24.0) -> void: b.sim.proj.append({"x0": 0.0, "d0": 0.5, "x1": b.sim.x[t], "d1": b.sim.d[t], "t": 0.0, "dur": 0.02, "tgt": t, "gen": b.sim.gen[t], "dmg": dmg, "h1": 0.45, "el": el, "et": et})
+func _init() -> void:
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); var K := Sim.Kind
+	# cards
+	var b := mk([], [], [{"t": 0, "foes": [["light", 3, 3, 1]], "card": "ice"}, {"t": 60, "foes": [["light", 3, 1, 1]]}]); run(b, 1.0)
+	for i in b.sim.n: if b.sim.foe[i]: b.sim.hurt(i, 999, 0, 0, 0)
+	run(b, 0.1); var e: Array = b.events.filter(func(v: Dictionary) -> bool: return v.type == "card"); run(b, 25.0)
+	ok("CARD-kill-drop-once", e.size() == 1 and e[0].why == "kill" and e[0].at != Vector2.INF and b.dealt == 1)
+	b = mk([], [], [{"t": 0, "foes": [["light", 3, 1, 1]], "card": "ice"}, {"t": 90, "foes": [["light", 3, 1, 1]]}], 99); run(b, 19.5); var n0 := b.dealt; run(b, 1.0); var n1 := b.dealt; run(b, 20.0); ok("CARD-pity-once", n0 == 0 and n1 == 1 and b.dealt == 1)
+	b = mk([], ["ice", "fire", "hero", "arcane"], FAR); ok("CARD-hand-max-3", b.hand.size() == 3 and b.queue.size() == 1); b.discard(b.hand[0].uid); ok("CARD-queue-refills", b.hand.size() == 3 and b.queue.is_empty() and b.hand[2].card == "arcane")
+	b = mk([["hero", "R1"]], [], FAR); ok("CARD-why", b.why_not("hero", 5, -1) == "occupied" and b.why_not("hero", -1, -1) == "bad_place" and b.why_not("catapult", 2, -1) == "rear_only" and b.why_not("ice", 6, -1) == "need_archer" and b.why_not("ice", 5, -1) == "" and b.why_not("tornado", -1, 3) == "")
+	b.sim.cmd_enchant(b.sim.squad_at(5), 0); ok("ELEM-locked", b.why_not("fire", 5, -1) == "locked"); b.sim.cmd_enchant(b.sim.squad_at(5), 0); ok("ELEM-max-tier", b.why_not("ice", 5, -1) == "max_tier" and not b.sim.cmd_enchant(b.sim.squad_at(5), 0))
+	# elements
+	b = mk([], [], FAR); var g := []; for i in 4: g.append(foe(b, K.GIANT, 0.9 * i - 1.4, 9.0))
+	var hp := func(i: int) -> float: return 270.0 - b.sim.hp[i]
+	bolt(b, g[0], 1, 1); run(b, 0.4); ok("T03-chain", is_equal_approx(hp.call(g[0]), 24) and is_equal_approx(hp.call(g[1]), 16) and is_equal_approx(hp.call(g[2]), 10) and hp.call(g[3]) == 0.0, "%.1f %.1f %.1f %.1f" % [hp.call(g[0]), hp.call(g[1]), hp.call(g[2]), hp.call(g[3])])
+	b = mk([], [], FAR); var f := foe(b, K.GIANT, 0, 9.0); bolt(b, f, 2, 1); run(b, 2.6); ok("ELEM-fire-burns-4", is_equal_approx(270.0 - b.sim.hp[f], 44.0), "%.1f" % (270.0 - b.sim.hp[f]))
+	b = mk([], [], FAR); f = foe(b, K.LIGHT, 0, 9.0); var f2 := foe(b, K.GIANT, 1.8, 9.0); bolt(b, f, 0, 1, 1.0); bolt(b, f2, 0, 1); run(b, 0.1); ok("ELEM-ice-slow", is_equal_approx(b.sim.slow_k[f], 0.35) and is_equal_approx(b.sim.slow_k[f2], 0.175)); run(b, 1.9); ok("ELEM-ice-ends", b.sim.slow_t[f] <= 0.0)
+	b = mk([["hero", "R3"]], [], FAR); var q := b.sim.squad_at(7); b.sim.cmd_enchant(q, 3); var r := []; for i in 3: r.append(foe(b, K.GIANT, 0, 4.0 + i))
+	b.sim._arcane(b.sim.squads[q].m[0], r[0], b.sim.squads[q]); b.sim.squads[q].cd = 9.0; run(b, 0.6); ok("ELEM-arcane-pierce-2", absf(270 - b.sim.hp[r[0]] - 24) < 0.1 and is_equal_approx(270 - b.sim.hp[r[1]], 17) and b.sim.hp[r[2]] == 270.0, "%.1f %.1f %.1f" % [270 - b.sim.hp[r[0]], 270 - b.sim.hp[r[1]], 270 - b.sim.hp[r[2]]])
+	b = mk([], [], FAR); f = foe(b, K.LIGHT, 0, 5.0); f2 = foe(b, K.GIANT, 0.1, 6.2); var f3 := foe(b, K.GENERAL, -0.1, 7.4); var f4 := foe(b, K.LIGHT, 2.0, 5.0); for i in [f, f2, f3, f4]: b.sim.spd[i] = 0.0
+	b.sim.cmd_tornado(2); run(b, 2.4); ok("ELEM-tornado", absf(b.sim.d[f] - 6.2) < 0.3 and absf(b.sim.d[f2] - 6.5) < 0.2 and absf(b.sim.d[f3] - 7.4) < 0.15 and absf(b.sim.d[f4] - 5.0) < 0.15, "%.2f %.2f %.2f %.2f" % [b.sim.d[f] - 5.0, b.sim.d[f2] - 6.2, b.sim.d[f3] - 7.4, b.sim.d[f4] - 5.0])
+	# general and catapult
+	b = mk([], [], FAR); f = foe(b, K.GENERAL, 0, 9.0); b.sim.hurt(f, 100, 0, 0, 0); var phys := 480.0 - b.sim.hp[f]; b.sim.hurt(f, 100, 0, 0, 0, 0.0, true); ok("ARMOUR-general", is_equal_approx(phys, 65.0) and is_equal_approx(480.0 - b.sim.hp[f], 165.0))
+	b = mk([["guard", "F3"]], [], FAR); f = b.sim.spawn(K.GENERAL, true, 0.0, 2.9, -1, 0); var ev := run(b, 5.0); var warn := -1; var swing := -1
+	for i in ev.size(): if ev[i][0] == Sim.Ev.WARN and warn < 0: warn = i
+	for i in ev.size(): if ev[i][0] == Sim.Ev.SWEEP and swing < 0: swing = i
+	ok("GENERAL-warns-then-sweeps", warn >= 0 and swing > warn and ev[warn][3] == ev[swing][3])
+	b = mk([["catapult", "R3"]], [], FAR); for i in 12: var z := foe(b, K.LIGHT, -0.45 + 0.30 * (i % 4), 5.7 + 0.30 * (i / 4)); b.sim.spd[z] = 0.0; b.sim.hp[z] = 270.0
+	b.sim.squads[b.sim.squad_at(7)].cd = 0.0; run(b, 2.2); var hurt := 0; for i in b.sim.n: if b.sim.foe[i] and b.sim.hp[i] < 270.0 and b.sim.hp[i] > 200.0: hurt += 1
+	ok("CATAPULT-max-8", hurt == 8, "hit %d" % hurt); var cq := b.sim.squad_at(7); b.lift(cq); b.drop(cq, 0.0, 1.5); ok("CATAPULT-rear-only", b.sim.squads[cq].cell == 7)
+	# outcome
+	b = mk([], [], [{"t": 0, "foes": [["general", 3, 1, 1, -14.5]]}]); run(b, 6.0); ok("END-general-breaks-gate", b.out == Battle.Out.LOSE and b.leaks[2] == 5)
+	b = mk([], [], [{"t": 0, "foes": [["light", 3, 1, 1]]}]); run(b, 0.5); ok("END-not-early", b.out == Battle.Out.RUN); for i in b.sim.n: if b.sim.foe[i]: b.sim.hurt(i, 999, 0, 0, 0)
+	run(b, 0.1); ok("END-win", b.out == Battle.Out.WIN and b.stars() == 3)
+	# replay and snapshot
+	for id in ["A01", "B01"]:
+		var plan := "burst" if id == "A01" else "siege"; b = Battle.new(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0
+		while b.out == Battle.Out.RUN: bot.step(b); b.step(); b.sim.events.clear(); if b.sim.tick == 2400: copy = Battle.thaw(b.freeze(), conf, stages); h1 = b.state_hash()
+		var c := Battle.new(conf, id, stages[id]); var i := 0
+		while c.out == Battle.Out.RUN:
+			while i < b.log.size() and int(b.log[i][0]) <= c.sim.tick: c.apply(b.log[i]); i += 1
+			c.step(); c.sim.events.clear()
+		ok("T14-replay-" + id, c.state_hash() == b.state_hash() and c.sim.tick == b.sim.tick); ok("SAVE-snapshot-" + id, copy != null and copy.state_hash() == h1, "%d KB" % (b.freeze().length() / 1024))
+		var j := 0; for v: Array in b.log: if int(v[0]) < 2400: j += 1
+		while copy != null and copy.out == Battle.Out.RUN:
+			while j < b.log.size() and int(b.log[j][0]) <= copy.sim.tick: copy.apply(b.log[j]); j += 1
+			copy.step(); copy.sim.events.clear()
+		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
+	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
+	# every stage: doing nothing loses, two different plans win
+	for id in ["A01", "B01"]:
+		for p: String in (["idle", "control", "burst"] if stages[id].mode == "A" else ["idle", "line", "siege"]):
+			b = Battle.new(conf, id, stages[id]); var bot := Bot.new(p)
+			while b.out == Battle.Out.RUN and b.clock() < 200.0: bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
+			ok("T14-%s-%s" % [id, p], (b.out == Battle.Out.LOSE) if p == "idle" else (b.out == Battle.Out.WIN), "gate %d at %d s, peak %d" % [b.sim.gate_hp, b.clock(), b.peak])
+	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))

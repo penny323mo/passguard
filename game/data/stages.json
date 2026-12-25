@@ -1,0 +1,34 @@
+{
+ "_note": "Waves: t = seconds, foes = [kind, column 1-5, across, deep, extra depth]. card falls when that wave is wiped out, or at the latest `due` seconds after it entered (DEC-001). Tuned with tests/tune.gd.",
+ "order": {"A": ["A01"], "B": ["B01"]},
+ "A01": {"mode": "A", "gate": 5, "seed": 101, "due": 20, "start": [["hero", "R4"]], "hand": [],
+  "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"],
+  "waves": [
+   {"t": 0, "foes": [["light", 2, 3, 1, -5]], "card": "ice", "say": "tip_move"},
+   {"t": 7, "foes": [["giant", 4, 1, 1]], "card": "hero"},
+   {"t": 12, "foes": [["light", 3, 3, 1]], "card": "thunder", "say": "tip_enchant"},
+   {"t": 16, "foes": [["light", 2, 3, 2]], "card": "hero"},
+   {"t": 23, "foes": [["axe", 4, 3, 1]], "card": "arcane"},
+   {"t": 30, "foes": [["axe", 3, 3, 2]], "card": "fire"},
+   {"t": 39, "foes": [["light", 1.5, 3, 1], ["light", 4.5, 3, 1]], "card": "arcane"},
+   {"t": 46, "foes": [["general", 2, 1, 1]], "card": "tornado", "say": "tip_general"},
+   {"t": 54, "foes": [["general", 4, 1, 1]], "card": "hero"},
+   {"t": 61, "foes": [["light", 3, 3, 1]]}
+  ]},
+ "B01": {"mode": "B", "gate": 5, "seed": 201, "due": 20, "start": [["archer", "R2"]], "hand": ["guard"],
+  "cards": ["archer", "guard", "catapult", "cavalry"],
+  "waves": [
+   {"t": 0, "foes": [["light", 2, 3, 1, -5]], "card": "archer", "say": "tip_line"},
+   {"t": 8, "foes": [["light", 4, 3, 2]], "card": "catapult"},
+   {"t": 16, "foes": [["axe", 2, 3, 2]], "card": "guard", "say": "tip_merge"},
+   {"t": 17, "foes": [["axe", 4, 3, 2]], "card": "guard"},
+   {"t": 23, "foes": [["light", 3, 3, 3]], "card": "cavalry"},
+   {"t": 30, "foes": [["giant", 4, 2, 1]], "card": "archer"},
+   {"t": 35, "foes": [["light", 1.6, 3, 3], ["light", 4.4, 3, 3]], "card": "guard"},
+   {"t": 42, "foes": [["axe", 3, 3, 2]], "card": "catapult"},
+   {"t": 48, "foes": [["general", 3, 1, 1]], "card": "cavalry", "say": "tip_general"},
+   {"t": 55, "foes": [["light", 1.8, 3, 3]], "card": "guard"},
+   {"t": 61, "foes": [["axe", 4, 3, 2]]},
+   {"t": 66, "foes": [["giant", 2, 1, 1]]}
+  ]}
+}

@@ -11,7 +11,22 @@ static func store_save(s: String) -> void:
 	if f: f.store_string(s); f.close(); DirAccess.rename_absolute(FILE + ".tmp", FILE)
 static func ready(version: String, renderer: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").ready(version, renderer)
+## Performance line for the on-device diagnostic log. Nothing is uploaded.
+static func tick(json: String) -> void:
+	if web(): JavaScriptBridge.get_interface("PG").tick(json)
 static func open_tests() -> void:
 	if web(): JavaScriptBridge.get_interface("PG").tests()
 static func report(json: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").report(json)
+static func vibrate(ms: int) -> void:
+	if not vibration: return
+	if web(): JavaScriptBridge.get_interface("PG").vibrate(ms)
+	else: Input.vibrate_handheld(ms)
+static func probe(json: String) -> void:
+	if web(): JavaScriptBridge.get_interface("PG").state = json
+static var vibration := true
+static func can_vibrate() -> bool: return bool(JavaScriptBridge.get_interface("PG").canVibrate) if web() else OS.has_feature("mobile")
+## Parts of the screen covered by the notch and the home bar, as fractions of the height: (top, bottom).
+static func safe() -> Vector2:
+	if web(): var p: JavaScriptObject = JavaScriptBridge.get_interface("PG"); return Vector2(float(p.safeTop), float(p.safeBottom))
+	return Vector2.ZERO

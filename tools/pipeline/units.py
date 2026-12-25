@@ -17,6 +17,8 @@ def arm(t0,t1):  # t along shoulder->wrist
     return f
 either=lambda *p:(lambda V,W:np.any([q(V,W) for q in p],0))
 leg=lambda lo,hi:(lambda V,W:(V[:,2]>lo)&(V[:,2]<hi)&(W[:,b('ha_r','ha_l','la_r','la_l')].sum(1)<.05))
+# trousers are drawn in under the skirt, so that a lifted thigh does not poke through the cloth
+tuck=lambda o:(lambda V:o-.055*np.clip((V[:,2]-.60)/.14,0,1))
 headp=lambda V,W:(V[:,2]>1.40)&(abs(V[:,0])<.13)
 def eyes(bd): return [Part(*(lambda p:(p.V,p.F))(ell(e[0].mean(0),(.0125,)*3,'eye',8,6)),'eye').bone('head') for e in bd.eyes]+[ell(e[0].mean(0)+[0,-.0095,0],(.0055,.004,.0055),'dark',6,4).bone('head') for e in bd.eyes]
 def boots(bd,mat,top=.36,n=300):
@@ -50,7 +52,7 @@ def prop(ps,s): return [p.at('prop_'+s) for p in ps]
 def archer():
     bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),
       bd.shell(either(torso(.80,1.46,0),arm(-.3,.52)),lambda V:.014+.004*(V[:,2]<1.05),'blue',850,5,.0,.0022),
-      skirt(.96,.60,.182,.285,'blue',10,.016,30,5),bd.shell(leg(.32,.92),.006,'trou',420,4),*boots(bd,'leath'),
+      skirt(.96,.60,.182,.285,'blue',10,.016,30,5),bd.shell(leg(.32,.92),tuck(.006),'trou',420,4),*boots(bd,'leath'),
       bd.shell(arm(.40,1.02),.008,'cream',260,3),*belt(bd,.965,.180,'dleath'),
       bd.shell(lambda V,W:torso(1.05,1.36,.35)(V,W)&(V[:,1]<.3),.024,'leath',420,8)]
     for s in 'rl': P+=[band(s,.28,.92,.053,.041,'dleath'),*fist(s,'skin' if s=='r' else 'dleath'),band(s,-.02,.07,.074,.072,'dleath','sh')]
@@ -70,7 +72,7 @@ def archer():
     for p in ar: P.append(p.at('arrow'))
     M=dict(skin=SKIN,eye=EYE,dark=DARK,blue=BLUE,blue2=dict(BLUE,col=(.09,.20,.47)),trou=TROU,leath=LEATH,dleath=DLEATH,cream=CREAM,gold=GOLD,wood=WOOD,feather=FEATHER,string=STR,steel=STEEL); return P,M,C.archer(1.0),1.0
 def guard():
-    bd=Body(.35); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.60)),.013,'mail',820,4),bd.shell(leg(.32,.58),.008,'trou',360,4),*boots(bd,'dleath'), # trousers stop under the skirts, or they poke through in a stride
+    bd=Body(.35); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.60)),.013,'mail',820,4),bd.shell(leg(.32,.58),tuck(.008),'trou',360,4),*boots(bd,'dleath'), # trousers stop under the skirts, or they poke through in a stride
       bd.shell(torso(.98,1.40,.30),.030,'blue',480,10),skirt(.99,.50,.202,.300,'blue',6,.016,28,5,split=(6,7,21,20)),*belt(bd,.985,.202,'leath')]
     for s in 'rl':
         P+=[*pauldron(s,'steel','gold',.098),band(s,.18,.96,.060,.047,'steel'),band(s,.10,.20,.064,.066,'gold'),*fist(s,'dleath'),band(s,-.05,.92,.072,.054,'steel','sh'),]; k=ell(J['kne_'+s]+[0,-.045,.01],(.052,.034,.058),'steel',9,6).bone('sh_'+s); k.W[:,B['sh_'+s]]=.5; k.W[:,B['th_'+s]]=.5; P.append(k)
@@ -96,7 +98,7 @@ def guard():
     # the shield is painted in rest space: its face plane spans Y/Z at the left hand
     M=dict(skin=SKIN,eye=EYE,dark=DARK,mail=MAIL,blue=BLUE,trou=TROU,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,plume=dict(BLUE,col=(.16,.38,.80)),shield=dict(BLUE,col=(.12,.27,.60),tex='rusty_metal_02',tc=.35,rough=.55,wear=(.7,.72,.75),wearw=1.4)); return P,M,C.guard(.9),1.0
 def light():
-    bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.47,0),arm(-.3,.80)),.015,'red',800,5,0,.002),skirt(.97,.50,.186,.305,'red',8,.022,30,6,split=(0,)),bd.shell(leg(.32,.92),.006,'trou',380,4),*boots(bd,'dleath'),*belt(bd,.965,.186,'dleath','steel'),
+    bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.47,0),arm(-.3,.80)),.015,'red',800,5,0,.002),skirt(.97,.50,.186,.305,'red',8,.022,30,6,split=(0,)),bd.shell(leg(.32,.92),tuck(.006),'trou',380,4),*boots(bd,'dleath'),*belt(bd,.965,.186,'dleath','steel'),
       bd.shell(lambda V,W:torso(1.10,1.40,.28)(V,W),.026,'leath',360,8)]
     for s in 'rl': P+=[band(s,.55,.96,.050,.042,'dleath'),*fist(s,'skin'),*pauldron(s,'dsteel',None,.084,1)]
     P+=[dome('steel',-.05,1.03),helm([(1.12,-.05),(1.30,-.055),(1.32,-.035),(1.14,-.022)],'steel'),helm([(1.13,.0),(1.17,.008),(1.17,.026),(1.12,.032)],'red')]
@@ -107,7 +109,7 @@ def light():
     P+=prop(sp,'r'); M=dict(skin=SKIN,eye=EYE,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=dict(LEATH,col=(.27,.15,.10)),steel=STEEL,dsteel=DSTEEL,wood=WOOD); return P,M,C.light(.9),1.0
 def axehead(k=1.): return [plate([(.012,-.035*k),(.06*k,-.055*k),(.135*k,-.115*k),(.165*k,-.04*k),(.17*k,.03*k),(.140*k,.10*k),(.06*k,.045*k),(.012,.035*k)],.022*k,'steel',.45),tube([(0,0,-.045*k),(0,0,.045*k)],[.022*k]*2,'dsteel',7),plate([(-.012,-.022*k),(-.012,.022*k),(-.075*k,.0)],.02*k,'dsteel')]
 def axe():
-    bd=Body(.8,-.35); P=[bd.shell(headp,0,'skin',480),*eyes(bd),bd.shell(either(lambda V,W:torso(.90,1.47,0)(V,W),arm(-.3,1.0)),.0005,'skin',1250),bd.shell(leg(.32,.96),.012,'trou',480,6),*boots(bd,'leath'),skirt(.975,.60,.200,.292,'red',8,.020,30,5,split=(7,22)),*belt(bd,.98,.202,'dleath','steel',.07)]
+    bd=Body(.8,-.35); P=[bd.shell(headp,0,'skin',480),*eyes(bd),bd.shell(either(lambda V,W:torso(.90,1.47,0)(V,W),arm(-.3,1.0)),.0005,'skin',1250),bd.shell(leg(.32,.96),tuck(.012),'trou',480,6),*boots(bd,'leath'),skirt(.975,.60,.200,.292,'red',8,.020,30,5,split=(7,22)),*belt(bd,.98,.202,'dleath','steel',.07)]
     for s in 'rl': P+=[band(s,.42,.97,.060,.047,'dleath'),band(s,.60,.68,.060,.057,'dsteel'),*fist(s,'skin')]
     P+=pauldron('r','dsteel','leath',.108,3); st=tube([(-.17,.11,1.40),(-.12,-.10,1.38),(.02,-.165,1.20),(.15,-.13,1.03),(.17,.07,1.0)],[.024]*5,'dleath',6,.35); P.append(bd.fix(st,3))
     hd=dome('red',-.02,1.05); P+=[hd,helm([(1.13,-.022),(1.20,-.015),(1.20,.030),(1.12,.036)],'dleath')]
@@ -118,7 +120,7 @@ def axe():
         P+=prop(a,s)
     M=dict(skin=dict(SKIN,col=(.72,.49,.36),dirt=.2),eye=EYE,dark=DARK,red=RED,trou=TROU,leath=dict(LEATH,col=(.38,.14,.10)),dleath=DLEATH,steel=STEEL,dsteel=DSTEEL,wood=WOOD,hair=dict(col=(.20,.11,.07),tex='poly_wool_herringbone',scale=8,rough=.9,bump=.6)); return P,M,C.axe(.95),1.0
 def giant():
-    bd=Body(1.9); P=[bd.shell(headp,0,'skin',700),*eyes(bd),bd.shell(either(torso(.88,1.47,0),arm(-.3,1.0)),.0005,'skin',1500),bd.shell(leg(.30,.95),.012,'trou',480,6),*boots(bd,'dleath',.33),skirt(.98,.50,.246,.345,'red',7,.026,32,6,split=(8,24),sy=.90,cy=-.01),*belt(bd,.985,.246,'dleath','dsteel',.09,.93,-.012)]
+    bd=Body(1.9); P=[bd.shell(headp,0,'skin',700),*eyes(bd),bd.shell(either(torso(.88,1.47,0),arm(-.3,1.0)),.0005,'skin',1500),bd.shell(leg(.30,.95),tuck(.012),'trou',480,6),*boots(bd,'dleath',.33),skirt(.98,.50,.246,.345,'red',7,.026,32,6,split=(8,24),sy=.90,cy=-.01),*belt(bd,.985,.246,'dleath','dsteel',.09,.93,-.012)]
     pl=plate([(-.075,-.075),(0,-.10),(.075,-.075),(.09,0),(.06,.08),(0,.10),(-.06,.08),(-.09,0)],.03,'dsteel',.3); pl.V+=[0,-.262,.985]; pl.bone('hips'); P.append(pl)
     for s in 'rl': P+=[band(s,.38,.98,.074,.058,'dleath'),band(s,.45,.54,.079,.074,'dsteel'),band(s,.80,.88,.068,.064,'dsteel'),*fist(s,'skin')]
     P+=pauldron('l','dsteel','leath',.135,3); st=tube([(.19,.12,1.42),(.13,-.12,1.40),(-.02,-.215,1.20),(-.19,-.17,1.03),(-.22,.06,1.0)],[.030]*5,'dleath',6,.35); P.append(bd.fix(st,3))
@@ -127,6 +129,28 @@ def giant():
     sh=[dsk,rm,bs]+[ell((.255*math.cos(a),.255*math.sin(a),.040),(.017,.017,.014),'dsteel',6,4) for a in np.linspace(0,2*math.pi,8,False)]
     for p in sh: p.mv(ry(math.pi/2)); p.V+=[.06,0,0]
     P+=prop(sh,'l'); M=dict(skin=dict(SKIN,col=(.70,.50,.39),dirt=.2),eye=EYE,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=LEATH,steel=dict(STEEL,col=(.52,.53,.55)),dsteel=DSTEEL,wood=WOOD,shield=dict(RED,col=(.42,.10,.08),tex='brown_leather',tc=.6,rough=.6,wear=(.6,.45,.3),wearw=1.3)); return P,M,C.giant(.75),1.0
+def general():
+    bd=Body(1.05,-.4); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.70)),.014,'mail',900,4),bd.shell(leg(.32,.60),.012,'mail',420,4),*boots(bd,'dsteel',.40),
+      bd.shell(torso(1.02,1.43,.30),.036,'plate',760,8),skirt(.99,.46,.232,.340,'red',7,.020,32,6,split=(8,24),sy=.84),*belt(bd,.985,.236,'dleath','gold',.075,.84)]
+    for i,z in enumerate((.955,.885,.815)): # overlapping hip plates
+        for sx in(-1,1):
+            q=ell((sx*(.205+.022*i),-.01,z),(.030,.125,.062),'plate',10,6); q.bone('hips'); q.W[:,B['hips']]=.7-.15*i; q.W[:,B['th_l' if sx>0 else 'th_r']]=.3+.15*i; P.append(q)
+    for s in 'rl': P+=[*pauldron(s,'plate','gold',.142,3),band(s,.16,.97,.070,.056,'plate'),band(s,.10,.18,.075,.075,'gold'),band(s,.88,.95,.064,.062,'gold'),*fist(s,'dleath'),band(s,-.04,.92,.080,.060,'plate','sh'),ell(J['kne_'+s]+[0,-.05,.01],(.058,.038,.066),'gold',9,6).bone('sh_'+s)]
+    gor=rev([(.118,1.435),(.125,1.470),(.108,1.505),(.098,1.500)],'plate',18,1,.95); gor.V[:,1]+=.012; P.append(gor.bone('chest'))
+    P+=[dome('plate',-.03,1.06),helm([(1.17,-.030),(1.27,-.020),(1.27,.026),(1.16,.036)],'gold')]
+    for sx in(-1,1): # cheek plates and swept horns
+        c=ell(HC+[sx*.080,-.045,-.055],(.022,.050,.062),'plate',8,6); P.append(c.bone('head')); h=tube([(sx*.095,-.02,.05),(sx*.165,-.03,.085),(sx*.205,-.04,.165),(sx*.200,-.05,.250)],[.024,.021,.014,.003],'gold',8); h.V+=HC; P.append(h.bone('head'))
+    for i in range(9): t=i/8; p=ell((0,-.045+.24*t,.142+.075*math.sin(t*2.7)-.13*t*t),(.017+.012*math.sin(t*3),.036,.052-.014*t),'plume',7,5); p.V+=HC; P.append(p.bone('head'))
+    em=plate([(-.062,-.05),(0,-.085),(.062,-.05),(.07,.03),(0,.075),(-.07,.03)],.026,'gold',.35); em.V+=[0,-.205,1.27]; P.append(bd.fix(em,4))
+    V=[];F=[];nu,nv=11,12 # cloak
+    for j in range(nv):
+        t=j/(nv-1)
+        for i in range(nu): u=i/(nu-1)*2-1; w=.215+.15*t; V.append((u*w,.150+.17*t**.8-.075*u*u*(1-t*.4)+.020*t*math.sin(u*8),1.435-1.04*t))
+    for j in range(nv-1):
+        for i in range(nu-1): a=j*nu+i; F.append((a,a+1,a+nu+1,a+nu))
+    ck=mod(Part(V,F,'cape',None,70),('SOLIDIFY',dict(thickness=.012,offset=1))); t=np.clip((1.43-ck.V[:,2])/1.0,0,1); W=np.zeros((len(ck.V),len(BONES))); l=1/(1+np.exp(-ck.V[:,0]*14)); W[:,B['chest']]=np.clip(1-1.7*t,0,1); r=1-W[:,B['chest']]; W[:,B['hips']]=r*(1-.45*t); W[:,B['th_l']]=r*.45*t*l; W[:,B['th_r']]=r*.45*t*(1-l); ck.W=W; P.append(ck)
+    gl=[tube([(0,0,-.62),(0,0,.80)],[.017,.017],'wood',8),tube([(0,0,-.66),(0,0,-.58)],[.012,.024],'gold',8),tube([(0,0,.74),(0,0,.84)],[.026,.030],'gold',8),plate([(-.030,.82),(-.050,.98),(-.030,1.20),(.050,1.42),(.045,1.20),(.105,1.08),(.075,.98),(.035,.92),(.030,.82)],.026,'steel',.45)]
+    P+=prop(gl,'r'); M=dict(skin=dict(SKIN,col=(.70,.50,.39)),eye=EYE,dark=DARK,mail=dict(MAIL,col=(.36,.36,.38)),plate=dict(STEEL,col=(.30,.29,.31),rough=.38,wear=(.85,.80,.74),wearw=1.4),gold=GOLD,red=RED,cape=dict(RED,col=(.46,.05,.06),wearw=.5),plume=dict(RED,col=(.66,.08,.06)),dsteel=DSTEEL,dleath=DLEATH,wood=dict(WOOD,col=(.24,.12,.09)),steel=STEEL); return P,M,C.general(.8),1.0
 def run(name,out,sh=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); P,M,cl,_=globals()[name]()
     for p in P: assert len(p.F),(name,p.mat)

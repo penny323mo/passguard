@@ -1,7 +1,7 @@
 # Current State
 
 ```
-M0_WEB_ADAPTATION
+M1_PRODUCTION
 ```
 
 | 項目 | 值 |
@@ -9,13 +9,14 @@ M0_WEB_ADAPTATION
 | 更新 | 2026-12-26 |
 | Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
 | Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
-| M0 | 已獲批准（DEC-009），進行中 |
+| M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
+| M1 | 進行中：兩個模式各一關完整循環 |
 | 已批准需求 | 51 |
-| 遊戲程式 | M0 試作 |
+| 遊戲程式 | M1：A01、B01 由主畫面至結算完整可玩 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
-| Supabase | BLOCKED：免費名額 2/2 已滿 |
+| Supabase | 雲端暫緩（DEC-015）；本機設計及測試保留 |
 
 ## Phase 1 文件
 - A [影片深度分析](../docs/reports/PHASE-1-A-VIDEO-ANALYSIS.md)
@@ -27,5 +28,18 @@ M0_WEB_ADAPTATION
 - G [SDD v1.0 候選稿](../docs/specs/PassGuard-SDD-v1.0-candidate.md)
 - [原始素材登記](../docs/specs/REFERENCE-SOURCES.md)
 
-## 等待 Owner
-Supabase 名額、iPhone Safari 及 PWA 實測。Xcode 不是現階段條件。
+## 工作線
+| 線 | 目前工作 |
+|---|---|
+| A 玩法 | 選單、卡牌、掉卡、元素、合陣、波次、勝敗、結算、存檔 |
+| B 美術 | 元素特效、將領及投石砲、動作、外貌變化 |
+| C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
+
+未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v0.2.0-m1.1（EVD-060，`../evidence/m1/v0.2.0-m1.1/`）
+- 已做：主畫面、選模式、選關、戰前情報、倒數、戰鬥、暫停、結算、再戰、重看、進度、斷線後續戰；十種卡、擊殺掉卡及保底、四元素兩級、龍捲風、投石砲、騎兵、敵將、合陣、即時換位、音樂及音效。
+- 自動測試（Mac）：核心規則 22、正式對局 33、網頁觸控 14、更新及存檔 10，全部通過。兩關各有兩種打法獲勝，不操作必敗。
+- 未測：iPhone Safari、PWA。因此需求狀態不改為 PASS。
+- 效能改動：網頁關閉重複深度繪製；7 格以外用輕量模型；連續掉幀時 3D 解像度自動降至最低 60%。Mac 每畫面 4.18 → 約 3.9 ms；iPhone 效果未知。
+- 暫定值：A01、B01 新出兵表、開局手牌、掉卡位置由模擬調校，屬 PG-ASM，待 Owner 試玩後定案。
