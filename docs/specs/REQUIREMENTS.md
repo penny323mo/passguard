@@ -59,6 +59,6 @@
 | PG-REQ-091 | 程式檢查 | CR-001 | 程式搜尋：瀏覽器呼叫只在 `game/platform/platform.gd` | PASS |
 | PG-REQ-092 | W11 | CR-001 | CI 51813053097；版本 `3dc3696b` | PASS |
 
-M0 的 22 項規則測試只檢查試作，不當作正式遊戲需求的驗收；所以遊戲規則各項仍是 NOT TESTED。證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)。
+UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
 
 未獲批准的提案見 SDD v1.1 第 3 節（`PG-ASM`）。
