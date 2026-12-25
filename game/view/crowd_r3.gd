@@ -15,7 +15,7 @@ func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
 		if k > 6: ma.set_shader_parameter("cloth", CLOTH[k - 7]); ma.set_shader_parameter("glow", GLOW[k - 7])
 		var lm: ShaderMaterial = ma.duplicate(); lm.set_shader_parameter("light", true); mats.append_array([ma, lm])
 		for l in [lod_ if k in FINE or k >= Sim.Kind.HERO else mid, shadow_lod, 2]: # near bodies, shadows, far bodies
-			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = A.lods[l]; m.instance_count = Sim.MAXU; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 8, 34)); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = ma if pair.is_empty() or not cheap else lm
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = A.shade if pair.size() == 1 and l == 2 else A.lods[l]; m.instance_count = Sim.MAXU; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 8, 34)); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = ma if pair.is_empty() or not cheap else lm
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if pair.size() != 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(n); pair.append(m)
 		mm.append(pair); var b := PackedFloat32Array(); b.resize(Sim.MAXU * 20); buf.append(b); far.append(b.duplicate())
 
