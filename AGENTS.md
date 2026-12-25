@@ -1,0 +1,45 @@
+# AGENTS.md — PassGuard 所有 Agent 的共同規則
+
+本專案嚴格遵循 Spec-driven Development（SDD）。目前階段及狀態見 [state/current.md](state/current.md)。
+
+## 開工
+1. 核對 `/Volumes/Ext` 已掛載，而且 Volume UUID 是 `360D7A4A-C608-4682-83A6-F846453A166D`。不符即停止寫入，不可自建假目錄。
+2. 讀 `state/current.md`，確認目前 Phase 及已獲 Owner 批准的範圍。
+3. 核對 session 是否以 Dangerous Skip Permissions 或 Remote Control 運行；如是，向 Owner 報告。
+
+## SDD 流程
+- 次序：Requirements → Specification → Architecture → Implementation Plan → Owner Approval → Development → Verification → Acceptance → Release。
+- 詳細規則見 [docs/specs/SDD-PROCESS.md](docs/specs/SDD-PROCESS.md)。
+- 所有需求必須在 [docs/specs/REQUIREMENTS.md](docs/specs/REQUIREMENTS.md) 有唯一 ID、驗收標準、測試方法及證據追蹤。
+- 未經 Owner 批准，不得將假設視為正式規格。
+- 沒有已批准的 spec，不得寫遊戲程式。
+- 未經 Owner 明確批准，不得進入下一個 Phase。
+- 規格有缺漏或矛盾時，記錄並詢問 Owner，不得自行補作。
+
+## 永遠不可
+- 虛構遊戲規格、參考影片內容、測試結果、證據或已完成的工作。
+- 使用本機 Codex 配額（包括 Codex CLI、Codex plugin 及其 subagent）。
+- 自行啟用 Dangerous Skip Permissions 或 Remote Control。
+- 修改、搬移或影響 `/Volumes/Ext/GameProjects/StreetKings/` 或其他專案；只可唯讀參考。
+- 停止其他專案正在執行的程序。
+- 提交秘密、憑證或簽署資料。
+
+## 須先獲 Owner 批准
+- 安裝新依賴或工具。
+- 建立 GitHub 遠端 Repository、push，或部署至 Vercel 及其他平台。
+- 開始遊戲開發。
+
+## 儲存位置
+以下目錄與 `repo/` 同級，在外置 SSD，不進 Git：
+
+| 目錄 | 用途 |
+|---|---|
+| `../source-assets/` | 原始素材：`references/`（Owner 提供的參考影片）、`blender/`、`characters/`、`animations/`、`textures/`、`environments/`、`audio/` |
+| `../builds/` | 編譯產物 |
+| `../exports/` | 匯出成品 |
+| `../evidence/` | 測試證據（截圖、錄影、紀錄） |
+| `../benchmarks/` | 效能量度資料 |
+| `../archive/` | 封存 |
+
+## 慣例
+- 文件用繁體中文，技術名詞保留英文；程式識別字用英文。

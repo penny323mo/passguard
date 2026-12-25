@@ -1,0 +1,38 @@
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# 大型素材、證據及產物（正式位置在 repo 外的同級目錄）
+/source-assets/
+/builds/
+/exports/
+/evidence/
+/benchmarks/
+/archive/
+
+# 秘密與簽署資料
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.jks
+*.keystore
+auth.json
+credentials*.json
+
+# 暫存與本機紀錄
+*.log
+*.tmp
+tmp/
+.claude/settings.local.json
+
+# 引擎專用規則：待 Owner 規格確定引擎後加入
