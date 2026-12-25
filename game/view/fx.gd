@@ -3,15 +3,15 @@ class_name Fx extends Node3D
 const N := 700
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
 func _init() -> void:
-	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader")
-	for m: MultiMesh in [mm, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m == mm else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
+	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader")
+	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c: Array in [[Vector3(0, 0, -0.20), Vector3(0.008, 0.008, 0.40), Color(0.45, 0.31, 0.18)], [Vector3(0, 0, -0.41), Vector3(0.024, 0.010, 0.06), Color(0.8, 0.82, 0.85)], [Vector3(0, 0, -0.03), Vector3(0.035, 0.004, 0.07), Color(0.95, 0.93, 0.88)], [Vector3(0, 0, -0.03), Vector3(0.004, 0.035, 0.07), Color(0.95, 0.93, 0.88)]]:
 		var b := BoxMesh.new(); b.size = c[1]; var a := b.get_mesh_arrays()
 		for i: int in a[Mesh.ARRAY_INDEX]: st.set_color(c[2]); st.set_normal(a[Mesh.ARRAY_NORMAL][i]); st.add_vertex(a[Mesh.ARRAY_VERTEX][i] + c[0])
-	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 128; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20)
-var mt := ShaderMaterial.new()
-func calm(on: bool) -> void: mt.set_shader_parameter("calm", 1.0 if on else 0.0)
+	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 128; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20); buf_lit.resize(N * 20)
+var mt := ShaderMaterial.new(); var mt_add := ShaderMaterial.new(); var lit := MultiMesh.new(); var buf_lit := PackedFloat32Array() ## dust covers, light adds: drawn apart
+func calm(on: bool) -> void: for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 func add(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, shape := 0.0, addv := 0.0, grav := 0.0, flat := false) -> void:
 	if P.size() < N: P.append([p, v, 0.0, life, s0, s1, c, shape, addv, grav, flat, rng.randf() * TAU])
 func dust(p: Vector3, n: int, s := 1.0) -> void:
@@ -98,18 +98,20 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if rng.randf() < 0.6: dust(c, 2, 1.3)
 	for i in s.n: # gallop dust follows the hooves
 		if s.st[i] == Sim.St.CHARGE and s.alive[i] and rng.randf() < dt * 34.0: dust(Vector3(s.x[i] + rng.randfn(0, 0.08), 0.02, -s.d[i] + 0.4), 1, 1.0)
-	var b := cam.global_basis; var w := 0; var o := 0
+	var b := cam.global_basis; var w := 0; var no := 0; var nl := 0
 	for p: Array in P:
 		p[2] += dt
 		if p[2] >= p[3]: continue
 		p[0] += p[1] * dt; p[1] *= 1.0 - minf(1.0, 2.6 * dt); p[1].y -= p[9] * dt; var u: float = p[2] / p[3]; var sz := lerpf(p[4], p[5], sqrt(u)); var ca := cos(p[11]) * sz; var sa := sin(p[11]) * sz; var X := b.x; var Y := b.y
 		if p[10]: X = Vector3.RIGHT; Y = Vector3.FORWARD
 		elif p[7] > 0.5: ca = sz; sa = 0.0
-		var A: Vector3 = X * ca + Y * sa; var B: Vector3 = Y * ca - X * sa; var q: Vector3 = p[0]; var c: Color = p[6]
-		buf[o] = A.x; buf[o+1] = B.x; buf[o+2] = b.z.x; buf[o+3] = q.x; buf[o+4] = A.y; buf[o+5] = B.y; buf[o+6] = b.z.y; buf[o+7] = q.y; buf[o+8] = A.z; buf[o+9] = B.z; buf[o+10] = b.z.z; buf[o+11] = q.z
-		buf[o+12] = c.r; buf[o+13] = c.g; buf[o+14] = c.b; buf[o+15] = c.a * (1.0 - u * u); buf[o+16] = p[7]; buf[o+17] = p[8]; buf[o+18] = p[11]; buf[o+19] = 0.0; P[w] = p; w += 1; o += 20
-	P.resize(w); mm.visible_instance_count = w
-	if w > 0: mm.buffer = buf
+		var A: Vector3 = X * ca + Y * sa; var B: Vector3 = Y * ca - X * sa; var q: Vector3 = p[0]; var c: Color = p[6]; var light: bool = p[8] >= 0.4; var o := (nl if light else no) * 20; var B_ := buf_lit if light else buf
+		B_[o] = A.x; B_[o+1] = B.x; B_[o+2] = b.z.x; B_[o+3] = q.x; B_[o+4] = A.y; B_[o+5] = B.y; B_[o+6] = b.z.y; B_[o+7] = q.y; B_[o+8] = A.z; B_[o+9] = B.z; B_[o+10] = b.z.z; B_[o+11] = q.z
+		nl += int(light); no += int(not light)
+		B_[o+12] = c.r; B_[o+13] = c.g; B_[o+14] = c.b; B_[o+15] = c.a * (1.0 - u * u); B_[o+16] = p[7]; B_[o+17] = p[8]; B_[o+18] = p[11]; B_[o+19] = 0.0; P[w] = p; w += 1
+	P.resize(w); mm.visible_instance_count = no; lit.visible_instance_count = nl
+	if no > 0: mm.buffer = buf
+	if nl > 0: lit.buffer = buf_lit
 	var k := mini(s.proj.size(), 128)
 	for i in k:
 		var p: Dictionary = s.proj[i]; var u := clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var f := func(t: float) -> Vector3: var L := Vector2(p.x1 - p.x0, p.d1 - p.d0).length(); return Vector3(lerpf(p.x0, p.x1, t), lerpf(0.78, p.h1, t) + 4.0 * t * (1.0 - t) * L * 0.10, -lerpf(p.d0, p.d1, t))
