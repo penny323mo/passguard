@@ -6,9 +6,9 @@ const PG = window.PG = (() => {
   for (const f of ['instantiate', 'instantiateStreaming']) { const o = WebAssembly[f]; WebAssembly[f] = async (...a) => { const r = await o.apply(WebAssembly, a), i = r.instance || r; mem = i.exports.memory || Object.values(i.exports).find(x => x instanceof WebAssembly.Memory) || mem; return r; }; }
   const msg = (t, p) => { $('msg').textContent = t; if (p !== undefined) $('bar').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; };
   const act = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; $('acts').append(b); return b; };
-  // Two independent hosts serve the same files. Saves are separate, because browsers keep storage per address.
+  // Two independent hosts serve the same files; the other one is offered only when the game never started. Saves are separate, because browsers keep storage per address.
   const MIRRORS = [['GitHub Pages', 'https://penny323mo.github.io/passguard/'], ['Vercel', 'https://passguard-dun-xi.vercel.app/']];
-  const fail = (t, e) => { console.error(t, e || ''); $('cover').hidden = false; $('bar').hidden = true; msg(t); $('acts').textContent = ''; act('重新載入', () => location.reload()); for (const [n, u] of MIRRORS) if (!u.startsWith(location.origin)) act('改用備用網址（' + n + '）', () => { location.href = u; }); }; window.addEventListener('load', () => { if (!window.Engine) fail('遊戲檔案未能載入'); });
+  const fail = (t, e) => { console.error(t, e || ''); $('cover').hidden = false; $('bar').hidden = true; msg(t); $('acts').textContent = ''; act('重新載入', () => location.reload()); if (!window.__ready) for (const [n, u] of MIRRORS) if (!u.startsWith(location.origin)) act('改用備用網址（' + n + '）', () => { location.href = u; }); }; window.addEventListener('load', () => { if (!window.Engine) fail('遊戲檔案未能載入'); });
 
   // ---------- versions: one cache per version, switched only after every file matches its hash
   const meta = () => caches.open(P + 'meta');
