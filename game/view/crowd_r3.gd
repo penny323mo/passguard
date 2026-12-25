@@ -1,6 +1,6 @@
 class_name CrowdR3 extends Node3D
 ## GPU crowd: one MultiMesh per unit type, bones read from a texture. A lighter LOD casts the shadows.
-var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; var far: Array = []; var far_from := 7.0; var lod := 1; var us_anim := 0.0; var us_write := 0.0
+var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; var far: Array = []; var far_from := 7.0; var lod := 1; var thrown := PackedFloat32Array(); var us_anim := 0.0; var us_write := 0.0
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1)]
 const SLOTS := 12 ## kinds 0 to 6, then the element archer without and with each element
 const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.42, 0.80, 1.0), Color(0.95, 0.72, 0.16), Color(0.90, 0.20, 0.06), Color(0.52, 0.20, 0.86)]
@@ -8,7 +8,7 @@ const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Co
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
 static var mid := 3 ## mesh of ordinary soldiers near the wall
 func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
-	assets = a; an = AnimState.new(a); lod = lod_
+	assets = a; an = AnimState.new(a); lod = lod_; thrown.resize(Sim.MAXU)
 	for k in SLOTS:
 		var A: UnitAssets = a[mini(k, 7)]; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/crowd.gdshader"); ma.set_shader_parameter("bones", A.tex); A.textures(ma); ma.set_shader_parameter("rim_col", Color(0.55, 0.7, 1.0) if k < 3 or k > 6 else Color(1.0, 0.72, 0.5)); var pair := []
 		if k > 6: ma.set_shader_parameter("cloth", CLOTH[k - 7]); ma.set_shader_parameter("glow", GLOW[k - 7])
@@ -33,12 +33,20 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if away: fcnt[k] += 1
 		else: cnt[k] += 1
 		var h := float((i * 73 + s.gen[i] * 37) % 97) / 97.0
-		var sc: float = s.K[s.kind[i]].scale * (0.955 + 0.09 * h); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var c := cos(y) * sc; var n := sin(y) * sc; var py := 0.0
+		var sc: float = s.K[s.kind[i]].scale * (0.955 + 0.09 * h); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
+		# looks only, the rules never see it: nobody stands exactly on the drill grid or faces exactly the same way
+		var h2 := fmod(h * 11.3, 1.0) - 0.5; var h3 := fmod(h * 23.9, 1.0) - 0.5; var loose := 0.0 if kd == Sim.Kind.LANCER or kd == Sim.Kind.HERO else (0.035 if kd == Sim.Kind.GUARD else (0.10 if s.foe[i] else 0.07))
+		var time := s.tick * Sim.DT; y += h2 * loose * 2.2 + sin(time * (0.7 + h) + h * 40.0) * loose * 0.45
+		if st == Sim.St.MOVE: pitch = (0.05 + 0.07 * h) * minf(1.0, s.st_t[i] * 4.0)
+		elif st == Sim.St.DEAD: # hard blows throw the body: a short arc in the direction of the blow
+			if s.st_t[i] < 0.034: thrown[i] = clampf(Vector2(s.kx[i], s.kd[i]).length() * 0.16 - 0.10, 0.0, 0.75)
+			var u := clampf(s.st_t[i] / 0.46, 0.0, 1.0); py = thrown[i] * 4.0 * u * (1.0 - u); pitch = -thrown[i] * 1.1 * sin(u * PI)
+		var c := cos(y) * sc; var n := sin(y) * sc; var cp := cos(pitch); var sp := sin(pitch)
 		if s.st[i] == Sim.St.LIFT: py = 0.38 * minf(1.0, s.st_t[i] * 9.0)
-		elif s.st[i] == Sim.St.DEAD: py = -0.42 * clampf((s.st_t[i] - Sim.CORPSE) / 0.6, 0.0, 1.0)
-		b[o] = c; b[o+1] = 0.0; b[o+2] = n; b[o+3] = lerpf(s.px[i], s.x[i], alpha)
-		b[o+4] = 0.0; b[o+5] = sc; b[o+6] = 0.0; b[o+7] = py
-		b[o+8] = -n; b[o+9] = 0.0; b[o+10] = c; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha)
+		elif s.st[i] == Sim.St.DEAD and s.st_t[i] > Sim.CORPSE: py = -0.42 * clampf((s.st_t[i] - Sim.CORPSE) / 0.6, 0.0, 1.0)
+		b[o] = c; b[o+1] = -n * sp; b[o+2] = n * cp; b[o+3] = lerpf(s.px[i], s.x[i], alpha) + h2 * loose
+		b[o+4] = 0.0; b[o+5] = sc * cp; b[o+6] = sc * sp; b[o+7] = py
+		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose
 		var v := 0.90 + 0.18 * h; b[o+12] = v * tc.r; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
 		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * floorf(fmod(h * 5.7, 1.0) * 8.0); b[o+19] = minf(0.99, s.flash[i])
 	for k in SLOTS:

@@ -67,11 +67,26 @@ func event(e: Array) -> void:
 			for q in 3: dust(p + Vector3((q - 1) * 0.5, 0, 0.2), 7, 1.2)
 			add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.4, 0.6, 2.4, Color(0.45, 0.72, 1.0, 0.9), 2.0, 0.7, 0.0, true)
 		Sim.Ev.GATE: spark(p + Vector3(0, 0.5, 0), Vector3.UP, 14, Color(1.0, 0.3, 0.2))
+var fallen := PackedInt32Array()
+func _death(s: Sim, i: int) -> void: # the element that weakened a soldier shows in how it falls
+	var p := Vector3(s.x[i], 0.0, -s.d[i]); var big := 1.8 if s.kind[i] == Sim.Kind.GIANT or s.kind[i] == Sim.Kind.GENERAL else 1.0
+	if s.slow_t[i] > 0.0:
+		for q in 9: var a := rng.randf() * TAU; spark(p + Vector3(0, rng.randf_range(0.2, 0.8) * big, 0), Vector3(cos(a), 0.7, sin(a)), 1, Color(0.70, 0.92, 1.0))
+		add(p + Vector3(0, 0.4 * big, 0), Vector3(0, 0.2, 0), 0.5, 0.3 * big, 0.9 * big, Color(0.75, 0.92, 1.0, 0.45))
+	elif s.burn_n[i] > 0:
+		for q in 5: add(p + Vector3(rng.randfn(0, 0.12), rng.randf_range(0.2, 0.7) * big, rng.randfn(0, 0.12)), Vector3(0, 0.8, 0), rng.randf_range(0.6, 1.1), 0.22 * big, 0.6 * big, Color(0.10, 0.09, 0.09, 0.42))
 func refresh(s: Sim, alpha: float, dt: float) -> void:
+	if fallen.size() < Sim.MAXU: fallen.resize(Sim.MAXU); fallen.fill(-1)
+	for i in s.n:
+		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] < 0.1 and fallen[i] != s.gen[i]: fallen[i] = s.gen[i]; _death(s, i)
 	for i in s.n:
 		if s.alive[i] and s.burn_n[i] > 0 and rng.randf() < dt * 22.0: add(Vector3(s.x[i] + rng.randfn(0, 0.09), rng.randf_range(0.2, 0.8), -s.d[i]), Vector3(0, 0.9, 0), 0.38, 0.26, 0.05, Color(1.0, rng.randf_range(0.35, 0.6), 0.1, 0.8), 0.0, 0.9)
 		if s.alive[i] and s.kind[i] == Sim.Kind.HERO and s.squad[i] >= 0:
 			var q: Dictionary = s.squads[s.squad[i]]
+			if q.el >= 0 and q.etier == 2 and dt > 0.0: # second tier: three lights circle the archer over a pulsing ring
+				var tm := s.tick * Sim.DT; var hp := Vector3(s.x[i], 0, -s.d[i]) if s.st[i] != Sim.St.LIFT else Vector3(s.x[i], 0.38, -s.d[i])
+				for m in 3: var oa := tm * 3.2 + m * TAU / 3.0; add(hp + Vector3(cos(oa) * 0.40, 0.55 + 0.12 * sin(tm * 2.0 + m), sin(oa) * 0.40), Vector3.ZERO, 0.16, 0.17, 0.03, EL[q.el], 1.0, 1.0)
+				if fmod(tm, 0.9) < dt: add(hp + Vector3(0, 0.03, 0), Vector3.ZERO, 0.9, 0.55, 1.15, Color(EL[q.el], 0.55), 2.0, 0.8, 0.0, true)
 			if q.el >= 0 and rng.randf() < dt * (4.0 if q.etier == 1 else 12.0): var a := rng.randf() * TAU; add(Vector3(s.x[i] + cos(a) * 0.3, 0.1, -s.d[i] + sin(a) * 0.3), Vector3(0, 0.9, 0), 0.8, 0.10, 0.02, EL[q.el], 1.0, 1.0)
 	for z: Dictionary in s.stones:
 		if rng.randf() < dt * 40.0: add(Machines.path(z, minf(z.t, z.dur)), Vector3(0, 0.1, 0), 0.45, 0.16, 0.34, Color(0.72, 0.66, 0.56, 0.34))
