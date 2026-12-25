@@ -2,7 +2,7 @@ extends Node3D
 ## The game: menus, one battle at a time, results and saving. The M0 stress scene (main.gd) is only reached through its test routes.
 enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
 var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
-var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "hand": false}
+var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false}
 var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
 var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""
 
@@ -20,7 +20,8 @@ func _ready() -> void:
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
-var scenes := {}; var hides := 0
+const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0}
+var replay_from := At.OVER; var jolt := 0.0; var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
 	if env and env.scene == kind: return
 	if env: remove_child(env)
@@ -62,7 +63,8 @@ func _open(nb: Battle, counting: bool) -> void:
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Battle.new(conf, id, stages[id]), true)
 func restart() -> void: start_stage(stage_id)
-func start_replay() -> void: var l := b.log.duplicate(); _open(Battle.new(conf, stage_id, stages[stage_id]), false); replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
+func start_replay() -> void: play_log(stage_id, b.log.duplicate() if replay_i < 0 else replay)
+func play_log(id: String, l: Array) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Battle.new(conf, id, stages[id]), false); partial = false; replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
 func resume_saved() -> void:
 	var o := Battle.thaw(_saved_battle(), conf, stages); save.body.erase("battle")
 	if o == null: _store(); go_title(); return
@@ -82,10 +84,20 @@ func _snapshot() -> void:
 func _finish() -> void:
 	at = At.OVER; over_t = 1.5; _let_go(); sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
 	if replay_i >= 0: return
-	save.body.erase("battle")
+	save.body.erase("battle"); if not partial: _keep_replay()
 	if b.out == Battle.Out.WIN: fresh = b.sim.gate_hp > save.best_kills(b.id); save.set_best_kills(b.id, b.sim.gate_hp); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
 	if not arg.has("tour"): _store()
+func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
+const RULES := "1" ## raise when battle code changes in a way that would alter an old replay
+func _keep_replay() -> void: # the last ten finished battles: rules, seed (in the stage), commands and the final state
+	var l: Array = save.body.get("replays", []); l.push_front({"id": b.id, "won": b.out == Battle.Out.WIN, "stars": b.stars(), "secs": int(b.clock()), "kills": b.sim.kills, "sum": rules_sum(b.id), "end": str(b.state_hash()), "log": Marshalls.raw_to_base64(var_to_bytes(b.log).compress(FileAccess.COMPRESSION_DEFLATE))}); save.body.replays = l.slice(0, 10)
+func can_replay(r: Dictionary) -> bool: return stages.has(r.id) and r.sum == rules_sum(r.id)
+func watch(r: Dictionary) -> void:
+	var l: Variant = bytes_to_var(Marshalls.base64_to_raw(r.log).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE))
+	if l is Array: play_log(r.id, l)
+func go_replays() -> void: _menu(); menus.replays()
 func _results() -> void:
+	if replay_i >= 0 and replay_from == At.MENU: go_replays(); return
 	var l: Array = stages.order[b.stage.mode]; var i := l.find(b.id); menus.result(b, fresh, not partial, l[i + 1] if b.out == Battle.Out.WIN and i + 1 < l.size() else "")
 
 func _exit_tree() -> void:
@@ -113,6 +125,8 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var vdt := dt if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
+	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
+	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	if at == At.BATTLE:
 		snap += dt
 		if snap > 5.0: _snapshot()
@@ -141,6 +155,7 @@ func _step() -> void:
 	step_us += Time.get_ticks_usec() - t0
 	for e: Array in b.sim.events:
 		fx.event(e); machines.event(e); sfx.event(e)
+		if at != At.MENU: jolt = maxf(jolt, JOLT.get(int(e[0]), 0.0))
 	b.sim.events.clear()
 	if hud:
 		for e: Dictionary in b.events:

@@ -1,0 +1,28 @@
+extends SceneTree
+## The whole app without a window: play a stage, keep it as a record, watch it again, and walk every screen in a test language.
+var fails := 0; var total := 0
+func ok(id: String, c: bool, note := "") -> void: total += 1; fails += int(not c); print("PASS " if c else "FAIL ", id, "  " + note if note else "")
+func texts(n: Node, out: Array) -> void:
+	if (n is Label or n is Button) and n.text != "": out.append(n.text)
+	for c in n.get_children(): if not c.is_queued_for_deletion(): texts(c, out)
+func finish(app: Node) -> void:
+	app.at = app.At.BATTLE; var n := 0
+	while app.b.out == Battle.Out.RUN and n < 60 * 240: app._step(); n += 1
+func _initialize() -> void: run.call_deferred()
+func run() -> void:
+	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.set_process(false)
+	app.arg["tour"] = "none"; app.save = SaveData.new() # never touch the real save
+	app.start_stage("A01"); app.bot = Bot.new("control"); finish(app); app.bot = null; var r: Array = app.save.body.get("replays", []); ok("REC-kept", r.size() == 1 and r[0].id == "A01" and r[0].won, "" if r.is_empty() else "%d bytes" % String(r[0].log).length())
+	var back := SaveData.load_from(app.save.envelope()); var rr: Dictionary = back.body.replays[0]; ok("REC-survives-save", app.can_replay(rr))
+	app.go_replays(); app.watch(rr); finish(app); ok("REC-same-battle", str(app.b.state_hash()) == rr.end, "%s s" % snappedf(app.b.clock(), 0.1)); app._results(); ok("REC-returns-to-list", app.at == app.At.MENU and app.save.body.replays.size() == 1)
+	for i in 14: app.start_stage("A01"); app._keep_replay()
+	ok("REC-last-ten", app.save.body.replays.size() == 10); var o: Dictionary = rr.duplicate(); o.sum = "x"; ok("REC-other-rules-refused", not app.can_replay(o))
+	# a second language: nothing on any screen may be left in Chinese
+	Tx.t("title"); var q := {}
+	for k: String in Tx.table.zh: q[k] = String(Tx.table.zh[k]); var re := RegEx.create_from_string("[^\\x00-\\x7f]+"); q[k] = re.sub(q[k], "x", true)
+	Tx.table["qa"] = q; Tx.lang = "qa"; var cjk := RegEx.create_from_string("[\\x{3000}-\\x{9fff}\\x{ff00}-\\x{ffef}]"); var left := []; var seen := 0; app.save.body.progress.unlocked = app.stages.order.A + app.stages.order.B
+	for f: Callable in [app.go_title, app.go_modes, app.go_levels.bind("A"), app.go_levels.bind("B"), app.go_preview.bind("A03"), app.go_preview.bind("B06"), app.go_settings, app.go_replays, app.start_stage.bind("B01"), app.pause_battle, app.paused_menu, app._results]:
+		f.call(); await process_frame; var t := []; texts(app, t); seen += t.size()
+		for x: String in t: if cjk.search(x): left.append(x)
+	ok("T15-second-language", left.is_empty() and seen > 60, "%d texts, left: %s" % [seen, left.slice(0, 5)]); Tx.lang = "zh"
+	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

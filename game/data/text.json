@@ -125,6 +125,13 @@
   "forest": "林道",
   "fort": "石堡",
   "goal": "三星：城門無損",
-  "all_clear": "十二關全數守住"
+  "all_clear": "十二關全數守住",
+  "shake": "鏡頭震動",
+  "records": "戰鬥紀錄",
+  "records_sub": "保留最近十局，按一下重看",
+  "won": "勝",
+  "lost": "敗",
+  "record_line": "%s　%d:%02d　擊破 %d 人",
+  "record_old": "規則已更新，不能重看"
  }
 }

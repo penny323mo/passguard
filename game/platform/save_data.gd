@@ -36,4 +36,5 @@ static func merge(a: SaveData, b: SaveData) -> SaveData:
 	for s: SaveData in [a, b]:
 		for k: Variant in s.body.progress.unlocked: u[k] = true
 		for m: String in s.body.progress.best: o.set_best_kills(m, int(s.body.progress.best[m]))
+	if late.body.has("replays"): o.body.replays = late.body.replays.duplicate(true)
 	o.body.progress.unlocked = u.keys(); o.body.progress.unlocked.sort(); return o

@@ -22,7 +22,9 @@ func title(can_resume: bool) -> void:
 	_new(0.0, 28, BoxContainer.ALIGNMENT_BEGIN); var s: ColorRect = get_child(0); s.color = Color.WHITE; var sm := ShaderMaterial.new(); sm.shader = Shader.new(); sm.shader.code = "shader_type canvas_item; void fragment() { float a = smoothstep(0.42, 0.0, UV.y) * 0.72 + smoothstep(0.50, 0.95, UV.y) * 0.86; COLOR = vec4(0.025, 0.03, 0.045, a); }"; s.material = sm
 	gap(170); var l := Ui.label(Tx.t("title"), 330, Color("f4e2b8"), true); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); l.add_theme_constant_override("outline_size", 34); l.add_theme_constant_override("line_spacing", 0); box.add_child(l); box.add_child(Ui.Rule.new(680)); box.add_child(Ui.label(Tx.t("tagline"), 56, Color("e8d7ae"), true)); gap(0, true)
 	if can_resume: box.add_child(_btn(Tx.t("resume_battle"), app.resume_saved, "main", Vector2(760, 176), 74))
-	box.add_child(_btn(Tx.t("play"), app.go_modes, "plain" if can_resume else "main", Vector2(760, 176), 78)); box.add_child(_btn(Tx.t("settings"), app.go_settings, "plain", Vector2(760, 132), 54)); gap(6); box.add_child(Ui.label(Tx.t("version", ProjectSettings.get_setting("application/config/version")), 30, Color(Ui.MUTED, 0.75)))
+	box.add_child(_btn(Tx.t("play"), app.go_modes, "plain" if can_resume else "main", Vector2(760, 176), 78)); box.add_child(_btn(Tx.t("settings"), app.go_settings, "plain", Vector2(760, 132), 54))
+	if not app.save.body.get("replays", []).is_empty(): box.add_child(_btn(Tx.t("records"), app.go_replays, "plain", Vector2(760, 132), 54))
+	gap(6); box.add_child(Ui.label(Tx.t("version", ProjectSettings.get_setting("application/config/version")), 30, Color(Ui.MUTED, 0.75)))
 func modes() -> void:
 	_new(0.62); back = app.go_title; _head(Tx.t("choose_mode"))
 	for m in ["A", "B"]:
@@ -64,13 +66,21 @@ func paused() -> void:
 	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 func settings(from_pause: bool) -> void:
 	_new(0.74, 26); var done: Callable = app.paused_menu if from_pause else app.go_title; back = done; _head(Tx.t("settings")); gap(10); var o: Dictionary = app.opt
-	for k: String in ["sound", "music", "flash", "vibrate", "hand"]:
+	for k: String in ["sound", "music", "flash", "shake", "vibrate", "hand"]:
 		if k == "vibrate" and not Platform.can_vibrate(): continue
 		var p := Ui.Plate.new(Vector2(1000, 150), Color(Ui.GOLD, 0.4)); box.add_child(p); _put(Ui.label(Tx.t(k), 54, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(56, 36), p); var on: bool = o[k]; var b := _btn(Tx.t(("left" if on else "right") if k == "hand" else ("on" if on else "off")), func() -> void: app.toggle(k); settings(from_pause), "main" if on and k != "hand" else "plain", Vector2(220, 106), 48); _put(b, Vector2(750, 22), p); b.size = b.custom_minimum_size
 	gap(20)
 	if Platform.web() and not from_pause: box.add_child(_btn(Tx.t("perf"), Platform.open_tests, "plain", Vector2(520, 116), 46))
 	if app.save.status == "newer": box.add_child(Ui.label(Tx.t("newer_save"), 36, Color("f0a08a")))
 	box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 126), 54))
+func replays() -> void:
+	_new(0.70, 16); back = app.go_title; _head(Tx.t("records")); box.add_child(Ui.label(Tx.t("records_sub"), 38, Ui.MUTED))
+	for r: Dictionary in app.save.body.get("replays", []):
+		var fit: bool = app.can_replay(r); var b := _btn("", app.watch.bind(r), "plain", Vector2(1080, 150)); b.disabled = not fit; box.add_child(b); var s := int(r.secs)
+		_put(Ui.label(Tx.t("won" if r.won else "lost"), 54, Ui.GOLD if r.won else Color("e08a78"), true), Vector2(40, 36), b); _put(Ui.label(Tx.t(r.id), 50, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(190, 14), b)
+		_put(Ui.label((Tx.t("record_line", [Tx.t("mode_" + String(r.id)[0]), s / 60, s % 60, int(r.kills)])) if fit else Tx.t("record_old"), 34, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(192, 88), b)
+		if r.won: var st := Stars.new(int(r.stars), 24.0); _put(st, Vector2(810, 36), b); st.size = Vector2(230, 70)
+	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 116), 50))
 func result(b: Battle, fresh: bool, can_replay: bool, next: String) -> void:
 	var win := b.out == Battle.Out.WIN; _new(0.70, 26); back = app.go_levels.bind(b.stage.mode); var l := Ui.label(Tx.t("win" if win else "lose"), 210, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("win_sub" if win else "lose_sub"), 52, Ui.PAPER, true))
 	if win: box.add_child(Stars.new(b.stars(), 62.0))
