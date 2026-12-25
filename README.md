@@ -2,7 +2,7 @@
 
 全新遊戲專案，採用嚴格 Spec-driven Development（SDD）。
 
-**目前狀態：** `PHASE_0_INITIALIZED`／`PENDING_OWNER_APPROVAL`。未有正式遊戲規格，亦未有遊戲程式。
+**目前狀態：** M0 技術及美術試作進行中。SDD v1.0 為正式基線；M1 未獲批准。
 
 | 文件 | 內容 |
 |---|---|
@@ -11,6 +11,7 @@
 | [docs/specs/SDD-PROCESS.md](docs/specs/SDD-PROCESS.md) | SDD 流程、ID 及批准規則 |
 | [docs/specs/REQUIREMENTS.md](docs/specs/REQUIREMENTS.md) | 需求登記及證據追蹤 |
 | [docs/specs/REFERENCE-VIDEO-OBSERVATIONS.md](docs/specs/REFERENCE-VIDEO-OBSERVATIONS.md) | 參考影片觀察（非正式規格） |
+| [docs/specs/PassGuard-SDD-v1.0.md](docs/specs/PassGuard-SDD-v1.0.md) | **正式規格 SDD v1.0** |
 | [docs/reports/PHASE-0-INITIALIZATION.md](docs/reports/PHASE-0-INITIALIZATION.md) | Phase 0 報告 |
 
 ## 目錄

@@ -1,18 +1,49 @@
-# 需求登記及證據追蹤
+# 需求、測試及證據追蹤矩陣
 
-規則見 [SDD-PROCESS.md](SDD-PROCESS.md)。**目前沒有任何需求，等待 Owner 提供正式規格。**
+規則見 [SDD-PROCESS.md](SDD-PROCESS.md)。需求內容及驗收標準以 [SDD v1.0](PassGuard-SDD-v1.0.md) 為準；測試定義見 [F 附件](../plans/PHASE-1-F-MILESTONES-AND-TESTS.md)。
 
-## 需求
+結果只可為 PASS、FAIL、NOT TESTED、BLOCKED。
 
-| ID | 需求 | 來源 | 驗收標準 | 測試方法 | 測試 ID | 證據 ID | 狀態 | Owner 批准日期 |
-|---|---|---|---|---|---|---|---|---|
-
-## 假設
-
-| ID | 假設 | 原因 | 影響的需求 | Owner 決定 |
+| 需求 | 測試 | 依據 | 證據 | 結果 |
 |---|---|---|---|---|
+| PG-REQ-001 | T08、真機 | v0.9 | — | NOT TESTED |
+| PG-REQ-002 | 真機 | v0.9 | — | NOT TESTED |
+| PG-REQ-003 | 截圖 | DEC-009、v0.9 p18 | — | NOT TESTED |
+| PG-REQ-004 | T09、V07 | DEC-001 | — | NOT TESTED |
+| PG-REQ-005 | T10 | DEC-001 | — | NOT TESTED |
+| PG-REQ-006 | T01、T11 | v0.9 | — | NOT TESTED |
+| PG-REQ-007 | 資料驗證 | v0.9 | — | NOT TESTED |
+| PG-REQ-008 | P01、T02 | DEC-002 | — | NOT TESTED |
+| PG-REQ-009 | T12 | DEC-002 | — | NOT TESTED |
+| PG-REQ-010 | T02、單元 | DEC-002 | — | NOT TESTED |
+| PG-REQ-011 | T05、T12 | DEC-002 | — | NOT TESTED |
+| PG-REQ-012 | T01、T02 | v0.9 | — | NOT TESTED |
+| PG-REQ-013 | T15 | DEC-006 | — | NOT TESTED |
+| PG-REQ-020 | T08 | v0.9 | — | NOT TESTED |
+| PG-REQ-021 | T07、資料驗證 | DEC-007 | — | NOT TESTED |
+| PG-REQ-022 | T07 | v0.9 | — | NOT TESTED |
+| PG-REQ-023 | 單元 | v0.9 p9 | — | NOT TESTED |
+| PG-REQ-024 | T03 | v0.9 | — | NOT TESTED |
+| PG-REQ-025 | T05 | v0.9 | — | NOT TESTED |
+| PG-REQ-030 | 單元、T03 | v0.9 | — | NOT TESTED |
+| PG-REQ-031 | T13 | v0.9 p10 | — | NOT TESTED |
+| PG-REQ-034 | 單元 | v0.9 | — | NOT TESTED |
+| PG-REQ-040 | 單元 | v0.9 | — | NOT TESTED |
+| PG-REQ-041 | T04 | v0.9 | — | NOT TESTED |
+| PG-REQ-042 | T04 | DEC-002 | — | NOT TESTED |
+| PG-REQ-044 | T06、V04 | v0.9 p12 | — | NOT TESTED |
+| PG-REQ-050 | 單元 | v0.9 p15 | — | NOT TESTED |
+| PG-REQ-053 | T14 | v0.9 | — | NOT TESTED |
+| PG-REQ-055 | T14 | DEC-004 | — | NOT TESTED |
+| PG-REQ-060 | V01–V07 | DEC-009、M0 指令 §6 | — | NOT TESTED |
+| PG-REQ-061 | 素材登記 | v0.9 | — | NOT TESTED |
+| PG-REQ-062 | P02 | DEC-003 | — | NOT TESTED |
+| PG-REQ-063 | V01–V05 | v0.9 p17、p20 | — | NOT TESTED |
+| PG-REQ-064 | 真機 | v0.9 | — | NOT TESTED |
+| PG-REQ-065 | M0 | M0 指令 | — | BLOCKED |
+| PG-REQ-070 | T08 | v0.9 | — | NOT TESTED |
+| PG-REQ-071 | T08 | v0.9 | — | NOT TESTED |
+| PG-REQ-072 | T08 | v0.9 | — | NOT TESTED |
+| PG-REQ-073 | 真機 | v0.9 | — | NOT TESTED |
 
-## 證據
-
-| ID | 測試 ID | 日期 | Commit | 結果 | 檔案（`../evidence/`） |
-|---|---|---|---|---|---|
+未獲批准的提案見 SDD v1.0 第 3 節（`PG-ASM`）。

@@ -1,23 +1,28 @@
 # Current State
 
 ```
-PHASE_0_INITIALIZED
-PENDING_OWNER_APPROVAL
+M0_IN_PROGRESS
 ```
 
 | 項目 | 值 |
 |---|---|
 | 更新 | 2026-12-25 |
-| Phase | 0 — Project Initialization |
-| 正式遊戲規格 | 未提供 |
-| 原始參考影片 | 已收到 1 段，見 [觀察紀錄](../docs/specs/REFERENCE-VIDEO-OBSERVATIONS.md) |
-| 已登記需求 | 0 |
-| 遊戲引擎及目標平台 | 未決定 |
+| Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
+| Phase 1 | Owner：ACCEPT WITH CONDITIONS；[SDD v1.0](../docs/specs/PassGuard-SDD-v1.0.md) 為正式基線 |
+| M0 | 已獲批准（DEC-009），進行中 |
+| 已批准需求 | 39 |
 | 遊戲程式 | 無 |
-| Git | `main`，未有 commit，無遠端 |
-| 報告 | [Phase 0 初始化報告](../docs/reports/PHASE-0-INITIALIZATION.md) |
+| Git | `main`，無遠端 |
+
+## Phase 1 文件
+- A [影片深度分析](../docs/reports/PHASE-1-A-VIDEO-ANALYSIS.md)
+- B [SDD v0.9 審核](../docs/reports/PHASE-1-B-SDD-REVIEW.md)
+- C [差異矩陣](../docs/reports/PHASE-1-C-DIFF-MATRIX.md)
+- D [架構及引擎](../docs/architecture/PHASE-1-D-ENGINE-AND-ARCHITECTURE.md)
+- E [美術動畫驗收](../docs/specs/PHASE-1-E-ART-ANIMATION-ACCEPTANCE.md)
+- F [里程碑及測試](../docs/plans/PHASE-1-F-MILESTONES-AND-TESTS.md)
+- G [SDD v1.0 候選稿](../docs/specs/PassGuard-SDD-v1.0-candidate.md)
+- [原始素材登記](../docs/specs/REFERENCE-SOURCES.md)
 
 ## 等待 Owner
-1. 正式遊戲規格，包括觀察紀錄第 3 節的決定。
-2. Phase 0 驗收，以及進入 Phase 1 的明確批准。
-3. 決定是否建立初始 commit。
+Xcode 安裝及登入、iPhone 型號（到需要真機部署時）。
