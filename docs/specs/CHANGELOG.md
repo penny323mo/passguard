@@ -13,3 +13,4 @@
 | 2026-12-25 | **v1.1** | 平台改為 Web First；主要驗收環境改為 iPhone Safari 及 PWA；原生 iOS 延後 | CR-001、DEC-011 |
 | 2026-12-25 | v1.1 | 修訂 PG-REQ-001、062、073；新增 PG-REQ-080 至 092 | CR-001 |
 | 2026-12-25 | v1.1 | 取消 Xcode、IPA、Apple Developer Account、App Store 為現階段條件 | CR-001 §1 |
+| 2026-12-26 | v1.1 | repo 改為 Public；GitHub Pages 及 Vercel 雙平台公開連結；城牆改為前後兩排垛口加中間通道 | DEC-013、DEC-014 |

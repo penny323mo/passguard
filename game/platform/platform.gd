@@ -11,5 +11,7 @@ static func store_save(s: String) -> void:
 	if f: f.store_string(s); f.close(); DirAccess.rename_absolute(FILE + ".tmp", FILE)
 static func ready(version: String, renderer: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").ready(version, renderer)
+static func open_tests() -> void:
+	if web(): JavaScriptBridge.get_interface("PG").tests()
 static func report(json: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").report(json)

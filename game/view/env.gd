@@ -30,7 +30,8 @@ func _castle() -> void:
 	var ms := meshes("castle"); var st := StandardMaterial3D.new(); st.albedo_texture = tx("rock_wall_08_diff_1k"); st.normal_enabled = true; st.normal_texture = tx("rock_wall_08_nor_gl_1k"); st.uv1_triplanar = true; st.uv1_world_triplanar = true; st.uv1_scale = Vector3.ONE * 0.55; st.roughness = 0.9; st.albedo_color = Color(1.05, 1.0, 0.94); st.vertex_color_use_as_albedo = true
 	var rf := StandardMaterial3D.new(); rf.albedo_color = Color(0.16, 0.26, 0.46); rf.albedo_texture = tx("rock_wall_08_diff_1k"); rf.uv1_triplanar = true; rf.uv1_scale = Vector3.ONE * 1.3; rf.roughness = 0.7
 	var wd := StandardMaterial3D.new(); wd.albedo_color = Color(0.42, 0.30, 0.20); wd.roughness = 0.8
-	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = st if n.begins_with("stone") else (rf if n.begins_with("roof") else wd); i.position = Vector3(0, 0, 0.42); add_child(i)
+	var fl: StandardMaterial3D = st.duplicate(); fl.albedo_color = Color(1.42, 1.34, 1.20); fl.uv1_scale = Vector3.ONE * 0.9
+	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else wd); i.position = Vector3(0, 0, 0.42); add_child(i)
 func _rocks() -> void:
 	for n: String in ["namaqualand_boulder_02", "rock_moss_set_01", "dead_tree_trunk"]:
 		var ms := meshes(n); var m := StandardMaterial3D.new(); m.albedo_texture = tx(n + "_diff"); m.normal_enabled = true; m.normal_texture = tx(n + "_nor_gl"); m.roughness = 0.9; m.albedo_color = Color(1.25, 1.2, 1.1); var keys := ms.keys(); keys.sort(); var idx := 0

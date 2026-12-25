@@ -80,7 +80,8 @@ func _wave(dep := 15.0) -> void:
 func _buttons(ui: CanvasLayer) -> void:
 	## Test buttons for the prototype only. Cards and kill drops (DEC-001) are M1 work and are not simulated here.
 	var box := HBoxContainer.new(); box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); box.offset_top = -230; box.offset_bottom = -110; box.offset_left = 30; box.offset_right = -30; box.add_theme_constant_override("separation", 16); ui.add_child(box)
-	for b: Array in [["弓兵", func() -> void: _reserve(0)], ["盾兵", func() -> void: _reserve(1)], ["騎兵", _best_charge], ["一般", func() -> void: again = {"dense": "0"}; get_tree().reload_current_scene()], ["160 人", func() -> void: again = {"dense": "1"}; get_tree().reload_current_scene()]]:
+	for b: Array in [["弓兵", func() -> void: _reserve(0)], ["盾兵", func() -> void: _reserve(1)], ["騎兵", _best_charge], ["一般", func() -> void: again = {"dense": "0"}; get_tree().reload_current_scene()], ["160 人", func() -> void: again = {"dense": "1"}; get_tree().reload_current_scene()], ["測試", Platform.open_tests]]:
+		if b[0] == "測試" and not Platform.web(): continue
 		var n := Button.new(); n.text = b[0]; n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; n.focus_mode = Control.FOCUS_NONE; n.add_theme_font_size_override("font_size", 40); n.pressed.connect(b[1]); box.add_child(n)
 func _reserve(k: int, tier := 1) -> bool:
 	for c: int in ([1, 3, 2, 0, 4, 6, 8] if k == 1 else [6, 8, 7, 5, 9, 2]):

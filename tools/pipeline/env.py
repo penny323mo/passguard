@@ -69,18 +69,35 @@ def castle():
     reset(); sc=bpy.context.scene; S=[];W=[];M=[]
     def box(c,s,l,bev=.03): 
         x=[(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]; p=Part([np.array(q)*np.array(s)/2+np.array(c) for q in x],[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'s'); l.append(mod(p,('BEVEL',dict(width=bev,segments=2))))
-    box((0,-.75,.35),(9,.9,1.1),S); box((0,-.36,.95),(9,.16,.14),S); 
+    # Body, then two parapets with a paved walk between them. The outer one (towards the enemy) is the taller.
+    F_=[]; yo,yi,top=-.40,-1.62,.84
+    box((0,(yo+yi)/2,.30),(9,yo-yi+.22,1.02),S)
+    for y,h,w in((yo,.15,.20),(yi,.12,.17)): box((0,y,top+h/2),(9,w,h),S); box((0,y+(.12 if y==yo else -.11),top-.05),(9,.07,.07),S,.02)
     for i in range(-9,10):
-        if abs(i*.46)<3.9: box((i*.46+rng.normal()*.01,-.36,1.13),(.27,.18,.26),S,.035)
+        x=i*.46+rng.normal()*.01
+        if abs(x)<4.3: box((x,yo,top+.27),(.27,.20,.26),S,.035); box((x,yo,top+.415),(.31,.24,.045),S,.015)
+    for i in range(-7,8):
+        x=i*.60+rng.normal()*.012; box((x,yi,top+.195),(.34,.17,.17),S,.03); box((x,yi,top+.292),(.38,.21,.04),S,.015)
+    y=yo-.13; r=0 # paving: rows of uneven slabs
+    while y>yi+.16:
+        d=(yo-yi-.24)/4; x=-4.4+(r%2)*.2
+        while x<4.4: w=rng.uniform(.34,.58); box((x+w/2,y-d/2,top+rng.uniform(-.004,.014)),(w-.022,d-.022,.05),F_,.012); x+=w
+        y-=d; r+=1
+    for sx in(-1,1): # stairs down to the yard, braces, barrels, spear rack
+        for k in range(6): box((sx*(1.35+k*.13),yi-.26,top-.07-k*.13),(.13,.30,.10),S,.015)
+        for bx,by,bs in((2.02,-.63,.105),(1.80,-.60,.09)):
+            t=rev([(.80*bs,0),(bs,.10),(bs*1.02,.16),(.80*bs,.27),(.02,.27)],'m',14); t.V+=[sx*bx,by,top+.02]; M.append(t)
+        for k in range(5): M.append(tube([(sx*(.62+k*.085),-.60,top+.03),(sx*(.62+k*.085),-.515,top+.62)],[.011,.009],'m',6))
+        box((sx*.79,-.545,top+.36),(.50,.035,.035),M,.006)
     for sx in(-1,1):
-        x=sx*3.05; t=rev([(.80,-.2),(.76,.9),(.74,1.25),(.84,1.33),(.88,1.40),(.88,1.55),(.70,1.55),(.70,1.42),(.02,1.42)],'s',28,sharp=35); t.V+=[x,-.62,0]; S.append(t)
-        for i in range(10): a=2*math.pi*(i+.5)/10; q=[]; box((0,0,0),(.26,.17,.26),q,.03); q[0].mv(rz(a)); q[0].V+=[x+.79*math.cos(a+math.pi/2),-.62+.79*math.sin(a+math.pi/2),1.66]; S+=q
-        r=rev([(.60,1.42),(.62,1.62),(.60,1.64),(.04,2.25),(.01,2.27)],'s',16,sharp=30); r.V+=[x,-.62,0]; W.append(r); M.append(tube([(x,-.62,2.2),(x,-.62,2.65)],[.02,.012],'m',6))
-        f=Part([(x,-.62,2.62),(x,-.62,2.38),(x+.42*1,-.66,2.56),(x+.40*1,-.60,2.40)],[(0,1,3,2)],'w'); W.append(mod(f,('SOLIDIFY',dict(thickness=.01))))
+        x=sx*3.05; t=rev([(.80,-.2),(.76,.9),(.74,1.25),(.84,1.33),(.88,1.40),(.88,1.55),(.70,1.55),(.70,1.42),(.02,1.42)],'s',28,sharp=35); t.V*=[1.12,1.12,1]; t.V+=[x,-.98,0]; S.append(t)
+        for i in range(10): a=2*math.pi*(i+.5)/10; q=[]; box((0,0,0),(.26,.17,.26),q,.03); q[0].mv(rz(a)); q[0].V+=[x+.885*math.cos(a+math.pi/2),-.98+.885*math.sin(a+math.pi/2),1.66]; S+=q
+        r=rev([(.60,1.42),(.62,1.62),(.60,1.64),(.04,2.25),(.01,2.27)],'s',16,sharp=30); r.V+=[x,-.98,0]; W.append(r); M.append(tube([(x,-.98,2.2),(x,-.98,2.65)],[.02,.012],'m',6))
+        f=Part([(x,-.98,2.62),(x,-.98,2.38),(x+.42*1,-1.02,2.56),(x+.40*1,-.96,2.40)],[(0,1,3,2)],'w'); W.append(mod(f,('SOLIDIFY',dict(thickness=.01))))
     # wooden gate leaves lying flush under the arch and iron bands
-    box((0,-.29,.42),(1.5,.10,.95),M,.02)
+    box((0,-.27,.36),(1.5,.06,.80),M,.02)
     obs=[]
-    for n,l in(('stone',S),('roof',W),('trim',M)):
+    for n,l in(('stone',S),('floor',F_),('roof',W),('trim',M)):
         V=[];F=[]
         for p in l: o=len(V); V+=list(p.V); F+=[tuple(i+o for i in f) for f in p.F]
         ob=to_obj(Part(V,F,'s'),n); bm=bmesh.new(); bm.from_mesh(ob.data); 

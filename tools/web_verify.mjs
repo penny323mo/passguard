@@ -26,7 +26,7 @@ try {
   }
   await p.close();
   for (const n of (opt.bench || '').split(',').filter(Boolean)) {
-    const [count, crowd = 'r3', load = 1] = n.split(':'); p = await page(); await p.goto(`${url}?mode=bench&count=${count}&crowd=${crowd}&load=${load}&secs=${opt.secs || 20}${'fixed' in opt ? '&fixed=1' : ''}`, { waitUntil: 'domcontentloaded' });
+    const [count, crowd = 'r3', load = 1] = n.split(':'); p = await page(); if (opt.cpu) await p.emulateCPUThrottling(+opt.cpu); await p.goto(`${url}?mode=bench&count=${count}&crowd=${crowd}&load=${load}&secs=${opt.secs || 20}${'fixed' in opt ? '&fixed=1' : ''}`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction('window.__result', { timeout: (+(opt.secs || 20)) * 1600 + 120000 }); const r = await p.evaluate('window.__result'); writeFileSync(`${out}/${opt.tag || 'chrome'}_${crowd}_${count}_x${load}.json`, JSON.stringify(r, null, 1)); const f = r.frame_ms, L = r.load_min;
     console.log(`BENCH ${n} px ${r.render_px} fps ${r.fps_mean.toFixed(1)} P50 ${f.p50.toFixed(2)} P95 ${f.p95.toFixed(2)} P99 ${f.p99.toFixed(2)} max ${f.max.toFixed(1)} | live ${L.live} foe ${L.foe} friend ${L.friend} heavy ${L.heavy} arrows ${L.arrows} blasts ${L.blasts_per_second} | sim ${r.sim_step_ms.mean.toFixed(2)}/${r.sim_step_ms.p95.toFixed(2)} anim ${r.anim_update_ms.mean.toFixed(2)} write ${r.instance_write_ms.mean.toFixed(2)} | draws ${r.draw_calls} wasm ${r.device.wasm_mb} MB touch ${r.touch_to_frame_submit_ms.p95.toFixed(1)}`); await p.close();
   }

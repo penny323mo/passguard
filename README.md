@@ -2,6 +2,15 @@
 
 直屏 3D 小隊守城遊戲，採用嚴格 Spec-driven Development（SDD）。**Web First**：iPhone Safari 及 PWA 優先，可離線遊玩，原生 iOS 延後。
 
+**試玩（毋須登入，請直握手機）：**
+
+| 平台 | 網址 |
+|---|---|
+| GitHub Pages | <https://penny323mo.github.io/passguard/> |
+| Vercel | <https://passguard-dun-xi.vercel.app/> |
+
+兩邊由同一個 release 檔案提供，內容相同。存檔由瀏覽器按網址分開保存，請固定使用其中一個。
+
 **目前狀態：** M0-WEB 技術驗證。SDD v1.1 為正式基線；M1 未獲批准。
 
 | 文件 | 內容 |

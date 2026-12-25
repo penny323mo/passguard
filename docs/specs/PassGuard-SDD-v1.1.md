@@ -26,6 +26,8 @@
 | DEC-010 | 未批准任何付費採購、外判或訂閱；先研究自製及免費可商用素材 | 第 30 頁 |
 | DEC-011 | Web First；GitHub + GitHub Pages + Supabase + Vercel；Local-first；原生 iOS 延後 | CR-001；取代 v0.9 及 v1.0 的原生 iOS 前提 |
 | DEC-012 | 批准在免費配額內為 PassGuard 建立獨立 GitHub repo（Private）、Pages、Supabase 及 Vercel project | CR-001 第 9 節 |
+| DEC-013 | Owner 把 repo 改為 Public；GitHub Pages 及 Vercel 同時提供公開連結 | Owner 2026-12-26；更新 DEC-012 的 Private |
+| DEC-014 | 城牆須有前後兩排垛口，中間是行人通道 | Owner 2026-12-26 |
 
 **三類資料分開：** 影片所見（A 報告 OBSERVED）、推斷（INFERRED）、Owner 決策（DEC）。採用某機制不等於影片已證實原遊戲有此規則。
 
@@ -154,7 +156,7 @@ M0 可以用試作量度這些項目，但不得當作正式規格。
 | Safari 清除網站儲存 | 中 | 要求持久儲存；雲端同步；說明加入主畫面 | 真機 |
 | Vercel 及 Pages 的存檔不共用 | 中 | 屬瀏覽器限制；只以雲端同步共享 | W09 |
 | Supabase 免費 project 名額已滿；免費 project 閒置會暫停 | 高 | Owner 決定名額；本地優先，不影響遊玩 | 帳戶核對 |
-| GitHub Free 的私有 repo 不支援 Pages | 高 | Owner 決定；先用 Vercel | 帳戶核對 |
+| GitHub Free 的私有 repo 不支援 Pages | 已解決 | DEC-013：repo 改為 Public | 帳戶核對 |
 | 即時抽兵被濫用作無敵閃避 | 中 | 原位失守、最長提起時間、冷卻不重置 | M0、M1 |
 | 擊殺掉落造成強者愈強或死局 | 中 | 保底發牌 | M3 模擬 |
 | 與參考作品過於相似 | 中 | 原創名稱、紋章、造型、介面 | 每次美術審閱 |

@@ -70,7 +70,7 @@ def archer():
     for p in ar: P.append(p.at('arrow'))
     M=dict(skin=SKIN,eye=EYE,dark=DARK,blue=BLUE,blue2=dict(BLUE,col=(.09,.20,.47)),trou=TROU,leath=LEATH,dleath=DLEATH,cream=CREAM,gold=GOLD,wood=WOOD,feather=FEATHER,string=STR,steel=STEEL); return P,M,C.archer(1.0),1.0
 def guard():
-    bd=Body(.35); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.60)),.013,'mail',820,4),skirt(.96,.56,.188,.275,'mail',7,.008,28,5),bd.shell(leg(.32,.92),.008,'trou',360,4),*boots(bd,'dleath'),
+    bd=Body(.35); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.60)),.013,'mail',820,4),bd.shell(leg(.32,.58),.008,'trou',360,4),*boots(bd,'dleath'), # trousers stop under the skirts, or they poke through in a stride
       bd.shell(torso(.98,1.40,.30),.030,'blue',480,10),skirt(.99,.50,.202,.300,'blue',6,.016,28,5,split=(6,7,21,20)),*belt(bd,.985,.202,'leath')]
     for s in 'rl':
         P+=[*pauldron(s,'steel','gold',.098),band(s,.18,.96,.060,.047,'steel'),band(s,.10,.20,.064,.066,'gold'),*fist(s,'dleath'),band(s,-.05,.92,.072,.054,'steel','sh'),]; k=ell(J['kne_'+s]+[0,-.045,.01],(.052,.034,.058),'steel',9,6).bone('sh_'+s); k.W[:,B['sh_'+s]]=.5; k.W[:,B['th_'+s]]=.5; P.append(k)

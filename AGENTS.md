@@ -26,16 +26,18 @@
 - 停止其他專案正在執行的程序。
 - 提交秘密、憑證或簽署資料；把 Supabase service role 或 secret key 放入前端。
 - 上載第三方參考影片、大型原始素材或私人證據至 GitHub 或部署平台。
-- 使用或修改其他專案的 Supabase、Vercel、GitHub 資源；把 Private repo 改為 Public；升級付費方案。
+- 使用或修改其他專案的 Supabase、Vercel、GitHub 資源；更改任何 repo 的公開狀態；升級付費方案。
 - 以 Mac 結果代替 iPhone 驗收。
 
 ## 須先獲 Owner 批准
 - 安裝新依賴或工具。
-- Vercel Production 發佈、GitHub 或 Supabase 付費、任何破壞性 migration。
+- GitHub 或 Supabase 付費、任何破壞性 migration。
 - 進入 M1 或更後階段。
 
 ## 已獲批准（DEC-012，只限 PassGuard 及免費配額）
-Private GitHub repo 及 push、CI、GitHub Pages、Vercel Preview、獨立 Supabase project。
+GitHub repo 及 push、CI、GitHub Pages、Vercel Preview、獨立 Supabase project。
+
+DEC-013：Owner 已把 repo 改為 **Public**，並要求 GitHub Pages 及 Vercel 雙平台公開連結。因此任何提交都會公開：不可包含參考影片、對照片、個人資料或憑證。兩個平台只發佈同一個 `v*` release 的檔案。
 
 ## 平台分離
 `game/sim/` 及存檔格式不可呼叫瀏覽器。平台功能只經 `game/platform/platform.gd`。
