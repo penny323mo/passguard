@@ -10,6 +10,7 @@ uniform sampler2D t_normal : hint_normal, filter_linear_mipmap;
 uniform vec3 rim_col : source_color = vec3(0.5, 0.6, 0.8);
 uniform vec4 cloth : source_color = vec4(0.0); // a = 1 replaces the blue cloth, for the element archers
 uniform vec3 glow : source_color = vec3(0.0);
+uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 varying flat vec2 flash;
 varying flat vec4 tint; varying flat float who;
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
@@ -40,8 +41,8 @@ void fragment() {
 	al *= mix(vec3(1.0), mix(vec3(0.62, 0.60, 0.66), vec3(1.30, 1.22, 1.12), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
 	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl); al = mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.84); vec3 o = texture(t_orm, UV).rgb;
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
-	ALBEDO = mix(al, fc, flash.y * 0.42); AO = o.r; AO_LIGHT_AFFECT = 0.35; ROUGHNESS = clamp(o.g, 0.25, 1.0); METALLIC = o.b * 0.75; SPECULAR = 0.4;
+	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = o.r; AO_LIGHT_AFFECT = 0.35; ROUGHNESS = clamp(o.g, 0.25, 1.0); METALLIC = o.b * 0.75; SPECULAR = 0.4;
 	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 1.0;
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = rim_col * f * 0.22 * al * 2.0 + fc * flash.y * 0.28 + glow * (f * 0.7 + bl * 0.03);
+	EMISSION = rim_col * f * 0.22 * al * 2.0 + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
 }

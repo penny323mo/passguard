@@ -25,4 +25,7 @@ func run() -> void:
 		f.call(); await process_frame; var t := []; texts(app, t); seen += t.size()
 		for x: String in t: if cjk.search(x): left.append(x)
 	ok("T15-second-language", left.is_empty() and seen > 60, "%d texts, left: %s" % [seen, left.slice(0, 5)]); Tx.lang = "zh"
+	var was: bool = app.opt.flash; var seen_calm := []
+	for i in 2: app.toggle("flash"); seen_calm.append([app.opt.flash, app.crowd.mats.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("calm") == (1.0 if app.opt.flash else 0.0)), app.fx.mt.get_shader_parameter("calm") == (1.0 if app.opt.flash else 0.0)])
+	ok("FX-03-setting-reaches-battle", app.opt.flash == was and seen_calm[0][0] != was and seen_calm.all(func(c: Array) -> bool: return c[1] and c[2]) and app.crowd.mats.size() > 10, str(seen_calm))
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

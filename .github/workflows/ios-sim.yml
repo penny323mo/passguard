@@ -4,19 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       base: { description: address, default: 'https://penny323mo.github.io/passguard/' }
-      queries: { description: 'one page per query, separated by spaces', default: '?probe=0 ?dpr=1 ?dpr=1&dense=1 ?tour=B04&plan=siege&dpr=1' }
+      queries: { description: 'one page per query, separated by spaces', default: '?sw=0&dpr=0.3 ?sw=0&dpr=1 ?sw=0' }
+      waits: { description: 'seconds between pictures of a page', default: '30 60 60 60' }
 permissions: { contents: read }
 jobs:
   look:
     runs-on: macos-26
     timeout-minutes: 25
     steps:
-      - env: { BASE: "${{ inputs.base }}", QUERIES: "${{ inputs.queries }}" }
+      - env: { BASE: "${{ inputs.base }}", QUERIES: "${{ inputs.queries }}", WAITS: "${{ inputs.waits }}" }
         run: |
           mkdir out; u=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name']=='iPhone 17'][-1])")
           xcrun simctl bootstatus "$u" -b | tail -1; n=0
-          (xcrun simctl spawn "$u" log stream --style compact --predicate 'process CONTAINS "WebKit" AND (eventMessage CONTAINS[c] "context" OR eventMessage CONTAINS[c] "GPU" OR eventMessage CONTAINS[c] "memory")' > out/webkit.log 2>&1 &)
-          for q in https://get.webgl.org/webgl2/ $QUERIES; do n=$((n+1)); case $q in http*) a=$q;; *) a="$BASE$q";; esac; echo "$n $a"; xcrun simctl openurl "$u" "$a"; for t in 25 45; do sleep $t; xcrun simctl io "$u" screenshot "out/$n-$t.png" 2>/dev/null; done; xcrun simctl terminate "$u" com.apple.mobilesafari || true; sleep 2; done
+          (xcrun simctl spawn "$u" log stream --style compact --predicate 'process CONTAINS "WebKit" AND (eventMessage CONTAINS[c] "context" OR eventMessage CONTAINS[c] "GPU" OR eventMessage CONTAINS[c] "memory" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "WebGL")' > out/webkit.log 2>&1 &)
+          for q in $QUERIES; do n=$((n+1)); case $q in http*) a=$q;; *) a="$BASE$q";; esac; echo "$n $a"; xcrun simctl openurl "$u" "$a"; k=0; for t in $WAITS; do sleep $t; k=$((k+1)); xcrun simctl io "$u" screenshot "out/$n-$k.png" 2>/dev/null; done; uptime; xcrun simctl terminate "$u" com.apple.mobilesafari || true; sleep 2; done
           tail -c 200000 out/webkit.log > out/webkit-tail.log; rm out/webkit.log; ls -la out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

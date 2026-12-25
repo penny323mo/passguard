@@ -3,13 +3,15 @@ class_name Fx extends Node3D
 const N := 700
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
 func _init() -> void:
-	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); var mt := ShaderMaterial.new(); mt.shader = load("res://shaders/fx.gdshader")
+	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader")
 	for m: MultiMesh in [mm, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m == mm else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c: Array in [[Vector3(0, 0, -0.20), Vector3(0.008, 0.008, 0.40), Color(0.45, 0.31, 0.18)], [Vector3(0, 0, -0.41), Vector3(0.024, 0.010, 0.06), Color(0.8, 0.82, 0.85)], [Vector3(0, 0, -0.03), Vector3(0.035, 0.004, 0.07), Color(0.95, 0.93, 0.88)], [Vector3(0, 0, -0.03), Vector3(0.004, 0.035, 0.07), Color(0.95, 0.93, 0.88)]]:
 		var b := BoxMesh.new(); b.size = c[1]; var a := b.get_mesh_arrays()
 		for i: int in a[Mesh.ARRAY_INDEX]: st.set_color(c[2]); st.set_normal(a[Mesh.ARRAY_NORMAL][i]); st.add_vertex(a[Mesh.ARRAY_VERTEX][i] + c[0])
 	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 128; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20)
+var mt := ShaderMaterial.new()
+func calm(on: bool) -> void: mt.set_shader_parameter("calm", 1.0 if on else 0.0)
 func add(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, shape := 0.0, addv := 0.0, grav := 0.0, flat := false) -> void:
 	if P.size() < N: P.append([p, v, 0.0, life, s0, s1, c, shape, addv, grav, flat, rng.randf() * TAU])
 func dust(p: Vector3, n: int, s := 1.0) -> void:

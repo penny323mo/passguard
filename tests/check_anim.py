@@ -9,13 +9,13 @@ def pt(A,b,p): return np.einsum('fij,j->fi',A[:,b],np.r_[p,1])
 bad=0
 def ok(i,c,n):
     global bad; bad+=not c; print('PASS' if c else 'FAIL',i,n)
-for n in('archer','guard','light','axe','giant'):
+for n in('archer','guard','light','axe','giant','general'):
     A,m=load(n); w=m['walk']; a=A[w['start']:w['start']+w['frames']]; v=w['events']['speed']/w['fps']; worst=0
     for s in 'rl':
         ball=J['ank_'+s]+[0,-.06,-.075]; P=pt(a,B['ft_'+s],ball); on=P[:,2]<P[:,2].min()+.012; k=on[1:]&on[:-1]; slip=np.abs(np.diff(P[:,1])-v)[k]; run=0
         for i,q in enumerate(k): run=run+(np.diff(P[:,1])[i]-v) if q else 0; worst=max(worst,abs(run))
     ok('ANM-01',worst<=.10*FOOT,f'{n}: accumulated foot drift {worst*100:.2f} cm of {FOOT*100:.0f} cm foot ({worst/FOOT*100:.1f} %)')
-for n in('archer','guard','light','axe','giant','lancer'):
+for n in('archer','guard','light','axe','giant','general','lancer'):
     A,m=load(n); top=(0,)
     for c,q in m.items():
         a=A[q['start']:q['start']+q['frames']]

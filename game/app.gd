@@ -14,6 +14,8 @@ func _ready() -> void:
 	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true)
 	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
+	if arg.has("calm"): opt.flash = true # pictures for FX-03
+	_calm()
 	cam = Camera3D.new(); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); get_viewport().scaling_3d_scale = clampf(float(arg.scale), 0.3, 1.0)
 	layer = CanvasLayer.new(); add_child(layer); scrim = TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = [Color(0.04, 0.05, 0.07, 0.0), Color(0.04, 0.05, 0.07, 0.94)]; gt.gradient = gr; gt.fill_to = Vector2(0, 1); scrim.texture = gt; scrim.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); scrim.offset_top = -640; scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(scrim)
 	menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -52,8 +54,9 @@ func go_levels(m: String) -> void: _menu(); menus.levels(m)
 func go_preview(id: String) -> void: _menu(); menus.preview(id)
 func go_settings(from_pause := false) -> void: menus.settings(from_pause)
 func toggle(k: String) -> void:
-	opt[k] = not opt[k]; save.body.settings = opt.duplicate(); _store(); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
+	opt[k] = not opt[k]; save.body.settings = opt.duplicate(); _store(); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate; _calm()
 	if hud: hud.reduce = opt.flash; hud.left_hand = opt.hand
+func _calm() -> void: crowd.calm(opt.flash); fx.calm(opt.flash)
 func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ battle
