@@ -13,10 +13,12 @@ uniform vec3 glow : source_color = vec3(0.0);
 varying flat vec2 flash;
 varying flat vec4 tint; varying flat float who;
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
+uniform bool light = false; // shadows and far soldiers: two bones and the nearest frame
 void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out vec4 D) {
 	int r0 = int(r); float f = smooth_ ? fract(r) : 0.0; if (!smooth_) r0 = int(r + 0.5);
 	A = vec4(0.0); C = vec4(0.0); D = vec4(0.0);
-	for (int i = 0; i < 4; i++) {
+	int nb = light ? 2 : 4; if (light) { r0 = int(r + 0.5); f = 0.0; w /= w.x + w.y; }
+	for (int i = 0; i < nb; i++) {
 		if (w[i] < 0.004) break;
 		vec4 a, c, d; bone_row(int(idx[i] + 0.5), r0, a, c, d); float k = w[i] * (1.0 - f); A += a * k; C += c * k; D += d * k;
 		if (f > 0.01) { bone_row(int(idx[i] + 0.5), r0 + 1, a, c, d); k = w[i] * f; A += a * k; C += c * k; D += d * k; }
@@ -25,7 +27,7 @@ void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out v
 void vertex() {
 	float look = floor(INSTANCE_CUSTOM.z * 0.5), wb = INSTANCE_CUSTOM.z - look * 2.0;
 	vec4 A, C, D; clip(INSTANCE_CUSTOM.x + COLOR.a, CUSTOM0, CUSTOM1, true, A, C, D);
-	if (wb > 0.01) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); A = mix(A, a, wb); C = mix(C, c, wb); D = mix(D, d, wb); }
+	if (wb > (light ? 0.5 : 0.01)) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); if (light) wb = 1.0; A = mix(A, a, wb); C = mix(C, c, wb); D = mix(D, d, wb); }
 	vec4 p = vec4(VERTEX, 1.0); VERTEX = vec3(dot(A, p), dot(C, p), dot(D, p));
 	NORMAL = normalize(vec3(dot(A.xyz, NORMAL), dot(C.xyz, NORMAL), dot(D.xyz, NORMAL)));
 	TANGENT = normalize(vec3(dot(A.xyz, TANGENT), dot(C.xyz, TANGENT), dot(D.xyz, TANGENT)));

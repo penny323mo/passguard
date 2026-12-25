@@ -1,6 +1,7 @@
 // Web platform layer: install and update, canvas size, local save, life cycle, test runner. No game rules here.
 const PG = window.PG = (() => {
   const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), base = new URL('./', location.href).href, P = 'pg:' + new URL(base).pathname + ':';
+  const losses = Math.min(2, +(sessionStorage.getItem(P + 'lost') || 0)); // how often the system took the graphics memory away in this tab
   const log = {}, T = k => { log[k] = Math.round(performance.now()); };
   let mem = null, info = null, canvas;
   for (const f of ['instantiate', 'instantiateStreaming']) { const o = WebAssembly[f]; WebAssembly[f] = async (...a) => { const r = await o.apply(WebAssembly, a), i = r.instance || r; mem = i.exports.memory || Object.values(i.exports).find(x => x instanceof WebAssembly.Memory) || mem; return r; }; }
@@ -62,7 +63,7 @@ const PG = window.PG = (() => {
 
   // ---------- canvas: fills the screen. The game keeps the board the same size and shows more forest on wide screens
   function fit() {
-    const W = innerWidth, H = innerHeight, w = Math.min(W, Math.round(H * 2.3)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || 3);
+    const W = innerWidth, H = innerHeight, w = Math.min(W, Math.round(H * 2.3)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || [3, 2, 1.5][losses]);
     canvas.style.width = w + 'px'; canvas.style.height = H + 'px'; const cw = Math.round(w * d), ch = Math.round(H * d); if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   }
   function guard() {
@@ -71,7 +72,10 @@ const PG = window.PG = (() => {
     addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
     // After a lost WebGL context no further frame may run.
     let lost = false, gl = null; const raf = window.requestAnimationFrame.bind(window);
-    const onLost = () => { if (lost) return; lost = true; log.context_lost = 1; note('webglcontextlost', {}); keep(); fail('畫面資源被系統回收，進度已保存。請重新載入。'); };
+    const onLost = () => { if (lost) return; lost = true; log.context_lost = 1; note('webglcontextlost', {}); keep(); 
+      // First and second time: come back by itself with a smaller drawing surface. After that the player decides.
+      if (losses < 2) { sessionStorage.setItem(P + 'lost', losses + 1); $('cover').hidden = false; $('bar').hidden = true; msg('正在恢復畫面，進度已保存'); const go = () => document.hidden ? document.addEventListener('visibilitychange', go, { once: true }) : setTimeout(() => location.reload(), 700); go(); }
+      else fail('畫面資源被系統回收，進度已保存。請重新載入。'); };
     window.requestAnimationFrame = f => raf(t => { if (lost) return; if (window.__ready) { gl = gl || canvas.getContext('webgl2'); if (gl && gl.isContextLost()) return onLost(); } f(t); });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); e.stopImmediatePropagation(); onLost(); }); // the engine would open a blocking alert()
     let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = performance.now(); if (window.PG) PG.hides++; } else if (hid) { (log.background = log.background || []).push(Math.round(performance.now() - hid)); fit(); } });
@@ -84,7 +88,7 @@ const PG = window.PG = (() => {
   const args = o => ['--', ...Object.entries(o).map(([k, v]) => `--${k}=${v}`)];
   function gameArgs() {
     if (q.get('mode') === 'bench') return args({ mode: 'bench', count: +q.get('count') || 160, secs: +q.get('secs') || 60, crowd: q.get('crowd') === 'r1' ? 'r1' : 'r3', load: +q.get('load') || 1, x: (q.get('x') || '').replace(/[^a-z0-9,]/g, ''), scene: q.get('scene') === 'fort' ? 'fort' : 'forest', lod: +(q.get('lod') || 1), scale: Math.min(1, Math.max(0.3, +q.get('scale') || 1)), fixed: q.get('fixed') === '1' ? 1 : 0 });
-    const o = { mode: q.get('mode') === 'demo' ? 'demo' : 'play', secs: 100000 }; if (q.get('freeze')) Object.assign(o, { skip: Math.min(60, +q.get('freeze') || 0), x: 'freeze' + (q.get('x') === 'fine' ? ',fine' : '') }); for (const k of ['dense', 'auto']) if (q.get(k) === '1') o[k] = 1; for (const k of ['tour', 'plan']) if (/^\w+$/.test(q.get(k) || '')) o[k] = q.get(k); if (q.get('probe') === '1') o.probe = 1; if (q.get('scale')) o.scale = +q.get('scale') || 1; return args(o);
+    const o = { mode: q.get('mode') === 'demo' ? 'demo' : 'play', secs: 100000 }; if (q.get('freeze')) Object.assign(o, { skip: Math.min(60, +q.get('freeze') || 0), x: 'freeze,' + (q.get('x') || '').replace(/[^a-z0-9,]/g, '') }); for (const k of ['dense', 'auto']) if (q.get(k) === '1') o[k] = 1; for (const k of ['tour', 'plan']) if (/^\w+$/.test(q.get(k) || '')) o[k] = q.get(k); if (q.get('probe') === '1') o.probe = 1; if (q.get('scale')) o.scale = +q.get('scale') || 1; return args(o);
   }
   function show(text) {
     $('cover').hidden = false; $('bar').hidden = true; $('acts').textContent = ''; const o = $('out'); o.hidden = false; o.textContent = text;

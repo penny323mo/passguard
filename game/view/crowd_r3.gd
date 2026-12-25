@@ -6,14 +6,16 @@ const SLOTS := 12 ## kinds 0 to 6, then the element archer without and with each
 const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.42, 0.80, 1.0), Color(0.95, 0.72, 0.16), Color(0.90, 0.20, 0.06), Color(0.52, 0.20, 0.86)]
 const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Color(0.85, 0.22, 0.04), Color(0.42, 0.12, 0.85)]
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
+static var cheap := true ## simpler skinning for shadows and far soldiers
 static var mid := 3 ## mesh of ordinary soldiers near the wall
 func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
 	assets = a; an = AnimState.new(a); lod = lod_; thrown.resize(Sim.MAXU)
 	for k in SLOTS:
 		var A: UnitAssets = a[mini(k, 7)]; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/crowd.gdshader"); ma.set_shader_parameter("bones", A.tex); A.textures(ma); ma.set_shader_parameter("rim_col", Color(0.55, 0.7, 1.0) if k < 3 or k > 6 else Color(1.0, 0.72, 0.5)); var pair := []
 		if k > 6: ma.set_shader_parameter("cloth", CLOTH[k - 7]); ma.set_shader_parameter("glow", GLOW[k - 7])
+		var lm: ShaderMaterial = ma.duplicate(); lm.set_shader_parameter("light", true)
 		for l in [lod_ if k in FINE or k >= Sim.Kind.HERO else mid, shadow_lod, 2]: # near bodies, shadows, far bodies
-			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = A.lods[l]; m.instance_count = Sim.MAXU; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 8, 34)); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = ma
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = A.lods[l]; m.instance_count = Sim.MAXU; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 8, 34)); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = ma if pair.is_empty() or not cheap else lm
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if pair.size() != 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(n); pair.append(m)
 		mm.append(pair); var b := PackedFloat32Array(); b.resize(Sim.MAXU * 20); buf.append(b); far.append(b.duplicate())
 

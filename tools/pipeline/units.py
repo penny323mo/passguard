@@ -36,7 +36,7 @@ def band(s,t0,t1,r0,r1,mat,seg='la',n=12,th=.006): # rigid cuff around a limb
 def pauldron(s,mat,trim=None,r=.088,layers=3):
     o=[]; c=J['sho_'+s]; sx=SIDE[s][0]
     for i in range(layers):
-        pr=[(math.sin(a)*1.0,math.cos(a)*.78) for a in np.linspace(.12,1.45,5)]; rr=r*(1-.06*i)
+        pr=[(math.sin(a)*1.0,math.cos(a)*.78) for a in ([.012,.34,.68,1.06,1.45] if i==0 else np.linspace(.12,1.45,5))]; rr=r*(1-.06*i)
         p=rev(pr if i==0 else pr[2:],mat,12,rr,rr*1.05,40); p.V[:,2]*=rr; p=mod(p,('SOLIDIFY',dict(thickness=.006,offset=0)))
         p.mv(ry(sx*(.42+.26*i))); p.V+=c+np.array([sx*(.012+.022*i),0,.006-.040*i]); p.bone('ua_'+s); p.W[:,B['ua_'+s]]=.55+.15*i; p.W[:,B['chest']]=.45-.15*i; o.append(p)
         if trim and i==layers-1: t=rev([(1.0,.05),(1.05,.09),(1.0,.13)],trim,12,rr,rr*1.05); t.V[:,2]*=rr; t.mv(ry(sx*(.42+.26*i))); t.V+=c+np.array([sx*(.012+.022*i),0,.006-.040*i]); t.W=np.tile(p.W[:1],(len(t.V),1)); o.append(t)
@@ -121,9 +121,10 @@ def axe():
     M=dict(skin=dict(SKIN,col=(.72,.49,.36),dirt=.2),eye=EYE,dark=DARK,red=RED,trou=TROU,leath=dict(LEATH,col=(.38,.14,.10)),dleath=DLEATH,steel=STEEL,dsteel=DSTEEL,wood=WOOD,hair=dict(col=(.20,.11,.07),tex='poly_wool_herringbone',scale=8,rough=.9,bump=.6)); return P,M,C.axe(.95),1.0
 def giant():
     bd=Body(1.9); P=[bd.shell(headp,0,'skin',700),*eyes(bd),bd.shell(either(torso(.88,1.47,0),arm(-.3,1.0)),.0005,'skin',1500),bd.shell(leg(.30,.95),tuck(.012),'trou',480,6),*boots(bd,'dleath',.33),skirt(.98,.50,.246,.345,'red',7,.026,32,6,split=(8,24),sy=.90,cy=-.01),*belt(bd,.985,.246,'dleath','dsteel',.09,.93,-.012)]
-    pl=plate([(-.075,-.075),(0,-.10),(.075,-.075),(.09,0),(.06,.08),(0,.10),(-.06,.08),(-.09,0)],.03,'dsteel',.3); pl.V+=[0,-.262,.985]; pl.bone('hips'); P.append(pl)
+    pl=plate([(-.075,-.075),(0,-.10),(.075,-.075),(.09,0),(.06,.08),(0,.10),(-.06,.08),(-.09,0)],.03,'dsteel',.3); pl.V+=[0,-.262,.985]; pl.V=bd.out(pl.V,.008)+(pl.V-pl.V.mean(0))*[0,.4,0]; pl.bone('hips'); P.append(pl)
     for s in 'rl': P+=[band(s,.38,.98,.074,.058,'dleath'),band(s,.45,.54,.079,.074,'dsteel'),band(s,.80,.88,.068,.064,'dsteel'),*fist(s,'skin')]
-    P+=pauldron('l','dsteel','leath',.135,3); st=tube([(.19,.12,1.42),(.13,-.12,1.40),(-.02,-.215,1.20),(-.19,-.17,1.03),(-.22,.06,1.0)],[.030]*5,'dleath',6,.35); P.append(bd.fix(st,3))
+    q=bd.V[(abs(bd.V[:,2]-1.465)<.02)&(abs(bd.V[:,0])<.16)]; c=(q.max(0)+q.min(0))/2; h=np.ptp(q,axis=0)/2; col=rev([(1.26,1.395),(1.44,1.418),(1.48,1.455),(1.34,1.492),(1.10,1.512),(.84,1.512),(.60,1.490),(.50,1.465)],'red',28,h[0],h[1],60,fn=lambda p,a:p*np.array([1+.05*math.sin(a*7+p[2]*30)]*2+[1])+[0,0,.010*math.sin(a*5)]); col.V[:,:2]+=c[:2]; print('collar',h,c); P.append(bd.fix(col,3))
+    P+=pauldron('l','dsteel','leath',.135,3); k=np.array([(.17,.13,1.40),(.17,.02,1.47),(.13,-.12,1.40),(-.02,-.215,1.20),(-.19,-.17,1.03),(-.22,.06,1.0)]); tt=np.linspace(0,5,26); st=tube([tuple(q) for q in bd.out(np.c_[[np.interp(tt,range(6),k[:,a]) for a in range(3)]].T,.012)],[.030]*26,'dleath',6,.45); st.V=bd.out(st.V,.002); P.append(bd.fix(st,3))
     cl=[tube([(0,0,-.20),(0,0,.22)],[.020,.022],'wood',8),plate([(-.03,.20),(-.045,.80),(.02,.92),(.12,.86),(.135,.60),(.10,.34),(.04,.20)],.030,'steel',.35),tube([(-.05,0,.20),(.06,0,.20)],[.022,.022],'dsteel',7),ell((0,0,-.22),(.032,)*3,'dsteel',8,5)]; P+=prop(cl,'r')
     n=24; dsk=rev([(.02,.075),(.10,.070),(.20,.052),(.30,.020),(.325,.0),(.30,-.004),(.1,.03),(.02,.04)],'shield',n,sharp=50); rm=rev([(.300,.012),(.318,.030),(.345,.012),(.345,-.014),(.318,-.02),(.300,-.004)],'dsteel',n); bs=rev([(.088,.066),(.080,.095),(.045,.120),(.004,.128)],'dsteel',14)
     sh=[dsk,rm,bs]+[ell((.255*math.cos(a),.255*math.sin(a),.040),(.017,.017,.014),'dsteel',6,4) for a in np.linspace(0,2*math.pi,8,False)]

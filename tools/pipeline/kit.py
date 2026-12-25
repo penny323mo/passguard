@@ -103,6 +103,14 @@ class Body:
             bel=np.exp(-((s.V[:,2]-1.02)/.13)**2)*(s.N[:,1]<0)*(arm<.3); leg=s.W[:,[B['sh_r'],B['sh_l']]].sum(1)
             neck=np.exp(-((s.V[:,2]-1.44)/.05)**2)*(abs(s.V[:,0])<.12)
             s.V=s.V+s.N*(bulk*(.030*arm+.034*tor+.030*hip+.018*leg+.030*neck+.055*bel*belly))[:,None]; h=J['head']; s.V=s.V-(s.V-h)*(hd*.08)[:,None]
+    def out(s,P,gap):
+        """Lift points that lie inside the body until they clear its surface by `gap`."""
+        P=np.array(P,float)
+        for _ in range(4):
+            for i,p in enumerate(P):
+                q=((s.V-p)**2).sum(1).argsort()[:4]; n=s.N[q].mean(0); n/=np.linalg.norm(n)+1e-9; d=((p-s.V[q])@n).max(); 
+                if ((p-s.V[q])@n).min()<gap: P[i]=p+n*(gap-((p-s.V[q])@n).min())
+        return P
     def shell(s,pred,off,mat,n=None,smooth=0,thick=0,fold=0,sharp=50):
         """Duplicate the body faces where pred(V,W) holds, push them out and optionally smooth."""
         k=pred(s.V,s.W); F=[f for f in s.F if all(k[i] for i in f)]; u=sorted({i for f in F for i in f}); ix={v:i for i,v in enumerate(u)}

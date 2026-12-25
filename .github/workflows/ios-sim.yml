@@ -1,0 +1,23 @@
+name: ios-sim
+# Opens the live game in Safari of the iOS Simulator and keeps pictures. The runner has no real iPhone GPU: this never counts as a device result.
+on:
+  workflow_dispatch:
+    inputs:
+      base: { description: address, default: 'https://penny323mo.github.io/passguard/' }
+      queries: { description: 'one page per query, separated by spaces', default: '?probe=0 ?dpr=1 ?dpr=1&dense=1 ?tour=B04&plan=siege&dpr=1' }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - env: { BASE: "${{ inputs.base }}", QUERIES: "${{ inputs.queries }}" }
+        run: |
+          mkdir out; u=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name']=='iPhone 17'][-1])")
+          xcrun simctl bootstatus "$u" -b | tail -1; n=0
+          (xcrun simctl spawn "$u" log stream --style compact --predicate 'process CONTAINS "WebKit" AND (eventMessage CONTAINS[c] "context" OR eventMessage CONTAINS[c] "GPU" OR eventMessage CONTAINS[c] "memory")' > out/webkit.log 2>&1 &)
+          for q in https://get.webgl.org/webgl2/ $QUERIES; do n=$((n+1)); case $q in http*) a=$q;; *) a="$BASE$q";; esac; echo "$n $a"; xcrun simctl openurl "$u" "$a"; for t in 25 45; do sleep $t; xcrun simctl io "$u" screenshot "out/$n-$t.png" 2>/dev/null; done; xcrun simctl terminate "$u" com.apple.mobilesafari || true; sleep 2; done
+          tail -c 200000 out/webkit.log > out/webkit-tail.log; rm out/webkit.log; ls -la out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: { name: ios-sim, path: out, retention-days: 14 }

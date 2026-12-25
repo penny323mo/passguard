@@ -1,6 +1,7 @@
 class_name UnitAssets extends RefCounted
 ## Loads the baked unit files (mesh, bone matrices, clip table) and builds engine resources.
 var name: String; var nb: int; var rows: int; var clips: Dictionary; var data: PackedFloat32Array
+static var half := true ## half floats: under 1 mm of error on a soldier, half the memory traffic
 var lods: Array[ArrayMesh] = []; var tex: ImageTexture; var tris: Array[int] = []
 
 ## One entry per Sim.Kind. The element archer shares the archer files; the catapult is a rigid model drawn by Machines.
@@ -18,7 +19,9 @@ func _init(n: String, bones := false) -> void:
 		o[i] = m[i]; o[i+1] = m[i+2]; o[i+2] = -m[i+1]; o[i+3] = m[i+3]
 		o[i+4] = m[i+8]; o[i+5] = m[i+10]; o[i+6] = -m[i+9]; o[i+7] = m[i+11]
 		o[i+8] = -m[i+4]; o[i+9] = -m[i+6]; o[i+10] = m[i+5]; o[i+11] = -m[i+7]
-	data = o; tex = ImageTexture.create_from_image(Image.create_from_data(nb * 3, rows, false, Image.FORMAT_RGBAF, o.to_byte_array()))
+	data = o; var bi := Image.create_from_data(nb * 3, rows, false, Image.FORMAT_RGBAF, o.to_byte_array())
+	if half: bi.convert(Image.FORMAT_RGBAH)
+	tex = ImageTexture.create_from_image(bi)
 	for l in 4: # the finest mesh is only for rendering pictures; web builds leave it out
 		var p := "%s_lod%d.mesh.bin" % [b, l]
 		if l == 3 and not FileAccess.file_exists(p): lods.append(lods[1]); continue # large or rare units keep the fine mesh
