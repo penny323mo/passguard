@@ -113,6 +113,7 @@ func _notification(w: int) -> void:
 
 func _process(dt: float) -> void:
 	if b == null: return
+	_pace(dt)
 	if arg.has("probe"): Platform.probe(JSON.stringify(_probe()))
 	var hd := Platform.hides()
 	if (dt > 1.0 and at == At.BATTLE or hd != hides) and not arg.has("tour"): pause_battle() # the page was asleep or hidden
@@ -141,9 +142,19 @@ func _process(dt: float) -> void:
 		if not row.is_empty(): row.live = b.sim.live_foe + b.sim.live_friend; row.clock = snappedf(b.clock(), 0.1); _adapt(row.fps); Platform.tick(JSON.stringify(row))
 	elif tele.last > 0: tele.last = 0; tele.ms.clear()
 
+## Still screens draw less often, so the phone is cool when the battle starts. A touch brings back full speed at once. Battles are never slowed.
+var awake := 3.0; var fast := false ## fast: a screen above 60 Hz, where drawing every refresh only makes heat
+func _pace(dt: float) -> void:
+	awake = maxf(0.0, awake - dt); var cap := 62 if fast else 0
+	if awake <= 0.0 and not arg.has("tour"):
+		if at == At.PAUSE: cap = 15
+		elif at == At.MENU or at == At.OVER and over_t <= 0.0: cap = 30
+	if Engine.max_fps != cap: Engine.max_fps = cap
+func _input(_e: InputEvent) -> void: awake = 2.0
 var slow := 0; var smooth_ := 0
 func _adapt(fps: float) -> void:
 	## A phone that has throttled keeps its frame rate by drawing the 3D view at fewer pixels. The interface stays sharp.
+	if fps > 75.0 and Platform.web(): fast = true
 	var vp := get_viewport(); slow = slow + 1 if fps < 54.0 else 0; smooth_ = smooth_ + 1 if fps > 58.0 else 0
 	if slow >= 2 and vp.scaling_3d_scale > 0.61: vp.scaling_3d_scale = maxf(0.6, vp.scaling_3d_scale - 0.14); slow = 0
 	elif smooth_ >= 25 and vp.scaling_3d_scale < float(arg.scale) - 0.01: vp.scaling_3d_scale = minf(float(arg.scale), vp.scaling_3d_scale + 0.07); smooth_ = 0
