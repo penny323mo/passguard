@@ -3,15 +3,16 @@ name: ios-sim
 on:
   workflow_dispatch:
     inputs:
+      runner: { description: 'runner image', default: 'macos-26' }
       tag: { description: 'releases to serve from the runner instead of the address, separated by spaces', default: '' }
       base: { description: address, default: 'https://penny323mo.github.io/passguard/' }
       queries: { description: 'one page per query, separated by spaces', default: '?sw=0&dpr=0.3 ?sw=0&dpr=1 ?sw=0' }
       waits: { description: 'seconds between pictures of a page', default: '30 60 60 60' }
 permissions: { contents: read }
-concurrency: { group: "ios-sim-${{ inputs.tag }}" }
+concurrency: { group: "ios-sim-${{ inputs.runner }}-${{ inputs.tag }}" }
 jobs:
   look:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 25
     steps:
       - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}", BASE: "${{ inputs.base }}", QUERIES: "${{ inputs.queries }}", WAITS: "${{ inputs.waits }}" }
@@ -19,7 +20,7 @@ jobs:
           mkdir out
           mkdir -p srv; [ -z "$TAG" ] || (cd srv; python3 -m http.server 8000 >/dev/null 2>&1 &)
           for t in $TAG; do gh release download "$t" -R "$GITHUB_REPOSITORY" -p PassGuard-web.zip -O "$t.zip"; mkdir -p "srv/$t"; unzip -q "$t.zip" -d "srv/$t"; [ -f "srv/$t/index.html" ] || exit 1; done
-          u=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name']=='iPhone 17'][-1])")
+          u=$(xcrun simctl list devices available -j | python3 -c "import json,sys;l=[(k,d['name'],d['udid']) for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if d['name'] in('iPhone 17','iPhone 16')]; l.sort(key=lambda e:[int(x) for x in e[0].split('iOS-')[1].split('-')]+[e[1]]); print(*l[-1][:2],file=sys.stderr); print(l[-1][2])")
           xcrun simctl bootstatus "$u" -b | tail -1; n=0
           for i in $(seq 1 40); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 12 ] && break; sleep 10; done; uptime # let the first-boot work of the simulator finish
           (xcrun simctl spawn "$u" log stream --style compact --predicate 'process CONTAINS "WebKit" AND (eventMessage CONTAINS[c] "context" OR eventMessage CONTAINS[c] "GPU" OR eventMessage CONTAINS[c] "memory" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "WebGL")' > out/webkit.log 2>&1 &)
