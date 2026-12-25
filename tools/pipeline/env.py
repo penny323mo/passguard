@@ -110,6 +110,55 @@ def castle():
     for ob in obs:
         ob.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); ob.data.color_attributes.active_color_index=0; ob.data.materials.append(bpy.data.materials.new('x')); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob; bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
     export(obs,'castle')
+def fort():
+    """Side walls and houses of the stone fort. A wall module is 4 long (Y), its inner face lies at x = 0 and it goes back to x = 1.3."""
+    reset(); G={}
+    def box(g,c,s,bev=.03,rz_=0.):
+        x=np.array([(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)])*np.array(s)/2; p=mod(Part(x,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'s'),('BEVEL',dict(width=bev,segments=2)))
+        if rz_: p.mv(rz(rz_))
+        p.V+=np.array(c); G.setdefault(g,[]).append(p); return p
+    def add(g,p,c): p.V+=np.array(c); G.setdefault(g,[]).append(p)
+    for v in 'ab':
+        s=v+'_stone'; box(s,(.68,0,.52),(1.24,4.0,1.10)); box(s,(.03,0,.12),(.16,4.0,.26),.04); box(s,(.02,0,1.02),(.14,4.0,.09),.03)
+        for y in (-1.98,0): box(s,(-.10,y,.45),(.30,.34,.92),.05); box(s,(-.04,y,.98),(.22,.40,.16),.04)
+        for k in range(8): y=-1.75+k*.5+rng.normal()*.012; box(s,(.12,y,1.22),(.22,.28,.32),.035); box(s,(.12,y,1.39),(.27,.32,.05),.015)
+        box(s,(1.20,0,1.18),(.16,4.0,.22)); y=-2.0
+        while y<1.95: w=rng.uniform(.34,.6); [box(v+'_floor',(x,y+w/2,1.08+rng.uniform(-.004,.012)),(.40,w-.02,.05),.012) for x in(.46,.88)]; y+=w
+    for y in(-1.0,1.0): box('a_dark',(-.012,y,.62),(.06,.07,.40),.005); box('a_stone',(-.02,y,.38),(.10,.26,.06),.015); box('a_stone',(-.02,y,.86),(.10,.26,.06),.015)
+    # variant b: a studded door under an arch, with stores beside it
+    n=9
+    for i in range(n): a=math.pi*i/(n-1); q=box('b_stone',(0,0,0),(.16,.17,.20),.03); q.V=(q.V@rx(a-math.pi/2).T); q.V+=[-.03,1.0-.43*math.cos(a),.50+.43*math.sin(a)]
+    for yy in(.60,1.40): box('b_stone',(-.03,yy,.24),(.16,.18,.52),.03)
+    box('b_dark',(-.004,1.0,.42),(.05,.72,.92),.01)
+    for k in range(5): box('b_wood',(-.035,.72+k*.14,.40),(.05,.128,.80),.01)
+    for z in(.20,.62): box('b_iron',(-.068,1.0,z),(.02,.68,.05),.006)
+    for (x,y,h,r) in((-.30,-.55,.30,.125),(-.34,-.86,.27,.115),(-.62,-.70,.26,.11)):
+        t=rev([(.80*r,0),(r,h*.3),(r*1.03,h*.5),(r,h*.7),(.80*r,h),(.02,h)],'m',14); add('b_wood',t,(x,y,0)); 
+        for z in(.2,.8): add('b_iron',rev([(r*.93,-.012),(r*.98,-.012),(r*.98,.012),(r*.93,.012)],'m',14),(x,y,h*z))
+    box('b_wood',(-.27,-1.32,.13),(.30,.32,.26),.015,.2); box('b_wood',(-.27,-1.32,.35),(.22,.24,.18),.012,-.3)
+    for v,y in(('a',0.0),('b',-1.98)): # iron torch holders on the buttresses
+        add(v+'_iron',tube([(-.24,y,.58),(-.34,y,.66),(-.36,y,.74)],[.018,.016,.016],'m',6),(0,0,0)); add(v+'_iron',rev([(.02,0),(.05,.02),(.062,.09),(.05,.09),(.03,.04)],'m',10),(-.36,y,.74)); add(v+'_wood',tube([(-.36,y,.66),(-.36,y,.86)],[.018,.024],'m',6),(0,0,0))
+    for (hx,hy) in ((2.0,2.6),):
+        box('h_stone',(0,0,.8),(hx,hy,1.6)); 
+        P=Part([(-hx/2-.2,-hy/2-.2,1.55),(hx/2+.2,-hy/2-.2,1.55),(hx/2+.2,hy/2+.2,1.55),(-hx/2-.2,hy/2+.2,1.55),(0,-hy/2-.2,2.75),(0,hy/2+.2,2.75)],[(0,3,5,4),(1,4,5,2),(0,4,1),(3,2,5),(0,1,2,3)],'r'); G.setdefault('h_roof',[]).append(P)
+        for k in range(9): y=-hy/2-.15+k*(hy+.3)/8; [G['h_roof'].append(tube([(sx*(hx/2+.22),y,1.55),(0,y,2.80)],[.045,.045],'r',5)) for sx in(-1,1)]
+        box('h_stone',(.5,.6,2.6),(.34,.34,.9)); [box('h_wood',(-hx/2-.02,y,.95),(.08,.42,.5),.01) for y in(-.7,.5)]
+    V=[];F=[]; nu,nv=6,9 # hanging banner, one side of the wall
+    for j in range(nv):
+        for i in range(nu): t=j/(nv-1); u=i/(nu-1)*2-1; V.append((-.10-.035*math.sin(u*4+t*3)*t,u*.24,.98-.78*t-(0 if j<nv-1 else .10*(1-abs(u)))))
+    for j in range(nv-1):
+        for i in range(nu-1): a=j*nu+i; F.append((a,a+1,a+nu+1,a+nu))
+    G['banner']=[mod(Part(V,F,'c'),('SOLIDIFY',dict(thickness=.012)))]; box('a_wood',(-.10,1.0-1.0+1.0,1.0),(.03,.60,.03),.006)
+    obs=[]
+    for n_,l in G.items():
+        V=[];F=[]
+        for p in l: o=len(V); V+=list(p.V); F+=[tuple(i+o for i in f) for f in p.F]
+        ob=to_obj(Part(V,F,'s'),n_); bm=bmesh.new(); bm.from_mesh(ob.data)
+        for e in bm.edges:
+            if len(e.link_faces)==2: e.smooth=e.calc_face_angle(0)<.6
+        for f in bm.faces: f.smooth=True
+        bm.to_mesh(ob.data); bm.free(); obs.append(ob); print(n_,sum(len(f)-2 for f in F))
+    export(obs,'fort')
 def catapult():
     """Stone thrower. 'base_*' stays on the ground, 'arm_*' turns round the axle at the origin of its own object (0, 0, .46)."""
     reset(); G={'base_wood':[],'base_iron':[],'arm_wood':[],'arm_iron':[],'arm_rope':[],'arm_stone':[]}
@@ -136,4 +185,4 @@ def catapult():
         for f in bm.faces: f.smooth=True
         bm.to_mesh(ob.data); bm.free(); obs.append(ob); print(n,sum(len(f)-2 for f in F))
     export(obs,'catapult')
-for f in sys.argv[sys.argv.index('--')+2:] or ['atlas','trees','rocks','castle','catapult']: globals()[f]()
+for f in sys.argv[sys.argv.index('--')+2:] or ['atlas','trees','rocks','castle','catapult','fort']: globals()[f]()

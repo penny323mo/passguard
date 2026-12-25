@@ -4,7 +4,7 @@ const open = async (page, q = '') => { const e = []; errors.set(page, e); page.o
 test.afterEach(async ({ page }) => { expect(errors.get(page) || []).toEqual([]); });
 
 test('starts, runs and reports diagnostics', async ({ page }) => {
-  await open(page); await rows(page, 3); const d = await page.evaluate(() => PG.diag()); expect(d.build).toMatch(/^0\.1\.0/); expect(d.rows.at(-1)).toMatchObject({ vis: 'v' });
+  await open(page); await rows(page, 3); const d = await page.evaluate(() => PG.diag()); expect(d.build).toMatch(/^\d+\.\d+\.\d+/); expect(d.rows.at(-1)).toMatchObject({ vis: 'v' });
   for (const k of ['fps', 'p95', 'p99', 'live', 'sim', 'anim', 'draws', 'prims', 'px', 'scale']) expect(d.rows.at(-1), k).toHaveProperty(k); expect(d.rows.at(-1).live).toBeGreaterThan(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pg:diag:' + new URL('.', location.href).pathname) || 'null')?.rows.length)).toBeGreaterThan(0);
 });
@@ -24,3 +24,8 @@ test('hidden page is recorded and the game goes on', async ({ page }) => {
   const n = await page.evaluate(() => PG.diag().rows.length); await rows(page, n + 2); expect(await page.evaluate(() => PG.diag().events.filter(e => e.type === 'visibility').length)).toBe(2);
 });
 for (const t of [4, 20]) test(`battle picture at ${t} s @visual`, async ({ page }) => { await open(page, `?dense=1&auto=1&freeze=${t}`); await page.waitForTimeout(800); await expect(page).toHaveScreenshot(`dense-${t}.png`); });
+for (const id of ['A01', 'B06']) test(`real battle ${id} runs in both scenes`, async ({ page }, info) => {
+  const e = []; page.on('pageerror', x => e.push(x.message)); page.on('console', m => { if (m.type() === 'error') e.push(m.text()); }); errors.set(page, e);
+  await page.goto(`?tour=${id}&plan=${id[0] === 'A' ? 'control' : 'siege'}&probe=1&sw=0`); await page.waitForFunction(() => { const s = window.PG && PG.state ? JSON.parse(PG.state) : {}; return s.screen === 'BATTLE' && s.clock > 9; }, null, { timeout: 55000 });
+  await page.screenshot({ path: info.outputPath(id + '.png') });
+});

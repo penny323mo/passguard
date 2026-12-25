@@ -12,7 +12,7 @@ func _ready() -> void:
 	save = SaveData.load_from(Platform.load_save())
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); rng.seed = int(arg.seed); sim = Sim.new(conf, int(arg.seed)); target = int(arg.count)
 	var A := UnitAssets.all(arg.crowd == "r1")
-	env = BattleEnv.new(); add_child(env); crowd = CrowdR3.new(A, int(arg.lod)) if arg.crowd == "r3" else CrowdR1.new(A, int(arg.lod)); add_child(crowd); fx = Fx.new(); add_child(fx)
+	env = BattleEnv.new(arg.get("scene", "forest")); add_child(env); crowd = CrowdR3.new(A, int(arg.lod)) if arg.crowd == "r3" else CrowdR1.new(A, int(arg.lod)); add_child(crowd); fx = Fx.new(); add_child(fx)
 	var x := String(arg.x).split(",", false) # controlled experiments: switch one cost off at a time
 	if "noshadow" in x: env.sun.shadow_enabled = false
 	if "nocrowd" in x: crowd.visible = false

@@ -9,7 +9,7 @@ func _ready() -> void:
 		["card_hero", Vector2i(512, 512), [[K.HERO, 0, 0, 2.5, T.ATTACK, 0.40, -1]], Vector3(0, 1.05, -3.2), Vector3(0.10, 0.62, 0), 21.5],
 		["card_archer", Vector2i(512, 512), [[K.ARCHER, -0.42, 0.10, 2.6, T.ATTACK, 0.42, -1], [K.ARCHER, 0.42, 0.10, 2.6, T.ATTACK, 0.36, -1], [K.ARCHER, 0, 0.42, 2.6, T.ATTACK, 0.40, -1]], Vector3(0, 1.25, -3.6), Vector3(0.10, 0.50, 0), 21.0],
 		["card_guard", Vector2i(512, 512), [[K.GUARD, -0.40, 0.12, 2.9, T.BRACE, 0.3, -1], [K.GUARD, 0.40, 0.12, 2.9, T.BRACE, 0.8, -1], [K.GUARD, 0, 0.42, 2.9, T.BRACE, 0.5, -1]], Vector3(0.3, 1.2, -3.4), Vector3(0, 0.50, 0), 20.5],
-		["card_catapult", Vector2i(512, 512), [[K.CATAPULT, -0.10, 0, 2.35, T.IDLE, 0.0, -1]], Vector3(0, 1.9, -4.2), Vector3(0.0, 0.40, 0), 24.0],
+		["card_catapult", Vector2i(512, 512), [[K.CATAPULT, -0.10, 0, 0.75, T.IDLE, 0.0, -1]], Vector3(0, 1.9, -4.2), Vector3(0.0, 0.40, 0), 24.0],
 		["card_cavalry", Vector2i(512, 512), [[K.LANCER, 0.06, 0, 2.45, T.CHARGE, 0.62, -1]], Vector3(0, 1.3, -4.4), Vector3(0.10, 0.62, 0), 19.0],
 		["foe_light", Vector2i(384, 384), [[K.LIGHT, 0, 0, 2.6, T.ATTACK, 0.20, -1]], Vector3(0, 0.95, -3), Vector3(0.10, 0.56, 0), 19.5],
 		["foe_axe", Vector2i(384, 384), [[K.AXE, 0, 0, 2.7, T.ATTACK, 0.24, -1]], Vector3(0, 0.95, -3), Vector3(0.0, 0.60, 0), 20.0],

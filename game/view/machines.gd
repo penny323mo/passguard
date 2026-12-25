@@ -1,6 +1,13 @@
 class_name Machines extends Node3D
 ## Stone throwers, their stones, and the marks on the ground (sweep warning, stone target, column cards).
 const PIVOT := Vector3(0, 0.46, -0.02)
+const RELEASE := 0.93                        ## arm angle in radians when the stone leaves, 53 degrees above the rest position
+const CENTRE := Vector3(0, 0.075, -0.88)     ## middle of the stone inside its mesh
+const GRAVITY := 16.0                        ## cells per second squared, the same for near and far shots
+## Position of a flying stone, t seconds after release: level speed is constant and only gravity bends the path.
+static func path(p: Dictionary, t: float) -> Vector3:
+	var h0 := PIVOT.y + 0.88 * sin(RELEASE) + 0.075 * cos(RELEASE); var vy: float = (0.09 - h0) / p.dur + 0.5 * GRAVITY * p.dur; var u: float = t / p.dur
+	return Vector3(lerpf(p.x0, p.x1, u), h0 + vy * t - 0.5 * GRAVITY * t * t, -lerpf(p.d0, p.d1, u))
 var pool: Array = []; var stones: Array = []; var parts: Dictionary; var mats := {}; var marks: Array = []; var live: Array = []; var column: MeshInstance3D
 func _init() -> void:
 	var g: Node = load("res://assets/env/catapult.glb").instantiate()
@@ -46,17 +53,19 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if n >= pool.size(): pool.append(_machine())
 		var p: Dictionary = pool[n]; n += 1; var t := s.st_t[i] + alpha * Sim.DT; var a := 0.06; var st := s.st[i]
 		if st == Sim.St.ATTACK: # winch down, release at 0.65 s, swing and settle
-			if t < 0.55: a = lerpf(0.06, -0.12, smoothstep(0.0, 0.5, t))
-			elif t < 0.72: a = lerpf(-0.12, 1.75, pow((t - 0.55) / 0.17, 1.6))
-			else: a = lerpf(1.75, 0.06, smoothstep(0.85, 1.3, t)) + 0.10 * sin((t - 0.72) * 34.0) * exp(-(t - 0.72) * 9.0)
-		p.arm.rotation.x = a; p.stone.visible = not (st == Sim.St.ATTACK and t > 0.66 and t < 1.2); p.root.visible = true; var lift := 0.0
+			if t < 0.48: a = lerpf(0.06, -0.10, smoothstep(0.0, 0.42, t))      # winch tight
+			elif t < 0.65: a = lerpf(-0.10, RELEASE, pow((t - 0.48) / 0.17, 2.0)) # speeds up until the stone leaves
+			elif t < 0.70: a = lerpf(RELEASE, 1.62, (t - 0.65) / 0.05)           # the arm hits the crossbar
+			else: a = lerpf(1.62, 0.06, smoothstep(0.90, 1.3, t)) - 0.12 * absf(sin((t - 0.70) * 22.0)) * exp(-(t - 0.70) * 8.0)
+		p.arm.rotation.x = a; p.stone.visible = not (st == Sim.St.ATTACK and t >= 0.65) and st != Sim.St.DEAD; p.root.visible = true; var lift := 0.0
 		if st == Sim.St.LIFT: lift = 0.38 * minf(1.0, t * 9.0)
 		var fall := clampf(t / 0.5, 0.0, 1.0) if st == Sim.St.DEAD else 0.0
-		p.root.position = Vector3(lerpf(s.px[i], s.x[i], alpha), lift - fall * 0.10 - maxf(0.0, t - 1.6) * 0.4 * float(st == Sim.St.DEAD), -lerpf(s.pd[i], s.d[i], alpha)); p.root.rotation = Vector3(0, lerp_angle(s.pyaw[i], s.yaw[i], alpha) + PI, fall * 0.28)
+		p.root.position = Vector3(lerpf(s.px[i], s.x[i], alpha), lift - fall * 0.10 - maxf(0.0, t - 1.6) * 0.4 * float(st == Sim.St.DEAD), -lerpf(s.pd[i], s.d[i], alpha)); p.root.rotation = Vector3(0, lerp_angle(s.pyaw[i], s.yaw[i], alpha), fall * 0.28)
 	for q in range(n, pool.size()): pool[q].root.visible = false
 	while stones.size() < s.stones.size() * 2: var m := MeshInstance3D.new(); m.mesh = parts.arm_stone; m.material_override = mats.stone; add_child(m); stones.append(m); stones.append(mark(1, Color(1.0, 0.78, 0.35, 0.8)))
 	for q in stones.size() / 2:
 		var on := q < s.stones.size(); stones[q * 2].visible = on; stones[q * 2 + 1].visible = on
 		if not on: continue
-		var p: Dictionary = s.stones[q]; var u: float = clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var h: float = lerpf(1.35, 0.1, u) + 4.0 * u * (1.0 - u) * 1.9
-		var b := Basis.from_euler(Vector3(p.t * 9.0, p.t * 5.0, 0)); stones[q * 2].transform = Transform3D(b, Vector3(lerpf(p.x0, p.x1, u), h, -lerpf(p.d0, p.d1, u)) - b * Vector3(0, 0.075, 0.88)); var k: MeshInstance3D = stones[q * 2 + 1]; k.position = Vector3(p.x1, 0.03, -p.d1); k.scale = Vector3(1.05, 1, 1.05); k.material_override.set_shader_parameter("k", u)
+		var p: Dictionary = s.stones[q]; var u: float = clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var at := path(p, u * p.dur)
+		var axis := Vector3(p.d1 - p.d0, 0, p.x1 - p.x0).normalized() * -1.0; var b := Basis(axis, p.t * 5.0); stones[q * 2].transform = Transform3D(b.scaled(Vector3.ONE * 1.5), at - b * CENTRE * 1.5)
+		var k: MeshInstance3D = stones[q * 2 + 1]; k.position = Vector3(p.x1, 0.03, -p.d1); k.scale = Vector3(1.05, 1, 1.05); k.material_override.set_shader_parameter("k", u)

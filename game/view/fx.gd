@@ -73,6 +73,8 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if s.alive[i] and s.kind[i] == Sim.Kind.HERO and s.squad[i] >= 0:
 			var q: Dictionary = s.squads[s.squad[i]]
 			if q.el >= 0 and rng.randf() < dt * (4.0 if q.etier == 1 else 12.0): var a := rng.randf() * TAU; add(Vector3(s.x[i] + cos(a) * 0.3, 0.1, -s.d[i] + sin(a) * 0.3), Vector3(0, 0.9, 0), 0.8, 0.10, 0.02, EL[q.el], 1.0, 1.0)
+	for z: Dictionary in s.stones:
+		if rng.randf() < dt * 40.0: add(Machines.path(z, minf(z.t, z.dur)), Vector3(0, 0.1, 0), 0.45, 0.16, 0.34, Color(0.72, 0.66, 0.56, 0.34))
 	for v: Dictionary in s.vortex: # a leaning funnel of dust that walks up the column
 		var c := Vector3(float(v.col) - 2.0, 0, -maxf(0.0, (v.t - 0.4) / 1.1 * 10.0))
 		for i in 7: var h := rng.randf(); var a: float = rng.randf() * TAU; var r := 0.14 + h * 0.62; add(c + Vector3(cos(a) * r + sin(h * 4.0 + v.t * 6.0) * 0.12, h * 2.3, sin(a) * r), Vector3(-sin(a), 0.35, cos(a)) * 3.2, 0.24, 0.42 + 0.3 * h, 0.30, Color(0.74, 0.80, 0.74, 0.30), 0.0, 0.25)

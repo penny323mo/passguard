@@ -13,6 +13,7 @@ const FAR := [{"t": 0, "foes": [["light", 5, 1, 1]]}]
 func bolt(b: Battle, t: int, el: int, et: int, dmg := 24.0) -> void: b.sim.proj.append({"x0": 0.0, "d0": 0.5, "x1": b.sim.x[t], "d1": b.sim.d[t], "t": 0.0, "dur": 0.02, "tgt": t, "gen": b.sim.gen[t], "dmg": dmg, "h1": 0.45, "el": el, "et": et})
 func _init() -> void:
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); var K := Sim.Kind
+	if OS.get_cmdline_user_args().size() > 0: _stages(); return
 	# cards
 	var b := mk([], [], [{"t": 0, "foes": [["light", 3, 3, 1]], "card": "ice"}, {"t": 60, "foes": [["light", 3, 1, 1]]}]); run(b, 1.0)
 	for i in b.sim.n: if b.sim.foe[i]: b.sim.hurt(i, 999, 0, 0, 0)
@@ -41,6 +42,17 @@ func _init() -> void:
 	b = mk([["catapult", "R3"]], [], FAR); for i in 12: var z := foe(b, K.LIGHT, -0.45 + 0.30 * (i % 4), 5.7 + 0.30 * (i / 4)); b.sim.spd[z] = 0.0; b.sim.hp[z] = 270.0
 	b.sim.squads[b.sim.squad_at(7)].cd = 0.0; run(b, 2.2); var hurt := 0; for i in b.sim.n: if b.sim.foe[i] and b.sim.hp[i] < 270.0 and b.sim.hp[i] > 200.0: hurt += 1
 	ok("CATAPULT-max-8", hurt == 8, "hit %d" % hurt); var cq := b.sim.squad_at(7); b.lift(cq); b.drop(cq, 0.0, 1.5); ok("CATAPULT-rear-only", b.sim.squads[cq].cell == 7)
+	# flight of the stone: one gravity for every range, level speed constant, starts at the bowl, ends on the mark
+	var worst := 0.0; var start := 0.0; var land := 0.0; var angle := []
+	for dist: float in [2.4, 4.0, 6.0, 8.0]:
+		b = mk([["catapult", "R3"]], [], FAR); f = foe(b, K.GIANT, 0.6, 0.5 + dist * 0.95); b.sim.spd[f] = 0.0; b.sim.squads[b.sim.squad_at(7)].cd = 0.0
+		while b.sim.stones.is_empty() and b.clock() < 3.0: b.step()
+		if b.sim.stones.is_empty(): worst = 99.0; continue
+		var p: Dictionary = b.sim.stones[0]; var ci: int = b.sim.squads[b.sim.squad_at(7)].m[0]; var w := 0.02
+		var bowl := Vector3(b.sim.x[ci], 0, -b.sim.d[ci]) + Basis(Vector3.UP, b.sim.yaw[ci]) * (Machines.PIVOT + Basis(Vector3.RIGHT, Machines.RELEASE) * Machines.CENTRE); start = maxf(start, bowl.distance_to(Machines.path(p, 0.0))); land = maxf(land, Vector3(p.x1, 0.09, -p.d1).distance_to(Machines.path(p, p.dur)))
+		for t: float in [0.1, 0.25, 0.4]: var a := (Machines.path(p, t + w) - 2.0 * Machines.path(p, t) + Machines.path(p, t - w)) / (w * w); worst = maxf(worst, a.distance_to(Vector3(0, -Machines.GRAVITY, 0)))
+		var v := (Machines.path(p, 0.01) - Machines.path(p, 0.0)) / 0.01; angle.append(roundi(rad_to_deg(atan2(v.y, Vector2(v.x, v.z).length()))))
+	ok("CATAPULT-one-gravity", worst < 0.1, "error %.3f" % worst); ok("CATAPULT-leaves-the-bowl", start < 0.12, "%.3f cell" % start); ok("CATAPULT-lands-on-mark", land < 0.01); ok("CATAPULT-forward-arc", angle.all(func(v: int) -> bool: return v > 15 and v < 65), str(angle))
 	# outcome
 	b = mk([], [], [{"t": 0, "foes": [["general", 3, 1, 1, -14.5]]}]); run(b, 6.0); ok("END-general-breaks-gate", b.out == Battle.Out.LOSE and b.leaks[2] == 5)
 	b = mk([], [], [{"t": 0, "foes": [["light", 3, 1, 1]]}]); run(b, 0.5); ok("END-not-early", b.out == Battle.Out.RUN); for i in b.sim.n: if b.sim.foe[i]: b.sim.hurt(i, 999, 0, 0, 0)
@@ -59,9 +71,13 @@ func _init() -> void:
 			while j < b.log.size() and int(b.log[j][0]) <= copy.sim.tick: copy.apply(b.log[j]); j += 1
 			copy.step(); copy.sim.events.clear()
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
+	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	# every stage: doing nothing loses, two different plans win
-	for id in ["A01", "B01"]:
+	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+func _stages() -> void: # every stage: doing nothing loses, two different plans win
+	var b: Battle
+	for id: String in stages.order.A + stages.order.B:
+		if OS.get_cmdline_user_args().size() > 0 and not id in OS.get_cmdline_user_args(): continue
 		for p: String in (["idle", "control", "burst"] if stages[id].mode == "A" else ["idle", "line", "siege"]):
 			b = Battle.new(conf, id, stages[id]); var bot := Bot.new(p)
 			while b.out == Battle.Out.RUN and b.clock() < 200.0: bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()

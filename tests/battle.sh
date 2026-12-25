@@ -1,4 +1,7 @@
 #!/bin/zsh
-# Rules of the real game. The exit code is not zero when anything fails or the script breaks.
-G=${GODOT:-/Volumes/Ext/GameProjects/PassGuard/tools/godot/Godot.app/Contents/MacOS/Godot}; R=${0:a:h}/..
-o=$($G --headless --path $R/game --script ${R:a}/tests/battle_tests.gd 2>&1); print -r -- "$o" | grep -vE "^(Godot|$)"; print -r -- "$o" | grep -q "FAILED 0$" && ! print -r -- "$o" | grep -q "SCRIPT ERROR"
+# Rules of the real game, then every stage with three players, split over processes. Not zero when anything fails or a script breaks.
+G=${GODOT:-/Volumes/Ext/GameProjects/PassGuard/tools/godot/Godot.app/Contents/MacOS/Godot}; R=${0:a:h}/..; T=$(mktemp -d)
+run() { $G --headless --path $R/game --script ${R:a}/tests/battle_tests.gd -- $@ > $T/${1:-0} 2>&1; }
+for g in "A01 A02 A03" "A04 A05 A06" "B01 B02 B03" "B04 B05" "B06"; do run ${=g} & done; wait
+$G --headless --path $R/game --script ${R:a}/tests/battle_tests.gd > $T/rules 2>&1; cat $T/* | grep -vE "^(Godot|$)"
+n=$(cat $T/* | grep -c "^FAIL"); k=$(cat $T/* | grep -c "^PASS"); print "BATTLE $k passed, $n failed"; (( n == 0 && k >= 67 )) && ! grep -q "SCRIPT ERROR" $T/*

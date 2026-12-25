@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Crowd skinning from a bone matrix texture. Row = frame, 3 texels per bone.
-// INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B, w = flash code (integer part = colour id, fraction = strength).
+// INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B + 2 x look (0 to 7), w = flash code (integer part = colour id, fraction = strength).
 // COLOR: rgb = tint, a = fraction of row A. Whole and fraction travel apart because the Compatibility renderer stores instance data as 16-bit floats.
 uniform sampler2D bones : filter_nearest, repeat_disable;
 uniform sampler2D t_albedo : source_color, filter_linear_mipmap_anisotropic;
@@ -11,7 +11,7 @@ uniform vec3 rim_col : source_color = vec3(0.5, 0.6, 0.8);
 uniform vec4 cloth : source_color = vec4(0.0); // a = 1 replaces the blue cloth, for the element archers
 uniform vec3 glow : source_color = vec3(0.0);
 varying flat vec2 flash;
-varying flat vec4 tint;
+varying flat vec4 tint; varying flat float who;
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
 void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out vec4 D) {
 	int r0 = int(r); float f = smooth_ ? fract(r) : 0.0; if (!smooth_) r0 = int(r + 0.5);
@@ -23,15 +23,20 @@ void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out v
 	}
 }
 void vertex() {
+	float look = floor(INSTANCE_CUSTOM.z * 0.5), wb = INSTANCE_CUSTOM.z - look * 2.0;
 	vec4 A, C, D; clip(INSTANCE_CUSTOM.x + COLOR.a, CUSTOM0, CUSTOM1, true, A, C, D);
-	if (INSTANCE_CUSTOM.z > 0.01) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); A = mix(A, a, INSTANCE_CUSTOM.z); C = mix(C, c, INSTANCE_CUSTOM.z); D = mix(D, d, INSTANCE_CUSTOM.z); }
+	if (wb > 0.01) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); A = mix(A, a, wb); C = mix(C, c, wb); D = mix(D, d, wb); }
 	vec4 p = vec4(VERTEX, 1.0); VERTEX = vec3(dot(A, p), dot(C, p), dot(D, p));
 	NORMAL = normalize(vec3(dot(A.xyz, NORMAL), dot(C.xyz, NORMAL), dot(D.xyz, NORMAL)));
 	TANGENT = normalize(vec3(dot(A.xyz, TANGENT), dot(C.xyz, TANGENT), dot(D.xyz, TANGENT)));
-	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); tint = vec4(COLOR.rgb, 1.0);
+	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); who = look; tint = vec4(COLOR.rgb, 1.0);
 }
 void fragment() {
-	vec3 al = texture(t_albedo, UV).rgb * tint.rgb; float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl); al = mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.84); vec3 o = texture(t_orm, UV).rgb;
+	vec3 al = texture(t_albedo, UV).rgb * tint.rgb;
+	float w1 = fract(who * 0.375 + 0.06), w2 = fract(who * 0.625 + 0.1), mx = max(al.r, max(al.g, al.b)), mn = min(al.r, min(al.g, al.b)), sat = (mx - mn) / (mx + 0.001);
+	float dyed = smoothstep(0.55, 0.80, sat); // strong red or blue cloth: fresh, faded or dark dye
+	al *= mix(vec3(1.0), mix(vec3(0.62, 0.60, 0.66), vec3(1.30, 1.22, 1.12), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
+	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl); al = mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.84); vec3 o = texture(t_orm, UV).rgb;
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
 	ALBEDO = mix(al, fc, flash.y * 0.42); AO = o.r; AO_LIGHT_AFFECT = 0.35; ROUGHNESS = clamp(o.g, 0.25, 1.0); METALLIC = o.b * 0.75; SPECULAR = 0.4;
 	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 1.0;

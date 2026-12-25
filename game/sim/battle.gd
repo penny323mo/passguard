@@ -128,10 +128,10 @@ static func _put(o: Object, v: Dictionary) -> void:
 	for k: String in v:
 		if v[k] is Array: (o.get(k) as Array).assign(v[k])
 		else: o.set(k, v[k])
-func freeze() -> String: return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": id, "battle": _vars(self, ["sim", "stage", "events", "log"]), "sim": _vars(sim, ["cfg", "K", "events"])}).compress(FileAccess.COMPRESSION_DEFLATE))
+func freeze() -> String: return Marshalls.raw_to_base64(var_to_bytes({"v": 2, "id": id, "table": JSON.stringify(stage).md5_text(), "battle": _vars(self, ["sim", "stage", "events", "log"]), "sim": _vars(sim, ["cfg", "K", "events"])}).compress(FileAccess.COMPRESSION_DEFLATE))
 static func thaw(text: String, conf: Dictionary, stages: Dictionary) -> Battle:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(4 << 20, FileAccess.COMPRESSION_DEFLATE)
 	if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw)
-	if not (o is Dictionary) or o.get("v") != 1 or not stages.has(o.get("id")): return null
+	if not (o is Dictionary) or o.get("v") != 2 or not stages.has(o.get("id")) or o.get("table") != JSON.stringify(stages[o.id]).md5_text(): return null # the stage has changed since
 	var b := Battle.new(conf, o.id, stages[o.id]); _put(b, o.battle); _put(b.sim, o.sim); return b

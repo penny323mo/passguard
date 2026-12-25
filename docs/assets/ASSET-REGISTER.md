@@ -37,3 +37,4 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 | 元素圖示、卡面、選單圖 | `tools/pipeline/icons.py`、`game/view/portraits.gd` 渲染 | 自製；人物底模同上 |
 | 敵將、投石砲 | `tools/pipeline/units.py`、`env.py` | 自製；人物底模同上 |
 | `title.ttf` | Noto Serif TC（google/fonts），SHA-256 `0077e18f…3d1b09c6`，取 wght 900 子集 | SIL OFL 1.1 |
+- 石堡城牆、房屋、木桶、旗幟、火把（`fort.glb`）：自製，`tools/pipeline/env.py fort`；材質沿用上述 Poly Haven 石材及泥地。

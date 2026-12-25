@@ -13,12 +13,20 @@ func _ready() -> void:
 	if arg.mode == "portraits": add_child(Portraits.new(arg.out)); set_process(false); return
 	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true)
-	env = BattleEnv.new(); add_child(env); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
+	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
 	cam = Camera3D.new(); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); get_viewport().scaling_3d_scale = clampf(float(arg.scale), 0.3, 1.0)
 	layer = CanvasLayer.new(); add_child(layer); scrim = TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = [Color(0.04, 0.05, 0.07, 0.0), Color(0.04, 0.05, 0.07, 0.94)]; gt.gradient = gr; gt.fill_to = Vector2(0, 1); scrim.texture = gt; scrim.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); scrim.offset_top = -640; scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(scrim)
 	menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	if arg.has("tour"): add_child(Tour.new(self, arg))
+
+var scenes := {}
+func _scene(kind: String) -> void: # built on first use, then kept
+	if env and env.scene == kind: return
+	if env: remove_child(env)
+	if not scenes.has(kind): scenes[kind] = BattleEnv.new(kind)
+	env = scenes[kind]; add_child(env)
+	if cam: _frame()
 
 func _frame() -> void:
 	env.place(cam, get_viewport().get_visible_rect().size)
@@ -28,6 +36,7 @@ func _frame() -> void:
 # ------------------------------------------------------------ screens
 func unlocked(id: String) -> bool:
 	var l: Array = stages.order[stages[id].mode]; var i := l.find(id); return i <= 0 or save.best_kills(l[i - 1]) > 0
+func all_clear() -> bool: return (stages.order.A + stages.order.B).all(func(id: String) -> bool: return save.best_kills(id) > 0)
 func _menu() -> void:
 	at = At.MENU; held = -1; machines.aim(-1); _lit(-1)
 	if hud: hud.queue_free(); hud = null
@@ -36,7 +45,7 @@ func _menu() -> void:
 func _attract() -> void: # a quiet battle runs behind the menus
 	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()
 	for i in 240: b.step(); b.sim.events.clear(); b.events.clear()
-func go_title() -> void: _menu(); low = 1.0; _frame(); menus.title(_saved_battle() != "")
+func go_title() -> void: _drop_stale(); _menu(); low = 1.0; _frame(); menus.title(_saved_battle() != "")
 func go_modes() -> void: _menu(); menus.modes()
 func go_levels(m: String) -> void: _menu(); menus.levels(m)
 func go_preview(id: String) -> void: _menu(); menus.preview(id)
@@ -48,7 +57,7 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
-	b = nb; stage_id = b.id; show_bot = null; low = 0.0; _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
+	b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Battle.new(conf, id, stages[id]), true)
@@ -59,6 +68,8 @@ func resume_saved() -> void:
 	if o == null: _store(); go_title(); return
 	replay_i = -1; partial = true; _open(o, true)
 func _saved_battle() -> String: return String(save.body.get("battle", ""))
+func _drop_stale() -> void: # never offer a battle that cannot be opened
+	if _saved_battle() != "" and Battle.thaw(_saved_battle(), conf, stages) == null: save.body.erase("battle"); _store()
 func pause_battle() -> void:
 	if at != At.BATTLE and at != At.COUNT: return
 	_let_go(); at = At.PAUSE; _snapshot(); paused_menu()
@@ -76,6 +87,9 @@ func _finish() -> void:
 	if not arg.has("tour"): _store()
 func _results() -> void:
 	var l: Array = stages.order[b.stage.mode]; var i := l.find(b.id); menus.result(b, fresh, not partial, l[i + 1] if b.out == Battle.Out.WIN and i + 1 < l.size() else "")
+
+func _exit_tree() -> void:
+	for k: String in scenes: if scenes[k] != env: scenes[k].free()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT or w == NOTIFICATION_APPLICATION_FOCUS_OUT:

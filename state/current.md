@@ -10,9 +10,9 @@ M1_PRODUCTION
 | Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
 | Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
-| M1 | 進行中：兩個模式各一關完整循環 |
+| M1 | 進行中：兩個模式各六關、林道及石堡兩個場景 |
 | 已批准需求 | 51 |
-| 遊戲程式 | M1：A01、B01 由主畫面至結算完整可玩 |
+| 遊戲程式 | M1：A01–A06、B01–B06 由主畫面至結算可玩 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,13 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v0.3.0-m1.2（EVD-061，`../evidence/m1/v0.3.0-m1.2/`）
+- 新增 A02–A06、B02–B06，合共十二關；第四至六關用新場景石堡。逐關解鎖，三星等於城門無損。出兵表由 `tools/stages.py` 產生，屬 PG-ASM，待 Owner 試玩後定案。
+- 投石砲（Owner 指出）：舊版拋臂先向後揮、石頭由車頂憑空升起，而且遠近射程的重力各不相同。現在由斗中離手，水平速度不變，所有射程用同一重力。
+- 自動測試（Mac）：核心規則 22、正式對局 68、動作片段 13（六種兵；敵將未納入檢查）、網頁觸控 14，全部通過。十二關不操作必敗，各有兩種打法獲勝（固定種子）。
+- 舊版中斷的戰局會因關卡表改動而作廢；通關進度保留。
+- GPU（Mac 相對值，160 人）：林道約 3.9 ms、石堡約 3.7 ms。iPhone：NOT TESTED。
 
 ## v0.2.0-m1.1（EVD-060，`../evidence/m1/v0.2.0-m1.1/`）
 - 已做：主畫面、選模式、選關、戰前情報、倒數、戰鬥、暫停、結算、再戰、重看、進度、斷線後續戰；十種卡、擊殺掉卡及保底、四元素兩級、龍捲風、投石砲、騎兵、敵將、合陣、即時換位、音樂及音效。

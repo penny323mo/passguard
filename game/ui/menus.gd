@@ -29,14 +29,24 @@ func modes() -> void:
 		var b := _btn("", app.go_levels.bind(m), "plain", Vector2(1080, 800)); b.name = "mode_" + m; box.add_child(b); _pic("mode_" + m, Rect2(24, 20, 1032, 580), b); var a := Ui.label(Tx.t("mode_" + m), 92, Color("f6e4ba"), true); a.size = Vector2(1080, 110); _put(a, Vector2(0, 580), b); var c := Ui.label(Tx.t("mode_%s_sub" % m), 44, Ui.PAPER); c.size = Vector2(1080, 60); _put(c, Vector2(0, 706), b)
 	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 120), 50))
 func levels(m: String) -> void:
-	_new(0.66); back = app.go_modes; _head(Tx.t("mode_" + m)); var n := 0
+	_new(0.66, 22); back = app.go_modes; _head(Tx.t("mode_" + m)); var n := 0; var last := ""
 	for id: String in app.stages.order[m]:
-		n += 1; var open: bool = app.unlocked(id); var best: int = app.save.best_kills(id); var b := _btn("", app.go_preview.bind(id), "plain", Vector2(1080, 500)); b.disabled = not open; b.name = id; box.add_child(b)
-		_pic("mode_" + m, Rect2(520, 40, 540, 420), b, 0.95 if open else 0.3); _put(Ui.label(Tx.t("level", n), 46, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(64, 56), b); _put(Ui.label(Tx.t(id), 88, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(60, 116), b)
-		var d := Ui.label(Tx.t(id + "_sub") if open else Tx.t("locked"), 40, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size = Vector2(430, 120); _put(d, Vector2(64, 246), b); _put(Ui.label(Tx.t("best", best) if best > 0 else Tx.t("never"), 40, Ui.GOLD if best > 0 else Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(64, 398), b)
-	box.add_child(Ui.label(Tx.t("more_later"), 40, Ui.MUTED)); gap(20); box.add_child(_btn(Tx.t("back"), app.go_modes, "plain", Vector2(420, 120), 50))
+		n += 1; var scene: String = app.stages[id].scene; var open: bool = app.unlocked(id); var best: int = app.save.best_kills(id); var gate := int(app.stages[id].gate)
+		if scene != last: last = scene; box.add_child(Ui.label(Tx.t(scene), 48, Ui.GOLD, true))
+		var b := _btn("", app.go_preview.bind(id), "plain", Vector2(1080, 236)); b.disabled = not open; b.name = id; box.add_child(b); var c := Ui.PAPER if open else Color(Ui.MUTED, 0.7)
+		var num := Ui.label(str(n), 110, Ui.GOLD if open else Color(Ui.MUTED, 0.5), true); num.size = Vector2(150, 150); _put(num, Vector2(26, 34), b); _put(Ui.label(Tx.t(id), 68, c, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(192, 34), b); _put(Ui.label(Tx.t(id + "_sub") if open else Tx.t("locked"), 36, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(194, 142), b)
+		var st := Stars.new(0 if best <= 0 else (3 if best >= gate else (2 if best * 2 >= gate else 1)), 25.0); _put(st, Vector2(800, 40), b); st.size = Vector2(230, 70)
+	box.add_child(_btn(Tx.t("back"), app.go_modes, "plain", Vector2(420, 120), 50))
+class Stars extends Control:
+	var n: int; var r: float
+	func _init(k: int, r_: float) -> void: n = k; r = r_; custom_minimum_size = Vector2(r * 9.0, r * 2.6); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	func _draw() -> void:
+		for i in 3:
+			var c := Vector2(size.x * 0.5 + (i - 1) * r * 2.7, size.y * 0.5); var p := PackedVector2Array()
+			for k in 10: var a := -PI * 0.5 + k * PI / 5.0; p.append(c + Vector2(cos(a), sin(a)) * (r * 1.12 if k % 2 == 0 else r * 0.48))
+			draw_colored_polygon(p, Color("f2c04a") if i < n else Color(0.10, 0.11, 0.14, 0.9)); p.append(p[0]); draw_polyline(p, Color(Ui.GOLD, 0.95 if i < n else 0.4), 3.0, true)
 func preview(id: String) -> void:
-	var st: Dictionary = app.stages[id]; _new(0.70, 26); back = app.go_levels.bind(st.mode); box.add_child(Ui.label(Tx.t("preview"), 46, Ui.GOLD, true)); _head(Tx.t(id)); var cnt := {}; var order := []
+	var st: Dictionary = app.stages[id]; _new(0.70, 26); back = app.go_levels.bind(st.mode); box.add_child(Ui.label(Tx.t("preview"), 46, Ui.GOLD, true)); _head(Tx.t(id)); box.add_child(Ui.label(Tx.t("goal"), 40, Ui.MUTED)); var cnt := {}; var order := []
 	for w: Dictionary in st.waves:
 		for f: Array in w.foes:
 			if not cnt.has(f[0]): order.append(f[0]); cnt[f[0]] = 0
@@ -63,13 +73,15 @@ func settings(from_pause: bool) -> void:
 	box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 126), 54))
 func result(b: Battle, fresh: bool, can_replay: bool, next: String) -> void:
 	var win := b.out == Battle.Out.WIN; _new(0.70, 26); back = app.go_levels.bind(b.stage.mode); var l := Ui.label(Tx.t("win" if win else "lose"), 210, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("win_sub" if win else "lose_sub"), 52, Ui.PAPER, true))
-	var sh := Shields.new(int(b.stage.gate), b.sim.gate_hp); box.add_child(sh)
+	if win: box.add_child(Stars.new(b.stars(), 62.0))
+	else: box.add_child(Shields.new(int(b.stage.gate), b.sim.gate_hp))
 	if fresh: box.add_child(Ui.label(Tx.t("new_best"), 48, Ui.GOLD, true))
 	var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0; var secs := int(b.clock())
 	for v: Array in [["time", "%d:%02d" % [secs / 60, secs % 60]], ["kills", str(b.sim.kills)], ["gate_left", "%d / %d" % [maxi(0, b.sim.gate_hp), int(b.stage.gate)]]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
 	box.add_child(Ui.label(Tx.t("leak_map") if b.first_leak >= 0.0 else Tx.t("no_leak"), 44, Ui.PAPER, true))
 	if b.first_leak >= 0.0: box.add_child(Lanes.new(b.leaks))
 	gap(16)
+	if win and app.all_clear(): box.add_child(Ui.label(Tx.t("all_clear"), 56, Ui.GOLD, true))
 	if next != "": box.add_child(_btn(Tx.t("next"), app.go_preview.bind(next), "main", Vector2(760, 166), 70))
 	box.add_child(_btn(Tx.t("again"), app.restart, "plain" if next != "" else "main", Vector2(760, 166), 70)); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 24); box.add_child(r)
 	if can_replay: r.add_child(_btn(Tx.t("replay"), app.start_replay, "plain", Vector2(368, 128), 48))

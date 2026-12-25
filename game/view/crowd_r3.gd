@@ -38,7 +38,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o+4] = 0.0; b[o+5] = sc; b[o+6] = 0.0; b[o+7] = py
 		b[o+8] = -n; b[o+9] = 0.0; b[o+10] = c; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha)
 		var v := 0.90 + 0.18 * h; b[o+12] = v * tc.r; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
-		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i]; b[o+19] = minf(0.99, s.flash[i])
+		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * floorf(fmod(h * 5.7, 1.0) * 8.0); b[o+19] = minf(0.99, s.flash[i])
 	for k in SLOTS:
 		mm[k][0].visible_instance_count = cnt[k]; mm[k][2].visible_instance_count = fcnt[k]; mm[k][1].visible_instance_count = cnt[k] + fcnt[k]
 		if cnt[k] > 0: mm[k][0].buffer = buf[k]

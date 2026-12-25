@@ -552,7 +552,7 @@ func _catapult(_id: int, s: Dictionary) -> void:
 	st_t[i] += DT; x[i] = cell_x(s.cell); d[i] = cell_d(s.cell)
 	if st[i] == St.ATTACK:
 		if not fired[i] and st_t[i] >= 0.65:
-			fired[i] = 1; var o: Vector2 = s.aim; stones.append({"x0": x[i], "d0": d[i] + 0.3, "x1": o.x, "d1": o.y, "t": 0.0, "dur": clampf(o.distance_to(Vector2(x[i], d[i])) / 8.0, 0.55, 0.95)}); events.append([Ev.THROW, x[i], d[i], 0])
+			fired[i] = 1; var o: Vector2 = s.aim; stones.append({"x0": x[i] - sin(yaw[i]) * 0.53, "d0": d[i] + cos(yaw[i]) * 0.53, "x1": o.x, "d1": o.y, "t": 0.0, "dur": clampf(o.distance_to(Vector2(x[i], d[i])) / 8.0, 0.55, 0.95)}); events.append([Ev.THROW, x[i], d[i], 0])
 		if st_t[i] >= 1.3: _state(i, St.IDLE)
 		_turn(i, atan2(s.aim.x - x[i], d[i] - s.aim.y), 6.0); return
 	if st[i] != St.IDLE and st_t[i] > 0.2: _state(i, St.IDLE)
