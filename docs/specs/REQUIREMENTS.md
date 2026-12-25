@@ -13,7 +13,7 @@
 | PG-REQ-005 | T10 | DEC-001 | Mac／模擬環境：對局測試 | UNVERIFIED |
 | PG-REQ-006 | T01、T11 | v0.9 | Mac／模擬環境：對局測試 | UNVERIFIED |
 | PG-REQ-007 | 資料驗證 | v0.9 | Mac／模擬環境：出兵表及卡表無有關欄位 | UNVERIFIED |
-| PG-REQ-008 | P01、T02 | DEC-002 | Mac／模擬環境：觸控測試可提放；P95 未量度 | NOT TESTED |
+| PG-REQ-008 | P01、T02 | DEC-002 | Mac／模擬環境：觸控測試可提放；桌面 Chrome 觸控回應 P95 49–52 ms；真機未測 | NOT TESTED |
 | PG-REQ-009 | T12 | DEC-002 | Mac／模擬環境：對局測試 | UNVERIFIED |
 | PG-REQ-010 | T02、單元 | DEC-002 | Mac／模擬環境：對局測試 | UNVERIFIED |
 | PG-REQ-011 | T05、T12 | DEC-002 | Mac／模擬環境：對局測試 | UNVERIFIED |
@@ -35,10 +35,10 @@
 | PG-REQ-050 | 單元 | v0.9 p15 | Mac／模擬環境：核心及對局測試 | UNVERIFIED |
 | PG-REQ-053 | T14 | v0.9 | Mac／模擬環境：T14 十二關各兩種打法 | UNVERIFIED |
 | PG-REQ-055 | T14 | DEC-004 | Mac／模擬環境：十二關網頁全程（EVD-062） | UNVERIFIED |
-| PG-REQ-060 | V01–V07 | DEC-009、M0 指令 §6 | EVD-027 至 032、040、041 | UNVERIFIED（待 Owner 評分） |
+| PG-REQ-060 | V01–V07 | DEC-009、M0 指令 §6 | EVD-027 至 032、040、041；ANM-01 至 09 自動檢查全部通過（EVD-065） | UNVERIFIED（待 Owner 評分） |
 | PG-REQ-061 | 素材登記 | v0.9 | [素材登記](../assets/ASSET-REGISTER.md) | UNVERIFIED |
 | PG-REQ-062 | P02 | DEC-003 | EVD-050：iPhone Safari 160 人 P95 51 ms、變慢後 20.5 fps | **FAIL** |
-| PG-REQ-063 | V01–V05 | v0.9 p17、p20 | Mac／模擬環境：EVD-062 截圖；未逐項驗收 | NOT TESTED |
+| PG-REQ-063 | V01–V05 | v0.9 p17、p20 | Mac／模擬環境：FX-03 前後對照及設定測試（EVD-065）；FX-01、FX-02 只有截圖，待 Owner 評分 | UNVERIFIED |
 | PG-REQ-064 | 真機 | v0.9 | Mac／模擬環境：設定五項有效；同步未在真機聽證 | NOT TESTED |
 | PG-REQ-065 | M0 | M0 指令 | — | BLOCKED |
 | PG-REQ-070 | T08 | v0.9 | EVD-033 | UNVERIFIED |

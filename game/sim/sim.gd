@@ -22,7 +22,7 @@ var yaw := PackedFloat32Array(); var pyaw := PackedFloat32Array(); var hp := Pac
 var st := PackedInt32Array(); var st_t := PackedFloat32Array(); var cd := PackedFloat32Array(); var tgt := PackedInt32Array()
 var fired := PackedByteArray(); var home := PackedFloat32Array(); var spd := PackedFloat32Array(); var gen := PackedInt32Array()
 var flash := PackedFloat32Array(); var kx := PackedFloat32Array(); var kd := PackedFloat32Array(); var delay := PackedFloat32Array()
-var var_a := PackedInt32Array()              # death variant
+var var_a := PackedInt32Array()              # way of falling: % 3 = motion, / 3 = how much later it starts (looks only)
 var engaged := PackedInt32Array()            # attackers on each friendly
 var squads: Array = []                       # Dictionary per squad
 var proj: Array = []                         # {x0,d0,x1,d1,t,dur,tgt,gen,dmg}
@@ -197,11 +197,18 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	if by == -2: events.append([Ev.BURN, x[i], d[i], i])
 	else: events.append([Ev.STEEL if front else Ev.HIT, x[i], d[i], by, dx / l, dd / l, k])
 	if hp[i] <= 0.0:
-		alive[i] = 0; _state(i, St.DEAD); events.append([Ev.DEATH, x[i], d[i], k])
+		alive[i] = 0; _state(i, St.DEAD); _fall(i); events.append([Ev.DEATH, x[i], d[i], k])
 		if foe[i]: kills += 1; last_dead = Vector2(x[i], d[i])
 	elif k == Kind.GUARD and st[i] in [St.IDLE, St.BRACE, St.BLOCK]: _state(i, St.BLOCK)
 	elif by != -2 and k in [Kind.LIGHT, Kind.AXE, Kind.LANCER] and st[i] in [St.IDLE, St.MOVE]: _state(i, St.HIT)
 
+func _fall(i: int) -> void: # neighbours who go down together never do it in the same way
+	var taken := 0
+	for j in n:
+		if j != i and used[j] and st[j] == St.DEAD and st_t[j] < 0.1 and absf(x[j] - x[i]) < 0.8 and absf(d[j] - d[i]) < 0.8: taken |= 1 << var_a[j]
+	for k in 9:
+		var v := (var_a[i] + k) % 9
+		if not taken & (1 << v): var_a[i] = v; return
 func _grid() -> void:
 	head.fill(-1)
 	for i in n:

@@ -17,7 +17,7 @@ func want(s: Sim, i: int) -> String:
 		Sim.St.LIFT: return "lift"
 		Sim.St.BRACE: return "brace" if s.kind[i] == Sim.Kind.GUARD else "idle"
 		Sim.St.BLOCK: return "block" if s.kind[i] == Sim.Kind.GUARD else "hit"
-		Sim.St.DEAD: return ["death_a", "death_b", "death_c"][s.var_a[i]]
+		Sim.St.DEAD: return ["death_a", "death_b", "death_c"][s.var_a[i] % 3]
 		Sim.St.CHARGE: return "walk" if s.st_t[i] < 0.35 else "gallop"
 	return "idle"
 
@@ -32,6 +32,6 @@ func update(s: Sim, i: int, dt: float) -> void:
 	var c: Dictionary = A.clips[w]; var rate := 1.0
 	if w == "walk": rate = s.spd[i] / (float(c.events.speed) * float(s.K[s.kind[i]].scale))        # feet match ground speed
 	t[i] += dt * rate; var tt := t[i]
-	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i])   # hit frames stay locked to the simulation
+	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i] - (0.07 * (s.var_a[i] / 3) if s.st[i] == Sim.St.DEAD else 0.0))   # hit frames stay locked to the simulation
 	var fr: float = tt * float(c.fps); var last_f: float = c.frames - 1
 	row[i] = float(c.start) + (fmod(fr, last_f) if c.loop else minf(fr, last_f))
