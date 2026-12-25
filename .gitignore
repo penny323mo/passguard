@@ -42,3 +42,7 @@ tmp/
 *.tmp
 game/export_presets.cfg.bak
 __pycache__/
+
+# Node
+node_modules/
+.vercel/

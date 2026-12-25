@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Crowd skinning from a bone matrix texture. Row = frame, 3 texels per bone.
-// INSTANCE_CUSTOM: x = row of clip A (fractional), y = row of clip B, z = weight of B, w = flash code (integer part = colour id, fraction = strength)
+// INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B, w = flash code (integer part = colour id, fraction = strength).
+// COLOR: rgb = tint, a = fraction of row A. Whole and fraction travel apart because the Compatibility renderer stores instance data as 16-bit floats.
 uniform sampler2D bones : filter_nearest, repeat_disable;
 uniform sampler2D t_albedo : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D t_orm : hint_default_white, filter_linear_mipmap;
@@ -21,12 +22,12 @@ void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out v
 	}
 }
 void vertex() {
-	vec4 A, C, D; clip(INSTANCE_CUSTOM.x, CUSTOM0, CUSTOM1, true, A, C, D);
+	vec4 A, C, D; clip(INSTANCE_CUSTOM.x + COLOR.a, CUSTOM0, CUSTOM1, true, A, C, D);
 	if (INSTANCE_CUSTOM.z > 0.01) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); A = mix(A, a, INSTANCE_CUSTOM.z); C = mix(C, c, INSTANCE_CUSTOM.z); D = mix(D, d, INSTANCE_CUSTOM.z); }
 	vec4 p = vec4(VERTEX, 1.0); VERTEX = vec3(dot(A, p), dot(C, p), dot(D, p));
 	NORMAL = normalize(vec3(dot(A.xyz, NORMAL), dot(C.xyz, NORMAL), dot(D.xyz, NORMAL)));
 	TANGENT = normalize(vec3(dot(A.xyz, TANGENT), dot(C.xyz, TANGENT), dot(D.xyz, TANGENT)));
-	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); tint = COLOR;
+	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); tint = vec4(COLOR.rgb, 1.0);
 }
 void fragment() {
 	vec3 al = texture(t_albedo, UV).rgb * tint.rgb; al = mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.84); vec3 o = texture(t_orm, UV).rgb;

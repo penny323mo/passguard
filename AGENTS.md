@@ -2,6 +2,8 @@
 
 本專案嚴格遵循 Spec-driven Development（SDD）。目前階段及狀態見 [state/current.md](state/current.md)。
 
+**平台策略（CR-001）：WEB FIRST, NOT WEB ONLY.** GitHub + GitHub Pages + Supabase + Vercel。主要驗收環境是 iPhone Safari 及 Standalone PWA。Local-first，可離線。原生 iOS 延後；欠 Xcode 不是現階段的阻塞原因。規格：[SDD v1.1](docs/specs/PassGuard-SDD-v1.1.md)。
+
 ## 開工
 1. 核對 `/Volumes/Ext` 已掛載，而且 Volume UUID 是 `360D7A4A-C608-4682-83A6-F846453A166D`。不符即停止寫入，不可自建假目錄。
 2. 讀 `state/current.md`，確認目前 Phase 及已獲 Owner 批准的範圍。
@@ -22,12 +24,21 @@
 - 自行啟用 Dangerous Skip Permissions 或 Remote Control。
 - 修改、搬移或影響 `/Volumes/Ext/GameProjects/StreetKings/` 或其他專案；只可唯讀參考。
 - 停止其他專案正在執行的程序。
-- 提交秘密、憑證或簽署資料。
+- 提交秘密、憑證或簽署資料；把 Supabase service role 或 secret key 放入前端。
+- 上載第三方參考影片、大型原始素材或私人證據至 GitHub 或部署平台。
+- 使用或修改其他專案的 Supabase、Vercel、GitHub 資源；把 Private repo 改為 Public；升級付費方案。
+- 以 Mac 結果代替 iPhone 驗收。
 
 ## 須先獲 Owner 批准
 - 安裝新依賴或工具。
-- 建立 GitHub 遠端 Repository、push，或部署至 Vercel 及其他平台。
-- 開始遊戲開發。
+- Vercel Production 發佈、GitHub 或 Supabase 付費、任何破壞性 migration。
+- 進入 M1 或更後階段。
+
+## 已獲批准（DEC-012，只限 PassGuard 及免費配額）
+Private GitHub repo 及 push、CI、GitHub Pages、Vercel Preview、獨立 Supabase project。
+
+## 平台分離
+`game/sim/` 及存檔格式不可呼叫瀏覽器。平台功能只經 `game/platform/platform.gd`。
 
 ## 儲存位置
 以下目錄與 `repo/` 同級，在外置 SSD，不進 Git：

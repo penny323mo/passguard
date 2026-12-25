@@ -25,8 +25,8 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o] = c; b[o+1] = 0.0; b[o+2] = n; b[o+3] = lerpf(s.px[i], s.x[i], alpha)
 		b[o+4] = 0.0; b[o+5] = sc; b[o+6] = 0.0; b[o+7] = py
 		b[o+8] = -n; b[o+9] = 0.0; b[o+10] = c; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha)
-		var v := 0.90 + 0.18 * h; b[o+12] = v * tint[k].r; b[o+13] = v * tint[k].g; b[o+14] = v * tint[k].b; b[o+15] = 1.0
-		b[o+16] = an.row[i]; b[o+17] = an.prev_row[i]; b[o+18] = an.fade[i]; b[o+19] = minf(0.99, s.flash[i])
+		var v := 0.90 + 0.18 * h; b[o+12] = v * tint[k].r; b[o+13] = v * tint[k].g; b[o+14] = v * tint[k].b; b[o+15] = an.row[i] - floorf(an.row[i])
+		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i]; b[o+19] = minf(0.99, s.flash[i])
 	for k in 6:
 		for m: MultiMesh in mm[k]:
 			m.visible_instance_count = cnt[k]

@@ -1,8 +1,8 @@
 # 需求、測試及證據追蹤矩陣
 
-規則見 [SDD-PROCESS.md](SDD-PROCESS.md)。需求內容及驗收標準以 [SDD v1.0](PassGuard-SDD-v1.0.md) 為準；測試定義見 [F 附件](../plans/PHASE-1-F-MILESTONES-AND-TESTS.md)。
+規則見 [SDD-PROCESS.md](SDD-PROCESS.md)。需求內容及驗收標準以 [SDD v1.1](PassGuard-SDD-v1.1.md) 為準；測試定義見 [F 附件](../plans/PHASE-1-F-MILESTONES-AND-TESTS.md)及 [Web 測試方案](../plans/WEB-TEST-PLAN.md)。
 
-結果只可為 PASS、FAIL、NOT TESTED、BLOCKED。
+結果只可為 PASS、FAIL、NOT TESTED、BLOCKED、UNVERIFIED。PASS 只用於驗收環境已實測的項目；只在 Mac 測過的寫 UNVERIFIED。
 
 | 需求 | 測試 | 依據 | 證據 | 結果 |
 |---|---|---|---|---|
@@ -45,5 +45,18 @@
 | PG-REQ-071 | T08 | v0.9 | — | NOT TESTED |
 | PG-REQ-072 | T08 | v0.9 | — | NOT TESTED |
 | PG-REQ-073 | 真機 | v0.9 | — | NOT TESTED |
+| PG-REQ-080 | W01 | CR-001 | — | NOT TESTED |
+| PG-REQ-081 | W02 | CR-001 | — | NOT TESTED |
+| PG-REQ-082 | W01 | CR-001 | — | NOT TESTED |
+| PG-REQ-083 | W04 | CR-001 | — | NOT TESTED |
+| PG-REQ-084 | W05 | CR-001 | — | NOT TESTED |
+| PG-REQ-085 | W06 | CR-001 | — | NOT TESTED |
+| PG-REQ-086 | W07 | CR-001 | — | NOT TESTED |
+| PG-REQ-087 | W03 | CR-001 | — | NOT TESTED |
+| PG-REQ-088 | W08 | CR-001 | — | NOT TESTED |
+| PG-REQ-089 | W09 | CR-001 | — | NOT TESTED |
+| PG-REQ-090 | W10 | CR-001 | — | NOT TESTED |
+| PG-REQ-091 | 程式檢查 | CR-001 | — | NOT TESTED |
+| PG-REQ-092 | W11 | CR-001 | — | NOT TESTED |
 
-未獲批准的提案見 SDD v1.0 第 3 節（`PG-ASM`）。
+未獲批准的提案見 SDD v1.1 第 3 節（`PG-ASM`）。

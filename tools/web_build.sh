@@ -1,0 +1,19 @@
+#!/bin/zsh
+# web_build.sh <outdir> : release web build + app shell + version.json with SHA-256 of every file. GODOT may point to another binary (CI).
+set -e; R=${0:a:h}/..; O=${1:a}; G=${GODOT:-/Volumes/Ext/GameProjects/PassGuard/tools/godot/Godot.app/Contents/MacOS/Godot}; cd $R
+sha=$(git rev-parse --short=8 HEAD); [[ -n $(git status --porcelain -- game web) ]] && sha=$sha.dirty; V=0.1.0-m0web.$sha
+[[ -e $O && ! -e $O/version.json && -n $(ls -A $O) ]] && { echo "refusing to clear $O"; exit 1 }; rm -rf $O; mkdir -p $O
+cp game/project.godot $O.project; trap 'cp $O.project $R/game/project.godot; rm -f $O.project' EXIT
+sed -i.bak "s/^config\/version=.*/config\/version=\"$V\"/" game/project.godot; rm -f game/project.godot.bak
+$G --headless --path game --import >/dev/null 2>&1 || true
+$G --headless --path game --export-release Web $O/index.html 2>&1 | grep -E "ERROR|WARNING: .*shell" || true
+cp web/static/* $O/; cp web/vercel.json $O/; touch $O/.nojekyll
+V=$V python3 - $O <<'P'
+import hashlib, json, os, sys
+o = sys.argv[1]; F = []
+assert os.path.getsize(o + '/index.wasm') > 1e7 and os.path.getsize(o + '/index.pck') > 1e6, 'export incomplete'
+for n in sorted(os.listdir(o)):
+    if n in ('sw.js', 'version.json', 'vercel.json', '.nojekyll') or n.startswith('._'): continue
+    b = open(f'{o}/{n}', 'rb').read(); F.append({'path': n, 'size': len(b), 'sha256': hashlib.sha256(b).hexdigest()})
+json.dump({'version': os.environ['V'], 'files': F}, open(o + '/version.json', 'w'), indent=1); print(os.environ['V'], round(sum(f['size'] for f in F) / 1e6, 1), 'MB', [(f['path'], f['size']) for f in F])
+P

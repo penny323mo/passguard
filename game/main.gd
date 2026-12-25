@@ -1,14 +1,15 @@
 extends Node3D
 ## M0 prototype. Modes: play (default), demo, bench, shot. Arguments after "--": mode= count= crowd=r3|r1 secs= out= seed= lod= shots=t1,t2 scale=
-var sim: Sim; var conf: Dictionary; var env: BattleEnv; var fx: Fx; var crowd: Node3D; var cam: Camera3D; var arg := {"mode": "play", "count": "160", "crowd": "r3", "secs": "60", "out": "", "seed": "12345", "lod": "1", "shots": "", "scale": "1.0", "skip": "0", "load": "1", "dense": "0", "auto": "0", "shoton": "", "look": "", "phone": "0", "top": "0", "live": ""}
+var sim: Sim; var conf: Dictionary; var env: BattleEnv; var fx: Fx; var crowd: Node3D; var cam: Camera3D; var arg := {"mode": "play", "count": "160", "crowd": "r3", "secs": "60", "out": "", "seed": "12345", "lod": "1", "shots": "", "scale": "1.0", "skip": "0", "load": "1", "dense": "0", "auto": "0", "shoton": "", "look": "", "fixed": "1", "phone": "0", "top": "0", "live": ""}
 static var again := {} # options chosen with the on-screen test buttons, kept across a restart
-var acc := 0.0; var clock := 0.0; var held := -1; var touch_at := -1; var lat: Array[float] = []; var hud: Label; var rng := RandomNumberGenerator.new(); var script_i := 0; var rec := {}; var target := 160; var wave := 0; var hand: Node2D; var hand_pos := Vector2(-999, -999); var shots: Array = []; var quit_at := -1.0; var drag_to := Vector2.ZERO
+var acc := 0.0; var clock := 0.0; var held := -1; var touch_at := -1; var lat: Array[float] = []; var hud: Label; var rng := RandomNumberGenerator.new(); var script_i := 0; var rec := {}; var target := 160; var wave := 0; var hand: Node2D; var hand_pos := Vector2(-999, -999); var shots: Array = []; var saved_at := -1.0; var drag_to := Vector2.ZERO
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
 	arg.merge(again, true)
 	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
 	if arg.top == "1": get_window().always_on_top = true; get_window().position = Vector2i(80, 160)
+	save = SaveData.load_from(Platform.load_save())
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); rng.seed = int(arg.seed); sim = Sim.new(conf, int(arg.seed)); target = int(arg.count)
 	var A := []; for n in Sim.NAMES: A.append(UnitAssets.new(n, arg.crowd == "r1"))
 	env = BattleEnv.new(); add_child(env); crowd = CrowdR3.new(A, int(arg.lod)) if arg.crowd == "r3" else CrowdR1.new(A, int(arg.lod)); add_child(crowd); fx = Fx.new(); add_child(fx)
@@ -20,12 +21,13 @@ func _ready() -> void:
 	if arg.mode == "bench": sim.gate_infinite = true; Engine.max_fps = 0; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); _bench_setup()
 	elif arg.mode == "demo": sim.gate_infinite = true; _demo_setup()
 	else: _play_setup(); _buttons(ui)
-	if arg.mode == "bench": # draw at the exact phone pixel count, whatever the desktop window size; extra copies find the GPU limit above the display refresh rate
+	if arg.mode == "bench" and arg.fixed == "1": # draw at the exact phone pixel count, whatever the desktop window size; extra copies find the GPU limit above the display refresh rate
 		get_viewport().disable_3d = true
 		for i in int(arg.load):
 			var sv := SubViewport.new(); sv.size = Vector2i(1206, 2622); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.msaa_3d = Viewport.MSAA_2X; sv.scaling_3d_scale = float(arg.scale); sv.world_3d = get_viewport().world_3d; add_child(sv); var c := Camera3D.new(); c.fov = cam.fov; c.near = cam.near; c.far = cam.far; c.transform = cam.transform; sv.add_child(c); c.current = true; views.append(sv)
 		var tr2 := TextureRect.new(); tr2.texture = views[0].get_texture(); tr2.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr2.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(tr2); RenderingServer.viewport_set_measure_render_time(views[0].get_viewport_rid(), true)
 	RenderingServer.frame_post_draw.connect(_drawn)
+	Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	for i in int(float(arg.skip) * 60): _script(); sim.step(); sim.events.clear(); clock += Sim.DT
 
 func _frame() -> void:
@@ -77,7 +79,7 @@ func _wave(dep := 15.0) -> void:
 		5: _foes_at(3, L[3], dep, 3, 3); _foes_at(3, L[0], dep, 3, 2)
 func _buttons(ui: CanvasLayer) -> void:
 	## Test buttons for the prototype only. Cards and kill drops (DEC-001) are M1 work and are not simulated here.
-	var box := HBoxContainer.new(); box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); box.offset_top = -190; box.offset_bottom = -60; box.offset_left = 30; box.offset_right = -30; box.add_theme_constant_override("separation", 16); ui.add_child(box)
+	var box := HBoxContainer.new(); box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); box.offset_top = -230; box.offset_bottom = -110; box.offset_left = 30; box.offset_right = -30; box.add_theme_constant_override("separation", 16); ui.add_child(box)
 	for b: Array in [["弓兵", func() -> void: _reserve(0)], ["盾兵", func() -> void: _reserve(1)], ["騎兵", _best_charge], ["一般", func() -> void: again = {"dense": "0"}; get_tree().reload_current_scene()], ["160 人", func() -> void: again = {"dense": "1"}; get_tree().reload_current_scene()]]:
 		var n := Button.new(); n.text = b[0]; n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; n.focus_mode = Control.FOCUS_NONE; n.add_theme_font_size_override("font_size", 40); n.pressed.connect(b[1]); box.add_child(n)
 func _reserve(k: int, tier := 1) -> bool:
@@ -138,14 +140,14 @@ func _bench_setup() -> void:
 	for p: Array in rec.plan: sim.add_friend(p[0], p[1], p[2])
 	rec.friends = n; _fill(target - n); rec.t0 = Time.get_ticks_usec()
 	for k: String in SER: var p := PackedFloat32Array(); p.resize(int(arg.secs) * 126 + 4000); ser.append(p) # fixed size, so that logging does not look like a memory leak
-	csv = FileAccess.open(String(arg.out).get_basename() + "_per_second.csv", FileAccess.WRITE)
-	if csv: csv.store_line("t_s,frames,frame_ms_max,live_min,live_max,friend_min,foe_min,heavy_min,arrows_min,arrows_real_max,blasts_last_1s,corpses,attacking,kills,static_mem_mb,video_mem_mb")
+	if arg.out != "": csv = FileAccess.open(String(arg.out).get_basename() + "_per_second.csv", FileAccess.WRITE)
+	_row("t_s,frames,frame_ms_max,live_min,live_max,friend_min,foe_min,heavy_min,arrows_min,arrows_real_max,blasts_last_1s,corpses,attacking,kills,static_mem_mb,video_mem_mb")
 const SER: Array[String] = ["frame", "render_cpu", "render_gpu", "anim_update", "instance_write", "sim_step"]
-var ser: Array[PackedFloat32Array] = []; var ri := 0; var csv: FileAccess; var last_us := 0; var now := {}; var sec := {}; var allmin := {}; var blast_ticks: Array[int] = []
+var ser: Array[PackedFloat32Array] = []; var ri := 0; var csv: FileAccess; var rows := PackedStringArray(); var save: SaveData; var last_us := 0; var now := {}; var sec := {}; var allmin := {}; var blast_ticks: Array[int] = []
 
 func _bench_keep() -> void:
 	for p: Array in rec.plan: if sim.squad_at(p[1]) < 0: sim.add_friend(p[0], p[1], p[2])
-	_refill(30)
+	_refill(5) # P02 needs about 27-32 friends at all times
 	if sim.tick % 420 == 200: sim.cmd_cavalry(int(sim.tick / 420) % 5, 3)
 
 func _refill(every: int) -> void:
@@ -227,16 +229,19 @@ func _process(dt: float) -> void:
 	sim.events.clear(); var a := acc / Sim.DT; crowd.refresh(sim, a, step_dt); fx.refresh(sim, a, step_dt)
 	if arg.mode == "bench": _measure(us, k)
 	else:
-		hud.text = "PassGuard M0　技術試作\n敵 %d　我 %d　活兵 %d　擊殺 %d\n%d FPS" % [sim.live_foe, sim.live_friend, sim.live_foe + sim.live_friend, sim.kills, Engine.get_frames_per_second()]
-		if arg.mode == "play": hud.text += "　測試模式：自動補兵、城門不扣血" if sim.gate_infinite else ("　城門 %d" % sim.gate_hp if sim.gate_hp > 0 else "　城門失守，按「一般」重開")
+		hud.text = "PassGuard M0　技術試作　%s\n敵 %d　我 %d　活兵 %d　擊殺 %d\n%d FPS" % [ProjectSettings.get_setting("application/config/version"), sim.live_foe, sim.live_friend, sim.live_foe + sim.live_friend, sim.kills, Engine.get_frames_per_second()]
+		if arg.mode == "play": hud.text += "　測試模式：自動補兵、城門不扣血" if sim.gate_infinite else ("　城門 %d　最佳 %d" % [sim.gate_hp, save.best_kills("normal")] if sim.gate_hp > 0 else "　城門失守，按「一般」重開")
 	if arg.shoton != "" and clock > float(arg.skip) + 0.3 and shots.is_empty():
 		for i in sim.n:
 			if sim.alive[i] and arg.shoton == "slam" and sim.kind[i] == Sim.Kind.GIANT and sim.st[i] == Sim.St.ATTACK and sim.st_t[i] > 0.82 and sim.tgt[i] >= 0: shots = [clock]; arg.shoton = ""; print("slam at %.2f" % clock); if arg.look != "": _look(sim.x[i], sim.d[i] - 0.3, float(String(arg.look).split(",")[2])); break
+	if arg.mode == "play" and arg.auto != "1" and sim.kills > save.best_kills("dense" if arg.dense == "1" else "normal") and (saved_at < 0.0 or clock - saved_at > 5.0 or sim.gate_hp <= 0): saved_at = clock; save.set_best_kills("dense" if arg.dense == "1" else "normal", sim.kills); Platform.store_save(save.pack())
 	if not shots.is_empty() and clock >= shots[0]: var t: float = shots.pop_front(); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s_%05.1f.png" % [arg.out, t])
 	if arg.mode == "bench" and Engine.get_process_frames() % 300 == 0: print("t=%.1f clock=%.1f frame=%d live=%d squads=%d fx=%d proj=%d" % [(Time.get_ticks_usec() - int(rec.t0)) / 1e6, clock, Engine.get_process_frames(), sim.live_foe + sim.live_friend, sim.squads.size(), fx.P.size(), sim.proj.size()])
 	if arg.live != "" and clock > float(arg.live): get_tree().quit()
 	if arg.mode != "play" and clock > float(arg.secs) or arg.mode == "bench" and Time.get_ticks_usec() - int(rec.t0) > (float(arg.secs) * 1.5 + 10) * 1e6: _finish()
 
+func _row(s: String) -> void:
+	rows.append(s); if csv: csv.store_line(s); csv.flush()
 func _measure(us: float, k: int) -> void:
 	## Frame time is the wall-clock interval between frames, not the engine delta, which may be smoothed.
 	var u := Time.get_ticks_usec(); var ms := (u - last_us) / 1000.0; last_us = u; var t := (u - int(rec.t0)) / 1e6; hud.text = ""
@@ -244,7 +249,7 @@ func _measure(us: float, k: int) -> void:
 	if t > 5.0 and int(t * 2.0) != rec.get("tp", 0): # a scripted touch lifts an engaged squad every two seconds, through the real input path
 		rec.tp = int(t * 2.0); var ph := int(rec.tp) % 4
 		if ph < 2: var ev := InputEventScreenTouch.new(); ev.position = get_viewport().get_final_transform() * cam.unproject_position(Vector3(0, 0, -1.5)); ev.pressed = ph == 0; Input.parse_input_event(ev)
-	var vp := views[0].get_viewport_rid(); var v := [ms, RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_gpu(vp), crowd.us_anim / 1000.0, crowd.us_write / 1000.0, us / maxi(k, 1) / 1000.0 if k > 0 else rec.get("ls", 0.0)]
+	var vp := _view().get_viewport_rid(); var v := [ms, RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_gpu(vp), crowd.us_anim / 1000.0, crowd.us_write / 1000.0, us / maxi(k, 1) / 1000.0 if k > 0 else rec.get("ls", 0.0)]
 	rec.ls = v[5]
 	if ri < ser[0].size():
 		for q in 6: ser[q][ri] = v[q]
@@ -256,7 +261,7 @@ func _measure(us: float, k: int) -> void:
 	allmin.livemax = maxi(allmin.get("livemax", 0), now.live)
 	if int(t) != sec.at:
 		if t > 5.0: allmin.blasts = mini(allmin.get("blasts", 9999), blast_ticks.size()); allmin.corpse_sum = allmin.get("corpse_sum", 0) + now.corpses; allmin.att_sum = allmin.get("att_sum", 0) + now.attacking; allmin.secs = allmin.get("secs", 0) + 1
-		if csv: csv.store_line("%d,%d,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.1f" % [sec.at, sec.f, sec.mx, sec.live, sec.livemax, sec.friend, sec.foe, sec.heavy, sec.arrows, sec.real, blast_ticks.size(), now.corpses, now.attacking, sim.kills, OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0]); csv.flush()
+		_row("%d,%d,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.1f" % [sec.at, sec.f, sec.mx, sec.live, sec.livemax, sec.friend, sec.foe, sec.heavy, sec.arrows, sec.real, blast_ticks.size(), now.corpses, now.attacking, sim.kills, OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 		sec = {}
 
 static func stats(a: PackedFloat32Array, n: int) -> Dictionary:
@@ -266,6 +271,8 @@ static func stats(a: PackedFloat32Array, n: int) -> Dictionary:
 	return {"mean": s / maxi(n, 1), "p50": q.call(0.5), "p95": q.call(0.95), "p99": q.call(0.99), "p999": q.call(0.999), "max": q.call(1.0)}
 static func pct(a: Array, p: float) -> float: var b := a.duplicate(); b.sort(); return b[clampi(int(p * (b.size() - 1)), 0, b.size() - 1)] if b.size() > 0 else 0.0
 var views: Array[SubViewport] = []
+func _view() -> Viewport: return views[0] if not views.is_empty() else get_viewport()
+func _pixels() -> Vector2i: return views[0].size if not views.is_empty() else get_window().size
 var ended := false
 func _finish() -> void:
 	if ended: return
@@ -274,8 +281,9 @@ func _finish() -> void:
 		var fr := stats(ser[0], ri); var c := [0, 0, 0, 0]
 		for q in ri: var v := ser[0][q]; c[0] += int(v > 16.7); c[1] += int(v > 25.0); c[2] += int(v > 33.5); c[3] += int(v > 50.0)
 		var ns: int = maxi(allmin.get("secs", 1), 1)
-		var o := {"count": target, "crowd": arg.crowd, "lod": int(arg.lod), "load": int(arg.load), "sim_seconds": clock, "wall_seconds": (Time.get_ticks_usec() - int(rec.t0)) / 1e6, "measured_frames": ri, "render_px": [int(views[0].size.x * float(arg.scale)), int(views[0].size.y * float(arg.scale))], "fps_mean": 1000.0 / fr.mean, "frames_over_16_7ms": c[0], "frames_over_25ms": c[1], "frames_over_33_5ms": c[2], "frames_over_50ms": c[3], "load_min": {"live": allmin.live, "friend": allmin.friend, "foe": allmin.foe, "heavy": allmin.heavy, "arrows": allmin.arrows, "blasts_per_second": allmin.get("blasts", 0)}, "live_max": allmin.livemax, "corpses_mean": allmin.get("corpse_sum", 0) / float(ns), "attacking_or_engaged_mean": allmin.get("att_sum", 0) / float(ns), "kills": sim.kills, "leaks": sim.gate_leaks, "draw_calls": rec.draws, "primitives": rec.prims, "gpu": RenderingServer.get_video_adapter_name(), "engine": Engine.get_version_info().string, "display_refresh_hz": DisplayServer.screen_get_refresh_rate(), "touch_n": lat.size(), "touch_to_frame_submit_ms": {"p50": pct(lat, 0.5), "p95": pct(lat, 0.95), "max": pct(lat, 1.0)}}
+		var o := {"count": target, "crowd": arg.crowd, "lod": int(arg.lod), "load": int(arg.load), "sim_seconds": clock, "wall_seconds": (Time.get_ticks_usec() - int(rec.t0)) / 1e6, "measured_frames": ri, "render_px": [int(_pixels().x * float(arg.scale)), int(_pixels().y * float(arg.scale))], "renderer": RenderingServer.get_current_rendering_method(), "build": ProjectSettings.get_setting("application/config/version"), "fps_mean": 1000.0 / fr.mean, "frames_over_16_7ms": c[0], "frames_over_25ms": c[1], "frames_over_33_5ms": c[2], "frames_over_50ms": c[3], "load_min": {"live": allmin.live, "friend": allmin.friend, "foe": allmin.foe, "heavy": allmin.heavy, "arrows": allmin.arrows, "blasts_per_second": allmin.get("blasts", 0)}, "live_max": allmin.livemax, "corpses_mean": allmin.get("corpse_sum", 0) / float(ns), "attacking_or_engaged_mean": allmin.get("att_sum", 0) / float(ns), "kills": sim.kills, "leaks": sim.gate_leaks, "draw_calls": rec.draws, "primitives": rec.prims, "gpu": RenderingServer.get_video_adapter_name(), "engine": Engine.get_version_info().string, "display_refresh_hz": DisplayServer.screen_get_refresh_rate(), "touch_n": lat.size(), "touch_to_frame_submit_ms": {"p50": pct(lat, 0.5), "p95": pct(lat, 0.95), "max": pct(lat, 1.0)}}
 		for q in 6: o[SER[q] + "_ms"] = stats(ser[q], ri)
+		if Platform.web(): o.per_second = Array(rows); Platform.report(JSON.stringify(o)); return
 		var raw := FileAccess.open(String(arg.out).get_basename() + "_frame_ms.f32", FileAccess.WRITE); if raw: raw.store_buffer(ser[0].slice(0, ri).to_byte_array()); raw.close()
 		var f := FileAccess.open(arg.out, FileAccess.WRITE); if f == null: printerr("ERROR cannot write ", arg.out); get_tree().quit(1); return
 		f.store_string(JSON.stringify(o, " ")); f.close(); print("BENCH ", target, " ", arg.crowd, " fps ", "%.1f" % o.fps_mean, " p95 ", "%.2f" % o.frame_ms.p95)

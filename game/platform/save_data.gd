@@ -1,0 +1,39 @@
+class_name SaveData extends RefCounted
+## Platform-neutral save. Envelope: {"schema", "sum", "body"}; body is a JSON string and sum its SHA-256.
+const SCHEMA := 1
+var body := {"rev": 0, "cloud_rev": 0, "updated_at": 0, "settings": {}, "progress": {"unlocked": [], "best": {}}}
+var status := "new" ## new, ok, damaged, newer
+var newer := ""     ## untouched text of a save written by a later version
+
+static func load_from(text: String) -> SaveData:
+	var s := SaveData.new()
+	if text == "": return s
+	var j := JSON.new(); s.status = "damaged"
+	if j.parse(text) != OK or not j.data is Dictionary: return s
+	var e: Dictionary = j.data
+	if int(e.get("schema", 0)) > SCHEMA: s.status = "newer"; s.newer = text; return s
+	if not e.get("body") is String or String(e.body).sha256_text() != e.get("sum", ""): return s
+	if j.parse(e.body) != OK or not j.data is Dictionary: return s
+	s.body = _merge_defaults(s.body, _upgrade(int(e.schema), j.data)); s.status = "ok"; return s
+
+static func _upgrade(_from: int, d: Dictionary) -> Dictionary: return d # one step per schema version is added here
+static func _merge_defaults(base: Dictionary, d: Dictionary) -> Dictionary:
+	var o := base.duplicate(true); o.merge(d, true); return o
+
+func pack() -> String:
+	if status == "newer": return newer # an old build never overwrites a newer save
+	body.rev = int(body.rev) + 1; body.updated_at = int(Time.get_unix_time_from_system()); return envelope()
+func envelope() -> String:
+	var b := JSON.stringify(body); return JSON.stringify({"schema": SCHEMA, "sum": b.sha256_text(), "body": b})
+func best_kills(mode: String) -> int: return int(body.progress.best.get(mode, 0))
+func set_best_kills(mode: String, n: int) -> void: body.progress.best[mode] = maxi(n, best_kills(mode))
+
+## Two devices changed the same save: progress never goes backwards, settings come from the later edit.
+static func merge(a: SaveData, b: SaveData) -> SaveData:
+	var o := SaveData.new(); o.status = "ok"; var late := a if int(a.body.updated_at) >= int(b.body.updated_at) else b
+	o.body.settings = late.body.settings.duplicate(true); o.body.updated_at = late.body.updated_at; o.body.rev = maxi(int(a.body.rev), int(b.body.rev)); o.body.cloud_rev = maxi(int(a.body.cloud_rev), int(b.body.cloud_rev))
+	var u := {}
+	for s: SaveData in [a, b]:
+		for k: Variant in s.body.progress.unlocked: u[k] = true
+		for m: String in s.body.progress.best: o.set_best_kills(m, int(s.body.progress.best[m]))
+	o.body.progress.unlocked = u.keys(); o.body.progress.unlocked.sort(); return o

@@ -1,8 +1,8 @@
 # PassGuard
 
-全新遊戲專案，採用嚴格 Spec-driven Development（SDD）。
+直屏 3D 小隊守城遊戲，採用嚴格 Spec-driven Development（SDD）。**Web First**：iPhone Safari 及 PWA 優先，可離線遊玩，原生 iOS 延後。
 
-**目前狀態：** M0 技術及美術試作進行中。SDD v1.0 為正式基線；M1 未獲批准。
+**目前狀態：** M0-WEB 技術驗證。SDD v1.1 為正式基線；M1 未獲批准。
 
 | 文件 | 內容 |
 |---|---|
@@ -11,12 +11,18 @@
 | [docs/specs/SDD-PROCESS.md](docs/specs/SDD-PROCESS.md) | SDD 流程、ID 及批准規則 |
 | [docs/specs/REQUIREMENTS.md](docs/specs/REQUIREMENTS.md) | 需求登記及證據追蹤 |
 | [docs/specs/REFERENCE-VIDEO-OBSERVATIONS.md](docs/specs/REFERENCE-VIDEO-OBSERVATIONS.md) | 參考影片觀察（非正式規格） |
-| [docs/specs/PassGuard-SDD-v1.0.md](docs/specs/PassGuard-SDD-v1.0.md) | **正式規格 SDD v1.0** |
+| [docs/specs/PassGuard-SDD-v1.1.md](docs/specs/PassGuard-SDD-v1.1.md) | **正式規格 SDD v1.1** |
+| [docs/specs/CR-001-WEB-FIRST.md](docs/specs/CR-001-WEB-FIRST.md) | 平台更正 |
+| [docs/architecture/WEB-ARCHITECTURE.md](docs/architecture/WEB-ARCHITECTURE.md) | Web 及全端架構 |
+| [docs/plans/DEPLOYMENT.md](docs/plans/DEPLOYMENT.md) | 部署 |
 | [docs/reports/PHASE-0-INITIALIZATION.md](docs/reports/PHASE-0-INITIALIZATION.md) | Phase 0 報告 |
 
 ## 目錄
 
 - `docs/`：規格（`specs/`）、架構（`architecture/`）、計劃（`plans/`）、報告（`reports/`）
 - `state/`：專案狀態
-- `game/`、`web/`、`tests/`、`tools/`：待規格批准後使用
+- `game/`：Godot 專案；`web/`：網頁外殼；`supabase/`：資料庫；`tests/`、`tools/`：測試及工具
+
+## 常用指令
+`tools/test.sh`、`cd tests/backend && npm test`、`tools/web_build.sh <目錄>`、`node tools/web_verify.mjs <網址>`
 - 大型素材、產物及證據在 repo 外的同級目錄，見 [AGENTS.md](AGENTS.md#儲存位置)

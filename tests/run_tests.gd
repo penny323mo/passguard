@@ -73,4 +73,12 @@ func _init() -> void:
 				if s.alive[i]:
 					for j in range(i + 1, s.n): if s.alive[j] and Vector2(s.x[i] - s.x[j], s.d[i] - s.d[j]).length() < 0.6 * (float(s.K[s.kind[i]].radius) + float(s.K[s.kind[j]].radius)): o += 1
 			worst = maxi(worst, o); sumo += o; samples += 1
-	ok("ANM-interpenetration", worst <= 4, "worst %d pairs, mean %.2f" % [worst, sumo / float(samples)]); print("TOTAL %d FAILED %d" % [total, fails]); quit(1 if fails else 0)
+	ok("ANM-interpenetration", worst <= 4, "worst %d pairs, mean %.2f" % [worst, sumo / float(samples)]); _save_tests(); print("TOTAL %d FAILED %d" % [total, fails]); quit(1 if fails else 0)
+
+func _save_tests() -> void:
+	var a := SaveData.load_from(""); a.set_best_kills("normal", 40); a.body.progress.unlocked = ["A01"]; a.body.settings = {"sound": false}; var t := a.pack(); var b := SaveData.load_from(t)
+	ok("W07-round-trip", b.status == "ok" and b.best_kills("normal") == 40 and int(b.body.rev) == 1 and b.body.settings.sound == false)
+	ok("W07-damaged-detected", SaveData.load_from(t.replace("40", "99")).status == "damaged" and SaveData.load_from(t.left(50)).status == "damaged" and SaveData.load_from("[]").status == "damaged")
+	var n := JSON.stringify({"schema": 99, "sum": "x", "body": "{}"}); var f := SaveData.load_from(n); f.set_best_kills("normal", 5); ok("W07-newer-save-untouched", f.status == "newer" and f.pack() == n)
+	b.set_best_kills("normal", 30); b.set_best_kills("dense", 70); b.body.progress.unlocked = ["B01"]; b.body.settings = {"sound": true}; b.body.updated_at = int(a.body.updated_at) + 10
+	var m := SaveData.merge(a, b); var w := SaveData.merge(b, a); ok("W09-merge-keeps-progress", m.best_kills("normal") == 40 and m.best_kills("dense") == 70 and m.body.progress.unlocked == ["A01", "B01"] and m.body.settings.sound == true and m.envelope() == w.envelope())

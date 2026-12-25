@@ -1,18 +1,20 @@
 # Current State
 
 ```
-M0_IN_PROGRESS
+M0_WEB_ADAPTATION
 ```
 
 | 項目 | 值 |
 |---|---|
 | 更新 | 2026-12-25 |
 | Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
-| Phase 1 | Owner：ACCEPT WITH CONDITIONS；[SDD v1.0](../docs/specs/PassGuard-SDD-v1.0.md) 為正式基線 |
+| Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
 | M0 | 已獲批准（DEC-009），進行中 |
-| 已批准需求 | 39 |
-| 遊戲程式 | 無 |
-| Git | `main`，無遠端 |
+| 已批准需求 | 51 |
+| 遊戲程式 | M0 試作 |
+| Git | `main`；Private：https://github.com/penny323mo/passguard |
+| GitHub Pages | BLOCKED：Free 方案不支援私有 repo |
+| Supabase | BLOCKED：免費名額 2/2 已滿 |
 
 ## Phase 1 文件
 - A [影片深度分析](../docs/reports/PHASE-1-A-VIDEO-ANALYSIS.md)
@@ -25,4 +27,4 @@ M0_IN_PROGRESS
 - [原始素材登記](../docs/specs/REFERENCE-SOURCES.md)
 
 ## 等待 Owner
-Xcode 安裝及登入、iPhone 型號（到需要真機部署時）。
+Supabase 名額、GitHub Pages 方案、iPhone Safari 及 PWA 實測。Xcode 不是現階段條件。

@@ -1,0 +1,113 @@
+// Web platform layer: install and update, canvas size, local save, life cycle, test runner. No game rules here.
+const PG = window.PG = (() => {
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), base = new URL('./', location.href).href, P = 'pg:' + new URL(base).pathname + ':';
+  const log = {}, T = k => { log[k] = Math.round(performance.now()); };
+  let mem = null, info = null, canvas;
+  for (const f of ['instantiate', 'instantiateStreaming']) { const o = WebAssembly[f]; WebAssembly[f] = async (...a) => { const r = await o.apply(WebAssembly, a), i = r.instance || r; mem = i.exports.memory || Object.values(i.exports).find(x => x instanceof WebAssembly.Memory) || mem; return r; }; }
+  const msg = (t, p) => { $('msg').textContent = t; if (p !== undefined) $('bar').firstElementChild.style.width = (p * 100).toFixed(1) + '%'; };
+  const act = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; $('acts').append(b); return b; };
+  const fail = (t, e) => { console.error(t, e || ''); $('cover').hidden = false; $('bar').hidden = true; msg(t); $('acts').textContent = ''; act('重新載入', () => location.reload()); };
+
+  // ---------- versions: one cache per version, switched only after every file matches its hash
+  const meta = () => caches.open(P + 'meta');
+  const active = async () => { try { const r = await (await meta()).match(base + '__active'); return r ? r.text() : null; } catch { return null; } };
+  const latest = async () => { const r = await fetch('version.json', { cache: 'no-store' }); if (!r.ok) throw Error('version ' + r.status); return r.json(); };
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  async function install(v, onProgress) {
+    const c = await caches.open(P + v.version); let done = 0; const total = v.files.reduce((s, f) => s + f.size, 0); log.download_bytes = 0;
+    for (const f of v.files) {
+      if (await c.match(base + f.path)) { done += f.size; onProgress(done / total); continue; }
+      const r = await fetch(f.path + '?v=' + v.version, { cache: 'no-store' }); if (!r.ok) throw Error(f.path + ' ' + r.status);
+      const rd = r.body.getReader(), parts = [];
+      for (;;) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); done += value.length; log.download_bytes += value.length; onProgress(done / total); }
+      const buf = await new Blob(parts).arrayBuffer();
+      if (hex(await crypto.subtle.digest('SHA-256', buf)) !== f.sha256) throw Error('檔案不完整 ' + f.path);
+      await c.put(base + f.path, new Response(buf, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }));
+    }
+    await (await meta()).put(base + '__active', new Response(v.version));
+    for (const k of await caches.keys()) if (k.startsWith(P) && k !== P + 'meta' && k !== P + v.version) await caches.delete(k);
+  }
+  async function prepare() {
+    if (!('serviceWorker' in navigator) || !window.caches || q.get('sw') === '0') { log.offline = 'unsupported'; return; }
+    try {
+      await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      const have = await active(); log.first_visit = !have;
+      if (!have) { const v = await latest(); await install(v, p => msg('首次下載，完成後可離線遊玩', p)); }
+      else latest().then(v => { if (v.version !== have) offer(v); }).catch(() => { log.offline = 'offline'; });
+      if (!navigator.serviceWorker.controller) await Promise.race([new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })), new Promise(r => setTimeout(r, 4000))]);
+      navigator.storage && navigator.storage.persist && navigator.storage.persist().then(x => { log.persisted = x; });
+      log.offline = log.offline || (navigator.serviceWorker.controller ? 'ready' : 'not controlled');
+    } catch (e) { log.offline = 'failed: ' + e.message; console.warn('offline install failed', e); }
+    T('assets_ready_ms');
+  }
+  function offer(v) {
+    const b = $('update'); b.hidden = false;
+    b.onclick = async () => { b.disabled = true; try { await install(v, p => { b.textContent = '更新中 ' + Math.round(p * 100) + '%'; }); location.reload(); } catch (e) { b.disabled = false; b.textContent = '更新失敗，按此重試'; console.warn(e); } };
+  }
+
+  // ---------- local save in IndexedDB, with the previous copy kept
+  const db = () => new Promise((ok, no) => { const r = indexedDB.open('passguard', 1); r.onupgradeneeded = () => r.result.createObjectStore('save'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const get = async k => { const d = await db(); return new Promise((ok, no) => { const r = d.transaction('save').objectStore('save').get(k); r.onsuccess = () => { d.close(); ok(r.result || ''); }; r.onerror = () => no(r.error); }); };
+  const intact = async s => { try { const e = JSON.parse(s); return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(e.body))) === e.sum; } catch { return false; } };
+  async function save(s) {
+    api.saved = s; const d = await db(), t = d.transaction('save', 'readwrite', { durability: 'strict' }), o = t.objectStore('save'), r = o.get('main');
+    r.onsuccess = () => { if (r.result && r.result !== s) o.put(r.result, 'previous'); o.put(s, 'main'); };
+    return new Promise((ok, no) => { t.oncomplete = () => { d.close(); ok(true); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }).catch(e => { console.error('save failed', e); return false; });
+  }
+  async function loadSave() {
+    try { const m = await get('main'); if (!m || await intact(m)) return m; const p = await get('previous'); console.warn('main save damaged, using previous copy'); return await intact(p) ? p : m; } catch (e) { console.warn('no local storage', e); return ''; }
+  }
+
+  // ---------- canvas: portrait, sharp, centred on wide screens
+  function fit() {
+    const W = innerWidth, H = innerHeight, w = Math.min(W, Math.round(H * 0.62)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || 3);
+    canvas.style.width = w + 'px'; canvas.style.height = H + 'px'; const cw = Math.round(w * d), ch = Math.round(H * d); if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  }
+  function guard() {
+    for (const t of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) addEventListener(t, e => e.preventDefault(), { passive: false });
+    addEventListener('touchmove', e => { if (!e.target.closest('#out')) e.preventDefault(); }, { passive: false });
+    addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+    // After a lost WebGL context no further frame may run.
+    let lost = false, gl = null; const raf = window.requestAnimationFrame.bind(window);
+    const onLost = () => { if (lost) return; lost = true; log.context_lost = 1; fail('畫面資源被系統回收，進度已保存。請重新載入。'); };
+    window.requestAnimationFrame = f => raf(t => { if (lost) return; if (window.__ready) { gl = gl || canvas.getContext('webgl2'); if (gl && gl.isContextLost()) return onLost(); } f(t); });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); e.stopImmediatePropagation(); onLost(); }); // the engine would open a blocking alert()
+    let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = performance.now(); else if (hid) { (log.background = log.background || []).push(Math.round(performance.now() - hid)); fit(); } });
+    addEventListener('error', e => { log.error = String(e.message); });
+  }
+
+  // ---------- start and test runner
+  const SUITE = [30, 60, 120, 160, 200], key = 'pg-suite';
+  const device = () => ({ ua: navigator.userAgent, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, screen: [screen.width, screen.height], dpr: devicePixelRatio, cores: navigator.hardwareConcurrency, wasm_mb: mem ? +(mem.buffer.byteLength / 1048576).toFixed(1) : null, js_heap_mb: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null });
+  const args = o => ['--', ...Object.entries(o).map(([k, v]) => `--${k}=${v}`)];
+  function gameArgs() {
+    if (q.get('mode') === 'bench') return args({ mode: 'bench', count: +q.get('count') || 160, secs: +q.get('secs') || 60, crowd: q.get('crowd') === 'r1' ? 'r1' : 'r3', load: +q.get('load') || 1, fixed: q.get('fixed') === '1' ? 1 : 0 });
+    const o = { mode: q.get('mode') === 'demo' ? 'demo' : 'play', secs: 100000 }; for (const k of ['dense', 'auto']) if (q.get(k) === '1') o[k] = 1; return args(o);
+  }
+  function show(text) {
+    $('cover').hidden = false; $('bar').hidden = true; $('acts').textContent = ''; const o = $('out'); o.hidden = false; o.textContent = text;
+    act('分享結果', async () => { const f = new File([text], 'passguard-test.json', { type: 'application/json' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); else { await navigator.clipboard.writeText(text); msg('已複製'); } } catch (e) { msg('未能分享：' + e.message); } });
+    act('返回遊戲', () => { location.href = base; });
+  }
+  function report(json) {
+    const r = JSON.parse(json); r.device = device(); r.page = log; window.__result = r; T('finished_ms');
+    if (q.get('suite')) {
+      const all = JSON.parse(localStorage.getItem(key) || '[]'); all.push(r); localStorage.setItem(key, JSON.stringify(all)); const n = +q.get('suite');
+      if (n < SUITE.length) { location.href = suiteUrl(n + 1); return; }
+      msg('測試完成，請分享結果'); show(JSON.stringify(all)); return;
+    }
+    msg('測試完成'); show(JSON.stringify(r));
+  }
+  const suiteUrl = n => `${base}?mode=bench&count=${SUITE[n - 1]}&secs=40&suite=${n}`;
+  const testMenu = () => { $('cover').hidden = false; $('bar').hidden = true; msg('效能測試期間請保持畫面開啟'); act('短測：30 至 200 人，約 4 分鐘', () => { localStorage.removeItem(key); location.href = suiteUrl(1); }); act('耐久：160 人，20 分鐘', () => { location.href = `${base}?mode=bench&count=160&secs=1215`; }); act('返回遊戲', () => { location.href = base; }); };
+  async function start(cfg) {
+    canvas = $('canvas'); T('page_ms'); guard(); fit(); const lock = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
+    await prepare(); api.saved = await loadSave();
+    if (q.has('test')) return testMenu();
+    const miss = Engine.getMissingFeatures({ threads: cfg.GODOT_THREADS_ENABLED || false }); if (miss.length) return fail('此瀏覽器未能執行遊戲：' + miss.join('、'));
+    Object.assign(cfg, { canvas, canvasResizePolicy: 0, args: gameArgs(), focusCanvas: true }); if (q.get('mode') === 'bench') lock();
+    try { await new Engine(cfg).startGame({ onProgress: (a, b) => { if (b > 0) msg('載入遊戲', a / b); } }); } catch (e) { fail('遊戲啟動失敗：' + (e.message || e), e); }
+  }
+  const api = { start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
+  return api;
+})();

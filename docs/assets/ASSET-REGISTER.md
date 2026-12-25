@@ -21,7 +21,7 @@ Poly Haven 使用項目：`park_dirt`、`brown_mud_leaves_01`、`leafy_grass`、
 | 項目 | 授權 |
 |---|---|
 | Godot 4.7.2 | MIT；正式發行時須附授權聲明 |
-| 介面文字 | 引擎預設字型及系統中文字型，沒有加入字型檔 |
+| Noto Sans TC Bold（子集） | SIL OFL 1.1；授權文本隨遊戲附上 `game/assets/fonts/OFL.txt`；由 `tools/pipeline/font.sh` 產生 |
 | 程式圖示 | 由本專案遊戲畫面擷取，佔位用 |
 
 ## 已下載但沒有使用

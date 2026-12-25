@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>守隘 PassGuard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="守隘">
+<meta name="theme-color" content="#10140f">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<canvas id="canvas" tabindex="0">此瀏覽器不支援 canvas。</canvas>
+<div id="cover">
+  <h1>守隘</h1>
+  <p id="msg">準備中</p>
+  <div id="bar" role="progressbar" aria-label="載入進度"><i></i></div>
+  <div id="acts"></div>
+  <pre id="out" hidden></pre>
+  <small id="ver"></small>
+</div>
+<button id="update" hidden>有新版本，按此更新</button>
+<script src="boot.js"></script>
+<script src="$GODOT_URL"></script>
+<script>PG.start($GODOT_CONFIG);</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+name: ci
+on:
+  push: { branches: [main], tags: ['v*'] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+env: { GODOT_VERSION: 4.7.2 }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - uses: actions/cache@v4
+        id: godot
+        with: { path: ~/godot, key: "godot-${{ env.GODOT_VERSION }}-nothreads" }
+      - name: Fetch Godot and check official SHA-512
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot; B=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable
+          curl -sSfLO $B/SHA512-SUMS.txt; curl -sSfLO $B/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip; curl -sSfLO $B/Godot_v$GODOT_VERSION-stable_export_templates.tpz
+          sha512sum -c --ignore-missing --strict SHA512-SUMS.txt
+          unzip -q Godot_*linux*.zip && mv Godot_*x86_64 godot && unzip -qj *.tpz 'templates/web_nothreads_*' templates/version.txt -d templates && rm *.zip *.tpz
+      - run: mkdir -p ~/.local/share/godot/export_templates && ln -s ~/godot/templates ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
+      - run: ~/godot/godot --headless --path game --import
+      - name: Rule tests
+        run: GODOT=~/godot/godot tools/test.sh
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: tests/backend/package-lock.json }
+      - name: Database and sync tests
+        run: cd tests/backend && npm ci --ignore-scripts && npm test
+      - name: Web build
+        run: GODOT=~/godot/godot tools/web_build.sh dist
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: dist, include-hidden-files: true, retention-days: 14 }
+  pages:
+    # Private repositories need a paid plan for Pages. Set the repository variable PAGES=1 once that is available.
+    if: vars.PAGES == '1' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: dist }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - uses: actions/deploy-pages@v4
+        id: d
