@@ -220,7 +220,7 @@ func _play_card(p: Vector2) -> void:
 
 func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch
 	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
-	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}}
+	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}}
 	for q: int in b.sim.mine:
 		var s: Dictionary = b.sim.squads[q]
 		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)

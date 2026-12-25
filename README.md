@@ -11,7 +11,7 @@
 
 兩邊由同一個 release 檔案提供，內容相同。存檔由瀏覽器按網址分開保存，請固定使用其中一個。
 
-**目前狀態：** M0-WEB 技術驗證。SDD v1.1 為正式基線；M1 未獲批准。
+**內容：** 元素弓手及兵團合陣兩個模式，各六關，林道及石堡兩個場景。iPhone 效能驗收未完成，見 [state/current.md](state/current.md)。
 
 | 文件 | 內容 |
 |---|---|
@@ -33,5 +33,5 @@
 - `game/`：Godot 專案；`web/`：網頁外殼；`supabase/`：資料庫；`tests/`、`tools/`：測試及工具
 
 ## 常用指令
-`tools/test.sh`、`cd tests/backend && npm test`、`tools/web_build.sh <目錄>`、`node tools/web_verify.mjs <網址>`
+`tools/test.sh`、`tests/battle.sh`、`node tests/web/play.test.mjs <網址>`、`node tests/web/stages.test.mjs <網址>`、`cd tests/backend && npm test`、`tools/web_build.sh <目錄>`、`node tools/web_verify.mjs <網址>`
 - 大型素材、產物及證據在 repo 外的同級目錄，見 [AGENTS.md](AGENTS.md#儲存位置)
