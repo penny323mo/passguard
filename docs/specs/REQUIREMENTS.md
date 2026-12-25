@@ -20,20 +20,20 @@
 | PG-REQ-012 | T01、T02 | v0.9 | Mac／模擬環境：對局測試；M1-refused-card-returns | UNVERIFIED |
 | PG-REQ-013 | T15 | DEC-006 | Mac／模擬環境：T15-second-language（EVD-062） | UNVERIFIED |
 | PG-REQ-020 | T08 | v0.9 | Mac／模擬環境：T14-replay 十二關 | UNVERIFIED |
-| PG-REQ-021 | T07、資料驗證 | DEC-007 | Mac／模擬環境：對局測試 | UNVERIFIED |
+| PG-REQ-021 | T07、資料驗證 | DEC-007 | Mac／模擬環境：對局測試；同步同時結算 REQ-021-same-step | UNVERIFIED |
 | PG-REQ-022 | T07 | v0.9 | Mac／模擬環境：對局測試；stages.test 十二關 | UNVERIFIED |
-| PG-REQ-023 | 單元 | v0.9 p9 | Mac／模擬環境：核心規則測試 | UNVERIFIED |
+| PG-REQ-023 | 單元 | v0.9 p9 | Mac／模擬環境：核心規則測試；1.24 格內中、1.26 格外不中 | UNVERIFIED |
 | PG-REQ-024 | T03 | v0.9 | Mac／模擬環境：T03 得 24、16、10 | UNVERIFIED |
 | PG-REQ-025 | T05 | v0.9 | Mac／模擬環境：核心規則測試 | UNVERIFIED |
-| PG-REQ-030 | 單元、T03 | v0.9 | Mac／模擬環境：對局測試 | UNVERIFIED |
-| PG-REQ-031 | T13 | v0.9 p10 | Mac／模擬環境：對局測試 | UNVERIFIED |
+| PG-REQ-030 | 單元、T03 | v0.9 | Mac／模擬環境：對局測試；冰、雷、火二階各一測試 | UNVERIFIED |
+| PG-REQ-031 | T13 | v0.9 p10 | Mac／模擬環境：對局測試；二階扇射測試 | UNVERIFIED |
 | PG-REQ-034 | 單元 | v0.9 | Mac／模擬環境：對局測試 | UNVERIFIED |
 | PG-REQ-040 | 單元 | v0.9 | Mac／模擬環境：核心及對局測試；投石拋物線四項 | UNVERIFIED |
 | PG-REQ-041 | T04 | v0.9 | Mac／模擬環境：T04 | UNVERIFIED |
 | PG-REQ-042 | T04 | DEC-002 | Mac／模擬環境：T04 | UNVERIFIED |
 | PG-REQ-044 | T06、V04 | v0.9 p12 | Mac／模擬環境：核心規則測試 | UNVERIFIED |
 | PG-REQ-050 | 單元 | v0.9 p15 | Mac／模擬環境：核心及對局測試 | UNVERIFIED |
-| PG-REQ-053 | T14 | v0.9 | Mac／模擬環境：T14 十二關各兩種打法 | UNVERIFIED |
+| PG-REQ-053 | T14 | v0.9 | Mac／模擬環境：T14 十二關各兩種打法；24 個打法各十次，結果全部一致（EVD-065） | UNVERIFIED |
 | PG-REQ-055 | T14 | DEC-004 | Mac／模擬環境：十二關網頁全程（EVD-062） | UNVERIFIED |
 | PG-REQ-060 | V01–V07 | DEC-009、M0 指令 §6 | EVD-027 至 032、040、041；ANM-01 至 09 自動檢查全部通過（EVD-065） | UNVERIFIED（待 Owner 評分） |
 | PG-REQ-061 | 素材登記 | v0.9 | [素材登記](../assets/ASSET-REGISTER.md) | UNVERIFIED |
@@ -47,7 +47,7 @@
 | PG-REQ-073 | 真機 | v0.9 | EVD-044：Mac Chrome 斷網啟動 | UNVERIFIED |
 | PG-REQ-080 | W01 | CR-001 | EVD-050：Safari 內完成五輪戰鬥 | PASS（只限 iPhone Safari；PWA 未測） |
 | PG-REQ-081 | W02 | CR-001 | 兩站逐檔雜湊一致；EVD-044 | UNVERIFIED |
-| PG-REQ-082 | W01 | CR-001 | EVD-044 | UNVERIFIED |
+| PG-REQ-082 | W01 | CR-001 | EVD-044；戰鬥畫面亦顯示版本 | UNVERIFIED |
 | PG-REQ-083 | W04 | CR-001 | Mac／模擬環境：未在 iPhone 測試 | NOT TESTED |
 | PG-REQ-084 | W05 | CR-001 | EVD-044 | UNVERIFIED |
 | PG-REQ-085 | W06 | CR-001 | EVD-045 | UNVERIFIED |

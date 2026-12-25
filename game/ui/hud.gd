@@ -1,6 +1,7 @@
 class_name Hud extends Control
 ## Battle interface: gate, wave progress, hand, hints, and marks drawn over units. Input arrives from App; this class only shows and hits.
 signal pause
+var build: String = ProjectSettings.get_setting("application/config/version")
 var b: Battle; var cam: Camera3D; var cards := {}; var sel := -1; var sel_at := Vector2.ZERO; var hold := 0.0; var hover := -1; var col := -1; var bad := ""; var shake := 0.0; var gate_seen := 0; var t := 0.0; var banner: Label; var hint: Label; var hint_t := 0.0; var banner_t := 0.0; var top_y := 40.0; var low_y := 40.0; var btn: Ui.Btn; var reduce := false; var red := 0.0; var left_hand := false
 func _init(battle: Battle, cam_: Camera3D) -> void:
 	b = battle; cam = cam_; gate_seen = b.sim.gate_hp; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -81,6 +82,7 @@ func _draw() -> void:
 	for i in g: Ui.shield(self, Vector2(x0 + 51 + i * 58.0 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 21.0, i < s.gate_hp)
 	var n: int = b.stage.waves.size(); var px := x0 + gw + 28.0; var pw := x0 + w - 112.0 - 28.0 - px; var y := top_y + 78.0; var done := b.next_wave
 	Ui.text(self, Ui.sans, Tx.t("wave") % [mini(done, n), n], Vector2(px + pw * 0.5, top_y + 34), 40, Ui.PAPER, 10); draw_line(Vector2(px, y), Vector2(px + pw, y), Color(0, 0, 0, 0.7), 14.0); draw_line(Vector2(px, y), Vector2(px + pw * done / n, y), Ui.GOLD, 8.0)
+	Ui.text(self, Ui.sans, build, Vector2(px + pw * 0.5, top_y + 110), 22, Color(Ui.PAPER, 0.6), 5)
 	for i in n: var at := Vector2(px + pw * (i + 0.5) / n, y); var boss: bool = b.stage.waves[i].foes[0][0] == "general"; Ui.diamond(self, at, 17 if boss else 9, Color(0, 0, 0, 0.8)); Ui.diamond(self, at, 13 if boss else 6, (Color("f05038") if boss else Ui.PAPER) if i >= done else (Color("7a2a22") if boss else Color("7a5a24")))
 	for i in 3: if i >= b.hand.size(): var r := Rect2(slot(i) - Card.SIZE * 0.5, Card.SIZE); var p := Ui.cut(r, 24); draw_colored_polygon(p, Color(0, 0, 0, 0.28)); p.append(p[0]); draw_polyline(p, Color(Ui.GOLD, 0.28), 3.0, true)
 	if banner_t > 0.0: var bw := banner.get_theme_font("font").get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 130.0; var a := clampf(banner_t * 3.0, 0.0, 1.0); Ui.plate(self, Rect2(size.x * 0.5 - bw * 0.5, banner.position.y - 14, bw, 118), Color(Ui.IRON, 0.86 * a), Color(Ui.INK, 0.9 * a), Color(Ui.GOLD, 0.7 * a), 22.0, 3.0, false)

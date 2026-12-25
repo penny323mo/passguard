@@ -9,6 +9,7 @@ func run(b: Battle, secs: float) -> Array:
 	for i in roundi(secs * 60): b.step(); ev.append_array(b.sim.events); b.sim.events.clear()
 	return ev
 func foe(b: Battle, k: int, x: float, d: float) -> int: var i := b.sim.spawn(k, true, x, d, -1, 0); b.sim._state(i, Sim.St.HIT); return i
+func harm(b: Battle, who: Array) -> Array: return who.map(func(i: int) -> float: return 270.0 - b.sim.hp[i])
 const FAR := [{"t": 0, "foes": [["light", 5, 1, 1]]}]
 func bolt(b: Battle, t: int, el: int, et: int, dmg := 24.0) -> void: b.sim.proj.append({"x0": 0.0, "d0": 0.5, "x1": b.sim.x[t], "d1": b.sim.d[t], "t": 0.0, "dur": 0.02, "tgt": t, "gen": b.sim.gen[t], "dmg": dmg, "h1": 0.45, "el": el, "et": et})
 func _init() -> void:
@@ -33,6 +34,20 @@ func _init() -> void:
 	b.sim._arcane(b.sim.squads[q].m[0], r[0], b.sim.squads[q]); b.sim.squads[q].cd = 9.0; run(b, 0.6); ok("ELEM-arcane-pierce-2", absf(270 - b.sim.hp[r[0]] - 24) < 0.1 and is_equal_approx(270 - b.sim.hp[r[1]], 17) and b.sim.hp[r[2]] == 270.0, "%.1f %.1f %.1f" % [270 - b.sim.hp[r[0]], 270 - b.sim.hp[r[1]], 270 - b.sim.hp[r[2]]])
 	b = mk([], [], FAR); f = foe(b, K.LIGHT, 0, 5.0); f2 = foe(b, K.GIANT, 0.1, 6.2); var f3 := foe(b, K.GENERAL, -0.1, 7.4); var f4 := foe(b, K.LIGHT, 2.0, 5.0); for i in [f, f2, f3, f4]: b.sim.spd[i] = 0.0
 	b.sim.cmd_tornado(2); run(b, 2.4); ok("ELEM-tornado", absf(b.sim.d[f] - 6.2) < 0.3 and absf(b.sim.d[f2] - 6.5) < 0.2 and absf(b.sim.d[f3] - 7.4) < 0.15 and absf(b.sim.d[f4] - 5.0) < 0.15, "%.2f %.2f %.2f %.2f" % [b.sim.d[f] - 5.0, b.sim.d[f2] - 6.2, b.sim.d[f3] - 7.4, b.sim.d[f4] - 5.0])
+	# second tier of every element
+	b = mk([], [], FAR); g = []; for x: float in [0.0, 0.45, -0.5, 0.62, 1.6]: g.append(foe(b, K.LIGHT, x, 9.0)); b.sim.hp[g[-1]] = 270.0
+	bolt(b, g[0], 0, 2, 1.0); run(b, 0.05); var cold: Array = g.map(func(i: int) -> bool: return b.sim.slow_t[i] > 0.0); ok("ELEM2-ice-two-neighbours", cold == [true, true, true, false, false], str(cold))
+	b = mk([], [], FAR); g = []; for i in 5: g.append(foe(b, K.GIANT, 0.9 * i - 1.8, 9.0)); b.sim.spd[g[-1]] = 0.0
+	bolt(b, g[0], 1, 2); run(b, 0.5); var hit: Array = harm(b, g); ok("ELEM2-thunder-three-jumps", hit == [24.0, 16.0, 10.0, 6.0, 0.0], str(hit))
+	b = mk([], [], FAR); g = []; for x: float in [0.0, 0.40, -0.42, 0.60, -0.62, 1.7]: g.append(foe(b, K.LIGHT, x, 9.0)); b.sim.hp[g[-1]] = 270.0
+	bolt(b, g[0], 2, 2); run(b, 0.03); var fires: Array = g.map(func(i: int) -> float: return b.sim.burn_d[i] if b.sim.burn_n[i] > 0 else 0.0); ok("ELEM2-fire-three-neighbours-half", fires == [5.0, 2.5, 2.5, 2.5, 0.0, 0.0], str(fires))
+	b = mk([["hero", "R3"]], [], FAR); q = b.sim.squad_at(7); b.sim.cmd_enchant(q, 3); b.sim.cmd_enchant(q, 3); r = []; for x: float in [0.0, sin(0.21) * 5.0, -sin(0.21) * 5.0]: r.append(foe(b, K.GIANT, x, 0.5 + (5.0 if x == 0.0 else cos(0.21) * 5.0)))
+	r.append(foe(b, K.GIANT, 0.0, 7.0)); b.sim._arcane(b.sim.squads[q].m[0], r[0], b.sim.squads[q]); b.sim.squads[q].cd = 9.0; run(b, 0.65); hit = harm(b, r); ok("ELEM2-arcane-fan", hit == [24.0, 12.0, 12.0, 17.0], str(hit))
+	# sideways range 1.25 columns, just inside and just outside
+	b = mk([["hero", "R3"]], [], FAR); q = b.sim.squad_at(7); var me: int = b.sim.squads[q].m[0]; f = foe(b, K.LIGHT, 1.24, 4.0); var near := b.sim._aim(me, b.sim.squads[q], false); b.sim.x[f] = 1.26; ok("REQ-023-sideways-range", near == f and b.sim._aim(me, b.sim.squads[q], false) == -1)
+	# the last two enemies: one falls and one crosses in the same step
+	b = mk([], [], [{"t": 0, "foes": [["light", 2, 1, 1], ["light", 4, 1, 1]]}], 1); run(b, 0.5); var pair := range(b.sim.n).filter(func(i: int) -> bool: return b.sim.alive[i] and b.sim.foe[i]); b.sim.hurt(pair[0], 999, 0, 0, 0); b.sim.d[pair[1]] = -0.01; b.step(); var ends := b.events.filter(func(v: Dictionary) -> bool: return v.type == "end").size(); for i in 60: b.step()
+	ok("REQ-021-same-step", pair.size() == 2 and b.out == Battle.Out.LOSE and ends == 1 and b.events.filter(func(v: Dictionary) -> bool: return v.type == "end").size() == 1)
 	# general and catapult
 	b = mk([], [], FAR); f = foe(b, K.GENERAL, 0, 9.0); b.sim.hurt(f, 100, 0, 0, 0); var phys := 480.0 - b.sim.hp[f]; b.sim.hurt(f, 100, 0, 0, 0, 0.0, true); ok("ARMOUR-general", is_equal_approx(phys, 65.0) and is_equal_approx(480.0 - b.sim.hp[f], 165.0))
 	b = mk([["guard", "F3"]], [], FAR); f = b.sim.spawn(K.GENERAL, true, 0.0, 2.9, -1, 0); var ev := run(b, 5.0); var warn := -1; var swing := -1
@@ -81,5 +96,12 @@ func _stages() -> void: # every stage: doing nothing loses, two different plans 
 		for p: String in (["idle", "control", "burst"] if stages[id].mode == "A" else ["idle", "line", "siege"]):
 			b = Battle.new(conf, id, stages[id]); var bot := Bot.new(p)
 			while b.out == Battle.Out.RUN and b.clock() < 200.0: bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
+			if "ten" in OS.get_cmdline_user_args() and p != "idle": # the same plan again and again must end in exactly the same way
+				var same := 0; var h := b.state_hash()
+				for k in 9:
+					var c := Battle.new(conf, id, stages[id]); var again := Bot.new(p)
+					while c.out == Battle.Out.RUN and c.clock() < 200.0: again.step(c); c.step(); c.sim.events.clear(); c.events.clear()
+					same += int(c.state_hash() == h and c.out == b.out)
+				ok("REQ-053-ten-%s-%s" % [id, p], same == 9, "%d of 9 repeats identical" % same)
 			ok("T14-%s-%s" % [id, p], (b.out == Battle.Out.LOSE) if p == "idle" else (b.out == Battle.Out.WIN), "gate %d at %d s, peak %d" % [b.sim.gate_hp, b.clock(), b.peak])
 	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
