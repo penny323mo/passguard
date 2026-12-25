@@ -1,0 +1,137 @@
+"""Unit definitions. Usage: blender -b --python units.py -- <unit> <outdir> [sheet.png]"""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from kit import *; import clips as C
+STEEL=dict(col=(.62,.64,.67),tex='metal_plate',scale=2,rough=.36,metal=.92,bump=.12,wear=(.9,.91,.92),wearw=1.2,tc=.5); DSTEEL=dict(STEEL,col=(.40,.41,.44),rough=.45)
+GOLD=dict(col=(.80,.60,.28),rough=.34,metal=.95,bump=.1,wear=(1,.86,.5),wearw=1); LEATH=dict(col=(.36,.23,.13),tex='brown_leather',scale=4,rough=.62,wear=(.62,.46,.30),wearw=.8); DLEATH=dict(LEATH,col=(.20,.14,.10))
+WOOD=dict(col=(.42,.28,.16),tex='brown_leather',scale=6,rough=.7,wear=(.66,.5,.32),wearw=.6); MAIL=dict(col=(.55,.57,.60),rough=.45,metal=.85,bump=.8,chain=True)
+SKIN=dict(col=(.78,.56,.43),rough=.55,bump=.10,dirt=.1); BLUE=dict(col=(.13,.29,.62),tex='cotton_jersey',scale=5,rough=.85,tc=.7,wear=(.42,.55,.80),wearw=.35,bump=.35); RED=dict(col=(.52,.085,.07),tex='cotton_jersey',scale=5,rough=.85,tc=.7,wear=(.72,.28,.22),wearw=.35,bump=.35)
+TROU=dict(col=(.27,.24,.21),tex='poly_wool_herringbone',scale=5,rough=.9,tc=.8); CREAM=dict(col=(.80,.74,.60),tex='cotton_jersey',scale=5,rough=.88); DARK=dict(col=(.07,.06,.06),rough=.7); STR=dict(col=(.85,.82,.72),rough=.8); EYE=dict(col=(.92,.90,.86),rough=.25,bump=0,dirt=0); FEATHER=dict(col=(.93,.90,.84),rough=.9)
+b=lambda *n:[B[x] for x in n]
+torso=lambda lo,hi,sl=.0:(lambda V,W:(V[:,2]>lo)&(V[:,2]<hi)&((W[:,b('ua_r','ua_l','la_r','la_l','ha_r','ha_l')].sum(1)<sl) if sl else True)&(abs(V[:,0])<.36))
+def arm(t0,t1):  # t along shoulder->wrist
+    def f(V,W):
+        k=np.zeros(len(V),bool)
+        for s in 'rl':
+            a,m,e=J['sho_'+s],J['elb_'+s],J['wri_'+s]; L1,L2=LEN['ua'],LEN['la']; q=np.where(((V-m)@nrm(e-a))[:]<0,(V-a)@nrm(m-a),L1+(V-m)@nrm(e-m))/(L1+L2); k|=(W[:,b('ua_'+s,'la_'+s,'ha_'+s)].sum(1)>.35)&(q>t0)&(q<t1)
+        return k
+    return f
+either=lambda *p:(lambda V,W:np.any([q(V,W) for q in p],0))
+leg=lambda lo,hi:(lambda V,W:(V[:,2]>lo)&(V[:,2]<hi)&(W[:,b('ha_r','ha_l','la_r','la_l')].sum(1)<.05))
+headp=lambda V,W:(V[:,2]>1.40)&(abs(V[:,0])<.13)
+def eyes(bd): return [Part(*(lambda p:(p.V,p.F))(ell(e[0].mean(0),(.0125,)*3,'eye',8,6)),'eye').bone('head') for e in bd.eyes]+[ell(e[0].mean(0)+[0,-.0095,0],(.0055,.004,.0055),'dark',6,4).bone('head') for e in bd.eyes]
+def boots(bd,mat,top=.36,n=300):
+    o=[bd.shell(leg(-.1,top),lambda V:np.where(V[:,2]<.10,.010,.014),mat,n,6)]
+    for s in 'rl':
+        x=SIDE[s][0]; c=ell((0,0,0),(.052,.098,.043),mat,10,7); c.mv(rz(math.radians(-x*14))); c.V+=[x*.196,-.082,.036]; c.V[:,2]=np.maximum(c.V[:,2],.002); o.append(c.bone('ft_'+s))
+        o.append(band(s,.18,.27,.071,.074,mat,'sh'))
+    return o
+def belt(bd,z,r,mat,buckle='gold',h=.045,sy=.76,cy=.015):
+    p=rev([(r-.008,z-h/2),(r+.006,z-h/2),(r+.008,z),(r+.006,z+h/2),(r-.008,z+h/2)],mat,20,1,sy); p.V[:,1]+=cy; p.bone('hips'); W=p.W; W[:,B['hips']]=.6; W[:,B['spine']]=.4
+    q=plate([(-.03,-.028),(.03,-.028),(.03,.028),(-.03,.028)],.018,buckle,.25); q.V+=[0,cy-r*sy-.010,z]; q.W=np.tile(W[:1],(len(q.V),1)); return [p,q]
+def band(s,t0,t1,r0,r1,mat,seg='la',n=12,th=.006): # rigid cuff around a limb
+    a,e=(J['elb_'+s],J['wri_'+s]) if seg=='la' else (J['sho_'+s],J['elb_'+s]) if seg=='ua' else (J['kne_'+s],J['ank_'+s])
+    p=tube([a+(e-a)*t for t in(t0,t0+.02,(t0+t1)/2,t1-.02,t1)],[r0-th,r0,(r0+r1)/2+.003,r1,r1-th],mat,n,cap=False,sharp=40); return p.bone({'la':'la_','ua':'ua_','sh':'sh_'}[seg]+s)
+def pauldron(s,mat,trim=None,r=.088,layers=3):
+    o=[]; c=J['sho_'+s]; sx=SIDE[s][0]
+    for i in range(layers):
+        pr=[(math.sin(a)*1.0,math.cos(a)*.78) for a in np.linspace(.12,1.45,5)]; rr=r*(1-.06*i)
+        p=rev(pr if i==0 else pr[2:],mat,12,rr,rr*1.05,40); p.V[:,2]*=rr; p=mod(p,('SOLIDIFY',dict(thickness=.006,offset=0)))
+        p.mv(ry(sx*(.42+.26*i))); p.V+=c+np.array([sx*(.012+.022*i),0,.006-.040*i]); p.bone('ua_'+s); p.W[:,B['ua_'+s]]=.55+.15*i; p.W[:,B['chest']]=.45-.15*i; o.append(p)
+        if trim and i==layers-1: t=rev([(1.0,.05),(1.05,.09),(1.0,.13)],trim,12,rr,rr*1.05); t.V[:,2]*=rr; t.mv(ry(sx*(.42+.26*i))); t.V+=c+np.array([sx*(.012+.022*i),0,.006-.040*i]); t.W=np.tile(p.W[:1],(len(t.V),1)); o.append(t)
+    return o
+HC=np.array([0,.013,1.575])
+def helm(profile,mat,n=18,sx=.092,sy=.112): p=rev(profile,mat,n,sx,sy,40); p.V+=HC; return p.bone('head')
+DOME=[(1.10,.02),(1.12,.35),(1.05,.62),(.86,.88),(.55,1.05),(.22,1.13),(.03,1.15)]
+def dome(mat,lo=.0,k=1.0): return helm([(r*k,z*.112*k) for r,z in [(1.10,lo)]+DOME[1:]],mat)
+def sword(mat='steel',L=.72,w=.026,trim='gold'):
+    return [plate([(-w,.07),(-w*.92,.07+L*.8),(0,.07+L),(w*.92,.07+L*.8),(w,.07)],.012,mat,.55),tube([(-.085,0,.062),(0,0,.056),(.085,0,.062)],[.011,.013,.011],trim,6),tube([(0,0,-.075),(0,0,.055)],[.014,.014],'dleath',7),ell((0,0,-.092),(.021,.021,.021),trim,7,5)]
+def prop(ps,s): return [p.at('prop_'+s) for p in ps]
+
+def archer():
+    bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),
+      bd.shell(either(torso(.80,1.46,0),arm(-.3,.52)),lambda V:.014+.004*(V[:,2]<1.05),'blue',850,5,.0,.0022),
+      skirt(.96,.60,.182,.285,'blue',10,.016,30,5),bd.shell(leg(.32,.92),.006,'trou',420,4),*boots(bd,'leath'),
+      bd.shell(arm(.40,1.02),.008,'cream',260,3),*belt(bd,.965,.180,'dleath'),
+      bd.shell(lambda V,W:torso(1.05,1.36,.35)(V,W)&(V[:,1]<.3),.024,'leath',420,8)]
+    for s in 'rl': P+=[band(s,.28,.92,.053,.041,'dleath'),*fist(s,'skin' if s=='r' else 'dleath'),band(s,-.02,.07,.074,.072,'dleath','sh')]
+    # hood with a mantle, brim and an open face
+    hd=rev([(1.55,-1.34),(1.62,-1.22),(1.30,-1.02),(.98,-.86),(1.10,-.45),(1.22,.10),(1.18,.55),(.98,.90),(.62,1.12),(.22,1.22),(.03,1.23)],'blue2',22,.092,.112,60)
+    k=[i for i,f in enumerate(hd.F) if not (abs(np.mean([hd.V[v][0] for v in f]))<.074 and np.mean([hd.V[v][1] for v in f])<-.055 and -.085<np.mean([hd.V[v][2] for v in f])*.112<.062)]; hd.F=[hd.F[i] for i in k]; hd.V[:,2]*=.112; lo=hd.V[:,2]<-.108; hd.V[lo]*=[1.22,1.05,1]; tip=hd.V[:,2]>.10; hd.V[tip,1]+=.02; hd=mod(hd,('SOLIDIFY',dict(thickness=.008,offset=1))); hd.V+=HC; z=np.clip((hd.V[:,2]-1.41)/.07,0,1); hd.bone('head'); hd.W[:,B['head']]=z; hd.W[:,B['chest']]=1-z; P.append(hd)
+    # quiver
+    q=[tube([(0,0,-.24),(0,0,.0),(0,0,.20)],[.042,.050,.056],'leath',10),tube([(0,0,.17),(0,0,.205)],[.060,.060],'gold',10,cap=False)]+[tube([(x,y,.16),(x*1.2,y*1.2,.30)],[.004,.004],'wood',4) for x,y in((.02,.01),(-.02,.015),(0,-.02),(.025,-.02),(-.025,-.012))]+[plate([(x-.013,.23),(x+.013,.23),(x+.010,.31),(x-.010,.31)],.006,'feather') for x in(.022,-.022,0)]
+    for p in q: p.mv(ry(-.45)@rx(.10)); p.V+=[-.07,.165,1.27]; P.append(p.bone('chest'))
+    st=tube([(-.15,.10,1.40),(-.10,-.075,1.37),(.02,-.135,1.20),(.13,-.10,1.06),(.15,.06,1.02)],[.015]*5,'dleath',6,.45); P.append(bd.fix(st,3))
+    # recurve bow: stave bulges toward -X, string on the +X side
+    z=np.linspace(-.62,.62,15); x=lambda t:-.0-.10*(1-(abs(t)/.62)**2)*0+(.17*(abs(t)/.62)**1.7)-(.075*np.clip((abs(t)-.47)/.15,0,1)**2)
+    bow=tube([(x(t),0,t) for t in z],[.008+.011*(1-(abs(t)/.62)**1.5) for t in z],'wood',7,1.25,up=(0,1,0)); grip=tube([(0,0,-.06),(0,0,.06)],[.021,.021],'dleath',8); P+=prop([bow,grip],'l')
+    xs=x(.6); ts=[(xs,0,.60),(xs,0,.30),(xs,0,.0),(xs,0,-.30),(xs,0,-.60)]; sg=tube(ts,.0035,'string',4,cap=False); w=np.repeat([0,.5,1,.5,0],4); sg.V+=J['hnd_l']; sg.W=np.zeros((len(sg.V),len(BONES))); sg.W[:,B['string']]=w; sg.W[:,B['prop_l']]=1-w; P.append(sg)
+    ar=[tube([(xs,0,.0),(xs-.72,0,.0)],[.0055]*2,'wood',5,up=(0,0,1)),plate([(-.03,0),(0,-.013),(.05,0),(0,.013)],.010,'steel').mv(np.array([[-1.,0,0],[0,1,0],[0,0,1]])@np.eye(3))]; ar[1].V+=[xs-.73,0,0]
+    f=plate([(-.0,-.018),(.09,-.018),(.09,.018),(0,.018)],.004,'feather'); f.V+=[xs-.11,0,0]; ar.append(f); f2=f.copy().mv(rx(math.pi/2)); ar.append(f2)
+    for p in ar: P.append(p.at('arrow'))
+    M=dict(skin=SKIN,eye=EYE,dark=DARK,blue=BLUE,blue2=dict(BLUE,col=(.09,.20,.47)),trou=TROU,leath=LEATH,dleath=DLEATH,cream=CREAM,gold=GOLD,wood=WOOD,feather=FEATHER,string=STR,steel=STEEL); return P,M,C.archer(1.0),1.0
+def guard():
+    bd=Body(.35); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.60)),.013,'mail',820,4),skirt(.96,.56,.188,.275,'mail',7,.008,28,5),bd.shell(leg(.32,.92),.008,'trou',360,4),*boots(bd,'dleath'),
+      bd.shell(torso(.98,1.40,.30),.030,'blue',480,10),skirt(.99,.50,.202,.300,'blue',6,.016,28,5,split=(6,7,21,20)),*belt(bd,.985,.202,'leath')]
+    for s in 'rl':
+        P+=[*pauldron(s,'steel','gold',.098),band(s,.18,.96,.060,.047,'steel'),band(s,.10,.20,.064,.066,'gold'),*fist(s,'dleath'),band(s,-.05,.92,.072,.054,'steel','sh'),]; k=ell(J['kne_'+s]+[0,-.045,.01],(.052,.034,.058),'steel',9,6).bone('sh_'+s); k.W[:,B['sh_'+s]]=.5; k.W[:,B['th_'+s]]=.5; P.append(k)
+    P+=[dome('steel',-.02,1.04),helm([(1.16,-.012),(1.22,-.002),(1.22,.028),(1.14,.036)],'gold')]
+    ch=[(1.12,-.02),(1.16,-.55),(1.20,-1.0),(1.45,-1.30)]; av=rev([(r,z*.112) for r,z in ch],'mail',20,.092,.112,60); av.F=[f for f in av.F if not(np.mean([av.V[v][1] for v in f])<-.062 and np.mean([av.V[v][2] for v in f])>-.115)]; av=mod(av,('SOLIDIFY',dict(thickness=.007,offset=1))); av.V+=HC; z=np.clip((av.V[:,2]-1.42)/.06,0,1); av.bone('head'); av.W[:,B['head']]=z; av.W[:,B['chest']]=1-z; P.append(av)
+    ns=plate([(-.012,-.075),(.012,-.075),(.016,.02),(-.016,.02)],.012,'steel'); ns.V+=HC+[0,-.133,.0]; P.append(ns.bone('head'))
+    pl=[]; 
+    for i in range(7): t=i/6; pl.append(ell((0,.02+.20*t,.128+.055*math.sin(t*2.6)-.10*t*t),(.018+.012*math.sin(t*3),.040,.034-.010*t),'plume',7,5))
+    for p in pl: p.V+=HC; P.append(p.bone('head'))
+    P+=prop(sword(),'r')
+    # tower shield: curved, rimmed. Local +X = front.
+    nu,nv=9,11; V=[];F=[]; hw=lambda t:.27*(1-.80*np.clip((t-.62)/.38,0,1)**2.0)
+    for j in range(nv):
+        t=j/(nv-1)
+        for i in range(nu): u=i/(nu-1)*2-1; V.append((.085-.085*u*u-.05*max(0,t-.5)**2,u*hw(t),.40-.86*t))
+    for j in range(nv-1):
+        for i in range(nu-1): a=j*nu+i; F.append((a,a+nu,a+nu+1,a+1))
+    f=Part(V,F,'shield',None,60); sf=mod(f,('SOLIDIFY',dict(thickness=.018,offset=-1))); rim=[V[i] for i in range(nu)]+[V[j*nu+nu-1] for j in range(1,nv)]+[V[(nv-1)*nu+i] for i in range(nu-2,-1,-1)]+[V[j*nu] for j in range(nv-2,0,-1)]; rt=tube(rim+[rim[0]],.014,'steel',6,cap=False)
+    boss=ell((.085,0,.06),(.030,.055,.055),'gold',12,6); 
+    sh=[sf,rt,boss]
+    for p in sh: p.V+=[.055,0,0]
+    P+=prop(sh,'l')
+    # the shield is painted in rest space: its face plane spans Y/Z at the left hand
+    M=dict(skin=SKIN,eye=EYE,dark=DARK,mail=MAIL,blue=BLUE,trou=TROU,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,plume=dict(BLUE,col=(.16,.38,.80)),shield=dict(BLUE,col=(.12,.27,.60),tex='rusty_metal_02',tc=.35,rough=.55,wear=(.7,.72,.75),wearw=1.4)); return P,M,C.guard(.9),1.0
+def light():
+    bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.47,0),arm(-.3,.80)),.015,'red',800,5,0,.002),skirt(.97,.50,.186,.305,'red',8,.022,30,6,split=(0,)),bd.shell(leg(.32,.92),.006,'trou',380,4),*boots(bd,'dleath'),*belt(bd,.965,.186,'dleath','steel'),
+      bd.shell(lambda V,W:torso(1.10,1.40,.28)(V,W),.026,'leath',360,8)]
+    for s in 'rl': P+=[band(s,.55,.96,.050,.042,'dleath'),*fist(s,'skin'),*pauldron(s,'dsteel',None,.084,1)]
+    P+=[dome('steel',-.05,1.03),helm([(1.12,-.05),(1.30,-.055),(1.32,-.035),(1.14,-.022)],'steel'),helm([(1.13,.0),(1.17,.008),(1.17,.026),(1.12,.032)],'red')]
+    tp=rev([(.02,0),(.022,.03),(.010,.06),(.002,.085)],'steel',8); tp.V+=HC+[0,0,.128]; P.append(tp.bone('head'))
+    sp=[tube([(0,0,-.72),(0,0,1.10)],[.014,.013],'wood',7),plate([(-.030,1.16),(-.012,1.10),(.012,1.10),(.030,1.16),(.0,1.40)],.018,'steel',.6),tube([(0,0,1.06),(0,0,1.13)],[.019,.015],'dsteel',7)]
+    for i in range(5): a=i*1.257; sp.append(tube([(.012*math.cos(a),.012*math.sin(a),1.08),(.040*math.cos(a),.040*math.sin(a),1.02),(.030*math.cos(a),.030*math.sin(a),.93)],[.012,.016,.004],'red',5))
+    for p in sp: p.V+=[0,0,.0]
+    P+=prop(sp,'r'); M=dict(skin=SKIN,eye=EYE,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=dict(LEATH,col=(.27,.15,.10)),steel=STEEL,dsteel=DSTEEL,wood=WOOD); return P,M,C.light(.9),1.0
+def axehead(k=1.): return [plate([(.012,-.035*k),(.06*k,-.055*k),(.135*k,-.115*k),(.165*k,-.04*k),(.17*k,.03*k),(.140*k,.10*k),(.06*k,.045*k),(.012,.035*k)],.022*k,'steel',.45),tube([(0,0,-.045*k),(0,0,.045*k)],[.022*k]*2,'dsteel',7),plate([(-.012,-.022*k),(-.012,.022*k),(-.075*k,.0)],.02*k,'dsteel')]
+def axe():
+    bd=Body(.8,-.35); P=[bd.shell(headp,0,'skin',480),*eyes(bd),bd.shell(either(lambda V,W:torso(.90,1.47,0)(V,W),arm(-.3,1.0)),.0005,'skin',1250),bd.shell(leg(.32,.96),.012,'trou',480,6),*boots(bd,'leath'),skirt(.975,.60,.200,.292,'red',8,.020,30,5,split=(7,22)),*belt(bd,.98,.202,'dleath','steel',.07)]
+    for s in 'rl': P+=[band(s,.42,.97,.060,.047,'dleath'),band(s,.60,.68,.060,.057,'dsteel'),*fist(s,'skin')]
+    P+=pauldron('r','dsteel','leath',.108,3); st=tube([(-.17,.11,1.40),(-.12,-.10,1.38),(.02,-.165,1.20),(.15,-.13,1.03),(.17,.07,1.0)],[.024]*5,'dleath',6,.35); P.append(bd.fix(st,3))
+    hd=dome('red',-.02,1.05); P+=[hd,helm([(1.13,-.022),(1.20,-.015),(1.20,.030),(1.12,.036)],'dleath')]
+    for x in(-.02,.02): t=tube([(x,.125,.02),(x*2,.17,-.05),(x*3,.16,-.15)],[.018,.016,.006],'red',6,.4); t.V+=HC; P.append(t.bone('head'))
+    bear=ell(HC+[0,-.075,-.118],(.052,.045,.060),'hair',10,7); P.append(bear.bone('head'))
+    for s in 'rl':
+        a=[tube([(0,0,-.16),(0,0,.44)],[.015,.016],'wood',7),*[(lambda q:(setattr(q,'V',q.V+[0,0,.40]),q)[1])(q) for q in axehead(1.05)]]
+        P+=prop(a,s)
+    M=dict(skin=dict(SKIN,col=(.72,.49,.36),dirt=.2),eye=EYE,dark=DARK,red=RED,trou=TROU,leath=dict(LEATH,col=(.38,.14,.10)),dleath=DLEATH,steel=STEEL,dsteel=DSTEEL,wood=WOOD,hair=dict(col=(.20,.11,.07),tex='poly_wool_herringbone',scale=8,rough=.9,bump=.6)); return P,M,C.axe(.95),1.0
+def giant():
+    bd=Body(1.9); P=[bd.shell(headp,0,'skin',700),*eyes(bd),bd.shell(either(torso(.88,1.47,0),arm(-.3,1.0)),.0005,'skin',1500),bd.shell(leg(.30,.95),.012,'trou',480,6),*boots(bd,'dleath',.33),skirt(.98,.50,.246,.345,'red',7,.026,32,6,split=(8,24),sy=.90,cy=-.01),*belt(bd,.985,.246,'dleath','dsteel',.09,.93,-.012)]
+    pl=plate([(-.075,-.075),(0,-.10),(.075,-.075),(.09,0),(.06,.08),(0,.10),(-.06,.08),(-.09,0)],.03,'dsteel',.3); pl.V+=[0,-.262,.985]; pl.bone('hips'); P.append(pl)
+    for s in 'rl': P+=[band(s,.38,.98,.074,.058,'dleath'),band(s,.45,.54,.079,.074,'dsteel'),band(s,.80,.88,.068,.064,'dsteel'),*fist(s,'skin')]
+    P+=pauldron('l','dsteel','leath',.135,3); st=tube([(.19,.12,1.42),(.13,-.12,1.40),(-.02,-.215,1.20),(-.19,-.17,1.03),(-.22,.06,1.0)],[.030]*5,'dleath',6,.35); P.append(bd.fix(st,3))
+    cl=[tube([(0,0,-.20),(0,0,.22)],[.020,.022],'wood',8),plate([(-.03,.20),(-.045,.80),(.02,.92),(.12,.86),(.135,.60),(.10,.34),(.04,.20)],.030,'steel',.35),tube([(-.05,0,.20),(.06,0,.20)],[.022,.022],'dsteel',7),ell((0,0,-.22),(.032,)*3,'dsteel',8,5)]; P+=prop(cl,'r')
+    n=24; dsk=rev([(.02,.075),(.10,.070),(.20,.052),(.30,.020),(.325,.0),(.30,-.004),(.1,.03),(.02,.04)],'shield',n,sharp=50); rm=rev([(.300,.012),(.318,.030),(.345,.012),(.345,-.014),(.318,-.02),(.300,-.004)],'dsteel',n); bs=rev([(.088,.066),(.080,.095),(.045,.120),(.004,.128)],'dsteel',14)
+    sh=[dsk,rm,bs]+[ell((.255*math.cos(a),.255*math.sin(a),.040),(.017,.017,.014),'dsteel',6,4) for a in np.linspace(0,2*math.pi,8,False)]
+    for p in sh: p.mv(ry(math.pi/2)); p.V+=[.06,0,0]
+    P+=prop(sh,'l'); M=dict(skin=dict(SKIN,col=(.70,.50,.39),dirt=.2),eye=EYE,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=LEATH,steel=dict(STEEL,col=(.52,.53,.55)),dsteel=DSTEEL,wood=WOOD,shield=dict(RED,col=(.42,.10,.08),tex='brown_leather',tc=.6,rough=.6,wear=(.6,.45,.3),wearw=1.3)); return P,M,C.giant(.75),1.0
+def run(name,out,sh=None):
+    bpy.ops.wm.read_factory_settings(use_empty=True); P,M,cl,_=globals()[name]()
+    for p in P: assert len(p.F),(name,p.mat)
+    if os.environ.get('ANIM_ONLY'): write_anim(name,cl,solve,out,len(BONES)); print('BUILT anim',name); return
+    print(name,'parts',sum(tris(p) for p in P)); ob,W,st=finish(name,P,M,out); A,meta=write_anim(name,cl,solve,out,len(BONES))
+    if sh:
+        key='attack'; n=meta[key]['frames']; pk=[('idle',0),('walk',0),('walk',7),('walk',14)]+[(key,int(n*t)) for t in(.12,.28,.45,.62)]+[('hit',2),('lift',4),('death_a',10),('death_a',30),('death_b',14),('death_b',30),('death_c',12),('death_c',30)]; sheet(ob,W,A,meta,pk,sh)
+if __name__=='__main__': a=sys.argv[sys.argv.index('--')+1:]; run(a[0],a[1],a[2] if len(a)>2 else None)

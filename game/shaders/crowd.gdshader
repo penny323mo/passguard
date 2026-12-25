@@ -1,0 +1,38 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+// Crowd skinning from a bone matrix texture. Row = frame, 3 texels per bone.
+// INSTANCE_CUSTOM: x = row of clip A (fractional), y = row of clip B, z = weight of B, w = flash code (integer part = colour id, fraction = strength)
+uniform sampler2D bones : filter_nearest, repeat_disable;
+uniform sampler2D t_albedo : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D t_orm : hint_default_white, filter_linear_mipmap;
+uniform sampler2D t_normal : hint_normal, filter_linear_mipmap;
+uniform vec3 rim_col : source_color = vec3(0.5, 0.6, 0.8);
+uniform float shadow_only = 0.0;
+varying flat vec2 flash;
+varying flat vec4 tint;
+void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
+void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out vec4 D) {
+	int r0 = int(r); float f = smooth_ ? fract(r) : 0.0; if (!smooth_) r0 = int(r + 0.5);
+	A = vec4(0.0); C = vec4(0.0); D = vec4(0.0);
+	for (int i = 0; i < 4; i++) {
+		if (w[i] < 0.004) break;
+		vec4 a, c, d; bone_row(int(idx[i] + 0.5), r0, a, c, d); float k = w[i] * (1.0 - f); A += a * k; C += c * k; D += d * k;
+		if (f > 0.01) { bone_row(int(idx[i] + 0.5), r0 + 1, a, c, d); k = w[i] * f; A += a * k; C += c * k; D += d * k; }
+	}
+}
+void vertex() {
+	vec4 A, C, D; clip(INSTANCE_CUSTOM.x, CUSTOM0, CUSTOM1, true, A, C, D);
+	if (INSTANCE_CUSTOM.z > 0.01) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); A = mix(A, a, INSTANCE_CUSTOM.z); C = mix(C, c, INSTANCE_CUSTOM.z); D = mix(D, d, INSTANCE_CUSTOM.z); }
+	vec4 p = vec4(VERTEX, 1.0); VERTEX = vec3(dot(A, p), dot(C, p), dot(D, p));
+	NORMAL = normalize(vec3(dot(A.xyz, NORMAL), dot(C.xyz, NORMAL), dot(D.xyz, NORMAL)));
+	TANGENT = normalize(vec3(dot(A.xyz, TANGENT), dot(C.xyz, TANGENT), dot(D.xyz, TANGENT)));
+	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); tint = COLOR;
+}
+void fragment() {
+	vec3 al = texture(t_albedo, UV).rgb * tint.rgb; al = mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.84); vec3 o = texture(t_orm, UV).rgb;
+	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
+	ALBEDO = mix(al, fc, flash.y * 0.42); AO = o.r; AO_LIGHT_AFFECT = 0.35; ROUGHNESS = clamp(o.g, 0.25, 1.0); METALLIC = o.b * 0.75; SPECULAR = 0.4;
+	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 1.0;
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = rim_col * f * 0.22 * al * 2.0 + fc * flash.y * 0.28;
+}

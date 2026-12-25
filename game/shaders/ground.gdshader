@@ -1,0 +1,20 @@
+shader_type spatial;
+render_mode diffuse_burley;
+uniform sampler2D path_d : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D path_n : hint_normal, filter_linear_mipmap;
+uniform sampler2D soil_d : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D soil_n : hint_normal, filter_linear_mipmap;
+uniform sampler2D grass_d : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D grass_n : hint_normal, filter_linear_mipmap;
+uniform sampler2D noise : filter_linear_mipmap;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float n = texture(noise, wp.xz * 0.11).r; float n2 = texture(noise, wp.xz * 0.43 + 0.3).r;
+	float edge = abs(wp.x - 0.10 * sin(wp.z * 0.55)) + (n - 0.5) * 1.7 + (n2 - 0.5) * 0.55 + 0.0;
+	float g = smoothstep(2.95, 3.45, edge); float s = smoothstep(2.30, 3.05, edge) * (1.0 - g);
+	vec2 a = wp.xz * 0.21; vec2 a2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp.xz * 0.33;
+	vec3 p = mix(texture(path_d, a).rgb, texture(path_d, a2).rgb, smoothstep(0.35, 0.65, n2));
+	p = mix(vec3(dot(p, vec3(0.333))), p, 0.30) * vec3(0.96, 0.88, 0.83); p *= 0.78 + 0.42 * n; // worn, dry, pale
+	float rut = smoothstep(0.62, 0.72, n2 * 0.6 + n * 0.5); p *= 1.0 - rut * 0.10;
+	vec3 so = texture(soil_d, wp.xz * 0.36).rgb * vec3(0.72, 0.74, 0.66); vec3 gr = texture(grass_d, wp.xz * 0.40).rgb * vec3(0.50, 0.72, 0.34);
+	ALBEDO = p * (1.0 - s - g) + so * s + gr * g;
+	NORMAL_MAP = texture(path_n, a).rgb * (1.0 - s - g) + texture(soil_n, wp.xz * 0.36).rgb * s + texture(grass_n, wp.xz * 0.40).rgb * g; NORMAL_MAP_DEPTH = 1.1; ROUGHNESS = 0.93; SPECULAR = 0.2;
+}

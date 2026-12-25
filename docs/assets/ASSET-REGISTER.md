@@ -1,0 +1,31 @@
+# 素材登記冊
+
+日期：2026-12-25。總支出：**0**。沒有付款、訂閱或外判。
+
+## 已用於 M0
+
+| 素材 | 來源 | 授權 | 核實 | 用途 |
+|---|---|---|---|---|
+| Human Base Meshes v1.4.1（男性寫實體） | [Blender](https://download.blender.org/demo/asset-bundles/human-base-meshes/) | CC0 | 官方下載檔內每個素材的授權欄均為 `CC0`（作者 Dan Ulrich、Julien Kaspar 等），以 Blender 讀出；檔案大小與官方伺服器一致 | 五款人形的身體 |
+| Rigged Horse（Lyndon Daniels） | [OpenGameArt](https://opengameart.org/content/rigged-horse) | CC0 1.0 | 素材頁標示 CC0，連結至 Creative Commons 條文 | 戰馬網格；動作由本專案重做 |
+| 地面、石牆、布、皮、金屬貼圖；巨石、苔石、枯木 | [Poly Haven](https://polyhaven.com/license) | CC0，可商用 | 已讀授權頁 | 場景及角色烘焙 |
+| 盔甲、衣物、武器、盾、旗 | 本專案 Blender 程序（`tools/pipeline/`） | 自製 | — | 全部兵種 |
+| 全部動作 | 本專案（`tools/pipeline/clips.py`、`horse.py`） | 自製 | — | 走、待機、攻擊、受擊、格擋、提起、三款倒地、奔馳 |
+| 樹、灌木、草、城牆 | 本專案（`env.py`） | 自製 | — | 場景 |
+
+Poly Haven 使用項目：`park_dirt`、`brown_mud_leaves_01`、`leafy_grass`、`dirt_aerial_03`、`castle_brick_07`、`rock_wall_08`、`metal_plate`、`rusty_metal_02`、`brown_leather`、`cotton_jersey`、`poly_wool_herringbone`、`namaqualand_boulder_02`、`rock_moss_set_01`、`dead_tree_trunk`。
+
+原始檔案的 SHA-256 見 [SOURCE-HASHES.txt](SOURCE-HASHES.txt)。生成步驟見 [PIPELINE.md](PIPELINE.md)。
+
+## 引擎及介面
+| 項目 | 授權 |
+|---|---|
+| Godot 4.7.2 | MIT；正式發行時須附授權聲明 |
+| 介面文字 | 引擎預設字型及系統中文字型，沒有加入字型檔 |
+| 程式圖示 | 由本專案遊戲畫面擷取，佔位用 |
+
+## 已下載但沒有使用
+OpenGameArt Pony、Knight（mid poly）；Quaternius Knight；KayKit Adventurers、Skeletons。素材頁均標 CC0。Pony 及 KayKit 偏卡通，不合美術方向。OpenGameArt Knight 的 .blend 內含來歷不明的參考圖片，不應使用。
+
+## 沒有使用
+StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參考影片的任何圖像或角色。

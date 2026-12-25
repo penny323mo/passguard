@@ -1,0 +1,14 @@
+{
+ "_note": "SDD v0.9 p.9-16 values unless listed under trial. trial = PG-ASM items, not approved scope.",
+ "kinds": {
+  "archer": {"hp":36,"dmg":9,"dmg9":7,"period":1.2,"range":7.0,"lateral":1.25,"release":0.45,"speed":2.6,"radius":0.13,"scale":0.56},
+  "guard":  {"hp":95,"dmg":12,"period":1.0,"range":0.45,"contact":0.30,"arc":120,"reduce":0.4,"speed":2.6,"radius":0.145,"scale":0.56},
+  "lancer": {"hp":100,"dmg":50,"period":9,"range":0.55,"warn":0.35,"distance":7.0,"time":2.0,"push":0.5,"speed":3.5,"radius":0.3,"scale":0.56},
+  "light":  {"hp":24,"dmg":9,"period":1.2,"range":0.45,"contact":0.36,"speed":0.65,"radius":0.135,"scale":0.56,"gate":1},
+  "axe":    {"hp":48,"dmg":18,"period":1.45,"range":0.45,"contact":0.42,"speed":0.55,"radius":0.15,"scale":0.585,"gate":1},
+  "giant":  {"hp":270,"dmg":38,"period":2.2,"range":0.85,"contact":0.80,"splash":0.8,"speed":0.40,"radius":0.36,"scale":0.93,"gate":3}
+ },
+ "gate_hp": 5,
+ "spacing": 0.28, "merge_time": 0.45, "refill_delay": 0.15,
+ "trial": {"entry_depth": 15.0, "lift_max": 3.0, "lift_immune": true, "spacing_view": 0.31}
+}

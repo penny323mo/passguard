@@ -36,3 +36,9 @@ tmp/
 .claude/settings.local.json
 
 # 引擎專用規則：待 Owner 規格確定引擎後加入
+
+# Godot
+.godot/
+*.tmp
+game/export_presets.cfg.bak
+__pycache__/

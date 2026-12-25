@@ -1,0 +1,34 @@
+class_name UnitAssets extends RefCounted
+## Loads the baked unit files (mesh, bone matrices, clip table) and builds engine resources.
+var name: String; var nb: int; var rows: int; var clips: Dictionary; var data: PackedFloat32Array
+var lods: Array[ArrayMesh] = []; var tex: ImageTexture; var tris: Array[int] = []
+
+func _init(n: String, bones := false) -> void:
+	name = n; var b := "res://assets/units/%s" % n; var f := FileAccess.open(b + "_anim.bin", FileAccess.READ); rows = f.get_32(); nb = f.get_32(); data = f.get_buffer(rows * nb * 48).to_float32_array()
+	clips = JSON.parse_string(FileAccess.get_file_as_string(b + "_anim.json"))
+	# Blender (x, y, z) -> Godot (x, z, -y): conjugate every matrix
+	var o := PackedFloat32Array(); o.resize(data.size()); var m := data
+	for i in range(0, m.size(), 12):
+		o[i] = m[i]; o[i+1] = m[i+2]; o[i+2] = -m[i+1]; o[i+3] = m[i+3]
+		o[i+4] = m[i+8]; o[i+5] = m[i+10]; o[i+6] = -m[i+9]; o[i+7] = m[i+11]
+		o[i+8] = -m[i+4]; o[i+9] = -m[i+6]; o[i+10] = m[i+5]; o[i+11] = -m[i+7]
+	data = o; tex = ImageTexture.create_from_image(Image.create_from_data(nb * 3, rows, false, Image.FORMAT_RGBAF, o.to_byte_array()))
+	for l in 3: lods.append(_mesh("%s_lod%d.mesh.bin" % [b, l], bones))
+
+func _mesh(path: String, bones: bool) -> ArrayMesh:
+	var f := FileAccess.open(path, FileAccess.READ); var nv := f.get_32(); var ni := f.get_32(); var r := f.get_buffer(nv * 48).to_float32_array(); var bi := f.get_buffer(nv * 16).to_float32_array(); var bw := f.get_buffer(nv * 16).to_float32_array(); var idx := f.get_buffer(ni * 4).to_int32_array()
+	var P := PackedVector3Array(); var N := PackedVector3Array(); var T := PackedFloat32Array(); var U := PackedVector2Array(); P.resize(nv); N.resize(nv); T.resize(nv * 4); U.resize(nv)
+	for i in nv:
+		var k := i * 12; P[i] = Vector3(r[k], r[k+2], -r[k+1]); N[i] = Vector3(r[k+3], r[k+5], -r[k+4]); T[i*4] = r[k+6]; T[i*4+1] = r[k+8]; T[i*4+2] = -r[k+7]; T[i*4+3] = r[k+9]; U[i] = Vector2(r[k+10], r[k+11])
+	for i in range(0, ni, 3): var q := idx[i]; idx[i] = idx[i+2]; idx[i+2] = q                      # Godot uses clockwise front faces
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TANGENT] = T; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_INDEX] = idx; var fl := 0
+	if bones: a[Mesh.ARRAY_BONES] = PackedInt32Array(Array(bi)); a[Mesh.ARRAY_WEIGHTS] = bw
+	else: a[Mesh.ARRAY_CUSTOM0] = bi; a[Mesh.ARRAY_CUSTOM1] = bw; fl = (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl); me.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6)); tris.append(ni / 3); return me
+
+func textures(m: ShaderMaterial) -> void:
+	for t in ["albedo", "orm", "normal"]: m.set_shader_parameter("t_" + t, load("res://assets/units/%s_%s.png" % [name, t]))
+
+func xform(row: int, bone: int) -> Transform3D:
+	var i := (row * nb + bone) * 12; var m := data
+	return Transform3D(Basis(Vector3(m[i], m[i+4], m[i+8]), Vector3(m[i+1], m[i+5], m[i+9]), Vector3(m[i+2], m[i+6], m[i+10])), Vector3(m[i+3], m[i+7], m[i+11]))

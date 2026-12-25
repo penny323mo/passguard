@@ -1,0 +1,96 @@
+"""Environment kit: leaf card atlas, trees, bushes, grass, decimated rocks, castle wall. Units: 1 = one board cell. Godot axes via glTF."""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+OUT=sys.argv[sys.argv.index('--')+1]; os.makedirs(OUT,exist_ok=True); rng=np.random.default_rng(7)
+def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
+def export(objs,name):
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active=objs[0]
+    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb',use_selection=True,export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_tangents=True,export_yup=True); print('EXPORTED',name,[len(o.data.polygons) for o in objs])
+# ---------- leaf atlas: 2x2 clusters rendered from modelled leaves
+def atlas():
+    reset(); sc=bpy.context.scene; mats=[]
+    for c in((.115,.215,.035),(.16,.27,.05),(.075,.155,.03),(.23,.30,.07)):
+        m=bpy.data.materials.new('l'); m.use_nodes=True; b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=.6; mats.append(m)
+    V=[];F=[];K=[]
+    for q in range(4):
+        cx,cy=(q%2)*2-1,(q//2)*2-1
+        if q<3: # leafy sprays
+            for i in range((120,95,130)[q]):
+                r=.80*rng.random()**.55; a=rng.random()*2*math.pi; x=cx+r*math.cos(a)*.98; y=cy+r*math.sin(a)*.98; L=(.30,.38,.27)[q]*(.7+.6*rng.random()); w=L*(.24,.20,.30)[q]; d=a+rng.normal()*.8; R=rz(d)@ry(rng.normal()*.5)@rx(rng.normal()*.6); z=rng.random()*.5*(1-r); o=len(V)
+                for p in((0,0,0),(L*.35,w,.02),(L*.75,w*.7,.0),(L,0,-.03),(L*.75,-w*.7,0),(L*.35,-w,.02),(L*.5,0,-.02)): V.append(np.array([x,y,z])+R@np.array(p))
+                for a_,b_ in((0,1),(1,2),(2,3),(3,4),(4,5),(5,0)): F.append((o+a_,o+b_,o+6)); K.append(int(rng.integers(0,4)))
+        else: # grass tuft
+            for i in range(95):
+                x=cx+rng.normal()*.22; h=.75+.85*rng.random(); b=rng.normal()*.45; w=.020+.014*rng.random(); o=len(V)
+                for k in range(4): t=k/3; V+= [np.array([x+b*t*t-w*(1-t),cy-.95+h*t,i*.003]),np.array([x+b*t*t+w*(1-t),cy-.95+h*t,i*.003+.01])]
+                for k in range(3): F.append((o+2*k,o+2*k+1,o+2*k+3,o+2*k+2)); K.append(i%4)
+    o=to_obj(Part(V,F,'x')); [o.data.materials.append(m) for m in mats]; o.data.polygons.foreach_set('material_index',K)
+    c=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera=c; c.data.type='ORTHO'; c.data.ortho_scale=4; c.location=(0,0,5)
+    l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=2.2; l.rotation_euler=(.5,-.4,0); sc.collection.objects.link(l); w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75
+    sc.render.engine='CYCLES'; sc.cycles.samples=32; sc.render.film_transparent=True; sc.view_settings.view_transform='Standard'; sc.render.resolution_x=sc.render.resolution_y=1024; sc.render.image_settings.color_mode='RGBA'; sc.render.filepath=OUT+'/leaf_atlas.png'; bpy.ops.render.render(write_still=True); print('EXPORTED atlas')
+def cards(centres,radii,n,size,tiles,flat=.0):
+    """Leaf cards on blobs. Normals point away from the blob so lighting reads as one volume; colour R = occlusion, G = sway."""
+    V=[];F=[];U=[];N=[];C=[]; cs=np.array(centres); mid=cs.mean(0)
+    for c,r in zip(cs,radii):
+        for i in range(n):
+            d=nrm(rng.normal(size=3)); d[2]=abs(d[2])*.9-.25 if rng.random()<.8 else d[2]; d=nrm(d); p=c+d*r*(.72+.3*rng.random()); nn=nrm(d+rng.normal(size=3)*.35); R=frame(nn,rng.normal(size=3)); s=size*(.7+.6*rng.random()); t=tiles[rng.integers(len(tiles))]; o=len(V); on=nrm((p-mid)*[1,1,1.1]+(p-c)*.9); ao=np.clip(.12+.88*(p[2]-cs[:,2].min()+r*.4)/(np.ptp(cs[:,2])+r*1.2),.3,1)*(.8+.2*rng.random())
+            for a,b in((-1,-1),(1,-1),(1,1),(-1,1)): V.append(p+R@np.array([a*s,b*s,-.18*s*(a*a+b*b-1)])); U.append(((t%2+(a+1)/2*.96+.02)/2,(t//2+(b+1)/2*.96+.02)/2)); N.append(on); C.append((ao,np.clip((p[2])/2,0,1),rng.random()*.0+.5,1))
+            F.append((o,o+1,o+2,o+3))
+    return V,F,U,N,C
+def cardobj(name,V,F,U,N,C):
+    me=bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in V],[],F); uv=me.uv_layers.new(name='u'); ca=me.color_attributes.new('Col','FLOAT_COLOR','CORNER')
+    vi=[l.vertex_index for l in me.loops]; uv.data.foreach_set('uv',np.array([U[i] for i in vi]).ravel()); ca.data.foreach_set('color',np.array([C[i] for i in vi],float).ravel()); me.polygons.foreach_set('use_smooth',[True]*len(F)); me.normals_split_custom_set_from_vertices([tuple(n) for n in N]); o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o); return o
+def trees():
+    reset(); obs=[]
+    for k in range(3):
+        h=1.5+.35*k; bl=[(0,0,h+.65)]; rd=[.72]
+        for i in range(5): a=i*1.2566+k; bl.append((.62*math.cos(a),.62*math.sin(a),h+.25+.28*rng.random())); rd.append(.46+.14*rng.random())
+        obs.append(cardobj(f'tree{k}_leaf',*cards(bl,rd,44,.36,(0,2)))); pth=[(0,0,-.1),(.03,.02,h*.35),(-.02,.05,h*.7),(0,0,h+.4)]; t=mod(tube(pth,[.17,.115,.10,.05],'b',8),('SUBSURF',dict(levels=1))); o=to_obj(t,f'tree{k}_bark'); 
+        uv=o.data.uv_layers.new(name='u'); [setattr(uv.data[l],'uv',(math.atan2(*(o.data.vertices[o.data.loops[l].vertex_index].co.xy))/2/math.pi*2,o.data.vertices[o.data.loops[l].vertex_index].co.z*1.2)) for p in o.data.polygons for l in p.loop_indices]; o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); obs.append(o)
+    for k in range(2): obs.append(cardobj(f'bush{k}',*cards([(0,0,.16),(.24,.08,.10),(-.2,.12,.08)],[.27,.20,.2],20,.21,(2,0) if k else (1,2))))
+    V=[];F=[];U=[];N=[];C=[]
+    for i in range(3):
+        a=i*math.pi/3; o=len(V)
+        for x,z in((-1,0),(1,0),(1,1),(-1,1)): V.append((x*.17*math.cos(a),x*.17*math.sin(a),z*.26)); U.append(((1+(x+1)/2*.96+.02)/2,(1+z*.96+.02)/2)); N.append((0,0,1)); C.append((.6+.4*z,z,.5,1))
+        F.append((o,o+1,o+2,o+3))
+    obs.append(cardobj('grass',V,F,U,N,C)); export(obs,'foliage')
+def rocks():
+    E=SRC+'environments/'; done=[]
+    for src,n,size in(('namaqualand_boulder_02',900,1.),('boulder_01',900,1.),('rock_moss_set_01',420,.6),('dead_tree_trunk',900,1.5)):
+        reset(); bpy.ops.import_scene.gltf(filepath=f'{E}{src}/{src}_1k.gltf'); obs=[]
+        for i,o in enumerate([o for o in bpy.data.objects if o.type=='MESH']):
+            o.data.materials.clear(); bpy.context.view_layer.objects.active=o; m=o.modifiers.new('d','DECIMATE'); m.ratio=n/sum(len(p.vertices)-2 for p in o.data.polygons); d=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(o.evaluated_get(d)); V=np.array([o.matrix_world@v.co for v in me.vertices]); V-=[*((V.max(0)+V.min(0))/2)[:2],V[:,2].min()]; V*=size/np.ptp(V[:,:2],0).max(); me.vertices.foreach_set('co',V.ravel()); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.update(); q=bpy.data.objects.new(f'{src}_{i}',me); bpy.context.scene.collection.objects.link(q); obs.append(q)
+        export(obs,src)
+        import shutil
+        for t in('diff','nor_gl'):
+            f=f'{E}{src}/textures/{src}_{t}_1k.jpg'; shutil.copy(f,f'{OUT}/{src}_{t}.jpg')
+def castle():
+    """Gate wall at the near edge. Blender Y+ = Godot -Z; wall top seen from above. Stone colour comes from a triplanar material."""
+    reset(); sc=bpy.context.scene; S=[];W=[];M=[]
+    def box(c,s,l,bev=.03): 
+        x=[(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]; p=Part([np.array(q)*np.array(s)/2+np.array(c) for q in x],[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'s'); l.append(mod(p,('BEVEL',dict(width=bev,segments=2))))
+    box((0,-.75,.35),(9,.9,1.1),S); box((0,-.36,.95),(9,.16,.14),S); 
+    for i in range(-9,10):
+        if abs(i*.46)<3.9: box((i*.46+rng.normal()*.01,-.36,1.13),(.27,.18,.26),S,.035)
+    for sx in(-1,1):
+        x=sx*3.05; t=rev([(.80,-.2),(.76,.9),(.74,1.25),(.84,1.33),(.88,1.40),(.88,1.55),(.70,1.55),(.70,1.42),(.02,1.42)],'s',28,sharp=35); t.V+=[x,-.62,0]; S.append(t)
+        for i in range(10): a=2*math.pi*(i+.5)/10; q=[]; box((0,0,0),(.26,.17,.26),q,.03); q[0].mv(rz(a)); q[0].V+=[x+.79*math.cos(a+math.pi/2),-.62+.79*math.sin(a+math.pi/2),1.66]; S+=q
+        r=rev([(.60,1.42),(.62,1.62),(.60,1.64),(.04,2.25),(.01,2.27)],'s',16,sharp=30); r.V+=[x,-.62,0]; W.append(r); M.append(tube([(x,-.62,2.2),(x,-.62,2.65)],[.02,.012],'m',6))
+        f=Part([(x,-.62,2.62),(x,-.62,2.38),(x+.42*1,-.66,2.56),(x+.40*1,-.60,2.40)],[(0,1,3,2)],'w'); W.append(mod(f,('SOLIDIFY',dict(thickness=.01))))
+    # wooden gate leaves lying flush under the arch and iron bands
+    box((0,-.29,.42),(1.5,.10,.95),M,.02)
+    obs=[]
+    for n,l in(('stone',S),('roof',W),('trim',M)):
+        V=[];F=[]
+        for p in l: o=len(V); V+=list(p.V); F+=[tuple(i+o for i in f) for f in p.F]
+        ob=to_obj(Part(V,F,'s'),n); bm=bmesh.new(); bm.from_mesh(ob.data); 
+        for e in bm.edges:
+            if len(e.link_faces)==2: e.smooth=e.calc_face_angle(0)<.6
+        for f in bm.faces: f.smooth=True
+        bm.to_mesh(ob.data); bm.free(); obs.append(ob)
+    # vertex occlusion
+    sc.render.engine='CYCLES'; sc.cycles.samples=32; w=bpy.data.worlds.new('w'); sc.world=w
+    for ob in obs:
+        ob.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); ob.data.color_attributes.active_color_index=0; ob.data.materials.append(bpy.data.materials.new('x')); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob; bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
+    export(obs,'castle')
+for f in sys.argv[sys.argv.index('--')+2:] or ['atlas','trees','rocks','castle']: globals()[f]()

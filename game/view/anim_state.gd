@@ -1,0 +1,36 @@
+class_name AnimState extends RefCounted
+## Maps simulation states to clips and cross-fades. Shared by both crowd renderers.
+const FADE := 0.12
+var clip: Array[String] = []; var t := PackedFloat32Array(); var last := PackedInt32Array(); var g := PackedInt32Array(); var st_prev := PackedFloat32Array()
+var prev_row := PackedFloat32Array(); var fade := PackedFloat32Array(); var row := PackedFloat32Array(); var assets: Array
+const CYC := {"archer": 1.0, "guard": 0.9, "light": 0.9, "axe": 0.95, "giant": 0.75, "lancer": 1.7}
+func _init(a: Array) -> void:
+	assets = a; clip.resize(Sim.MAXU); clip.fill("")
+	for p in [t, prev_row, fade, row, st_prev]: p.resize(Sim.MAXU)
+	last.resize(Sim.MAXU); last.fill(-1); g.resize(Sim.MAXU)
+
+func want(s: Sim, i: int) -> String:
+	match s.st[i]:
+		Sim.St.MOVE: return "walk"
+		Sim.St.ATTACK: return "attack"
+		Sim.St.HIT: return "hit"
+		Sim.St.LIFT: return "lift"
+		Sim.St.BRACE: return "brace" if s.kind[i] == Sim.Kind.GUARD else "idle"
+		Sim.St.BLOCK: return "block" if s.kind[i] == Sim.Kind.GUARD else "hit"
+		Sim.St.DEAD: return ["death_a", "death_b", "death_c"][s.var_a[i]]
+		Sim.St.CHARGE: return "walk" if s.st_t[i] < 0.35 else "gallop"
+	return "idle"
+
+func update(s: Sim, i: int, dt: float) -> void:
+	var A: UnitAssets = assets[s.kind[i]]; var w := want(s, i); var restart := s.st[i] == Sim.St.ATTACK and s.st_t[i] < st_prev[i]; st_prev[i] = s.st_t[i]
+	if g[i] != s.gen[i]: g[i] = s.gen[i]; clip[i] = w; fade[i] = 0.0; t[i] = float(hash(i * 7919 + g[i]) % 1000) / 1000.0 * 2.0
+	elif clip[i] != w or restart:
+		prev_row[i] = row[i]; fade[i] = 1.0; clip[i] = w
+		t[i] = float(hash(i * 31 + 7) % 100) / 100.0 if w == "walk" or w == "idle" or w == "brace" else 0.0
+	else: fade[i] = maxf(0.0, fade[i] - dt / FADE)
+	var c: Dictionary = A.clips[w]; var rate := 1.0
+	if w == "walk": rate = s.spd[i] / (float(c.events.speed) * float(s.K[s.kind[i]].scale))        # feet match ground speed
+	t[i] += dt * rate; var tt := t[i]
+	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i])   # hit frames stay locked to the simulation
+	var fr: float = tt * float(c.fps); var last_f: float = c.frames - 1
+	row[i] = float(c.start) + (fmod(fr, last_f) if c.loop else minf(fr, last_f))
