@@ -20,7 +20,7 @@ func _ready() -> void:
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
-var scenes := {}
+var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
 	if env and env.scene == kind: return
 	if env: remove_child(env)
@@ -99,7 +99,9 @@ func _notification(w: int) -> void:
 func _process(dt: float) -> void:
 	if b == null: return
 	if arg.has("probe"): Platform.probe(JSON.stringify(_probe()))
-	if dt > 1.0 and at == At.BATTLE and not arg.has("tour"): pause_battle() # the page was asleep
+	var hd := Platform.hides()
+	if (dt > 1.0 and at == At.BATTLE or hd != hides) and not arg.has("tour"): pause_battle() # the page was asleep or hidden
+	hides = hd
 	dt = minf(dt, 0.1); var run := at == At.BATTLE or at == At.OVER or at == At.MENU; var n := 0
 	if at == At.COUNT:
 		count -= dt; var c := ceili(count)

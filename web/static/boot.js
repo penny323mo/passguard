@@ -74,7 +74,7 @@ const PG = window.PG = (() => {
     const onLost = () => { if (lost) return; lost = true; log.context_lost = 1; note('webglcontextlost', {}); keep(); fail('畫面資源被系統回收，進度已保存。請重新載入。'); };
     window.requestAnimationFrame = f => raf(t => { if (lost) return; if (window.__ready) { gl = gl || canvas.getContext('webgl2'); if (gl && gl.isContextLost()) return onLost(); } f(t); });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); e.stopImmediatePropagation(); onLost(); }); // the engine would open a blocking alert()
-    let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = performance.now(); else if (hid) { (log.background = log.background || []).push(Math.round(performance.now() - hid)); fit(); } });
+    let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = performance.now(); if (window.PG) PG.hides++; } else if (hid) { (log.background = log.background || []).push(Math.round(performance.now() - hid)); fit(); } });
     addEventListener('error', e => { log.error = String(e.message); });
   }
 
@@ -122,6 +122,6 @@ const PG = window.PG = (() => {
   addEventListener('resize', () => note('viewport', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio })); document.addEventListener('visibilitychange', () => { note('visibility', { state: document.visibilityState }); if (document.hidden && D.rows.length) keep(); });
   addEventListener('error', e => note('error', { message: String(e.message) })); addEventListener('unhandledrejection', e => note('error', { message: String(e.reason) }));
   const inset = side => { const e = document.createElement('div'); e.style.cssText = `position:fixed;visibility:hidden;height:env(safe-area-inset-${side})`; document.body.append(e); const h = e.offsetHeight; e.remove(); return h / Math.max(1, innerHeight); };
-  const api = { get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
+  const api = { hides: 0, get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
   return api;
 })();

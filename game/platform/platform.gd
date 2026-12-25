@@ -24,6 +24,8 @@ static func vibrate(ms: int) -> void:
 	else: Input.vibrate_handheld(ms)
 static func probe(json: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").state = json
+## How many times the page has gone to the background.
+static func hides() -> int: return int(JavaScriptBridge.get_interface("PG").hides) if web() else 0
 static var vibration := true
 static func can_vibrate() -> bool: return bool(JavaScriptBridge.get_interface("PG").canVibrate) if web() else OS.has_feature("mobile")
 ## Parts of the screen covered by the notch and the home bar, as fractions of the height: (top, bottom).

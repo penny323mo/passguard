@@ -54,7 +54,7 @@ jobs:
         run: cd tests/e2e && WORKERS=1 npx playwright test --grep-invert @visual
       - name: iOS Simulator Safari
         if: always()
-        run: xcrun simctl list devices available | grep -E "iOS|iPhone" | head -20; sudo safaridriver --enable; node tests/e2e/ios_sim.mjs http://127.0.0.1:8123/passguard/ ios-sim
+        run: xcrun simctl list devices available | grep -E "iOS|iPhone" | head -20; sudo safaridriver --enable; u=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name']=='iPhone 17'][-1])"); xcrun simctl bootstatus "$u" -b | tail -2; xcrun simctl openurl "$u" http://127.0.0.1:8123/passguard/; sleep 20; node tests/e2e/ios_sim.mjs http://127.0.0.1:8123/passguard/ ios-sim
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: { name: browsers, path: "ios-sim\ntests/e2e/test-results", retention-days: 14 }
