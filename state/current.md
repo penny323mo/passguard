@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.1：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.2：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,10 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.2：布料（EVD-078）
+- 裙襬有垂直布摺、近看有粗織紋、衫腳沾塵；攻城方的藍改為與守城方一致，整體再收淡。短句不再剩一兩字落單。Owner 未評審；多出的著色開支未量度。
+- 本機：造型 28/0、戰鬥規則 163/0、觸控 0 失敗、Duo 外屏四種姿勢 0 失敗。
 
 ## v1.3.1：減負及場景材質（EVD-077）
 - **減負**：路面、石堡地面及石牆只讀該點看得見的貼圖（路面原本每點讀約十四次）。`tests/same_look.gd` 比對新舊畫面：樹林平均差 0.016、石堡 0.019（滿分 255）。**實際快多少未量度**：15:00 後不可做效能壓力測試，亦無真機。

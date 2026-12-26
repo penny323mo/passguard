@@ -2,6 +2,14 @@ class_name Ui
 ## Look of the interface: dark iron plates with cut corners, thin gold lines, serif titles.
 const INK := Color("12161f"); const IRON := Color("28303e"); const PAPER := Color("efe3c8"); const MUTED := Color("b3a88f"); const GOLD := Color("d9ac52"); const RED := Color("a62a26"); const BLUE := Color("2f63ad"); const TEAL := Color("1f7a70")
 static var serif: Font = load("res://assets/fonts/title.ttf"); static var sans: Font = load("res://assets/fonts/ui.otf")
+static func even(t: String, per: int) -> String: ## breaks a short text so that no line is left with one or two signs
+	if per < 3 or t.length() <= per or t.contains("\n"): return t
+	for i in range(mini(per, t.length() - 1), 2, -1): if t[i - 1] in "，。；：" and t.length() - i <= per: return t.left(i) + "\n" + t.substr(i)
+	var lines := ceili(float(t.length()) / per); var out := ""; var at := 0
+	for k in lines:
+		var end := ceili(t.length() * (k + 1.0) / lines); if k < lines - 1 and end < t.length() and t[end] in "，。；：、": end -= 1
+		out += t.substr(at, end - at) + ("\n" if k < lines - 1 else ""); at = end
+	return out
 static func label(t: String, size: int, c := PAPER, title := false, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", c); l.horizontal_alignment = align; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	if title: l.add_theme_font_override("font", serif)

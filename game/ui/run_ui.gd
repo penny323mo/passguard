@@ -25,7 +25,7 @@ class Node_ extends Ui.Btn:
 
 class School extends Ui.Btn:
 	var id: String; var on: bool
-	func _init(i: String, chosen: bool, fn: Callable) -> void: super("", fn, "school", Vector2(350, 560), 50); name = "school_" + i; id = i; on = chosen; var d := Ui.label(Tx.t("school_%s_d" % i), 32, Ui.PAPER if on else Ui.MUTED); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.position = Vector2(30, 412); d.custom_minimum_size = Vector2(290, 120); add_child(d)
+	func _init(i: String, chosen: bool, fn: Callable) -> void: super("", fn, "school", Vector2(350, 560), 50); name = "school_" + i; id = i; on = chosen; var d := Ui.label(Ui.even(Tx.t("school_%s_d" % i), 9), 32, Ui.PAPER if on else Ui.MUTED); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.position = Vector2(30, 412); d.custom_minimum_size = Vector2(290, 120); add_child(d)
 	func _draw() -> void:
 		Ui.frame(self, "fr_plain" if not on else "fr_main", Rect2(Vector2.ZERO, size), Color.WHITE if on else Color(0.7, 0.72, 0.78)); draw_texture_rect(Card.glow_tex if Card.glow_tex else Ui.art("ic_war"), Rect2(25, 20, 300, 300), false, Color(1, 0.85, 0.6, 0.4 if on else 0.12)); draw_texture_rect(Ui.art("card_" + Expedition.SCHOOLS[id][0]), Rect2(30, 26, 290, 290), false, Color.WHITE if on else Color(0.7, 0.7, 0.72)); Ui.text(self, Ui.serif, Tx.t("school_" + id), Vector2(175, 358), 52, Ui.PAPER, 10)
 

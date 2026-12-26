@@ -43,7 +43,7 @@ class Pick extends Ui.Btn: ## a card in the preview that can be chosen or left a
 	var card: Card; var words: String; var state: int ## 0 plain, 1 chosen, 2 stays home
 	func _init(c: String, cost: int, text_: String, w: float, st: int, fn: Callable) -> void:
 		super("", fn, "pick", Vector2(w, 236), 32); name = "card_" + c; state = st; card = Card.new(c); card.cost = cost; card.dim = st == 2; card.scale = Vector2.ONE * 0.54; card.pivot_offset = Vector2.ZERO; card.position = Vector2(16, 16); add_child(card)
-		var d := Ui.label(text_, 32, Ui.PAPER if st != 2 else Color(Ui.MUTED, 0.6), false, HORIZONTAL_ALIGNMENT_LEFT); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size = Vector2(w - 188, 204); d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; d.position = Vector2(170, 14); add_child(d)
+		var d := Ui.label(Ui.even(text_, int((w - 188) / 32.0)), 32, Ui.PAPER if st != 2 else Color(Ui.MUTED, 0.6), false, HORIZONTAL_ALIGNMENT_LEFT); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size = Vector2(w - 188, 204); d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; d.position = Vector2(170, 14); add_child(d)
 	func _draw() -> void:
 		Ui.plate(self, Rect2(Vector2.ZERO, size), Color("3d4f73") if state == 1 else Ui.IRON, Ui.INK, Ui.GOLD.lightened(0.2) if state == 1 else Color(Ui.GOLD, 0.5 if state == 0 else 0.15), 24.0, 7.0 if state == 1 else 3.5, false)
 
@@ -51,7 +51,7 @@ class Boon extends Ui.Btn: ## one of three choices in battle
 	const ART := {"sharp": "card_axe", "tough": "card_guard", "swift": "card_cavalry", "zeal": "", "stock": "card_rocks"}
 	var id: String; var lead: String; var war: bool
 	func _init(i: String, n: int, lead_: String, attack: bool, fn: Callable) -> void:
-		super("", fn, "boon", Vector2(350, 640), 60); name = "boon_%d" % n; id = i; lead = lead_; war = attack; var d := Ui.label(Tx.t("boon_%s_d%s" % [i, "_c" if attack and i == "stock" else ""]), 38, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.position = Vector2(26, 462); d.custom_minimum_size = Vector2(298, 150); add_child(d)
+		super("", fn, "boon", Vector2(350, 640), 60); name = "boon_%d" % n; id = i; lead = lead_; war = attack; var d := Ui.label(Ui.even(Tx.t("boon_%s_d%s" % [i, "_c" if attack and i == "stock" else ""]), 7), 38, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.position = Vector2(26, 462); d.custom_minimum_size = Vector2(298, 150); add_child(d)
 	func _draw() -> void:
 		Ui.plate(self, Rect2(Vector2(0, 6 if is_pressed() else 0), size), Color("41557d"), Color("141a28"), Ui.GOLD, 30.0, 6.0); var a := Ui.art(ART[id] if ART[id] != "" else "lead_" + lead); draw_texture_rect(Card.glow_tex, Rect2(5, 20, 340, 340), false, Color(0.6, 0.75, 1.0, 0.5)); var w := 320.0 if ART[id] != "" else 256.0
 		draw_texture_rect(a, Rect2(175 - w * 0.5, 30, w, 320), false); Ui.text(self, Ui.serif, Tx.t("boon_" + id), Vector2(175, 408), 66, Color("f6e4ba"))

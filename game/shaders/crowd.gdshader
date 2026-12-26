@@ -13,7 +13,7 @@ uniform vec3 glow : source_color = vec3(0.0);
 uniform float swap = 0.0; // attack mode: red and blue cloth trade places
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 varying flat vec2 flash;
-varying flat vec4 tint; varying flat float who; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying float high; // height above the ground, in cells
+varying flat vec4 tint; varying flat float who; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying vec2 ring; varying float high; // height above the ground, in cells
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
 uniform bool light = false; // shadows and far soldiers: two bones and the nearest frame
 void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out vec4 D) {
@@ -27,7 +27,7 @@ void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out v
 	}
 }
 void vertex() {
-	rest = vec2(VERTEX.x + VERTEX.z * 0.7, VERTEX.y);
+	ring = VERTEX.xz; rest = vec2(VERTEX.x + VERTEX.z * 0.7, VERTEX.y);
 	float look = floor(INSTANCE_CUSTOM.z * 0.5), wb = INSTANCE_CUSTOM.z - look * 2.0;
 	vec4 A, C, D; clip(INSTANCE_CUSTOM.x + COLOR.a, CUSTOM0, CUSTOM1, true, A, C, D);
 	if (wb > (light ? 0.5 : 0.01)) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); if (light) wb = 1.0; A = mix(A, a, wb); C = mix(C, c, wb); D = mix(D, d, wb); }
@@ -41,16 +41,19 @@ void fragment() {
 	vec3 al = texture(t_albedo, UV).rgb * tint.rgb;
 	float w1 = fract(who * 0.375 + 0.06), w2 = fract(who * 0.625 + 0.1), mx = max(al.r, max(al.g, al.b)), mn = min(al.r, min(al.g, al.b)), sat = (mx - mn) / (mx + 0.001);
 	float dyed = smoothstep(0.55, 0.80, sat); // strong red or blue cloth: fresh, faded or dark dye
-	float cloth_hue = smoothstep(0.35, 0.60, sat) * (1.0 - smoothstep(0.35, 0.75, al.g / (mx + 0.001))); al = mix(al, al.r > al.b ? vec3(al.r * 0.24, al.r * 0.50, al.r * 1.25) : vec3(al.b * 0.95, al.b * 0.16, al.b * 0.12), swap * cloth_hue);
+	float cloth_hue = smoothstep(0.35, 0.60, sat) * (1.0 - smoothstep(0.35, 0.75, al.g / (mx + 0.001))); al = mix(al, al.r > al.b ? vec3(al.r * 0.30, al.r * 0.50, al.r * 0.92) : vec3(al.b * 0.95, al.b * 0.16, al.b * 0.12), swap * cloth_hue);
 	al *= mix(vec3(1.0), mix(vec3(0.62, 0.60, 0.66), vec3(1.30, 1.22, 1.12), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
 	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl); vec3 o = texture(t_orm, UV).rgb;
 	// dyed wool and worn steel: deep colour, no pure red or blue, darker in folds and towards the feet
-	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.56 : 0.66, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.50, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.62, 1.0, o.r); al *= mix(vec3(0.80, 0.70, 0.62), vec3(1.0), smoothstep(0.0, 0.22, high));
+	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.49 : 0.64, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.50, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.62, 1.0, o.r); al *= mix(vec3(0.80, 0.70, 0.62), vec3(1.0), smoothstep(0.0, 0.22, high));
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
 	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
 	vec3 up_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; float sky = 0.5 + 0.5 * up_n.y; occ *= mix(0.45, 1.0, sky); ALBEDO *= mix(vec3(0.72, 0.70, 0.76), vec3(1.0), smoothstep(0.15, 0.75, sky)); AO = occ;
 	ALBEDO *= mix(vec3(1.0), vec3(0.50, 0.55, 0.62), o.b); ROUGHNESS = mix(ROUGHNESS, clamp(o.g * 0.95 + 0.02, 0.30, 0.62), o.b); // steel: dark and cool, bright only where the sun strikes it
 	float wr = texture(wear, rest * vec2(0.9, 0.55) + who * 0.13).r * 0.65 + texture(wear, rest * 3.1 + who * 0.31).r * 0.35; ALBEDO *= mix(1.0, 0.62 + 0.80 * wr, 0.35 + 0.65 * max(dyed, bl)); // sun-faded and soiled patches, different on each man
+	// hanging wool: folds that run down the skirt, deeper towards the hem, and a hem that has dragged through dust
+	float wool = max(dyed, bl), hang = wool * smoothstep(0.66, 0.42, rest.y); float an = atan(ring.x, ring.y); float fold = sin(an * 12.0 + who * 1.9 + 1.3 * sin(an * 3.0 + who)); float dust = wool * smoothstep(0.40, 0.27, rest.y + 0.05 * (wr - 0.5));
+	ALBEDO *= 1.0 + hang * (0.34 * fold - 0.12); ALBEDO = mix(ALBEDO, vec3(0.150, 0.120, 0.090), dust * 0.42); ALBEDO *= mix(1.0, 0.90 + 0.20 * step(0.5, fract(rest.y * 95.0 + rest.x * 95.0)), wool * 0.5 * (1.0 - smoothstep(0.2, 0.6, fwidth(rest.y * 95.0)))); // coarse weave, only where it is large enough to see
 	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 0.8;
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
