@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.10：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.11：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,12 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.11：皮膚材質及主畫面打燈（EVD-087）
+- 原因：著色程式把皮膚當成染紅的布，隨機加光至過曝，令臉部慘白如面具。現在皮膚獨立處理：每人膚色不同、陰影透暖色、部分人有鬚根。
+- 主畫面夕陽改由側前方照射，盔甲、鎖甲及石牆不再漆黑；卡牌、敵人、主將及模式圖用新材質重拍。
+- 重拍方法：`godot --path game --rendering-method gl_compatibility -- --mode=portraits --out=<dir>`，`home.png` 轉 `home.jpg`。
+- 本機：戰鬥規則 166/0、介面 28/0、觸控 37/37。未量度著色新增開支。美術仍待 Owner 評審。
 
 ## v1.3.10：突擊軍難度（EVD-086）
 - 第 3 階起後段城門再加厚。自動玩家每階 20 趟，第 1、2、4、6、8、10 階勝率 80、80、75、60、55、30%（之前 80、80、75、65、65、35%），接近元素弓手。每格只有 20 趟，誤差約 ±20 個百分點。
