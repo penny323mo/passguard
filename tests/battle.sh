@@ -6,4 +6,4 @@ for g in "A01 A02 A03" "A04 A05 A06" "B01 B02 B03" "B04 B05" "B06" "C01 C02 C03"
 $G --headless --path $R/game --script ${R:a}/tests/app_tests.gd > $T/app 2>&1 &
 $G --headless --path $R/game --script ${R:a}/tests/anim_live.gd > $T/live 2>&1 &
 $G --headless --path $R/game --script ${R:a}/tests/battle_tests.gd > $T/rules 2>&1; wait; cat $T/* | grep -vE "^(Godot|$)"
-n=$(cat $T/* | grep -c "^FAIL"); k=$(cat $T/* | grep -c "^PASS"); print "BATTLE $k passed, $n failed"; (( n == 0 && k >= 173 )) && ! grep -q "SCRIPT ERROR" $T/*
+n=$(cat $T/* | grep -c "^FAIL"); k=$(cat $T/* | grep -c "^PASS"); print "BATTLE $k passed, $n failed"; (( n == 0 && k >= 174 )) && ! grep -q "SCRIPT ERROR" $T/*

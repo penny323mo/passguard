@@ -9,6 +9,8 @@ var b: Battle; var cam: Camera3D; var cards := {}; var sel := -1; var sel_at := 
 func _init(battle: Battle, cam_: Camera3D) -> void:
 	b = battle; war = b as Siege; cam = cam_; gate_seen = b.sim.gate_hp; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame = Frame.new(); frame.h = self; frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(frame)
+	if not b.army.is_empty(): _medal()
+	if war: orders = ColorRect.new(); orders.mouse_filter = Control.MOUSE_FILTER_IGNORE; var om := ShaderMaterial.new(); om.shader = load("res://shaders/orders.gdshader"); orders.material = om; add_child(orders)
 	btn = Ui.Btn.new("", func() -> void: pause.emit(), "pause", Vector2(112, 112)); add_child(btn); quick = Ui.Btn.new("×1", func() -> void: faster.emit(), "small", Vector2(112, 96), 50); add_child(quick)
 	banner = Ui.label("", 60, Ui.PAPER, true); hint = Ui.label("", 46, Color("ffd9a0")); hint.add_theme_constant_override("outline_size", 14); hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); add_child(hint); add_child(banner)
 	for h: Dictionary in b.hand: _make(h, Vector2.INF, 0.0)
@@ -110,17 +112,19 @@ func _boss() -> void:
 	var w := _span() - 270.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); draw_rect(Rect2(x0 - 5, y - 5, w + 10, 38), Color(0, 0, 0, 0.8)); draw_rect(Rect2(x0, y, w * f, 28), Color("b3241a").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
 	for k in 2: draw_rect(Rect2(x0 + w * (k + 1) / 3.0 - 2, y, 4, 28), Color(0, 0, 0, 0.9))
 	Ui.text(self, Ui.serif, Tx.t("boss_name_" + b.id), Vector2(size.x * 0.5, y + 62), 46, Color("ffd9a0"), 12)
-func _skill() -> void: # the commander: dark until the skill has gathered, then it glows. Rectangles and pictures only
-	var r := skill_box(); var full := b.charge >= 1.0; var glow := 0.5 + 0.5 * sin(t * 5.0)
-	if full: draw_rect(r.grow(10), Color(1.0, 0.80, 0.35, 0.25 + 0.35 * glow))
-	draw_rect(r.grow(4), Ui.GOLD if full else Color(0.35, 0.30, 0.20)); draw_rect(r, Color("2c3c5c")); draw_texture_rect_region(Ui.art("lead_" + b.army.lead), r, Rect2(76, 60, 344, 435)); var h := r.size.y * (1.0 - b.charge)
-	if not full: draw_rect(Rect2(r.position, Vector2(r.size.x, h)), Color(0.02, 0.03, 0.05, 0.72)); draw_rect(Rect2(r.position.x, r.position.y + h - 3, r.size.x, 4), Color(Ui.GOLD, 0.8))
-	Ui.text(self, Ui.serif, Tx.t("skill_" + b.army.lead), Vector2(r.get_center().x, r.end.y + 26 * r.size.x / 152.0), int(36 * r.size.x / 152.0 * (1.0 if not turned else 0.85)), Ui.GOLD if full else Ui.MUTED, 10)
-func _power() -> void: # orders: rectangles only, so it may change every frame
-	var w := Card.SIZE.x * 3.0 + 68.0 if not turned else Card.SIZE.x * cs + 60.0; var x0 := (size.x * 0.5 if not turned else slot(0).x) - w * 0.5; var y := size.y - low_y + 22.0; var g := (w - 9.0 * 8.0) / 10.0
-	for i in 10:
-		var r := Rect2(x0 + i * (g + 8.0), y, g, 34); var f := clampf(war.power - i, 0.0, 1.0); draw_rect(r.grow(4), Color(0, 0, 0, 0.7)); draw_rect(r, Color(0.12, 0.15, 0.2, 0.9))
-		if f > 0.0: draw_rect(Rect2(r.position, Vector2(g * f, 34)), Color("e0b04a") if f >= 1.0 else Color("8a6a30"))
+const FACE := {"huo": Rect2(100, 185, 235, 235), "su": Rect2(125, 20, 285, 285), "yue": Rect2(90, 165, 290, 290)} ## the face in each commander's picture
+var medal: ColorRect
+func _medal() -> void:
+	medal = ColorRect.new(); medal.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/medal.gdshader"); medal.material = m; add_child(medal)
+	var pic := Ui.art("lead_" + b.army.lead); var f: Rect2 = FACE[b.army.lead]; var ps := pic.get_size(); m.set_shader_parameter("face", pic); m.set_shader_parameter("part", Vector4(f.position.x / ps.x, f.position.y / ps.y, f.size.x / ps.x, f.size.y / ps.y))
+func _skill() -> void: # the commander: a ring that fills while the skill gathers, then it glows. The medal is one rectangle with its own shader
+	var r := skill_box(); var full := b.charge >= 1.0; var beat := 0.5 + 0.5 * sin(t * 5.0); var m: ShaderMaterial = medal.material; m.set_shader_parameter("charge", b.charge); m.set_shader_parameter("beat", beat if full else 0.0)
+	var w := r.size.x * (1.0 + 0.04 * beat if full and not reduce else 1.0); medal.size = Vector2(w, w); medal.position = Vector2(r.get_center().x, r.position.y + r.size.x * 0.5 + 14.0) - medal.size * 0.5
+	Ui.text(self, Ui.serif, Tx.t("skill_" + b.army.lead), Vector2(r.get_center().x, r.position.y + r.size.x + 14.0 + 28.0 * r.size.x / 152.0), int(38 * r.size.x / 152.0 * (1.0 if not turned else 0.85)), Ui.GOLD if full else Ui.PAPER, 10)
+var orders: ColorRect
+func _power() -> void: # orders: one rectangle with its own shader, so it may change every frame
+	var w := Card.SIZE.x * 3.0 + 68.0 if not turned else Card.SIZE.x * cs + 60.0; var x0 := (size.x * 0.5 if not turned else slot(0).x) - w * 0.5; var y := size.y - low_y + 22.0
+	orders.size = Vector2(w + 12.0, 48.0); orders.position = Vector2(x0 - 6.0, y - 7.0); var m: ShaderMaterial = orders.material; m.set_shader_parameter("size", orders.size); m.set_shader_parameter("have", war.power); m.set_shader_parameter("beat", 0.5 + 0.5 * sin(t * 5.0) if war.power >= 9.99 and not reduce else 0.0)
 func _war_frame(ci: CanvasItem) -> void:
 	var s := b.sim; var w := _span(); var x0 := size.x * 0.5 - w * 0.5; var bw := w - 112.0 - 28.0; var full := float(b.stage.gate); var r := Rect2(x0, top_y, bw, 112); Ui.plate(ci, r, Color(Ui.IRON, 0.92), Color(Ui.INK, 0.94), Color(Ui.GOLD, 0.7), 20.0, 3.5)
 	Ui.shield(ci, Vector2(x0 + 58 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 25.0, true, true); var bar := Rect2(x0 + 104, top_y + 34, bw - 104 - 250, 44); ci.draw_rect(bar.grow(5), Color(0, 0, 0, 0.75)); ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * s.gate_hp / full, 44)), Color("c23a2a"))

@@ -50,6 +50,7 @@ func run() -> void:
 	ok("REQ-119-gate-shows-its-damage", whole and falls == 1 and ev.gate_worn == 1.0 and ev.gate_fall == 1.0, "whole %s, fell %d times" % [whole, falls])
 	app.b.sim.gate_hp -= 1; app.hud._process(0.016); ok("REQ-119-hitting-the-enemy-is-not-a-wound", app.hud.red == 0.0)
 	var knock := [Sim.Ev.GATE, 0.0, 0.0, 1]; app.sfx.muted = false; app.sfx.last.clear(); app.sfx.event(knock); ok("REQ-119-enemy-gate-sounds-like-wood", app.sfx.last.has("ram") and not app.sfx.last.has("gate") and app.sfx.bank.ram.size() == 3 and app.sfx.bank.breach.size() == 1)
+	app.hud._skill(); app.hud._power(); ok("REQ-116-medal-and-orders-follow-the-battle", app.hud.medal.material.get_shader_parameter("charge") == app.b.charge and app.hud.orders.material.get_shader_parameter("have") == app.b.power and app.hud.skill_box().grow(16).encloses(Rect2(app.hud.medal.position, app.hud.medal.size)))
 	app.start_stage("C01"); ok("REQ-119-next-battle-has-a-whole-gate", app.env.gate_worn == 0.0 and app.env.gate_fall == 0.0)
 	app.start_stage("A01"); ok("REQ-119-defender-sees-no-gatehouse", app.env.gatehouse.all(func(n: Node3D) -> bool: return not n.visible)); app.b.sim.gate_hp -= 1; app.hud._process(0.016); ok("REQ-119-own-gate-hit-flashes", app.hud.red > 0.0); app.sfx.muted = false; app.sfx.last.clear(); app.sfx.event(knock); ok("REQ-119-own-gate-rings-the-alarm", app.sfx.last.has("gate") and not app.sfx.last.has("ram"))
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
