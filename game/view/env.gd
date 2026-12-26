@@ -16,13 +16,15 @@ var scene := "forest"; var flames: Array = []
 func _init(kind := "forest") -> void:
 	scene = kind; var fort := kind == "fort"
 	rng.seed = 20261225
-	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.10, 0.13, 0.09); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.70, 0.76, 0.86); e.ambient_light_energy = 0.50; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.30; e.tonemap_white = 6.0
+	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.10, 0.13, 0.09); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.70, 0.76, 0.86); e.ambient_light_energy = 0.30; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.30; e.tonemap_white = 6.0
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color(0.45, 0.58, 0.80); sm.sky_horizon_color = Color(0.92, 0.86, 0.74); sm.ground_bottom_color = Color(0.30, 0.25, 0.18); sm.ground_horizon_color = Color(0.62, 0.54, 0.42); sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY; e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_depth_begin = 20.0; e.fog_depth_end = 40.0; e.fog_light_color = Color(0.50, 0.55, 0.52); e.fog_density = 0.35; e.fog_sky_affect = 0.0; e.adjustment_enabled = true; e.adjustment_saturation = 1.0; e.adjustment_contrast = 1.10; we.environment = e; add_child(we)
-	if fort: e.background_color = Color(0.10, 0.09, 0.11); e.ambient_light_color = Color(0.62, 0.66, 0.88); e.ambient_light_energy = 0.56; e.fog_light_color = Color(0.62, 0.50, 0.46); e.fog_density = 0.55; sm.sky_top_color = Color(0.36, 0.42, 0.66); sm.sky_horizon_color = Color(1.0, 0.72, 0.50)
+	# light with a direction: a warm low sun against a dim cool sky, so that bodies have a lit side and a dark side
+	# no SSAO and no glow: in the web renderer they switch off edge smoothing, and SSAO draws a dirty black rim round every body
+	if fort: e.background_color = Color(0.10, 0.09, 0.11); e.ambient_light_color = Color(0.62, 0.66, 0.88); e.ambient_light_energy = 0.32; e.fog_light_color = Color(0.62, 0.50, 0.46); e.fog_density = 0.55; sm.sky_top_color = Color(0.36, 0.42, 0.66); sm.sky_horizon_color = Color(1.0, 0.72, 0.50)
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility": e.fog_density *= 0.5; e.tonemap_exposure *= 0.84 if fort else 0.90 # the web renderer shows the same fog much paler and sunlit stone brighter
-	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-52, 38, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 1.7; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 27.0; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
-	if fort: sun.light_color = Color(1.0, 0.80, 0.58); sun.rotation_degrees = Vector3(-54, 34, 0)
+	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-38, 62, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 27.0; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
+	if fort: sun.light_color = Color(1.0, 0.80, 0.58); sun.rotation_degrees = Vector3(-42, 58, 0)
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(64, 34); g.mesh = pm; g.position = Vector3(0, 0, -11); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/ground%s.gdshader" % ("_fort" if fort else ""))
 	for k: Array in ([["path", "castle_brick_07"], ["soil", "dirt_aerial_03"]] if fort else [["path", "park_dirt"], ["soil", "brown_mud_leaves_01"], ["grass", "leafy_grass"]]): gm.set_shader_parameter(k[0] + "_d", tx(k[1] + "_diff_1k")); gm.set_shader_parameter(k[0] + "_n", tx(k[1] + "_nor_gl_1k"))
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; gm.set_shader_parameter("noise", ImageTexture.create_from_image(_seamless(fn))); g.material_override = gm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
@@ -36,6 +38,7 @@ func _init(kind := "forest") -> void:
 	for i in range(n1, get_child_count()): wide.append(get_child(i))
 	set_wide(false)
 const PHONE_ASPECT := 0.62
+const PITCH := 49.0 ## low enough to see faces, shields and stance instead of the tops of hats
 const FIELD := 10.2 ## attack mode looks from the army's end of the field, this far from the gate
 var attack := false; var flags: Array = []; var ground_plane: MeshInstance3D; var behind: Array[Node3D] = []; var roof: StandardMaterial3D
 func sides(on: bool) -> void:
@@ -46,7 +49,7 @@ func sides(on: bool) -> void:
 func place(cam: Camera3D, vs: Vector2) -> void:
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
 	## Wider screens (unfolded phone, landscape) keep the board size of a phone-shaped view and show more forest at the sides.
-	var asp := vs.x / vs.y; cam.fov = 38.0; var hf := 2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * minf(asp, PHONE_ASPECT)); var dist := 5.0 / 0.76 * 0.5 / tan(hf * 0.5); var pitch := deg_to_rad(55.0)
+	var asp := vs.x / vs.y; cam.fov = 38.0; var hf := 2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * minf(asp, PHONE_ASPECT)); var dist := 5.0 / 0.76 * 0.5 / tan(hf * 0.5); var pitch := deg_to_rad(PITCH)
 	cam.rotation = Vector3(-pitch, 0, 0); var fwd := Vector3(0, -sin(pitch), -cos(pitch)); var up := Vector3(0, cos(pitch), -sin(pitch)); var board := Vector3(0, 0, -1.0) # board centre is placed at 27 % from the bottom edge
 	var y := -(1.0 - 2.0 * 0.27) * tan(deg_to_rad(cam.fov) * 0.5); cam.position = board - (fwd + up * y) * dist
 	if attack: var turn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -FIELD)); cam.transform = turn * cam.transform
@@ -90,7 +93,7 @@ func _castle() -> void:
 	roof = rf; var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
 	var ir := StandardMaterial3D.new(); ir.albedo_color = Color(0.72, 0.74, 0.78); ir.metallic = 0.8; ir.roughness = 0.38
 	var fl: StandardMaterial3D = st.duplicate(); fl.albedo_color = Color(1.42, 1.34, 1.20); fl.uv1_scale = Vector3.ONE * 0.9
-	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, 0, 0.42); add_child(i); castle_parts.append(i)
+	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i)
 func _fort() -> void:
 	## Stone lane between two walls. Left walls are the right ones turned round, so both inner faces look at the lane.
 	var ms := meshes("fort"); var stone: StandardMaterial3D = castle_parts[0].material_override.duplicate(); stone.albedo_color = Color(1.10, 1.0, 0.92); stone.vertex_color_use_as_albedo = false; var fl: StandardMaterial3D = stone.duplicate(); fl.albedo_color = Color(1.4, 1.28, 1.14); fl.uv1_scale = Vector3.ONE * 0.9

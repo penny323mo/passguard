@@ -7,7 +7,7 @@ const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.24, 0.47, 0.60), Color(0.58, 0.
 const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Color(0.85, 0.22, 0.04), Color(0.42, 0.12, 0.85)]
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
 static var cheap := true ## simpler skinning for shadows and far soldiers
-static var mid := 3 ## mesh of ordinary soldiers near the wall
+static var mid := 1 ## mesh of ordinary soldiers near the wall
 func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
 	var fn := FastNoiseLite.new(); fn.seed = 9; fn.frequency = 0.03; fn.fractal_octaves = 5; var im := fn.get_seamless_image(128, 128); im.generate_mipmaps(); var wear := ImageTexture.create_from_image(im)
 	_contact(); assets = a; an = AnimState.new(a); lod = lod_; thrown.resize(Sim.MAXU)
