@@ -1,0 +1,33 @@
+name: heavy
+# Long runs that must not load the shared Mac: how hard the expedition is, and every stage in a browser on both addresses. Started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { description: 'expeditions per school and tier, 0 to skip', default: '20' }
+      stages: { description: 'addresses to play all stages on, separated by spaces, empty to skip', default: '' }
+permissions: { contents: read }
+env: { GODOT_VERSION: 4.7.2 }
+jobs:
+  balance:
+    if: inputs.runs != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { set: ['1 1', '2 2', '4 3', '6 4', '8 5', '10 5'] } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: { path: ~/godot, key: "godot-${{ env.GODOT_VERSION }}-nothreads", fail-on-cache-miss: true }
+      - run: ~/godot/godot --headless --path game --import >/dev/null 2>&1 || true
+      - env: { RUNS: "${{ inputs.runs }}", SET: "${{ matrix.set }}" }
+        run: ~/godot/godot --headless --path game --script ../tests/runs.gd -- "$RUNS" $SET 2>&1 | grep -E "RUNS|STUCK|ERROR"
+  stages:
+    if: inputs.stages != ''
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: tests/backend/package-lock.json }
+      - run: cd tests/backend && npm ci --ignore-scripts
+      - env: { STAGES: "${{ inputs.stages }}", WORKERS: '1', PATIENCE: '2', EXTRA: '&dpr=0.4' }
+        run: bad=0; for u in $STAGES; do echo "== $u"; curl -s "${u}version.json" | head -2; node tests/web/stages.test.mjs "$u" || bad=1; done; exit $bad
