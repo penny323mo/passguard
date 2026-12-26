@@ -14,7 +14,15 @@ static func plate(ci: CanvasItem, r: Rect2, top: Color, low: Color, edge := GOLD
 	for v in p: col.append(top.lerp(low, (v.y - r.position.y) / r.size.y))
 	var sh := cut(Rect2(r.position + Vector2(0, 9), r.size), c); ci.draw_colored_polygon(sh, Color(0, 0, 0, 0.38 * minf(1.0, top.a + 0.1))); ci.draw_polygon(p, col); p.append(p[0]); ci.draw_polyline(p, edge, w, true)
 	if inner: var q := cut(r.grow(-11), c - 5.0); q.append(q[0]); ci.draw_polyline(q, Color(edge, edge.a * 0.35), 2.0, true)
-static func diamond(ci: CanvasItem, at: Vector2, s: float, c: Color) -> void: ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s), at + Vector2(s, 0), at + Vector2(0, s), at + Vector2(-s, 0)]), c)
+static func diamond(ci: CanvasItem, at: Vector2, s: float, c: Color) -> void: # a turned rectangle, which needs no buffer of its own
+	ci.draw_set_transform(at, PI * 0.25); ci.draw_rect(Rect2(-s * 0.7071, -s * 0.7071, s * 1.4142, s * 1.4142), c); ci.draw_set_transform(Vector2.ZERO)
+static var disc_tex: ImageTexture
+static func disc(ci: CanvasItem, at: Vector2, r: float, c: Color) -> void:
+	if disc_tex == null:
+		var im := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in 128: for x in 128: im.set_pixel(x, y, Color(1, 1, 1, clampf(63.0 - Vector2(x - 63.5, y - 63.5).length(), 0.0, 1.0)))
+		im.generate_mipmaps(); disc_tex = ImageTexture.create_from_image(im)
+	ci.draw_texture_rect(disc_tex, Rect2(at - Vector2.ONE * r * 1.016, Vector2.ONE * r * 2.032), false, c)
 static func text(ci: CanvasItem, f: Font, t: String, c: Vector2, size: int, col: Color, outline := 0) -> void: # centred on a point
 	var s := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size); var at := Vector2(c.x - s.x * 0.5, c.y + (f.get_ascent(size) - f.get_descent(size)) * 0.5)
 	if outline > 0: ci.draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(0, 0, 0, 0.85 * col.a))

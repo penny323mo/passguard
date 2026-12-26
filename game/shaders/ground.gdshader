@@ -14,7 +14,8 @@ void fragment() {
 	vec3 p = mix(texture(path_d, a).rgb, texture(path_d, a2).rgb, smoothstep(0.35, 0.65, n2));
 	p = mix(vec3(dot(p, vec3(0.333))), p, 0.30) * vec3(0.96, 0.88, 0.83); p *= 0.78 + 0.42 * n; // worn, dry, pale
 	float rut = smoothstep(0.62, 0.72, n2 * 0.6 + n * 0.5); p *= 1.0 - rut * 0.10;
-	vec3 so = texture(soil_d, wp.xz * 0.36).rgb * vec3(0.72, 0.74, 0.66); vec3 gr = texture(grass_d, wp.xz * 0.40).rgb * vec3(0.50, 0.72, 0.34);
+	p = mix(textureLod(path_d, a, 6.0).rgb * vec3(0.98, 0.92, 0.95) * (0.80 + 0.36 * n), p, 0.34); p = mix(vec3(dot(p, vec3(0.333))), p, 0.30) * vec3(1.06, 1.01, 1.02); // trodden earth: broad soft tones, little grain
+	vec3 so = texture(soil_d, wp.xz * 0.36).rgb * vec3(0.72, 0.74, 0.66); vec3 gr = mix(textureLod(grass_d, wp.xz * 0.40, 5.0).rgb, texture(grass_d, wp.xz * 0.40).rgb, 0.55) * vec3(0.46, 0.53, 0.40); gr = mix(vec3(dot(gr, vec3(0.333))), gr, 0.75); so = mix(textureLod(soil_d, wp.xz * 0.36, 5.0).rgb * vec3(0.66, 0.66, 0.60), so, 0.5);
 	ALBEDO = p * (1.0 - s - g) + so * s + gr * g;
-	NORMAL_MAP = texture(path_n, a).rgb * (1.0 - s - g) + texture(soil_n, wp.xz * 0.36).rgb * s + texture(grass_n, wp.xz * 0.40).rgb * g; NORMAL_MAP_DEPTH = 1.1; ROUGHNESS = 0.93; SPECULAR = 0.2;
+	NORMAL_MAP = texture(path_n, a).rgb * (1.0 - s - g) + texture(soil_n, wp.xz * 0.36).rgb * s + texture(grass_n, wp.xz * 0.40).rgb * g; NORMAL_MAP_DEPTH = 0.6; ROUGHNESS = 0.93; SPECULAR = 0.2;
 }

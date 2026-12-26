@@ -22,9 +22,9 @@ func _ready() -> void:
 	J[-1][2].append([K.CATAPULT, 1.45, -0.9, 2.9, T.IDLE, 0.0, -1]); J[-1][2].append([K.CATAPULT, -1.45, -0.9, 3.3, T.IDLE, 0.0, -1])
 	for j: Array in J:
 		var sv := SubViewport.new(); sv.size = j[1]; sv.own_world_3d = true; sv.transparent_bg = true; sv.msaa_3d = Viewport.MSAA_8X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(sv)
-		var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.72, 0.78, 0.92); e.ambient_light_energy = 0.55; e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = 1.02; e.tonemap_white = 5.0
+		var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.72, 0.78, 0.92); e.ambient_light_energy = 0.55; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.02; e.tonemap_white = 5.0
 		var sky := Sky.new(); sky.sky_material = ProceduralSkyMaterial.new(); e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; we.environment = e; sv.add_child(we)
-		for l: Array in [[Vector3(-38, 205, 0), Color(1, 0.92, 0.8), 2.2], [Vector3(-20, 20, 0), Color(0.6, 0.75, 1.0), 1.6], [Vector3(-10, 130, 0), Color(1, 0.7, 0.45), 0.8]]: var d := DirectionalLight3D.new(); d.rotation_degrees = l[0]; d.light_color = l[1]; d.light_energy = l[2]; d.shadow_enabled = l[2] > 2.0; d.directional_shadow_max_distance = 12.0; sv.add_child(d)
+		for l: Array in [[Vector3(-38, 205, 0), Color(1, 0.92, 0.8), 1.7], [Vector3(-20, 20, 0), Color(0.6, 0.72, 0.9), 0.8], [Vector3(-10, 130, 0), Color(1, 0.7, 0.45), 0.5]]: var d := DirectionalLight3D.new(); d.rotation_degrees = l[0]; d.light_color = l[1]; d.light_energy = l[2]; d.shadow_enabled = l[2] > 1.5; d.directional_shadow_max_distance = 12.0; sv.add_child(d)
 		var s := Sim.new(conf, 1)
 		for u: Array in j[2]:
 			var i := s.spawn(u[0], u[0] in [K.LIGHT, K.AXE, K.GIANT, K.GENERAL], u[1], u[2], 0, 0); s.yaw[i] = u[3]; s.pyaw[i] = u[3]; s.st[i] = u[4]; s.st_t[i] = u[5]

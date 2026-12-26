@@ -31,6 +31,8 @@
 | DEC-015 | Supabase 雲端部署暫緩；保留 schema、migration、RLS、同步接口及本地存檔；不影響其他 Supabase project；維持 SDD v1.1 基線 | Owner 2026-12-26 |
 | DEC-016 | M0-R1：批准在 M0 內診斷及優化效能；Owner 不擔任 QA；批准內屏及不同比例版面，以環境延伸填滿，核心戰場不變；最低 iPhone 型號暫不鎖定 | Owner 2026-12-26 |
 | DEC-017 | M0 以 CONDITIONAL PROCEED、TECHNICAL DEBT RETAINED 結束；**批准進入 M1 正式開發**。玩法、美術、效能及 QA 三線並行；兩個模式各先完成一關完整循環；取代「M0 全部驗收後才進入 M1」 | Owner 2026-12-26 |
+| DEC-018 | 美術方向：模型形狀保留；材質及光影以 Unreal Engine 5 的寫實觀感及參考片為目標，去除過銳、過鮮、過亮的玩具感 | Owner 2026-12-26 |
+| DEC-019 | 擴展可玩性：防守不可在十格擺滿後失去決定；加入進攻模式（對方守、玩家攻）。玩法設計由 Lead Developer 主導 | Owner 2026-12-26 |
 
 **三類資料分開：** 影片所見（A 報告 OBSERVED）、推斷（INFERRED）、Owner 決策（DEC）。採用某機制不等於影片已證實原遊戲有此規則。
 

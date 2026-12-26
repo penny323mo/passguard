@@ -12,7 +12,7 @@ uniform vec4 cloth : source_color = vec4(0.0); // a = 1 replaces the blue cloth,
 uniform vec3 glow : source_color = vec3(0.0);
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 varying flat vec2 flash;
-varying flat vec4 tint; varying flat float who;
+varying flat vec4 tint; varying flat float who; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying float high; // height above the ground, in cells
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
 uniform bool light = false; // shadows and far soldiers: two bones and the nearest frame
 void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out vec4 D) {
@@ -26,10 +26,12 @@ void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out v
 	}
 }
 void vertex() {
+	rest = vec2(VERTEX.x + VERTEX.z * 0.7, VERTEX.y);
 	float look = floor(INSTANCE_CUSTOM.z * 0.5), wb = INSTANCE_CUSTOM.z - look * 2.0;
 	vec4 A, C, D; clip(INSTANCE_CUSTOM.x + COLOR.a, CUSTOM0, CUSTOM1, true, A, C, D);
 	if (wb > (light ? 0.5 : 0.01)) { vec4 a, c, d; clip(INSTANCE_CUSTOM.y, CUSTOM0, CUSTOM1, false, a, c, d); if (light) wb = 1.0; A = mix(A, a, wb); C = mix(C, c, wb); D = mix(D, d, wb); }
 	vec4 p = vec4(VERTEX, 1.0); VERTEX = vec3(dot(A, p), dot(C, p), dot(D, p));
+	high = VERTEX.y;
 	NORMAL = normalize(vec3(dot(A.xyz, NORMAL), dot(C.xyz, NORMAL), dot(D.xyz, NORMAL)));
 	TANGENT = normalize(vec3(dot(A.xyz, TANGENT), dot(C.xyz, TANGENT), dot(D.xyz, TANGENT)));
 	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); who = look; tint = vec4(COLOR.rgb, 1.0);
@@ -39,10 +41,13 @@ void fragment() {
 	float w1 = fract(who * 0.375 + 0.06), w2 = fract(who * 0.625 + 0.1), mx = max(al.r, max(al.g, al.b)), mn = min(al.r, min(al.g, al.b)), sat = (mx - mn) / (mx + 0.001);
 	float dyed = smoothstep(0.55, 0.80, sat); // strong red or blue cloth: fresh, faded or dark dye
 	al *= mix(vec3(1.0), mix(vec3(0.62, 0.60, 0.66), vec3(1.30, 1.22, 1.12), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
-	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl); al = mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.84); vec3 o = texture(t_orm, UV).rgb;
+	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl); vec3 o = texture(t_orm, UV).rgb;
+	// dyed wool and worn steel: deep colour, no pure red or blue, darker in folds and towards the feet
+	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.56 : 0.66, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.50, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.62, 1.0, o.r); al *= mix(vec3(0.80, 0.70, 0.62), vec3(1.0), smoothstep(0.0, 0.22, high));
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
-	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = o.r; AO_LIGHT_AFFECT = 0.35; ROUGHNESS = clamp(o.g, 0.25, 1.0); METALLIC = o.b * 0.75; SPECULAR = 0.4;
-	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 1.0;
+	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
+	float wr = texture(wear, rest * vec2(0.9, 0.55) + who * 0.13).r * 0.65 + texture(wear, rest * 3.1 + who * 0.31).r * 0.35; ALBEDO *= mix(1.0, 0.62 + 0.80 * wr, 0.35 + 0.65 * max(dyed, bl)); // sun-faded and soiled patches, different on each man
+	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 0.8;
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = rim_col * f * 0.22 * al * 2.0 + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
+	EMISSION = rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
 }

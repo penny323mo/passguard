@@ -3,15 +3,16 @@ class_name CrowdR3 extends Node3D
 var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; var far: Array = []; var far_from := 7.0; var lod := 1; var thrown := PackedFloat32Array(); var us_anim := 0.0; var us_write := 0.0
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1)]
 const SLOTS := 12 ## kinds 0 to 6, then the element archer without and with each element
-const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.42, 0.80, 1.0), Color(0.95, 0.72, 0.16), Color(0.90, 0.20, 0.06), Color(0.52, 0.20, 0.86)]
+const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.24, 0.47, 0.60), Color(0.58, 0.40, 0.10), Color(0.50, 0.10, 0.04), Color(0.29, 0.13, 0.46)]
 const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Color(0.85, 0.22, 0.04), Color(0.42, 0.12, 0.85)]
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
 static var cheap := true ## simpler skinning for shadows and far soldiers
 static var mid := 3 ## mesh of ordinary soldiers near the wall
 func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
-	assets = a; an = AnimState.new(a); lod = lod_; thrown.resize(Sim.MAXU)
+	var fn := FastNoiseLite.new(); fn.seed = 9; fn.frequency = 0.03; fn.fractal_octaves = 5; var im := fn.get_seamless_image(128, 128); im.generate_mipmaps(); var wear := ImageTexture.create_from_image(im)
+	_contact(); assets = a; an = AnimState.new(a); lod = lod_; thrown.resize(Sim.MAXU)
 	for k in SLOTS:
-		var A: UnitAssets = a[mini(k, 7)]; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/crowd.gdshader"); ma.set_shader_parameter("bones", A.tex); A.textures(ma); ma.set_shader_parameter("rim_col", Color(0.55, 0.7, 1.0) if k < 3 or k > 6 else Color(1.0, 0.72, 0.5)); var pair := []
+		var A: UnitAssets = a[mini(k, 7)]; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/crowd.gdshader"); ma.set_shader_parameter("bones", A.tex); ma.set_shader_parameter("wear", wear); A.textures(ma); ma.set_shader_parameter("rim_col", Color(0.55, 0.7, 1.0) if k < 3 or k > 6 else Color(1.0, 0.72, 0.5)); var pair := []
 		if k > 6: ma.set_shader_parameter("cloth", CLOTH[k - 7]); ma.set_shader_parameter("glow", GLOW[k - 7])
 		var lm: ShaderMaterial = ma.duplicate(); lm.set_shader_parameter("light", true); mats.append_array([ma, lm])
 		for l in [lod_ if k in FINE or k >= Sim.Kind.HERO else mid, shadow_lod, 2]: # near bodies, shadows, far bodies
@@ -20,12 +21,19 @@ func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
 		mm.append(pair); var b := PackedFloat32Array(); b.resize(Sim.MAXU * 20); buf.append(b); far.append(b.duplicate())
 
 var mats: Array[ShaderMaterial] = []
+var under := MultiMesh.new(); var ub := PackedFloat32Array() ## contact shadows, one flat patch per body
+func _contact() -> void:
+	var q := PlaneMesh.new(); q.size = Vector2.ONE; under.transform_format = MultiMesh.TRANSFORM_3D; under.use_colors = true; under.mesh = q; under.instance_count = Sim.MAXU; under.visible_instance_count = 0; under.custom_aabb = AABB(Vector3(-5, -1, -24), Vector3(10, 4, 28)); ub.resize(Sim.MAXU * 16)
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/contact.gdshader"); m.render_priority = -1; var n := MultiMeshInstance3D.new(); n.multimesh = under; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+func _patch(j: int, px: float, pz: float, w: float, a: float) -> void:
+	var o := j * 16; ub[o] = w; ub[o+3] = px; ub[o+5] = 1.0; ub[o+7] = 0.016; ub[o+10] = w; ub[o+11] = pz; ub[o+15] = a
 func calm(on: bool) -> void:
 	for m in mats: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	for i in s.n:
 		if s.used[i]: an.update(s, i, dt)
+	var bodies := 0
 	var t1 := Time.get_ticks_usec(); var cnt := []; cnt.resize(SLOTS); cnt.fill(0); var fcnt := cnt.duplicate()
 	for i in s.n:
 		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT: continue
@@ -52,8 +60,11 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o] = c; b[o+1] = -n * sp; b[o+2] = n * cp; b[o+3] = lerpf(s.px[i], s.x[i], alpha) + h2 * loose
 		b[o+4] = 0.0; b[o+5] = sc * cp; b[o+6] = sc * sp; b[o+7] = py
 		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose
+		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up if st != Sim.St.DEAD or s.st_t[i] < Sim.CORPSE else 0.0); bodies += 1
 		var v := 0.90 + 0.18 * h; b[o+12] = v * tc.r; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
 		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * floorf(fmod(h * 5.7, 1.0) * 8.0); b[o+19] = minf(0.99, s.flash[i])
+	under.visible_instance_count = bodies
+	if bodies > 0: under.buffer = ub
 	for k in SLOTS:
 		mm[k][0].visible_instance_count = cnt[k]; mm[k][2].visible_instance_count = fcnt[k]; mm[k][1].visible_instance_count = cnt[k] + fcnt[k]
 		if cnt[k] > 0: mm[k][0].buffer = buf[k]

@@ -91,7 +91,7 @@ const PG = window.PG = (() => {
   const args = o => ['--', ...Object.entries(o).map(([k, v]) => `--${k}=${v}`)];
   function gameArgs() {
     if (q.get('mode') === 'bench') return args({ mode: 'bench', count: +q.get('count') || 160, secs: +q.get('secs') || 60, crowd: q.get('crowd') === 'r1' ? 'r1' : 'r3', load: +q.get('load') || 1, x: (q.get('x') || '').replace(/[^a-z0-9,]/g, ''), scene: q.get('scene') === 'fort' ? 'fort' : 'forest', lod: +(q.get('lod') || 1), scale: Math.min(1, Math.max(0.3, +q.get('scale') || 1)), fixed: q.get('fixed') === '1' ? 1 : 0 });
-    const o = { mode: q.get('mode') === 'demo' ? 'demo' : 'play', secs: 100000 }; if (q.get('freeze')) Object.assign(o, { skip: Math.min(60, +q.get('freeze') || 0), x: 'freeze,' + (q.get('x') || '').replace(/[^a-z0-9,]/g, '') }); for (const k of ['dense', 'auto']) if (q.get(k) === '1') o[k] = 1; for (const k of ['tour', 'plan']) if (/^\w+$/.test(q.get(k) || '')) o[k] = q.get(k); if (q.get('probe') === '1') o.probe = 1; if (q.get('scale')) o.scale = +q.get('scale') || 1; return args(o);
+    const o = { mode: q.get('mode') === 'demo' ? 'demo' : 'play', secs: 100000 }; if (q.get('freeze')) Object.assign(o, { skip: Math.min(60, +q.get('freeze') || 0), x: 'freeze,' + (q.get('x') || '').replace(/[^a-z0-9,]/g, '') }); for (const k of ['dense', 'auto']) if (q.get(k) === '1') o[k] = 1; for (const k of ['tour', 'plan']) if (/^\w+$/.test(q.get(k) || '')) o[k] = q.get(k); if (/^[\w.]+$/.test(q.get('again') || '')) o.again = q.get('again'); if (q.get('probe') === '1') o.probe = 1; if (q.get('scale')) o.scale = +q.get('scale') || 1; return args(o);
   }
   function show(text) {
     $('cover').hidden = false; $('bar').hidden = true; $('acts').textContent = ''; const o = $('out'); o.hidden = false; o.textContent = text;
@@ -121,9 +121,9 @@ const PG = window.PG = (() => {
   const DKEY = 'pg:diag:' + base, D = { build: '', started: new Date().toISOString(), device: null, rows: [], events: [] }; let saveAt = 0, best = 0, slow = false;
   const note = (type, info) => { D.events.push({ at_ms: Math.round(performance.now()), type, ...info }); if (D.events.length > 200) D.events.shift(); };
   function tick(json) {
-    const r = JSON.parse(json); r.px = canvas.width + 'x' + canvas.height; r.vis = document.visibilityState[0]; D.rows.push(r); if (D.rows.length > 1800) D.rows.shift();
+    const r = JSON.parse(json); r.px = canvas.width + 'x' + canvas.height; r.vis = document.visibilityState[0]; D.rows.push(r); if (D.rows.length > 600) D.rows.shift();
     const l = D.rows.slice(-5), f = l.reduce((a, x) => a + x.fps, 0) / l.length; if (l.length === 5) { best = Math.max(best, f); if (!slow && f < best * 0.8) { slow = true; note('slowdown', { from: +best.toFixed(1), to: +f.toFixed(1), clock: r.clock, live: r.live }); } else if (slow && f > best * 0.93) { slow = false; note('recovered', { to: +f.toFixed(1), clock: r.clock }); } }
-    if (performance.now() - saveAt > 10000) keep();
+    if (performance.now() - saveAt > 30000) keep();
   }
   function keep() { saveAt = performance.now(); D.build = log.build || ''; D.device = device(); D.page = log; try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { D.rows.splice(0, 300); } }
   addEventListener('resize', () => note('viewport', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio })); document.addEventListener('visibilitychange', () => { note('visibility', { state: document.visibilityState }); if (document.hidden && D.rows.length) keep(); });
