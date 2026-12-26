@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.8：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.9：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,10 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.9：士兵著色減負（EVD-085）
+- 開支分項（v1.3.8，同一部 GitHub Mac，每項三次，熄去該項後每格慳多少）：士兵約 45%、邊緣平滑約 22%、地面 6–8%、植物 3–7%、城牆 3–6%、特效 2–3%。影子濾鏡質素無影響；熄影子反而更慢，原因未明，故保留。不代表 iPhone。
+- 遠兵不再計算看不見的布紋、摺痕及法線；近兵只在裙擺處計摺痕。遠近對照圖肉眼無可見差別（SSIM 0.993／0.987）。
 
 ## v1.3.8：搬移進度（EVD-084）
 - 設定加「搬移進度」：抄出進度碼，在另一邊貼入。用於 Safari 與主畫面版、GitHub Pages 與 Vercel 之間，因為兩者分開儲存。碼只在裝置內產生，不傳送。

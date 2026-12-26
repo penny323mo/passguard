@@ -4,7 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B + 2 x look (0 to 7), w = flash code (integer part = colour id, fraction = strength).
 // COLOR: rgb = tint, a = fraction of row A. Whole and fraction travel apart because the Compatibility renderer stores instance data as 16-bit floats.
 uniform sampler2D bones : filter_nearest, repeat_disable;
-uniform sampler2D t_albedo : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D t_albedo : source_color, filter_linear_mipmap;
 uniform sampler2D t_orm : hint_default_white, filter_linear_mipmap;
 uniform sampler2D t_normal : hint_normal, filter_linear_mipmap;
 uniform vec3 rim_col : source_color = vec3(0.5, 0.6, 0.8);
@@ -50,11 +50,17 @@ void fragment() {
 	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
 	vec3 up_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; float sky = 0.5 + 0.5 * up_n.y; occ *= mix(0.45, 1.0, sky); ALBEDO *= mix(vec3(0.72, 0.70, 0.76), vec3(1.0), smoothstep(0.15, 0.75, sky)); AO = occ;
 	ALBEDO *= mix(vec3(1.0), vec3(0.50, 0.55, 0.62), o.b); ROUGHNESS = mix(ROUGHNESS, clamp(o.g * 0.95 + 0.02, 0.30, 0.62), o.b); // steel: dark and cool, bright only where the sun strikes it
-	float wr = texture(wear, rest * vec2(0.9, 0.55) + who * 0.13).r * 0.65 + texture(wear, rest * 3.1 + who * 0.31).r * 0.35; ALBEDO *= mix(1.0, 0.62 + 0.80 * wr, 0.35 + 0.65 * max(dyed, bl)); // sun-faded and soiled patches, different on each man
-	// hanging wool: folds that run down the skirt, deeper towards the hem, and a hem that has dragged through dust
-	float wool = max(dyed, bl), hang = wool * smoothstep(0.66, 0.42, rest.y); float an = atan(ring.x, ring.y); float fold = sin(an * 12.0 + who * 1.9 + 1.3 * sin(an * 3.0 + who)); float dust = wool * smoothstep(0.40, 0.27, rest.y + 0.05 * (wr - 0.5));
-	ALBEDO *= 1.0 + hang * (0.34 * fold - 0.12); ALBEDO = mix(ALBEDO, vec3(0.150, 0.120, 0.090), dust * 0.42); ALBEDO *= mix(1.0, 0.90 + 0.20 * step(0.5, fract(rest.y * 95.0 + rest.x * 95.0)), wool * 0.5 * (1.0 - smoothstep(0.2, 0.6, fwidth(rest.y * 95.0)))); // coarse weave, only where it is large enough to see
-	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 0.8;
+	float wr = texture(wear, rest * vec2(0.9, 0.55) + who * 0.13).r; wr = light ? wr * 0.65 + 0.175 : wr * 0.65 + texture(wear, rest * 3.1 + who * 0.31).r * 0.35; ALBEDO *= mix(1.0, 0.62 + 0.80 * wr, 0.35 + 0.65 * max(dyed, bl)); // sun-faded and soiled patches, different on each man
+	if (!light) { // too fine to see on a far soldier, about thirty pixels tall
+		// hanging wool: folds that run down the skirt, deeper towards the hem, and a hem that has dragged through dust
+		float wool = max(dyed, bl), hang = wool * smoothstep(0.66, 0.42, rest.y), threads = fwidth(rest.y * 95.0);
+		if (hang > 0.0) {
+			float an = atan(ring.x, ring.y); float fold = sin(an * 12.0 + who * 1.9 + 1.3 * sin(an * 3.0 + who)); float dust = wool * smoothstep(0.40, 0.27, rest.y + 0.05 * (wr - 0.5));
+			ALBEDO *= 1.0 + hang * (0.34 * fold - 0.12); ALBEDO = mix(ALBEDO, vec3(0.150, 0.120, 0.090), dust * 0.42);
+		}
+		ALBEDO *= mix(1.0, 0.90 + 0.20 * step(0.5, fract(rest.y * 95.0 + rest.x * 95.0)), wool * 0.5 * (1.0 - smoothstep(0.2, 0.6, threads))); // coarse weave, only where it is large enough to see
+		NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 0.8;
+	}
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
 }
