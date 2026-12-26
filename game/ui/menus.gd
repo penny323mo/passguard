@@ -176,7 +176,8 @@ func settings(from_pause: bool) -> void:
 		if k == "vibrate" and not Platform.can_vibrate(): continue
 		var p := Ui.Plate.new(Vector2(1000, 150), Color(Ui.GOLD, 0.4)); box.add_child(p); _put(Ui.label(Tx.t(k), 54, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(56, 36), p); var on: bool = o[k]; var b := _btn(Tx.t(("left" if on else "right") if k == "hand" else ("on" if on else "off")), func() -> void: app.toggle(k); settings(from_pause), "main" if on and k != "hand" else "plain", Vector2(220, 106), 48); _put(b, Vector2(750, 22), p); b.size = b.custom_minimum_size
 	gap(20)
-	if Platform.web() and not from_pause: box.add_child(_btn(Tx.t("perf"), Platform.open_tests, "plain", Vector2(520, 116), 46))
+	if Platform.web() and not from_pause:
+		var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 24); box.add_child(h); h.add_child(_btn(Tx.t("move"), Platform.open_move, "plain", Vector2(488, 116), 46)); h.add_child(_btn(Tx.t("perf"), Platform.open_tests, "plain", Vector2(488, 116), 46))
 	if app.save.status == "newer": box.add_child(Ui.label(Tx.t("newer_save"), 36, Color("f0a08a")))
 	box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 126), 54))
 func replays() -> void:

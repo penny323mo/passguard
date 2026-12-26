@@ -20,6 +20,8 @@ static func tick(json: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").tick(json)
 static func open_tests() -> void:
 	if web(): JavaScriptBridge.get_interface("PG").tests()
+static func open_move() -> void: ## carry the save between Safari and the home-screen app
+	if web(): JavaScriptBridge.get_interface("PG").move()
 static func report(json: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").report(json)
 static func vibrate(ms: int) -> void:

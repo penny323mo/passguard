@@ -78,8 +78,8 @@ const PG = window.PG = (() => {
     canvas.style.width = w + 'px'; canvas.style.height = H + 'px'; const cw = Math.round(w * d), ch = Math.round(H * d); if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   }
   function guard() {
-    for (const t of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) addEventListener(t, e => e.preventDefault(), { passive: false });
-    addEventListener('touchmove', e => { if (!e.target.closest('#out')) e.preventDefault(); }, { passive: false });
+    for (const t of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) addEventListener(t, e => { if (e.target.id !== 'code') e.preventDefault(); }, { passive: false });
+    addEventListener('touchmove', e => { if (!e.target.closest('#out,#code')) e.preventDefault(); }, { passive: false });
     addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); addEventListener('pageshow', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
     setInterval(() => { if (!document.hidden && was !== innerWidth + 'x' + tall()) fit(); }, 500); // folding does not always send an event
     // After a lost WebGL context no further frame may run.
@@ -118,10 +118,25 @@ const PG = window.PG = (() => {
   }
   const suiteUrl = n => `${base}?mode=bench&count=${SUITE[n - 1]}&secs=40&suite=${n}`;
   const testMenu = () => { $('cover').hidden = false; $('bar').hidden = true; msg('效能測試期間請保持畫面開啟'); act('短測：30 至 200 人，約 4 分鐘', () => { localStorage.removeItem(key); location.href = suiteUrl(1); }); act('耐久：160 人，20 分鐘', () => { location.href = `${base}?mode=bench&count=160&secs=1215`; }); { const last = localStorage.getItem(DKEY); if (last) act('上一局診斷紀錄', () => { msg('只存於此裝置，按分享才會傳出'); show(last); }); } act('返回遊戲', () => { location.href = base; }); };
+  // ---------- moving progress: a home-screen app and Safari keep separate storage, and so does every address. The code is the save itself; nothing is sent anywhere.
+  const pipe = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
+  async function packCode(s) { let b = new TextEncoder().encode(s), k = 'PG0.'; if (window.CompressionStream) { b = await pipe(b, new CompressionStream('gzip')); k = 'PG1.'; } let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return k + btoa(t); }
+  async function openCode(c) { // the save inside, or '' if anything is missing or changed
+    try { c = c.replace(/\s+/g, ''); if (!/^PG[01]\./.test(c)) return ''; let b = Uint8Array.from(atob(c.slice(4)), x => x.charCodeAt(0)); if (c[2] === '1') b = await pipe(b, new DecompressionStream('gzip')); const s = new TextDecoder().decode(b); return await intact(s) && JSON.parse(s).schema <= 1 ? s : ''; } catch { return ''; }
+  }
+  async function moveMenu() {
+    $('cover').hidden = false; $('bar').hidden = true; $('acts').textContent = ''; const box = $('code'), home = () => { location.href = base; }; box.hidden = true; box.value = ''; const old = localStorage.getItem(P + 'before_move');
+    msg('主畫面版與 Safari 的進度分開儲存。在舊的一邊抄出進度碼，到新的一邊貼入。');
+    if (api.saved) act('抄出進度碼', async () => { const c = await packCode(api.saved); box.hidden = false; box.readOnly = true; box.value = c; try { await navigator.clipboard.writeText(c); msg('已複製進度碼。到另一邊開啟「設定」、「搬移進度」，然後貼入。'); } catch { box.focus(); box.select(); msg('請長按選取下面全部文字，然後複製。'); } });
+    act('貼入進度碼', () => { $('acts').textContent = ''; box.hidden = false; box.readOnly = false; box.value = ''; msg('把進度碼貼在下面。這裏現有的進度會被取代，之後仍可還原。');
+      act('使用這個進度', async () => { const s = await openCode(box.value); if (!s) { msg('進度碼不完整或不正確，現有進度沒有改動。'); return; } if (api.saved) localStorage.setItem(P + 'before_move', api.saved); if (!await save(s)) { msg('未能儲存，現有進度沒有改動。'); return; } home(); }); act('取消', moveMenu); });
+    if (old && old !== api.saved) act('還原搬移前的進度', async () => { if (await intact(old) && await save(old)) { localStorage.removeItem(P + 'before_move'); home(); } else msg('未能還原。'); });
+    act('返回遊戲', home);
+  }
   async function start(cfg) {
     canvas = $('canvas'); T('page_ms'); guard(); fit(); const lock = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
     await prepare(); api.saved = await loadSave();
-    if (q.has('test')) return testMenu();
+    if (q.has('test')) return testMenu(); if (q.has('move')) return moveMenu();
     const miss = Engine.getMissingFeatures({ threads: cfg.GODOT_THREADS_ENABLED || false }); if (miss.length) return fail('此瀏覽器未能執行遊戲：' + miss.join('、'));
     Object.assign(cfg, { canvas, canvasResizePolicy: 0, args: gameArgs(), focusCanvas: true }); if (q.get('mode') === 'bench') lock();
     try { await new Engine(cfg).startGame({ onProgress: (a, b) => { if (b > 0) msg('載入遊戲', a / b); } }); } catch (e) { fail('遊戲啟動失敗：' + (e.message || e), e); }
@@ -138,6 +153,6 @@ const PG = window.PG = (() => {
   addEventListener('resize', () => note('viewport', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio })); document.addEventListener('visibilitychange', () => { note('visibility', { state: document.visibilityState }); if (document.hidden && D.rows.length) keep(); });
   addEventListener('error', e => note('error', { message: String(e.message) })); addEventListener('unhandledrejection', e => note('error', { message: String(e.reason) }));
   const inset = side => { const e = document.createElement('div'); e.style.cssText = `position:fixed;visibility:hidden;height:env(safe-area-inset-${side})`; document.body.append(e); const h = e.offsetHeight; e.remove(); return h / Math.max(1, side === 'left' || side === 'right' ? innerWidth : tall()); };
-  const api = { hides: 0, coarser, finest, get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, get safeLeft() { return inset('left'); }, get safeRight() { return inset('right'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
+  const api = { hides: 0, coarser, finest, get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, get safeLeft() { return inset('left'); }, get safeRight() { return inset('right'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, move() { location.href = base + '?move'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
   return api;
 })();

@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.7：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.8：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,10 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.8：搬移進度（EVD-084）
+- 設定加「搬移進度」：抄出進度碼，在另一邊貼入。用於 Safari 與主畫面版、GitHub Pages 與 Vercel 之間，因為兩者分開儲存。碼只在裝置內產生，不傳送。
+- 損壞的碼會被拒，現有進度不變；取代後可還原上一份。`tests/web/move.test.mjs` 8 項。真機剪貼簿未測。
 
 ## v1.3.7：手機主畫面圖示（EVD-083）
 - 修正 Owner 回報：加入主畫面仍見舊圖。原因：圖示檔自 M0 起從未更換。現由 `uiart.py` 的 `app` 以標誌同一立體模型渲染，並改用新檔名避開舊快取；建置時檢查圖示齊全。

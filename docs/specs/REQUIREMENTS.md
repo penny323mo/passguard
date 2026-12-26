@@ -69,6 +69,7 @@
 | PG-REQ-115 | REQ-115-*、FIT-* | Owner 2026-12-26：兩倍及三倍速；所有螢幕形狀不切畫面 | Mac 自動化通過；iPhone Duo 真機待確認 | UNVERIFIED |
 | PG-REQ-116 | REQ-116-*、`tests/web/run.test.mjs` | DEC-021 遠征：每局路線、敵軍及寶物不同，十步至敵帥，十階難度，每日同圖 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-117 | REQ-117-*、FIT-* | DEC-021 主畫面、標誌、圖示及框；iPhone Duo 內外屏、打直打橫、開合途中不重開戰鬥 | Mac 自動化通過；真機及美術評審待 Owner | UNVERIFIED |
+| PG-REQ-118 | MOVE-*、`tests/web/move.test.mjs` | Owner 2026-12-26 主畫面圖示回報衍生：進度可在 Safari、主畫面版及兩個網址之間搬移，可還原 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

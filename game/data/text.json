@@ -380,6 +380,7 @@
   "relic_bargain_d": "巨漢及主將少用一點軍令",
   "relic_wardrum": "戰鼓車",
   "relic_wardrum_d": "定時為我軍最多一路擂鼓",
-  "worn": "城門舊傷未修，只剩 %d"
+  "worn": "城門舊傷未修，只剩 %d",
+  "move": "搬移進度"
  }
 }
