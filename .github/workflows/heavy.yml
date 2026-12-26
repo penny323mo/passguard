@@ -5,6 +5,7 @@ on:
     inputs:
       runs: { description: 'expeditions per school and tier, 0 to skip', default: '20' }
       stages: { description: 'addresses to play all stages on, separated by spaces, empty to skip', default: '' }
+      cost: { description: 'releases to compare for drawing cost, separated by spaces, empty to skip', default: '' }
 permissions: { contents: read }
 env: { GODOT_VERSION: 4.7.2 }
 jobs:
@@ -31,3 +32,18 @@ jobs:
       - run: cd tests/backend && npm ci --ignore-scripts
       - env: { STAGES: "${{ inputs.stages }}", WORKERS: '1', PATIENCE: '2', EXTRA: '&dpr=0.4' }
         run: bad=0; for u in $STAGES; do echo "== $u"; curl -s "${u}version.json" | head -2; node tests/web/stages.test.mjs "$u" || bad=1; done; exit $bad
+  cost:
+    # Only the ratio between releases on the same machine means anything. It is not an iPhone frame rate.
+    if: inputs.cost != ''
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: tests/backend/package-lock.json }
+      - run: cd tests/backend && npm ci --ignore-scripts
+      - env: { GH_TOKEN: "${{ github.token }}", TAGS: "${{ inputs.cost }}" }
+        run: |
+          mkdir srv; L=""; for t in $TAGS; do gh release download "$t" -R "$GITHUB_REPOSITORY" -p PassGuard-web.zip -O "$t.zip"; mkdir "srv/$t"; unzip -q "$t.zip" -d "srv/$t"; f="$t"; done
+          for k in 1 2 3; do for t in $TAGS; do L="$L forest$k@$t=scene=forest&load=1 fort$k@$t=scene=fort&load=1"; done; done
+          (cd srv && python3 -m http.server 8000 >/dev/null 2>&1 &); sleep 2; PROFILE_DIR=$(mktemp -d) node tools/gpu_cost.mjs "http://127.0.0.1:8000/$f/" cost.json 12 $L
