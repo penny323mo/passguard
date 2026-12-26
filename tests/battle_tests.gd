@@ -153,6 +153,25 @@ func _init() -> void:
 		while es.out == Battle.Out.RUN and turns_ < 45000: turns_ += 1; eb.step(es); es.step(); es.sim.events.clear(); es.events.clear()
 		held_.append(es.held_waves()); top = maxi(top, es.peak); ok("REQ-103-ends-%d" % lv, es.out == Battle.Out.LOSE and es.boons.size() >= 2 and es.score() == es.held_waves(), "%d waves, %d s, %d choices" % [es.held_waves(), es.clock(), es.boons.size()])
 	ok("REQ-103-training-holds-longer", held_[1] > held_[0] + 4 and top <= 170, "%s waves, most on the field %d" % [held_, top])
+	# the expedition (REQ-116)
+	var same := true; var differ := {}; var reach := true; var known := true
+	for sd in 40:
+		for sc: String in Expedition.SCHOOLS:
+			var x := Expedition.start(sd * 977 + 3, sc, 1 + sd % 10, "su", {}); differ[JSON.stringify(x.s.map)] = true; var gd := 0; var rg := RandomNumberGenerator.new(); rg.seed = sd
+			while x.s.end == "" and gd < 60:
+				gd += 1; var y := Expedition.new(JSON.parse_string(JSON.stringify(x.s))) # what the save gives back
+				if x.s.fight: same = same and JSON.stringify(x.stage()) == JSON.stringify(y.stage()) and x.stage().waves.all(func(w: Dictionary) -> bool: return not w.has("foes") or not w.foes.is_empty()); y.settle(true, int(y.s.hp) if sc != "C" else 0, 5); y.s.fight = y.s.fight and y.s.end == ""
+				elif not x.s.choice.is_empty(): known = known and x.s.choice.all(func(k: String) -> bool: return Expedition.RELICS.has(k) and not k in x.s.relics and sc in Expedition.RELICS[k][0]); y.take(rg.randi() % y.s.choice.size())
+				elif x.s.event != "": var o: Array = y.options().filter(y.can); y.answer(o[rg.randi() % o.size()])
+				else: var o := y.open(); reach = reach and not o.is_empty(); y.enter(int(o[rg.randi() % o.size()]))
+				x = y
+			reach = reach and x.s.end != "" and (x.s.end == "won" and x.s.path.size() == Expedition.ROWS or int(x.s.hp) <= 0)
+	ok("REQ-116-same-after-save", same); ok("REQ-116-every-road-ends", reach); ok("REQ-116-relics-fit-the-school", known); ok("REQ-116-maps-differ", differ.size() == 40, "%d of 40" % differ.size())
+	var rx := func(sc: String, l: Array) -> Battle: var x := Expedition.start(11, sc, 1, "huo", {}); x.enter(1); x.s.relics = l; return Siege.make(conf, Expedition.ID, x.stage(), x.loadout())
+	var rb: Battle = rx.call("B", ["powder"]); rb.sim.add_wave(Sim.Kind.LIGHT, 0.0, 9.0, 3, 1); var lit: Array = range(rb.sim.n).filter(func(i: int) -> bool: return rb.sim.foe[i] == 1); for i: int in lit: rb.sim.hp[i] = 5.0
+	rb.sim.hurt(lit[0], 99.0, 0, 0, 0); rb._relics(); ok("REQ-116-powder-chains", lit.all(func(i: int) -> bool: return not rb.sim.alive[i]))
+	ok("REQ-116-relics-in-battle", rx.call("E", ["third"]).sim.mine.size() == 3 and rx.call("B", ["reserve"]).sim.mine.size() == 5 and rx.call("E", ["shatter"]).sim.frail > 1.0 and rx.call("C", ["bargain"]).cost("giant") == 3 and rx.call("B", ["counsel"]).most() == 3)
+	var pay := Expedition.start(5, "B", 1, "huo", {}); pay.enter(0); pay.settle(true, 7, 10); ok("REQ-116-gate-damage-stays", int(pay.s.hp) == 7 and pay.s.choice.size() == 3)
 	# replay and snapshot
 	for id in ["A01", "B01", "C05", "B06"]:
 		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan", "B06": "siege"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0

@@ -77,4 +77,5 @@ static func trained(conf: Dictionary, l: Dictionary, attack: bool) -> Dictionary
 		P.hp = roundf(P.hp * f * (1.10 if lead == "huo" else 1.0)); P.dmg = P.dmg * hit; if P.has("dmg9"): P.dmg9 = P.dmg9 * hit
 		if lead == "yue": P.period = P.period * 0.93
 	for k: String in (DEFEND if attack else MARCH): c.kinds[k].hp = roundf(c.kinds[k].hp * foe)
+	if l.has("relics"): Expedition.arm(c, l, attack)
 	return c

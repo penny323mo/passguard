@@ -32,6 +32,7 @@ var burn_n := PackedInt32Array(); var burn_t := PackedFloat32Array(); var burn_d
 var bolts: Array = []                        # arcane arrows: {x,d,vx,vd,t,left,mult,vol}
 var zaps: Array = []                         # pending lightning jumps: {t,x,d,dmg,mults,hit}
 var stones: Array = []                       # catapult shots: {x0,d0,x1,d1,t,dur}
+var frail := 1.0; var blaze := 1.0           # expedition relics: blows on chilled enemies, heat of fire
 var lord := -1                               # the warlord: drawn larger
 var rain: Array = []                         # arrow storm: {col,t,n,foe}
 var vortex: Array = []                       # tornado: {col,t,hit}
@@ -234,6 +235,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	if k == Kind.GUARD:                          # 120 degree frontal shield
 		var a := absf(angle_difference(yaw[i], atan2(fx - x[i], -(fd - d[i]))))
 		if a < deg_to_rad(60): dmg *= 0.6; front = true
+	if frail > 1.0 and foe[i] and slow_t[i] > 0.0: dmg *= frail
 	hp[i] -= maxf(1.0, roundf(dmg)); flash[i] = 1.0
 	var dx := x[i] - fx; var dd := d[i] - fd; var l := maxf(sqrt(dx * dx + dd * dd), 0.01); push *= 0.25 if k == Kind.GIANT or k == Kind.GENERAL else 1.0
 	kx[i] += dx / l * push; kd[i] += dd / l * push
@@ -528,6 +530,7 @@ func _heavy(i: int) -> bool: return kind[i] == Kind.GIANT or kind[i] == Kind.GEN
 func _slow(i: int) -> void:
 	if alive[i]: slow_t[i] = 1.8; slow_k[i] = 0.175 if _heavy(i) else 0.35; events.append([Ev.ICE, x[i], d[i], i])
 func _burn(i: int, dmg: float) -> void:
+	dmg *= blaze
 	if not alive[i]: return
 	if burn_n[i] <= 0: burn_t[i] = 0.5; burn_d[i] = dmg
 	burn_n[i] = 4; burn_d[i] = maxf(burn_d[i], dmg)

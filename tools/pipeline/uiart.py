@@ -35,6 +35,9 @@ def shape(pts, m, ext=.08, bev=.03, z=0, hole=None, **k): # a flat outline with 
     loc = k.pop('loc', (0, 0)); return link(bpy.data.objects.new('s', c), m, (loc[0], loc[1], z), **k)
 def text(t, m, size, ext, bev, loc, track=1.0):
     c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.font = bpy.data.fonts.load(FONT, check_existing=True); c.size = size; c.extrude = ext; c.bevel_depth = bev; c.bevel_resolution = 4; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.space_character = track; return link(bpy.data.objects.new('t', c), m, loc)
+def cast(t, m, size, ext, fat, loc, track=1.0, soft=6): # letters poured as one solid: this font's strokes overlap, which an outline bevel cannot take
+    o = text(t, m, size, ext, 0, loc, track); o.data.offset = fat; o.data.resolution_u = 8; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.convert(target='MESH')
+    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = .014; r.use_smooth_shade = True; k = o.modifiers.new('s', 'SMOOTH'); k.factor = .5; k.iterations = soft; return o
 def ball(r, m, loc, flat=.6): bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=32, ring_count=16); o = bpy.context.object; o.scale[2] = flat; o.data.materials.append(MATS[m]); bpy.ops.object.shade_smooth(); return o
 def rod(r, h, m, loc, rot=(0, 0, 0), r2=None):
     bpy.ops.mesh.primitive_cone_add(radius1=r, radius2=r if r2 is None else r2, depth=h, location=loc, rotation=rot, vertices=48); o = bpy.context.object; o.data.materials.append(MATS[m]); bpy.ops.object.shade_smooth_by_angle(angle=.6); b = o.modifiers.new('b', 'BEVEL'); b.width = .02; b.segments = 3; return o
@@ -60,7 +63,7 @@ def logo():
     for i in range(5): x = (i - 2) * .52; shape([(-.19, 0), (.19, 0), (.19, .42 + .12 * (2 - abs(i - 2))), (-.19, .42 + .12 * (2 - abs(i - 2)))], 'gold', .16, .05, -.12, loc=(x, 1.62 - .05 * abs(i - 2)))
     shape([(-1.42, 1.50), (1.42, 1.50), (1.36, 1.74), (-1.36, 1.74)], 'gold', .18, .05, -.08)
     for x in (-1.1, -.55, 0, .55, 1.1): ball(.075, 'red', (x, 1.62, .16), .7)
-    text('守隘', 'iron', 4.35, .20, .10, (0, .10, .34), 1.0); text('守隘', 'gold', 4.35, .10, .035, (0, .10, .66), 1.0)
+    cast('守隘', 'iron', 4.2, .24, .075, (0, .10, .36), 1.04, 4); cast('守隘', 'gold', 4.2, .13, .0, (0, .10, .66), 1.04)
     shape([(-2.55, -1.62), (-2.15, -1.86), (-2.5, -2.12), (2.5, -2.12), (2.15, -1.86), (2.55, -1.62)], 'red', .05, .04, .30); shape([(-1.95, -1.52), (1.95, -1.52), (1.95, -2.05), (-1.95, -2.05)], 'red', .06, .04, .46); shape([(-1.95, -1.52), (1.95, -1.52), (1.95, -2.05), (-1.95, -2.05)], 'gold', .06, .02, .50, hole=[(-1.89, -1.58), (1.89, -1.58), (1.89, -1.99), (-1.89, -1.99)]); text('PASSGUARD', 'gold', .60, .03, .008, (0, -1.79, .60), 1.2); shot('logo', 1400, 1100, 6.6, .10)
 def frame(name, w, h, fill, edge='gold', studs=True): # drawn as nine pieces in the game: corners keep their shape
     W, H = w / 100, h / 100; c = .24; shape(rect(W - .10, H - .12, c), 'iron', .10, .05, -.1, loc=(0, -.02)); shape(rect(W - .22, H - .24, c - .03), fill, .06, .06, .02)

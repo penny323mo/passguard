@@ -9,11 +9,22 @@ static func label(t: String, size: int, c := PAPER, title := false, align := HOR
 static func cut(r: Rect2, c: float) -> PackedVector2Array:
 	var a := r.position; var b := r.end
 	return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x - c, a.y), Vector2(b.x, a.y + c), Vector2(b.x, b.y - c), Vector2(b.x - c, b.y), Vector2(a.x + c, b.y), Vector2(a.x, b.y - c), Vector2(a.x, a.y + c)])
-static func plate(ci: CanvasItem, r: Rect2, top: Color, low: Color, edge := GOLD, c := 22.0, w := 4.0, inner := true) -> void:
-	var p := cut(r, c); var col := PackedColorArray()
-	for v in p: col.append(top.lerp(low, (v.y - r.position.y) / r.size.y))
-	var sh := cut(Rect2(r.position + Vector2(0, 9), r.size), c); ci.draw_colored_polygon(sh, Color(0, 0, 0, 0.38 * minf(1.0, top.a + 0.1))); ci.draw_polygon(p, col); p.append(p[0]); ci.draw_polyline(p, edge, w, true)
-	if inner: var q := cut(r.grow(-11), c - 5.0); q.append(q[0]); ci.draw_polyline(q, Color(edge, edge.a * 0.35), 2.0, true)
+static var boxes := {}
+## A frame of modelled metal round enamel or leather. The corners keep their shape at any size.
+static func frame(ci: CanvasItem, n: String, r: Rect2, tone := Color.WHITE, m := 46.0) -> void:
+	m = minf(m, minf(r.size.x, r.size.y) * 0.45); var k := "%s%d" % [n, int(m)]
+	if not boxes.has(k):
+		var tex := art(n); var s := 1.0
+		if m < 45.0:
+			var im := tex.get_image()
+			if im.is_compressed(): im.decompress()
+			s = m / 46.0; im.resize(int(im.get_width() * s), int(im.get_height() * s), Image.INTERPOLATE_LANCZOS); tex = ImageTexture.create_from_image(im)
+		var b := StyleBoxTexture.new(); b.texture = tex; b.set_texture_margin_all(m); boxes[k] = b
+	boxes[k].modulate_color = tone; ci.draw_style_box(boxes[k], r)
+## Older pages ask for a plate by its colours: the frame that comes nearest is drawn.
+static func plate(ci: CanvasItem, r: Rect2, top: Color, _low: Color, edge := GOLD, _c := 22.0, _w := 4.0, inner := true) -> void:
+	var big := inner and r.size.y > 130.0; var red := top.r > top.b * 1.25; var lit := clampf(0.75 + top.get_luminance() * 1.6, 0.8, 1.45); var dim := lerpf(0.62, 1.0, clampf(edge.a * 1.4, 0.0, 1.0))
+	frame(ci, ("fr_foe" if not big else "fr_main") if red else ("fr_plain" if big else "fr_small"), r, Color(lit * dim, lit * dim, lit * dim, minf(1.0, top.a + 0.15)), 46.0 if big else 34.0)
 static func diamond(ci: CanvasItem, at: Vector2, s: float, c: Color) -> void: # a turned rectangle, which needs no buffer of its own
 	ci.draw_set_transform(at, PI * 0.25); ci.draw_rect(Rect2(-s * 0.7071, -s * 0.7071, s * 1.4142, s * 1.4142), c); ci.draw_set_transform(Vector2.ZERO)
 static var disc_tex: ImageTexture
@@ -29,7 +40,9 @@ static func text(ci: CanvasItem, f: Font, t: String, c: Vector2, size: int, col:
 	ci.draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 static var pics := {} # kept, because a texture used only inside _draw would be freed before it is shown
 static func art(n: String) -> Texture2D:
-	if not pics.has(n): var p := "res://assets/ui/%s.png" % n; pics[n] = load(p) if ResourceLoader.exists(p) else null
+	if not pics.has(n):
+		var p := "res://assets/ui/%s.png" % n; if not ResourceLoader.exists(p): p = "res://assets/ui/%s.jpg" % n
+		pics[n] = load(p) if ResourceLoader.exists(p) else null
 	return pics[n]
 
 class Btn extends BaseButton:
@@ -37,19 +50,23 @@ class Btn extends BaseButton:
 	func _init(text_: String, fn: Callable, kind_ := "plain", size_ := Vector2(700, 150), fs_ := 60) -> void:
 		t = text_; kind = kind_; fs = fs_; custom_minimum_size = size_; focus_mode = Control.FOCUS_NONE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER; pressed.connect(fn); button_down.connect(queue_redraw); button_up.connect(queue_redraw)
 	func _draw() -> void:
-		var d := is_pressed(); var r := Rect2(Vector2(0, 5 if d else 0), size); var a := IRON.lightened(0.10); var b := INK; var e := Color(GOLD, 0.75); var c := PAPER
-		if kind == "main": a = Color("c9443a"); b = Color("6d1518"); e = GOLD.lightened(0.15)
-		if kind == "main_s": a = Color("b98a35"); b = Color("6a4715"); e = GOLD.lightened(0.2)
-		if disabled: a = Color(0.2, 0.21, 0.24); b = Color(0.12, 0.13, 0.15); e = Color(0.5, 0.5, 0.5, 0.5); c = Color(MUTED, 0.6)
-		if d: a = a.darkened(0.22); b = b.darkened(0.2)
-		Ui.plate(self, r, a, b, e, minf(26.0, size.y * 0.2))
-		if kind == "main": for sx in [-1.0, 1.0]: Ui.diamond(self, Vector2(size.x * 0.5 + sx * (size.x * 0.5 - 52.0), r.position.y + size.y * 0.5), 11.0, GOLD)
+		var d := is_pressed(); var r := Rect2(Vector2(0, 5 if d else 0), size); var c := PAPER if not disabled else Color(MUTED, 0.6); var tone := Color(0.45, 0.46, 0.5) if disabled else (Color(0.72, 0.72, 0.72) if d else Color.WHITE)
+		Ui.frame(self, {"main": "fr_main", "main_s": "fr_gold", "small": "fr_small", "pause": "fr_small"}.get(kind, "fr_plain"), r, tone * (1.0 if kind != "main" else 1.12), 46.0 if size.y > 125.0 else 32.0)
 		if kind == "pause": for sx in [-1.0, 1.0]: draw_rect(Rect2(size.x * 0.5 + sx * 15.0 - 8.0, r.position.y + size.y * 0.5 - 25.0, 16, 50), PAPER)
 		else: Ui.text(self, Ui.serif if not kind in ["small", "main_s"] else Ui.sans, t, Vector2(size.x * 0.5, r.position.y + size.y * 0.5), fs, c)
+class Tile extends Btn: ## a way into a part of the game: picture, name, and what waits there
+	var pic: String; var sub: String; var mark := ""
+	func _init(text_: String, sub_: String, pic_: String, fn: Callable, kind_ := "plain", size_ := Vector2(1080, 200)) -> void: super(text_, fn, kind_, size_, 64); sub = sub_; pic = pic_
+	func _draw() -> void:
+		var d := is_pressed(); var o := Vector2(0, 5 if d else 0); var tall := size.x < size.y * 2.2; var c := PAPER if not disabled else Color(MUTED, 0.7); var tone := Color(0.42, 0.43, 0.47) if disabled else (Color(0.72, 0.72, 0.72) if d else Color.WHITE)
+		Ui.frame(self, "fr_main" if kind == "main" else "fr_plain", Rect2(o, size), tone * (1.12 if kind == "main" else 1.0)); var h := size.y * (0.86 if not tall else 0.53); var p := o + (Vector2(size.x * 0.5 - h * 0.5, 14) if tall else Vector2(34, size.y * 0.5 - h * 0.5)); draw_texture_rect(Ui.art(pic), Rect2(p, Vector2(h, h)), false, tone)
+		if tall: Ui.text(self, Ui.serif, t, o + Vector2(size.x * 0.5, size.y * 0.70), 50, c, 8); Ui.text(self, Ui.sans, sub, o + Vector2(size.x * 0.5, size.y * 0.845), 30, GOLD if not disabled else MUTED, 6)
+		else: var x := 34.0 + h + 34.0; draw_string_outline(Ui.serif, o + Vector2(x, size.y * 0.5 + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 74, 12, Color(0, 0, 0, 0.6)); draw_string(Ui.serif, o + Vector2(x, size.y * 0.5 + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 74, c); draw_string(Ui.sans, o + Vector2(x + 4, size.y * 0.5 + 58), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("e5c987") if not disabled else MUTED)
+		if mark != "": var w := Ui.sans.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 40.0; draw_rect(Rect2(size.x - w - 26, 22, w, 50), Color("d9ac52")); Ui.text(self, Ui.sans, mark, Vector2(size.x - w * 0.5 - 26, 47), 32, Color("2a1608"))
 class Plate extends Control:
 	var top := Color(IRON, 0.94); var low := Color(INK, 0.96); var edge := Color(GOLD, 0.7); var corner := 28.0
 	func _init(size_ := Vector2.ZERO, edge_ := Color(GOLD, 0.7)) -> void: custom_minimum_size = size_; edge = edge_; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	func _draw() -> void: Ui.plate(self, Rect2(Vector2.ZERO, size), top, low, edge, corner)
+	func _draw() -> void: var red := top.r > top.b * 1.25; Ui.frame(self, "fr_foe" if red else "fr_panel", Rect2(Vector2.ZERO, size), Color(1, 1, 1, top.a) * lerpf(0.75, 1.1, edge.a), 46.0 if size.y > 130.0 else 34.0)
 class Rule extends Control: ## a thin gold line with a diamond
 	func _init(w := 560.0) -> void: custom_minimum_size = Vector2(w, 40); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	func _draw() -> void:

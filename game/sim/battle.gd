@@ -37,7 +37,7 @@ func waves_left() -> int: return stage.waves.size() - next_wave
 
 func step() -> void:
 	if out != Out.RUN or not offer.is_empty(): return
-	_lead(); _waves(); _boss(); sim.step(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	_lead(); _waves(); _boss(); sim.step(); _relics(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE:
 			leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
@@ -54,7 +54,7 @@ func _waves() -> void:
 			for i in sim.add_wave(FOES[g[0]], float(g[1]) - 3.0, float(sim.cfg.trial.entry_depth) + (float(g[4]) if g.size() > 4 else 0.0), g[2], g[3]): units.append([i, sim.gen[i]]); if w.has("hp"): sim.hp[i] = roundf(sim.hp[i] * float(w.hp))
 		if w.has("card"): carriers.append({"card": w.card, "due": clock() + float(w.get("due", stage.due)), "units": units, "done": false})
 		if w.has("say"): events.append({"type": "say", "key": w.say})
-		if next_wave >= (5 + 6 * offers if stage.has("endless") else roundi(stage.waves.size() * (0.3 + 0.32 * offers))) and (offers < 2 or stage.has("endless")): _offer()
+		if next_wave >= (5 + 6 * offers if stage.has("endless") else roundi(stage.waves.size() * (0.3 + 0.32 * offers))) and (offers < most() or stage.has("endless")): _offer()
 
 # ---------------------------------------------------------------- the warlord: three phases, and blows that are shown before they land
 const WARN := 2.6; const FLIGHT := 1.25
@@ -155,9 +155,40 @@ func apply(c: Array) -> void:
 		"cast": cast(c[2])
 		"pick": pick(c[2])
 
+# ---------------------------------------------------------------- expedition relics that act during the battle
+var fallen := 0
+func has(r: String) -> bool: return army.has("relics") and r in army.relics
+func most() -> int: return 3 if has("counsel") else 2
+func every(secs: float) -> bool: return sim.tick > 0 and sim.tick % roundi(secs * 60.0) == 0
+func equip() -> void: # once, before the first step
+	if has("shatter"): sim.frail = 1.5
+	if has("wildfire"): sim.blaze = 2.0
+	if has("third"): sim.add_friend(Sim.Kind.HERO, 7)
+	if has("reserve"): for c in [1, 3]: sim.add_friend(Sim.Kind.GUARD, c)
+	if has("prism"): var k := int(stage.seed); for q: int in sim.mine: if sim.squads[q].kind == Sim.Kind.HERO: sim.squads[q].el = k % 4; sim.squads[q].etier = 1; k += 1
+	sim.events.clear()
+func _relics() -> void:
+	if not army.has("relics"): return
+	var war := attack(); var mine := own(); var i := 0; var boom := has("martyr") if war else has("powder"); var thorn := has("spikes"); var blood := has("blood")
+	while i < sim.events.size(): # what a blast kills can blast in turn
+		var e: Array = sim.events[i]; i += 1
+		if e[0] == Sim.Ev.DEATH:
+			var ours: bool = e[3] in mine
+			if blood and not ours: fallen += 1; if fallen % (20 if not war else 5) == 0: charge = minf(1.0, charge + 0.4)
+			if boom and ours == war: _blast(e[1], e[2], 0.75, 8.0 if not war else 16.0, not war)
+		elif thorn and e[0] == Sim.Ev.STEEL and int(e[3]) >= 0 and int(e[3]) < sim.n and sim.foe[e[3]] and sim.alive[e[3]]: sim.hurt(e[3], 6.0, e[1], e[2], -3)
+	if has("salve") and every(6.0): sim.cmd_mend(war, 0.07)
+	if has("storm") and every(20.0) and sim.live_foe > 0: sim.cmd_rain(thickest(), not war, 3.0)
+	if has("hoof") and every(26.0) and sim.live_foe > 3: sim.cmd_cavalry(thickest())
+	if has("gale") and every(24.0) and sim.live_foe > 3: sim.cmd_tornado(thickest())
+	if has("wardrum") and every(14.0) and sim.live_foe > 2: sim.cmd_drum((self as Object).call("_busiest"))
+func _blast(px: float, pd: float, r: float, dmg: float, at_foe: bool) -> void:
+	sim.events.append([Sim.Ev.BOOM, px, pd, 0])
+	for j in sim.n: if sim.alive[j] and bool(sim.foe[j]) == at_foe and absf(sim.x[j] - px) < r and absf(sim.d[j] - pd) < r: sim.hurt(j, dmg, px, pd, -3)
+
 # ---------------------------------------------------------------- the commander and the choices in battle; campaign only
 func attack() -> bool: return stage.mode == "C"
-func _lead() -> void: if not army.is_empty(): charge = minf(1.0, charge + DT / SKILL_TIME)
+func _lead() -> void: if not army.is_empty(): charge = minf(1.0, charge + DT / SKILL_TIME * (1.6 if has("tiger") else 1.0))
 func own() -> Array: # kinds the player fields in this battle
 	return [Sim.Kind.LIGHT, Sim.Kind.AXE, Sim.Kind.GIANT, Sim.Kind.GENERAL] if attack() else [Sim.Kind.ARCHER, Sim.Kind.GUARD, Sim.Kind.LANCER, Sim.Kind.HERO, Sim.Kind.CATAPULT]
 func thickest() -> int: # the column with most enemies

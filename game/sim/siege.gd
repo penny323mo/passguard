@@ -12,6 +12,7 @@ static func make(conf: Dictionary, stage_id: String, st: Dictionary, l := {}) ->
 	if not l.get("skip", []).is_empty() and st.mode == "C": st = st.duplicate(); st.deck = st.deck.filter(func(k: String) -> bool: return not k in l.skip)
 	var c := conf if l.is_empty() else Campaign.trained(conf, l, st.mode == "C"); var b: Battle = Siege.new(c, stage_id, st) if st.mode == "C" else Battle.new(c, stage_id, st)
 	b.army = l; b.table = table
+	if l.has("relics"): b.equip(); if b is Siege and b.has("orders"): b.rate *= 1.3
 	if l.has("bring"): b._deal(l.bring, Vector2.INF, "bring"); b.events.clear()
 	return b
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
@@ -34,8 +35,8 @@ func _draw() -> void:
 func left() -> float: return maxf(0.0, float(stage.time) - clock())
 func step() -> void:
 	if out != Out.RUN or not offer.is_empty(): return
-	_lead(); if offers < 2 and clock() >= 25.0 + 30.0 * offers: _offer()
-	power = minf(POWER_MAX, power + rate * DT); _enemy(); _storm(); sim.step(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	_lead(); if offers < most() and clock() >= 25.0 + 30.0 * offers: _offer()
+	power = minf(POWER_MAX, power + rate * DT); _enemy(); _storm(); sim.step(); _relics(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE: leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
 	if sim.gate_hp <= 0: _end(Out.WIN)
@@ -79,8 +80,9 @@ func _shift() -> void: # one squad walks towards the column in danger. It cannot
 		if here < least and sim.squad_at(goal) < 0: least = here; best = q
 	if best >= 0: sim.cmd_shift(best, sim.squads[best].cell + signi(to - sim.squads[best].cell % 5))
 
+func cost(card: String) -> int: return COST[card] - (1 if card in ["giant", "general"] and has("bargain") else 0)
 func why_not(card: String, c: int, col: int) -> String:
-	if power < float(COST[card]): return "power"
+	if power < float(cost(card)): return "power"
 	if card == "rocks": return "" if c >= 0 else "bad_target"
 	return "" if col >= 0 else "bad_lane"
 func play(uid: int, c: int, col: int) -> String:
@@ -88,10 +90,10 @@ func play(uid: int, c: int, col: int) -> String:
 	if out != Out.RUN or i < 0: return "gone"
 	var card: String = hand[i].card; var r := why_not(card, c, col)
 	if r != "": return r
-	power -= float(COST[card])
+	power -= float(cost(card))
 	if card == "rocks": sim.cmd_rocks(c)
 	elif card == "drum": sim.cmd_drum(col)
-	else: var q: Array = SQUAD[card]; sent += sim.add_wave(FOES[card], float(col) - 2.0, START, q[0], q[1]).size(); sim.events.append([Sim.Ev.DROP, float(col) - 2.0, START, 0])
+	else: var q: Array = SQUAD[card]; sent += sim.add_wave(FOES[card], float(col) - 2.0, START, q[0], q[1] + int(card == "light" and has("vanguard"))).size(); sim.events.append([Sim.Ev.DROP, float(col) - 2.0, START, 0])
 	played += 1; hand.remove_at(i); log.append([sim.tick, "play", uid, c, col]); _draw(); return ""
 func discard(_uid: int) -> bool: return false # cards come round again
 func lift(_q: int) -> bool: return false

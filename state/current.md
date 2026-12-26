@@ -11,8 +11,8 @@ M1_PRODUCTION
 | Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
-| 已批准需求 | 51 |
-| 遊戲程式 | v1.2.1：戰役十八城、三場首領戰、無盡死守，由地圖玩至結算 |
+| 已批准需求 | 53 |
+| 遊戲程式 | v1.3.0：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,14 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.0：遠征、新主畫面、Duo 全姿勢（DEC-021，EVD-076）
+- **遠征（PG-REQ-116）**：見 [玩法擴展](../docs/specs/GAMEPLAY-EXPANSION.md)。自動玩家第一階、一級兵，每兵路八局：元素弓手勝 6、弓盾砲陣勝 4、突擊軍勝 6。高階難度重調後未再模擬。
+- **主畫面（PG-REQ-117）**：主視覺、立體標誌、圖示、金屬框；全部用 Blender 及遊戲內模型自製。
+- **Duo**：內屏、外屏、打直、打橫、瀏覽器及安裝版共十個尺寸，另測戰鬥中連續開合轉向五次。全部是 Mac 上模擬，**真機未驗證**。
+- 修正：選寶物及奇遇頁原本沒有返回掣；打橫時波次圓點走位。
+- 本機結果：戰鬥規則 163/0、造型 28/0、觸控 0 失敗、畫面適配 0 失敗、以手指走完整趟遠征（敗於敵帥）並結算；Playwright 20/20。
+- 未做：新鏡頭及材質的 GPU 開支；iPhone 效能（上次 20.5 fps，FAIL）仍未達標。
 
 ## v1.2.1：摺機畫面適配、倍速（EVD-075，Owner 2026-12-26 回報）
 - **缺陷（Owner 真機發現）**：iPhone Duo 內屏以桌面 App 開啟時，iOS 回報的頁高（869）比螢幕（951）少 82，底部留空；戰前頁內容亦高過畫面，「迎戰」按不到。

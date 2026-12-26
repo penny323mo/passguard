@@ -34,7 +34,7 @@ func _ready() -> void:
 		["lead_huo", Vector2i(512, 640), [[K.GENERAL, 0, 0, 2.75, T.IDLE, 0.0, -1]], Vector3(0, 1.45, -4.0), Vector3(0.0, 1.16, 0), 17.5],
 		["lead_su", Vector2i(512, 640), [[K.HERO, 0, 0, 2.5, T.ATTACK, 0.40, -1]], Vector3(0, 1.0, -3.0), Vector3(0.05, 0.78, 0), 17.0],
 		["lead_yue", Vector2i(512, 640), [[K.GIANT, 0, 0, 2.8, T.IDLE, 0.2, -1]], Vector3(0, 1.6, -4.2), Vector3(0.0, 1.18, 0), 19.0]])
-	if only == "map": J.clear()
+	if only in ["map", "home"]: J.clear()
 	elif only != "": J = J.filter(func(j: Array) -> bool: return String(j[0]).begins_with(only))
 	for j: Array in J:
 		var sv := SubViewport.new(); sv.size = j[1]; sv.own_world_3d = true; sv.transparent_bg = true; sv.msaa_3d = Viewport.MSAA_8X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(sv)
@@ -52,8 +52,35 @@ func _ready() -> void:
 		var c := Camera3D.new(); c.fov = j[5]; sv.add_child(c); c.look_at_from_position(j[3], j[4]); c.current = true
 		for q in 8: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; var im := sv.get_texture().get_image(); im.save_png("%s/%s.png" % [out, j[0]]); print("PIC ", j[0]); sv.queue_free()
+	if only in ["", "home"]: await _home(conf, A)
 	if only in ["", "map"]: await _map(); for red in [false, true]: for keep in [false, true]: await _city(red, keep)
 	get_tree().quit()
+## The first thing a player sees: the commander before the gate at sunset, his men drawn up on either side.
+const HOME_SIZE := Vector2i(1640, 2360)
+func _home(conf: Dictionary, A: Variant) -> void:
+	var sv := _stage(HOME_SIZE, false); var K := Sim.Kind; var T := Sim.St; var we: Environment = null
+	for n in sv.get_children():
+		if n is WorldEnvironment: we = n.environment
+		elif n is DirectionalLight3D: n.rotation_degrees = Vector3(-20, 62, 0); n.light_color = Color(1.0, 0.72, 0.44); n.light_energy = 3.0; n.directional_shadow_max_distance = 30.0; n.shadow_blur = 1.8
+	var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color(0.10, 0.13, 0.24); sm.sky_horizon_color = Color(0.95, 0.46, 0.20); sm.ground_horizon_color = Color(0.5, 0.26, 0.14); sm.ground_bottom_color = Color(0.08, 0.06, 0.05); sm.sky_curve = 0.22; var cl := FastNoiseLite.new(); cl.seed = 5; cl.frequency = 0.006; cl.fractal_octaves = 5; var im := Image.create(1024, 512, false, Image.FORMAT_RGBA8)
+	for y in 512: for x in 1024: var v := smoothstep(0.02, 0.45, cl.get_noise_2d(x * 0.7, y * 2.6)) * smoothstep(0.0, 0.2, 1.0 - y / 512.0) * 0.55; im.set_pixel(x, y, Color(1.0, 0.56, 0.32, 1.0) * v)
+	sm.sky_cover = ImageTexture.create_from_image(im); var sky := Sky.new(); sky.sky_material = sm; we.sky = sky; we.background_mode = Environment.BG_SKY; we.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; we.ambient_light_color = Color(0.52, 0.58, 0.80); we.ambient_light_energy = 1.0; we.tonemap_exposure = 1.25; we.fog_enabled = true; we.fog_mode = Environment.FOG_MODE_DEPTH; we.fog_depth_begin = 7.0; we.fog_depth_end = 26.0; we.fog_light_color = Color(0.80, 0.42, 0.24); we.fog_density = 0.55; we.fog_sky_affect = 0.0; we.adjustment_enabled = true; we.adjustment_contrast = 1.12; we.adjustment_saturation = 0.92
+	var env := BattleEnv.new("fort"); var ms := env.meshes("fort"); var g := MeshInstance3D.new(); g.mesh = env.ground_plane.mesh; g.material_override = env.ground_plane.material_override; g.position = Vector3(0, 0, 4); sv.add_child(g)
+	for sx in [-1.0, 0.0, 1.0]: for c in env.castle_parts: var i := MeshInstance3D.new(); i.mesh = c.mesh; i.material_override = c.material_override; i.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * 1.5), Vector3(sx * 13.0, 0, 7.2)); sv.add_child(i)
+	for h: Array in [[-6.2, 24.0, 1.5], [-2.6, 27.0, 1.8], [2.4, 25.0, 1.5], [6.4, 27.5, 1.8], [-10.5, 27.0, 1.8], [10.5, 26.0, 1.7]]: for n: String in ms: if n.begins_with("h_"): var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = env.house[n.get_slice("_", 1)]; i.transform = Transform3D(Basis(Vector3.UP, h[0]).scaled(Vector3.ONE * h[2]), Vector3(h[0], 1.2, h[1])); sv.add_child(i)
+	for l: Array in [[Vector3(-1.8, 2.2, -3.4), Color(1.0, 0.80, 0.60), 2.6, 5.0], [Vector3(2.6, 1.4, -2.6), Color(0.45, 0.60, 1.0), 1.6, 5.0]]: var o := OmniLight3D.new(); o.position = l[0]; o.light_color = l[1]; o.light_energy = l[2]; o.omni_range = l[3]; sv.add_child(o)
+	var s := Sim.new(conf, 3); var U: Array = [[K.GENERAL, 0, 0.0, PI - 0.12, T.IDLE, 0.3]]
+	for sx in [-1.0, 1.0]:
+		U.append([K.LANCER, sx * 1.95, 2.6, PI + sx * 0.35, T.IDLE, 0.2 + sx * 0.1])
+		for r in 4: for c in 5: U.append([K.GUARD if r < 2 else K.ARCHER, sx * (0.62 + c * 0.46), 1.35 + r * 0.66 + 0.10 * c, PI, T.BRACE if r < 2 else T.IDLE, fmod(c * 0.37 + r * 0.6, 1.4)])
+	for u: Array in U:
+		var i := s.spawn(u[0], u[0] in [K.LIGHT, K.AXE, K.GIANT, K.GENERAL], u[1], -u[2], 0, 0); s.yaw[i] = u[3]; s.pyaw[i] = u[3]; s.st[i] = u[4]; s.st_t[i] = u[5]; s.squads.append({"foe": false, "kind": u[0], "el": -1, "etier": 2, "m": [i]}); s.squad[i] = s.squads.size() - 1
+	for blue in [false, true]: # the general wears the player's blue, and so do the men behind him
+		var cr := CrowdR3.new(A, 0); sv.add_child(cr); cr.sides(blue); for i in s.n: s.used[i] = int((i == 0) == blue)
+		cr.refresh(s, 1.0, 0.0); for i in s.n: cr.an.fade[i] = 0.0
+		cr.refresh(s, 1.0, 0.0)
+	var cam := Camera3D.new(); cam.fov = 30.0; cam.far = 90.0; sv.add_child(cam); cam.look_at_from_position(Vector3(-0.5, 0.95, -5.6), Vector3(0, 1.42, 0)); cam.current = true
+	await _save(sv, "home"); env.free()
 func _props(sv: Node, n: String, ma: Machines) -> void: # the drum and the stones have no soldier, so they are built here
 	var add := func(m: Mesh, mat: Material, p: Vector3, r := Vector3.ZERO, sc := Vector3.ONE) -> void: var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mat; i.position = p; i.rotation = r; i.scale = sc; sv.add_child(i)
 	if n == "card_rocks":

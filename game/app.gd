@@ -4,7 +4,7 @@ enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
 var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
 var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false, "speed": 1}
 var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
-var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0
+var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0; var run: Expedition
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
@@ -40,6 +40,8 @@ func _frame() -> void:
 func open_war() -> void: # a save from before the campaign keeps every city its stages had won
 	if not save.body.get("campaign") is Dictionary: save.body.campaign = Campaign.from_best(save.body.progress.best)
 	war = Campaign.new(save.body.campaign)
+	if not save.body.get("runs") is Dictionary: save.body.runs = {"tier": 1, "won": 0, "best": 0, "daily": ""}
+	if save.body.get("run") is Dictionary: run = Expedition.new(save.body.run); if run.s.fight: stages[Expedition.ID] = run.stage()
 func keep_war() -> void: if not arg.has("tour"): _store()
 func may_enter(id: String) -> bool: return (war.s.held.size() >= Campaign.STAND_NEEDS if id[0] == "E" else war.open(id)) or arg.has("all") # ?all=1 is for tests
 func _menu() -> void:
@@ -52,7 +54,36 @@ func _sides(attack: bool) -> void: env.sides(attack); crowd.sides(attack); machi
 func _attract() -> void: # a quiet battle runs behind the menus
 	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()
 	for i in 90: b.step(); b.sim.events.clear(); b.events.clear()
-func go_title() -> void: _drop_stale(); _menu(); low = 1.0; _frame(); menus.title(_saved_battle() != "")
+# ---------------------------------------------------------------- the expedition
+func today() -> String: return Time.get_date_string_from_system()
+func go_run() -> void:
+	_menu(); get_viewport().disable_3d = true
+	if run == null: menus.run_start()
+	elif run.s.end != "": menus.run_end(run)
+	elif not run.s.choice.is_empty(): menus.run_choice(run)
+	elif run.s.event != "": menus.run_event(run)
+	elif run.s.fight: menus.run_fight(run)
+	else: menus.run_map(run)
+func new_run(school: String, tier: int) -> void: _set_out(Expedition.start(randi() & 0x3fffffff, school, tier, war.s.lead, war.s.lv))
+func daily_run() -> void: # everyone meets the same map with the same army
+	if run != null: go_run(); return
+	var h := absi(hash(today())) & 0x3fffffff; var lv := {}; for k: String in Campaign.TROOPS: lv[k] = 3
+	_set_out(Expedition.start(h, Expedition.SCHOOLS.keys()[h % 3], 3, Campaign.LEADS.keys()[(h / 3) % 3], lv, today()))
+func _set_out(e: Expedition) -> void: run = e; keep_run(); go_run()
+func keep_run() -> void:
+	if run: save.body.run = run.s
+	else: save.body.erase("run")
+	_store()
+func run_do(f: Callable) -> void:
+	f.call(); if run.s.fight: stages[Expedition.ID] = run.stage()
+	keep_run(); go_run()
+func run_battle() -> void: stages[Expedition.ID] = run.stage(); start_stage(Expedition.ID)
+func close_run() -> void: # paid once, when the page of the finished run is left
+	war.s.gold = int(war.s.gold) + run.reward(); var R: Dictionary = save.body.runs; R.best = maxi(int(R.best), int(run.s.wins))
+	if run.s.end == "won": R.won = int(R.won) + 1; if run.s.daily == "" and int(run.s.tier) == int(R.tier): R.tier = mini(Expedition.TIERS, int(R.tier) + 1)
+	if run.s.daily != "": R.daily = run.s.daily
+	run = null; keep_run(); go_title()
+func go_title() -> void: _drop_stale(); _menu(); get_viewport().disable_3d = true; low = 1.0; _frame(); menus.title(_saved_battle() != "")
 func go_map() -> void: _menu(); get_viewport().disable_3d = true; menus.map() # the picture covers everything, so the field behind it rests
 func go_camp(from := "") -> void: _menu(); menus.camp(from)
 func go_preview(id: String) -> void: _menu(); menus.preview(id)
@@ -68,7 +99,9 @@ func _open(nb: Battle, counting: bool) -> void:
 	get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
-func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id)), true)
+func start_stage(id: String) -> void:
+	if arg.has("ally"): bot = Bot.new(({"E": "control", "B": "siege", "C": "plan"}[run.s.school]) if id == Expedition.ID else "siege", 0.6) # ?ally=1 is for tests
+	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id) if id != Expedition.ID else run.loadout()), true)
 func restart() -> void: start_stage(stage_id)
 func start_replay() -> void: play_log(stage_id, b.log.duplicate() if replay_i < 0 else replay, b.army)
 func play_log(id: String, l: Array, army := {}) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Siege.make(conf, id, stages[id], army), false); partial = false; replay = l; replay_i = 0; speed = maxi(2, speed); hud.show_speed(speed); at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
@@ -91,7 +124,9 @@ func pace_now() -> int:
 	if at != At.BATTLE: return 1
 	if arg.has("tour") or replay_i >= 0: return speed
 	return 1 if held >= 0 or casting or hud.sel >= 0 or not b.boss.is_empty() and not b.boss.cells.is_empty() else speed
-func quit_battle() -> void: save.body.erase("battle"); _store(); show_bot = null; low = 1.0; _frame(); go_map()
+func quit_battle() -> void:
+	if stage_id == Expedition.ID and replay_i < 0 and run: run.s.hp = maxi(1, int(run.s.hp) - 1); stages[Expedition.ID] = run.stage(); save.body.erase("battle"); show_bot = null; keep_run(); go_run(); return # falling back costs a little of the gate
+	save.body.erase("battle"); _store(); show_bot = null; low = 1.0; _frame(); go_map()
 func take_boon(i: int) -> void: sfx.play("enchant"); b.pick(i); menus.close()
 func _snapshot() -> void:
 	if replay_i >= 0 or b.out != Battle.Out.RUN or arg.has("tour"): return
@@ -99,7 +134,10 @@ func _snapshot() -> void:
 func _finish() -> void:
 	at = At.OVER; over_t = 1.5; _let_go(); sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
 	if replay_i >= 0: return
-	save.body.erase("battle"); if not partial: _keep_replay()
+	save.body.erase("battle")
+	if b.id == Expedition.ID: run.settle(b.out == Battle.Out.WIN, b.sim.gate_hp, b.sim.kills); if run.s.fight: stages[Expedition.ID] = run.stage()
+	if b.id == Expedition.ID: keep_run(); return
+	if not partial: _keep_replay()
 	if b.stage.has("endless"): fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); gain = {"gold": war.stand(b.score()), "taken": false, "lost": false, "raid": "", "lead": "", "fell": ""}
 	elif b.out == Battle.Out.WIN: fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
 	if not b.stage.has("endless"): gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
@@ -115,6 +153,7 @@ func watch(r: Dictionary) -> void:
 func go_replays() -> void: _menu(); menus.replays()
 func _results() -> void:
 	if replay_i >= 0 and replay_from == At.MENU: go_replays(); return
+	if b.id == Expedition.ID: go_run(); return
 	menus.result(b, fresh, not partial, gain)
 
 func _exit_tree() -> void:
@@ -276,7 +315,8 @@ func _probe() -> Dictionary: # positions are fractions of the screen; tests touc
 		var s: Dictionary = b.sim.squads[q]
 		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)
 	for c in 10: o.cells.append(f.call(cam.unproject_position(Vector3(b.sim.cell_x(c), 0, -b.sim.cell_d(c)))))
-	o.speed = speed; o.pace = pace_now()
+	if run: o.run = run.s.duplicate(); o.run.erase("map")
+	o.runs = save.body.runs; o.speed = speed; o.pace = pace_now()
 	if hud: o.faster = f.call(hud.quick.get_global_rect().get_center()); o.shown = hud.cards.size(); o.pause = f.call(hud.btn.get_global_rect().get_center()); o.slots = [f.call(hud.slot(0)), f.call(hud.slot(1)), f.call(hud.slot(2))]
 	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): o.buttons[n.t if n.t != "" else String(n.name)] = f.call(n.get_global_rect().get_center())
 	o.cut = menus.find_children("*", "BaseButton", true, false).filter(func(n: Control) -> bool: return not Rect2(Vector2.ZERO, vs).grow(1.0).encloses(n.get_global_rect())).map(func(n: Ui.Btn) -> String: return n.t if n.t != "" else String(n.name))

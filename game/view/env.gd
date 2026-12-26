@@ -46,12 +46,20 @@ func sides(on: bool) -> void:
 	for m in flags: m.albedo_color = Color(0.16, 0.34, 0.72) if (flags.find(m) == 0) != on else Color(0.62, 0.10, 0.09)
 	for n in behind: n.visible = on
 	if roof: roof.albedo_color = Color(1.0, 0.36, 0.28) if on else Color(0.40, 0.62, 1.10)
+static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
 func place(cam: Camera3D, vs: Vector2) -> void:
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
 	## Wider screens (unfolded phone, landscape) keep the board size of a phone-shaped view and show more forest at the sides.
 	var asp := vs.x / vs.y; cam.fov = 38.0; var hf := 2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * minf(asp, PHONE_ASPECT)); var dist := 5.0 / 0.76 * 0.5 / tan(hf * 0.5); var pitch := deg_to_rad(PITCH)
 	cam.rotation = Vector3(-pitch, 0, 0); var fwd := Vector3(0, -sin(pitch), -cos(pitch)); var up := Vector3(0, cos(pitch), -sin(pitch)); var board := Vector3(0, 0, -1.0) # board centre is placed at 27 % from the bottom edge
 	var y := -(1.0 - 2.0 * 0.27) * tan(deg_to_rad(cam.fov) * 0.5); cam.position = board - (fwd + up * y) * dist
+	if turned(vs): # nothing lies over the near end of the field, so come closer while the far end stays where it was
+		var ht := tan(deg_to_rad(cam.fov) * 0.5); var ray := fwd + up * ht; var far := cam.position.z - ray.z * cam.position.y / ray.y; y = -(1.0 - 2.0 * 0.19) * ht; var d2 := dist * 0.7
+		while d2 < dist:
+			var p := board - (fwd + up * y) * d2
+			if p.z - ray.z * p.y / ray.y <= far: break
+			d2 += dist * 0.01
+		cam.position = board - (fwd + up * y) * d2
 	if attack: var turn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -FIELD)); cam.transform = turn * cam.transform
 	set_wide(asp > PHONE_ASPECT)
 func set_wide(on: bool) -> void:

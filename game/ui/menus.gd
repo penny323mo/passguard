@@ -8,8 +8,10 @@ func close() -> void:
 func _new(shade: float, sep := 34, align := BoxContainer.ALIGNMENT_CENTER) -> VBoxContainer:
 	close(); var s := ColorRect.new(); s.color = Color(0.03, 0.04, 0.06, shade); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(s)
 	page = MarginContainer.new(); page.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(page)
-	box = VBoxContainer.new(); box.alignment = align; box.add_theme_constant_override("separation", sep); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; page.add_child(box); box.minimum_size_changed.connect(_later); _later(); return box
-var page: MarginContainer; var due := false
+	box = VBoxContainer.new(); box.alignment = align; box.add_theme_constant_override("separation", sep); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; cols = HBoxContainer.new(); cols.alignment = BoxContainer.ALIGNMENT_CENTER; cols.mouse_filter = Control.MOUSE_FILTER_IGNORE; page.add_child(cols); cols.add_child(box)
+	side = VBoxContainer.new(); side.alignment = BoxContainer.ALIGNMENT_CENTER; side.add_theme_constant_override("separation", sep); side.mouse_filter = Control.MOUSE_FILTER_IGNORE; side.visible = false; cols.add_child(side); one = align; between = 60; split = 0; for c: VBoxContainer in [box, side]: c.minimum_size_changed.connect(_later)
+	_later(); return box
+var page: MarginContainer; var due := false; var cols: HBoxContainer; var side: VBoxContainer; var one := BoxContainer.ALIGNMENT_CENTER; var between := 60; var split := 0 ## where a page must part when it stands in two columns
 var again: Callable # a page that places things by hand is laid out anew when the screen changes shape
 func _ready() -> void: resized.connect(func() -> void: _later(); if again.is_valid(): again.call_deferred())
 func _later() -> void: if not due: due = true; _fit.call_deferred()
@@ -17,7 +19,23 @@ func _later() -> void: if not due: due = true; _fit.call_deferred()
 func _fit() -> void:
 	due = false
 	if page == null or not is_instance_valid(page) or page.is_queued_for_deletion(): return
-	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var top := safe.x + 40.0; var low := safe.y + 40.0; var need := box.get_combined_minimum_size(); var k := minf(1.0, minf((vs.y - top - low) / maxf(need.y, 1.0), (vs.x - 40.0) / maxf(need.x, 1.0)))
+	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var top := safe.x + 40.0; var low := safe.y + 40.0; var edge := Platform.sides() * vs.x; var room := Vector2(vs.x - 40.0 - edge.x - edge.y, vs.y - top - low)
+	# On a screen turned on its side a page may stand in two columns: it does when that lets everything be drawn larger.
+	var kids := box.get_children() + side.get_children(); var sep := float(box.get_theme_constant("separation")); var hs: Array[float] = []; var wide := 1.0; var sum := -sep
+	for c: Control in kids: var m := c.get_combined_minimum_size() if c.visible else Vector2.ZERO; hs.append(m.y); wide = maxf(wide, m.x); sum += m.y + sep
+	var most := 1.7 if vs.x > 1400.0 and not again.is_valid() else 1.0; var k := minf(most, minf(room.y / maxf(sum, 1.0), room.x / wide)); var cut := kids.size()
+	if vs.x > vs.y and not again.is_valid():
+		var best := k * 1.1 if split == 0 else 0.0; var first := -sep
+		for n in range(1, kids.size()):
+			first += hs[n - 1] + sep; var k2 := minf(most, minf(room.y / maxf(maxf(first, sum - first - sep), 1.0), room.x / (wide * 2.0 + between))); if kids[n - 1] is Label or kids[n - 1] is Ui.Rule: k2 *= 0.85 # a heading stays with what it heads
+			if k2 > best and (split == 0 or n == split): best = k2; cut = n
+		if cut < kids.size():
+			var a := -sep; for i in cut: a += hs[i] + sep
+			var z := sum - a - sep; k = minf(most, minf(room.y / maxf(maxf(a, z), 1.0), room.x / (wide * 2.0 + between)))
+	if box.get_child_count() != cut:
+		for c: Control in kids: c.get_parent().remove_child(c)
+		for i in kids.size(): (box if i < cut else side).add_child(kids[i])
+	side.visible = cut < kids.size(); box.alignment = BoxContainer.ALIGNMENT_CENTER if side.visible else one; cols.add_theme_constant_override("separation", between); page.add_theme_constant_override("margin_left", int(edge.x / k)); page.add_theme_constant_override("margin_right", int(edge.y / k))
 	page.add_theme_constant_override("margin_top", int(top / k)); page.add_theme_constant_override("margin_bottom", int(low / k)); page.scale = Vector2.ONE * k; page.position = Vector2.ZERO; page.size = vs / k
 func gap(h: float, grow := false) -> void:
 	var c := Control.new(); c.custom_minimum_size.y = h; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c)
@@ -28,13 +46,65 @@ func _pic(n: String, r: Rect2, p: Control, a := 1.0) -> void:
 	var t := TextureRect.new(); t.texture = Ui.art(n); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.position = r.position; t.size = r.size; t.modulate.a = a; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(t)
 func _put(l: Control, at: Vector2, p: Control) -> void: l.position = at; p.add_child(l)
 
+func _backdrop(shade := 0.0) -> void: # the key picture fills the screen whatever its shape, and breathes a little
+	var f := Backdrop.new(shade); f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
+class Backdrop extends Control:
+	var shade: float; var t := 0.0; var sparks: Array = []
+	func _init(s: float) -> void: shade = s; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true; for i in 34: sparks.append(Vector3(randf(), randf(), randf()))
+	func _process(d: float) -> void: t += d; queue_redraw()
+	func _draw() -> void:
+		var a := Ui.art("home"); var r := a.get_size(); var k := maxf(size.x / r.x, size.y / r.y) * (1.035 + 0.02 * sin(t * 0.22)); var z := r * k; draw_texture_rect(a, Rect2(Vector2((size.x - z.x) * 0.5 + sin(t * 0.17) * 8.0, (size.y - z.y) * clampf(remap(size.x / size.y, 0.75, 1.3, 1.0, 0.62), 0.62, 1.0)), z), false, Color(1, 1, 1).darkened(shade))
+		for p in sparks: var y := fposmod(p.y - t * (0.02 + 0.05 * p.z), 1.0); Ui.disc(self, Vector2(fposmod(p.x + 0.03 * sin(t * 0.7 + p.z * 9.0), 1.0) * size.x, y * size.y), 3.0 + 4.0 * p.z, Color(1.0, 0.62, 0.25, 0.55 * sin(y * PI) * (0.6 + 0.4 * sin(t * 5.0 + p.x * 30.0)) * (1.0 - shade)))
+func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("tap"); fn.call(), kind, sz)
 func title(can_resume: bool) -> void:
-	_new(0.0, 28, BoxContainer.ALIGNMENT_BEGIN); var s: ColorRect = get_child(0); s.color = Color.WHITE; var sm := ShaderMaterial.new(); sm.shader = Shader.new(); sm.shader.code = "shader_type canvas_item; void fragment() { float a = smoothstep(0.42, 0.0, UV.y) * 0.72 + smoothstep(0.50, 0.95, UV.y) * 0.86; COLOR = vec4(0.025, 0.03, 0.045, a); }"; s.material = sm
-	gap(170); var l := Ui.label(Tx.t("title"), 330, Color("f4e2b8"), true); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); l.add_theme_constant_override("outline_size", 34); l.add_theme_constant_override("line_spacing", 0); box.add_child(l); box.add_child(Ui.Rule.new(680)); var tg := Ui.label(Tx.t("tagline"), 60, Color("fbeecb"), true); tg.add_theme_color_override("font_outline_color", Color("1c0d08")); tg.add_theme_constant_override("outline_size", 20); box.add_child(tg); gap(0, true)
-	if can_resume: box.add_child(_btn(Tx.t("resume_battle"), app.resume_saved, "main", Vector2(760, 176), 74))
-	box.add_child(_btn(Tx.t("play"), app.go_map, "plain" if can_resume else "main", Vector2(760, 176), 78)); box.add_child(_btn(Tx.t("settings"), app.go_settings, "plain", Vector2(760, 132), 54))
-	if not app.save.body.get("replays", []).is_empty(): box.add_child(_btn(Tx.t("records"), app.go_replays, "plain", Vector2(760, 132), 54))
-	gap(6); box.add_child(Ui.label(Tx.t("version", ProjectSettings.get_setting("application/config/version")), 30, Color(Ui.MUTED, 0.75)))
+	_new(0.0, 22, BoxContainer.ALIGNMENT_BEGIN); _backdrop(); between = 900; split = 3; var w: Campaign = app.war; var R: Dictionary = app.save.body.runs; var top := HBoxContainer.new(); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_theme_constant_override("separation", 20); box.add_child(top)
+	var p := Ui.Plate.new(Vector2(330, 112), Color(Ui.GOLD, 0.6)); top.add_child(p); var g := Purse.new(int(w.s.gold)); g.size = Vector2(320, 112); p.add_child(g); var sp := Control.new(); sp.custom_minimum_size.x = 260; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(sp)
+	top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
+	var lg := TextureRect.new(); lg.texture = Ui.art("logo"); lg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; lg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; lg.custom_minimum_size = Vector2(1000, 786); lg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; lg.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(lg); gap(0, true)
+	if can_resume: box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.resume_saved, "main"))
+	box.add_child(_tile(Tx.t("play"), Tx.t("play_sub", [w.s.held.size(), Campaign.MAP.size()]) if w.s.raid == "" else Tx.t("map_raid", Tx.t("at_" + w.s.raid)), "ic_war", app.go_map, "plain" if can_resume else "main"))
+	box.add_child(_tile(Tx.t("run"), Tx.t("run_sub", int(R.tier)) if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_run))
+	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 18); box.add_child(r); var sz := Vector2(348, 300); var d := _tile(Tx.t("daily"), Tx.t("daily_done" if R.daily == app.today() else "daily_sub"), "ic_event", app.daily_run, "plain", sz); d.disabled = R.daily == app.today() or app.run != null and app.run.s.daily == ""; r.add_child(d)
+	var st := _tile(Tx.t("stand"), Tx.t("stand_best_s", app.save.best_kills("E01")) if app.may_enter("E01") else Tx.t("stand_need"), "ic_stand", app.go_preview.bind("E01"), "plain", sz); st.disabled = not app.may_enter("E01"); r.add_child(st); r.add_child(_tile(Tx.t("camp"), Tx.t("camp_sub"), "ic_camp", app.go_camp, "plain", sz))
+	box.add_child(Ui.label(Tx.t("version", ProjectSettings.get_setting("application/config/version")), 28, Color(Ui.MUTED, 0.75)))
+
+# ---------------------------------------------------------------- the expedition
+var school := "B"; var tier := 0
+func run_start() -> void:
+	_new(0.0, 28); _backdrop(0.62); back = app.go_title; var most := int(app.save.body.runs.tier); tier = most if tier <= 0 or tier > most else tier; _head(Tx.t("run")); box.add_child(Ui.label(Tx.t("run_what"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("run_school"), 54, Ui.GOLD, true)); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 20); box.add_child(r)
+	for k: String in Expedition.SCHOOLS: r.add_child(RunUi.School.new(k, k == school, func() -> void: app.sfx.play("place"); school = k; run_start()))
+	var first: String = Expedition.SCHOOLS[school][1]; box.add_child(Ui.label(Tx.t("run_first"), 44, Ui.GOLD, true)); var rl := RunUi.Relic.new(first, 9, app.war.s.lead, func() -> void: pass); rl.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(rl)
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 26); box.add_child(h); var dn := _btn("－", func() -> void: tier = maxi(1, tier - 1); run_start(), "small", Vector2(140, 120), 64); dn.disabled = tier <= 1; h.add_child(dn); var pl := Ui.Plate.new(Vector2(620, 120)); h.add_child(pl); var tl := Ui.label(Tx.t("tier_full", [tier, 100 + 24 * (tier - 1)]), 44, Ui.PAPER, true); tl.size = Vector2(620, 120); tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; pl.add_child(tl); var up := _btn("＋", func() -> void: tier = mini(most, tier + 1); run_start(), "small", Vector2(140, 120), 64); up.disabled = tier >= most; h.add_child(up)
+	box.add_child(Ui.label(Tx.t("tier_note"), 34, Ui.MUTED)); var q := HBoxContainer.new(); q.alignment = BoxContainer.ALIGNMENT_CENTER; q.add_theme_constant_override("separation", 24); box.add_child(q); q.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(330, 160), 60)); q.add_child(_btn(Tx.t("run_go"), func() -> void: app.new_run(school, tier), "main", Vector2(700, 160), 76))
+func run_map(e: Expedition) -> void:
+	_new(0.0, 18); _backdrop(0.66); back = app.go_title; box.add_child(RunUi.Gate.new(e)); var road := RunUi.Road.new(e, 1900.0); box.add_child(road); var can := e.open().map(func(v: Variant) -> int: return int(v))
+	for y in Expedition.ROWS: for c in 3:
+		if y == Expedition.ROWS - 1 and c != 1: continue
+		var n := RunUi.Node_.new(e, y, c, y == int(e.s.row) + 1 and c in can, func() -> void: app.sfx.play("place"); app.run_do(e.enter.bind(c))); road.add_child(n); n.position = road.spot(y, c) - Vector2(95, 62)
+	box.add_child(RunUi.Strip.new(e, func() -> void: app.sfx.play("tap"); run_relics(e))); var q := HBoxContainer.new(); q.alignment = BoxContainer.ALIGNMENT_CENTER; q.add_theme_constant_override("separation", 24); box.add_child(q); q.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54)); q.add_child(_btn(Tx.t("run_drop"), run_sure.bind(e), "plain", Vector2(420, 126), 54))
+func run_sure(e: Expedition) -> void: _new(0.0, 40); _backdrop(0.7); back = run_map.bind(e); _head(Tx.t("run_drop")); box.add_child(Ui.label(Tx.t("run_drop_d", e.reward()), 46, Ui.PAPER)); box.add_child(_btn(Tx.t("run_stay"), run_map.bind(e), "main", Vector2(760, 160))); box.add_child(_btn(Tx.t("run_drop"), func() -> void: app.run_do(e.give_up), "plain", Vector2(760, 150)))
+func run_relics(e: Expedition) -> void:
+	_new(0.0, 16); _backdrop(0.7); back = run_map.bind(e); _head(Tx.t("relics")); for i in e.s.relics.size(): var l := RunUi.Relic.new(e.s.relics[i], i, e.s.lead, func() -> void: pass); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(l)
+	if int(e.s.drill) > 0: box.add_child(Ui.label(Tx.t("drilled", 9 * int(e.s.drill)), 42, Ui.GOLD))
+	box.add_child(_btn(Tx.t("back"), run_map.bind(e), "plain", Vector2(420, 126), 54))
+func run_choice(e: Expedition) -> void:
+	_new(0.0, 28); _backdrop(0.62); back = app.go_title; box.add_child(RunUi.Gate.new(e)); _head(Tx.t("relic_pick")); for i in e.s.choice.size(): box.add_child(RunUi.Relic.new(e.s.choice[i], i, e.s.lead, func() -> void: app.sfx.play("enchant"); app.run_do(e.take.bind(i))))
+	gap(6); box.add_child(RunUi.Strip.new(e, func() -> void: pass)); var q := HBoxContainer.new(); q.alignment = BoxContainer.ALIGNMENT_CENTER; q.add_theme_constant_override("separation", 24); box.add_child(q); q.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(280, 130), 50)); q.add_child(_btn(Tx.t("relic_skip"), func() -> void: app.run_do(e.skip), "plain", Vector2(736, 130), 48))
+func run_event(e: Expedition) -> void:
+	_new(0.0, 34); _backdrop(0.62); back = app.go_title; box.add_child(RunUi.Gate.new(e)); var k: String = e.s.event; var pc := Control.new(); pc.custom_minimum_size = Vector2(420, 420); pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(pc); _pic("ic_rest" if k == "camp" else "ic_event", Rect2(0, 0, 420, 420), pc); _head(Tx.t("event_" + k)); var d := Ui.label(Tx.t("event_%s_d" % k), 46, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size.x = 960; d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(d); gap(10)
+	for o: String in e.options(): var b := _btn(Tx.t("do_" + o), func() -> void: app.run_do(e.answer.bind(o)), "plain", Vector2(1000, 170), 52); b.name = "do_" + o; b.disabled = not e.can(o); box.add_child(b)
+	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54))
+func run_fight(e: Expedition) -> void:
+	var n := e.here(); var st: Dictionary = app.stages[Expedition.ID]; _new(0.0, 26); _backdrop(0.62); back = app.go_title; box.add_child(RunUi.Gate.new(e)); var pc := Control.new(); pc.custom_minimum_size = Vector2(330, 330); pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(pc); _pic(RunUi.PIC[n.t], Rect2(0, 0, 330, 330), pc); _head(Tx.t("node_" + n.t)); box.add_child(Ui.label(Tx.t("trait_%s_d" % n["trait"]) if n["trait"] != "" else Tx.t("node_%s_d%s" % [n.t, "_c" if e.s.school == "C" and n.t == "boss" else ""]), 44, Color("ffb79a") if n["trait"] != "" else Ui.PAPER))
+	var cnt := {}; for w: Dictionary in st.waves: for f: Array in w.get("foes", []): cnt[f[0]] = int(cnt.get(f[0], 0)) + int(f[2]) * int(f[3])
+	if st.mode == "C": for u: Array in st.start: cnt[u[0]] = int(cnt.get(u[0], 0)) + (1 if u[0] in ["hero", "catapult"] else (9 if u.size() > 2 and not u[2] is String else 3))
+	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 16); box.add_child(r)
+	for k: String in cnt: var p := Ui.Plate.new(Vector2(258, 330), Color("c0563f", 0.8)); p.top = Color("4a2320", 0.95); r.add_child(p); _pic(("red_" if st.mode == "C" and k != "catapult" else ("foe_" if k != "catapult" else "card_")) + k, Rect2(19, 16, 220, 220), p); var l := Ui.label("%s × %d" % [Tx.t(k), cnt[k]], 36, Ui.PAPER, true); l.size = Vector2(258, 60); _put(l, Vector2(0, 246), p)
+	box.add_child(RunUi.Strip.new(e, func() -> void: app.sfx.play("tap"); run_relics(e))); gap(8); box.add_child(_btn(Tx.t("fight"), app.run_battle, "main", Vector2(800, 180), 80)); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54)); box.add_child(Ui.label(Tx.t("fallback_note"), 32, Ui.MUTED))
+func run_end(e: Expedition) -> void:
+	var won: bool = e.s.end == "won"; _new(0.0, 32); _backdrop(0.55 if won else 0.75); back = app.close_run; var l := Ui.label(Tx.t("run_won" if won else "run_lost"), 170, Color("f7dc94") if won else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("run_tally", [int(e.s.row) + 1, int(e.s.wins), int(e.s.kills)]), 50, Ui.PAPER)); box.add_child(Ui.label(Tx.t("relics"), 50, Ui.GOLD, true)); box.add_child(RunUi.Strip.new(e, func() -> void: pass))
+	if won and e.s.daily == "" and int(e.s.tier) == int(app.save.body.runs.tier) and int(e.s.tier) < Expedition.TIERS: box.add_child(Ui.label(Tx.t("tier_new", int(e.s.tier) + 1), 54, Ui.GOLD, true))
+	var gp := Ui.Plate.new(Vector2(760, 130), Ui.GOLD); box.add_child(gp); var pu := Purse.new(e.reward()); pu.position = Vector2(220, 8); pu.size = Vector2(400, 112); gp.add_child(pu); gap(10); box.add_child(_btn(Tx.t("run_close"), app.close_run, "main", Vector2(760, 170), 70))
 func _bar(left: String, fn: Callable) -> void: # top strip of the campaign screens: a way back, cities held, gold
 	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 20); box.add_child(r); r.add_child(_btn(left, fn, "plain", Vector2(230, 112), 48))
 	var w: Campaign = app.war; var p := Ui.Plate.new(Vector2(860, 112), Color(Ui.GOLD, 0.5)); r.add_child(p); _put(Ui.label(Tx.t("cities_held", [w.s.held.size(), Campaign.MAP.size()]), 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(44, 26), p)
@@ -45,7 +115,7 @@ class Purse extends Control:
 	func _draw() -> void: WarUi.coin(self, Vector2(60, 56), 30); draw_string(Ui.sans, Vector2(106, 74), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Ui.PAPER)
 func map() -> void:
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; again = map; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
-	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var sz := Vector2(vs.y * Portraits.MAP_SIZE.x / Portraits.MAP_SIZE.y, vs.y); var o := Vector2((vs.x - sz.x) * 0.5, 0)
+	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.png"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var sz := Vector2(vs.y * Portraits.MAP_SIZE.x / Portraits.MAP_SIZE.y, vs.y); var o := Vector2((vs.x - sz.x) * 0.5, 0)
 	var t := TextureRect.new(); t.texture = load("res://assets/ui/war_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = o; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(t)
 	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), func() -> void: app.sfx.play("tap"); app.go_preview(id)); f.add_child(c); c.position = o + Portraits.spot(id) * sz - Vector2(123, 110)
 	_bar(Tx.t("back"), app.go_title); gap(0, true); var note := Tx.t("map_raid", Tx.t("at_" + w.s.raid)) if w.s.raid != "" else (Tx.t("all_clear") if w.s.held.size() == Campaign.MAP.size() else "")

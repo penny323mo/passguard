@@ -14,17 +14,25 @@ func _init(battle: Battle, cam_: Camera3D) -> void:
 	for h: Dictionary in b.hand: _make(h, Vector2.INF, 0.0)
 	resized.connect(_place); _place.call_deferred()
 func _place() -> void:
-	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112); quick.position = btn.position + Vector2(0, 126); quick.size = Vector2(112, 96)
-	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if war or not b.stage.has("boss") else 262)); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118)
-func _span() -> float: return minf(size.x - 72.0, 1134.0)
+	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112); quick.position = btn.position + Vector2(0, 126); quick.size = Vector2(112, 96); turned = BattleEnv.turned(size); cs = 1.0; edge = Platform.sides() * size.x + Vector2(48, 48); btn.scale = Vector2.ONE; quick.scale = Vector2.ONE
+	if turned: cs = clampf(((size.y - low_y - top_y - 230.0) / 3.0 - 30.0) / Card.SIZE.y, 1.0, 1.6); btn.scale = Vector2.ONE * 1.5; quick.scale = btn.scale; quick.size = Vector2(112, 112); btn.position = Vector2(slot(0).x + 14.0, top_y); quick.position = Vector2(slot(0).x - 14.0 - 168.0, top_y)
+	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if war or not b.stage.has("boss") else 262)); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118 if not turned else size.y * 0.72)
+var turned := false; var cs := 1.0; var edge := Vector2.ZERO ## a screen on its side: hand in a column at one side, gate and commander at the other
+func _side(hand: bool, half: float) -> float: return size.x - edge.y - half if hand != left_hand else edge.x + half
+func _span() -> float: return minf(size.x - 72.0, 1134.0) if not turned else 960.0
 func slot(i: int) -> Vector2: # centre of a hand slot
+	if turned: return Vector2(_side(true, Card.SIZE.x * cs * 0.5 + 60.0), size.y - low_y - Card.SIZE.y * cs * 0.5 - (2 - i) * (Card.SIZE.y * cs + 30.0))
 	return Vector2(size.x * 0.5 + (i - 1) * (Card.SIZE.x + 34.0), size.y - low_y - Card.SIZE.y * 0.5 + absf(i - 1) * 10.0)
-func bin() -> Rect2: var x := size.x * 0.5 + (_span() * 0.5 - 150.0) * (-1.0 if left_hand else 1.0); return Rect2(x - 105, slot(0).y - Card.SIZE.y * 0.5 - 330, 210, 210)
-func skill_box() -> Rect2: var x := size.x * 0.5 + (Card.SIZE.x * 1.5 + 34.0 + 84.0) * (1.0 if left_hand else -1.0); return Rect2(x - 76, slot(1).y - 96, 152, 192)
+func bin() -> Rect2:
+	if turned: return Rect2(_side(false, 170.0) - 150, size.y * 0.42, 300, 300)
+	var x := size.x * 0.5 + (_span() * 0.5 - 150.0) * (-1.0 if left_hand else 1.0); return Rect2(x - 105, slot(0).y - Card.SIZE.y * 0.5 - 330, 210, 210)
+func skill_box() -> Rect2:
+	if turned: return Rect2(_side(false, 170.0) - 152, size.y - 40.0 - Platform.safe().y * size.y - 470, 304, 384)
+	var x := size.x * 0.5 + (Card.SIZE.x * 1.5 + 34.0 + 84.0) * (1.0 if left_hand else -1.0); return Rect2(x - 76, slot(1).y - 96, 152, 192)
 func to_screen(x: float, d: float, h := 0.0) -> Vector2: return cam.unproject_position(Vector3(x, h, -d))
 
 func _make(h: Dictionary, from: Vector2, delay: float) -> void:
-	var c := Card.new(h.card, h.uid); if war: c.cost = Siege.COST[h.card]
+	var c := Card.new(h.card, h.uid); if war: c.cost = war.cost(h.card)
 	add_child(c); cards[h.uid] = c; c.position = (from if from != Vector2.INF else Vector2(size.x * 0.5, size.y + 300)) - Card.SIZE * 0.5; c.scale = Vector2.ONE * (0.15 if from != Vector2.INF else 0.8); c.set_meta("fly", delay + (0.55 if from != Vector2.INF else 0.0)); c.set_meta("from", from)
 func event(e: Dictionary) -> void:
 	match e.type:
@@ -34,7 +42,7 @@ func event(e: Dictionary) -> void:
 func say(s: String, secs := 4.2) -> void: banner.text = s; banner_t = secs
 func complain(s: String) -> void: hint.text = s; hint_t = 1.6
 func card_at(p: Vector2) -> int:
-	for i in b.hand.size(): if Rect2(slot(i) - Card.SIZE * 0.5, Card.SIZE).grow(14).has_point(p): return b.hand[i].uid
+	for i in b.hand.size(): if Rect2(slot(i) - Card.SIZE * cs * 0.5, Card.SIZE * cs).grow(14).has_point(p): return b.hand[i].uid
 	return -1
 func drop_card(uid: int) -> void:
 	if cards.has(uid): cards[uid].queue_free(); cards.erase(uid)
@@ -47,17 +55,17 @@ func _process(dt: float) -> void:
 	for i in b.hand.size():
 		if not cards.has(b.hand[i].uid): _make(b.hand[i], Vector2.INF, 0.0)
 		var c: Card = cards[b.hand[i].uid]
-		var fly := maxf(0.0, float(c.get_meta("fly", 0.0)) - dt); c.set_meta("fly", fly); c.visible = true; var to := slot(i); var sc := 1.0; var rot := deg_to_rad((i - 1) * 2.4); var k := minf(1.0, dt * 14.0)
+		var fly := maxf(0.0, float(c.get_meta("fly", 0.0)) - dt); c.set_meta("fly", fly); c.visible = true; var to := slot(i); var sc := cs; var rot := deg_to_rad((i - 1) * 2.4) if not turned else 0.0; var k := minf(1.0, dt * 14.0)
 		if fly > 0.0: to = c.get_meta("from") + Vector2(0, -90); sc = 0.62; rot = 0.0; k = minf(1.0, dt * 9.0) # pops up where the squad fell, then flies to the hand
 		elif c.uid == sel: to = sel_at + Vector2(0, -190); sc = 0.62; rot = 0.0; k = minf(1.0, dt * 26.0)
 		c.position = c.position.lerp(to - Card.SIZE * 0.5, k); c.scale = c.scale.lerp(Vector2.ONE * sc, k); c.rotation = lerp_angle(c.rotation, rot, k); c.z_index = 5 if c.uid == sel or fly > 0.0 else 0; c.modulate.a = 0.92 if c.uid == sel else 1.0
 	for h: Dictionary in b.queue: # waiting cards fly up, then wait out of sight behind the counter
 		var c: Card = cards.get(h.uid); if c == null: continue
-		var fly := maxf(0.0, float(c.get_meta("fly", 0.0)) - dt); c.set_meta("fly", fly); var to: Vector2 = Vector2(size.x * 0.5 + _span() * 0.5 - 40, size.y - low_y - 40) if fly <= 0.0 else c.get_meta("from") + Vector2(0, -90); c.position = c.position.lerp(to - Card.SIZE * 0.5, minf(1.0, dt * 9.0)); c.scale = c.scale.lerp(Vector2.ONE * (0.62 if fly > 0.0 else 0.12), minf(1.0, dt * 8.0))
+		var fly := maxf(0.0, float(c.get_meta("fly", 0.0)) - dt); c.set_meta("fly", fly); var to: Vector2 = (Vector2(size.x * 0.5 + _span() * 0.5 - 40, size.y - low_y - 40) if not turned else slot(2)) if fly <= 0.0 else c.get_meta("from") + Vector2(0, -90); c.position = c.position.lerp(to - Card.SIZE * 0.5, minf(1.0, dt * 9.0)); c.scale = c.scale.lerp(Vector2.ONE * (0.62 if fly > 0.0 else 0.12), minf(1.0, dt * 8.0))
 	if war: for h: Dictionary in b.hand: var c: Card = cards.get(h.uid); if c and c.poor != (war.power < c.cost): c.poor = not c.poor; c.queue_redraw()
 	queue_redraw()
 	# the frame is redrawn only when something in it changed: every polygon drawn costs the graphics driver a new buffer
-	var now := [size, top_y, b.sim.gate_hp, b.next_wave, b.hand.size(), b.queue.size(), banner.text if banner_t > 0.0 else "", snappedf(clampf(banner_t * 3.0, 0.0, 1.0), 0.05), snappedf(shake, 0.01) if not reduce else 0.0, ceili(war.left()) if war else 0, war.power >= 9.99 if war else false]
+	var now := [size, top_y, left_hand, b.sim.gate_hp, b.next_wave, b.hand.size(), b.queue.size(), banner.text if banner_t > 0.0 else "", snappedf(clampf(banner_t * 3.0, 0.0, 1.0), 0.05), snappedf(shake, 0.01) if not reduce else 0.0, ceili(war.left()) if war else 0, war.power >= 9.99 if war else false]
 	if now != shown: shown = now; frame.queue_redraw()
 var shown := []
 class Frame extends Control:
@@ -107,9 +115,9 @@ func _skill() -> void: # the commander: dark until the skill has gathered, then 
 	if full: draw_rect(r.grow(10), Color(1.0, 0.80, 0.35, 0.25 + 0.35 * glow))
 	draw_rect(r.grow(4), Ui.GOLD if full else Color(0.35, 0.30, 0.20)); draw_rect(r, Color("2c3c5c")); draw_texture_rect_region(Ui.art("lead_" + b.army.lead), r, Rect2(76, 60, 344, 435)); var h := r.size.y * (1.0 - b.charge)
 	if not full: draw_rect(Rect2(r.position, Vector2(r.size.x, h)), Color(0.02, 0.03, 0.05, 0.72)); draw_rect(Rect2(r.position.x, r.position.y + h - 3, r.size.x, 4), Color(Ui.GOLD, 0.8))
-	Ui.text(self, Ui.serif, Tx.t("skill_" + b.army.lead), Vector2(r.get_center().x, r.end.y + 26), 36, Ui.GOLD if full else Ui.MUTED, 10)
+	Ui.text(self, Ui.serif, Tx.t("skill_" + b.army.lead), Vector2(r.get_center().x, r.end.y + 26 * r.size.x / 152.0), int(36 * r.size.x / 152.0 * (1.0 if not turned else 0.85)), Ui.GOLD if full else Ui.MUTED, 10)
 func _power() -> void: # orders: rectangles only, so it may change every frame
-	var w := Card.SIZE.x * 3.0 + 68.0; var x0 := size.x * 0.5 - w * 0.5; var y := size.y - low_y + 22.0; var g := (w - 9.0 * 8.0) / 10.0
+	var w := Card.SIZE.x * 3.0 + 68.0 if not turned else Card.SIZE.x * cs + 60.0; var x0 := (size.x * 0.5 if not turned else slot(0).x) - w * 0.5; var y := size.y - low_y + 22.0; var g := (w - 9.0 * 8.0) / 10.0
 	for i in 10:
 		var r := Rect2(x0 + i * (g + 8.0), y, g, 34); var f := clampf(war.power - i, 0.0, 1.0); draw_rect(r.grow(4), Color(0, 0, 0, 0.7)); draw_rect(r, Color(0.12, 0.15, 0.2, 0.9))
 		if f > 0.0: draw_rect(Rect2(r.position, Vector2(g * f, 34)), Color("e0b04a") if f >= 1.0 else Color("8a6a30"))
@@ -120,16 +128,21 @@ func _war_frame(ci: CanvasItem) -> void:
 	Ui.text(ci, Ui.sans, build, Vector2(x0 + bw * 0.5, top_y + 132), 22, Color(Ui.PAPER, 0.6), 5)
 func draw_frame(ci: CanvasItem) -> void:
 	var w := _span()
+	tf = Transform2D.IDENTITY if not turned else Transform2D(0.0, Vector2.ONE * 1.2, 0.0, Vector2((edge.x if not left_hand else size.x - edge.y - (w - 140.0) * 1.2) - 1.2 * (size.x * 0.5 - w * 0.5), top_y * -0.2)); ci.draw_set_transform_matrix(tf)
 	if war: _war_frame(ci)
 	else: _bar_frame(ci)
-	for i in 3: if i >= b.hand.size(): var r := Rect2(slot(i) - Card.SIZE * 0.5, Card.SIZE); var p := Ui.cut(r, 24); ci.draw_colored_polygon(p, Color(0, 0, 0, 0.28)); p.append(p[0]); ci.draw_polyline(p, Color(Ui.GOLD, 0.28), 3.0, true)
+	ci.draw_set_transform(Vector2.ZERO)
+	for i in 3: if i >= b.hand.size(): var r := Rect2(slot(i) - Card.SIZE * cs * 0.5, Card.SIZE * cs); var p := Ui.cut(r, 24); ci.draw_colored_polygon(p, Color(0, 0, 0, 0.28)); p.append(p[0]); ci.draw_polyline(p, Color(Ui.GOLD, 0.28), 3.0, true)
 	if banner_t > 0.0: var bw := banner.get_theme_font("font").get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 130.0; var a := clampf(banner_t * 3.0, 0.0, 1.0); Ui.plate(ci, Rect2(size.x * 0.5 - bw * 0.5, banner.position.y - 14, bw, 118), Color(Ui.IRON, 0.86 * a), Color(Ui.INK, 0.9 * a), Color(Ui.GOLD, 0.7 * a), 22.0, 3.0, false)
-	if not b.queue.is_empty(): var p := Vector2(size.x * 0.5 + w * 0.5 - 60, slot(0).y - Card.SIZE.y * 0.5 - 40); Ui.text(ci, Ui.sans, Tx.t("queued", b.queue.size()), p, 40, Ui.GOLD, 10)
+	if not b.queue.is_empty(): var p := Vector2(size.x * 0.5 + w * 0.5 - 60, slot(0).y - Card.SIZE.y * 0.5 - 40) if not turned else Vector2(slot(0).x, slot(0).y - Card.SIZE.y * cs * 0.5 - 36); Ui.text(ci, Ui.sans, Tx.t("queued", b.queue.size()), p, 40, Ui.GOLD, 10)
 func _bar_frame(ci: CanvasItem) -> void:
 	var s := b.sim; var w := _span(); var x0 := size.x * 0.5 - w * 0.5
-	var g := int(b.stage.gate); var gw := 58.0 * g + 44.0; Ui.plate(ci, Rect2(x0, top_y, gw, 112), Color(Ui.IRON, 0.92), Color(Ui.INK, 0.94), Color(Ui.GOLD, 0.7), 20.0, 3.5)
-	for i in g: Ui.shield(ci, Vector2(x0 + 51 + i * 58.0 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 21.0, i < s.gate_hp)
+	var g := int(b.stage.gate); var many := g > 6; var gw := 58.0 * g + 44.0 if not many else 300.0; Ui.plate(ci, Rect2(x0, top_y, gw, 112), Color(Ui.IRON, 0.92), Color(Ui.INK, 0.94), Color(Ui.GOLD, 0.7), 20.0, 3.5)
+	if many: Ui.shield(ci, Vector2(x0 + 62 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 27.0, true); Ui.text(ci, Ui.sans, "%d / %d" % [maxi(0, s.gate_hp), g], Vector2(x0 + 188, top_y + 56), 50, Ui.PAPER if s.gate_hp * 3 > g else Color("ff8a6a"), 9)
+	else: for i in g: Ui.shield(ci, Vector2(x0 + 51 + i * 58.0 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 21.0, i < s.gate_hp)
 	var n: int = b.stage.waves.size(); var px := x0 + gw + 28.0; var pw := x0 + w - 112.0 - 28.0 - px; var y := top_y + 78.0; var done := b.next_wave
 	Ui.text(ci, Ui.sans, Tx.t("wave") % [mini(done, n), n], Vector2(px + pw * 0.5, top_y + 34), 40, Ui.PAPER, 10); ci.draw_line(Vector2(px, y), Vector2(px + pw, y), Color(0, 0, 0, 0.7), 14.0); ci.draw_line(Vector2(px, y), Vector2(px + pw * done / n, y), Ui.GOLD, 8.0)
 	Ui.text(ci, Ui.sans, build, Vector2(px + pw * 0.5, top_y + 110), 22, Color(Ui.PAPER, 0.6), 5)
-	for i in n: var at := Vector2(px + pw * (i + 0.5) / n, y); var boss: bool = b.stage.waves[i].foes[0][0] == "general"; Ui.diamond(ci, at, 17 if boss else 9, Color(0, 0, 0, 0.8)); Ui.diamond(ci, at, 13 if boss else 6, (Color("f05038") if boss else Ui.PAPER) if i >= done else (Color("7a2a22") if boss else Color("7a5a24")))
+	for i in n: var at := Vector2(px + pw * (i + 0.5) / n, y); var boss: bool = b.stage.waves[i].foes[0][0] == "general"; _gem(ci, at, 17 if boss else 9, Color(0, 0, 0, 0.8)); _gem(ci, at, 13 if boss else 6, (Color("f05038") if boss else Ui.PAPER) if i >= done else (Color("7a2a22") if boss else Color("7a5a24")))
+var tf := Transform2D.IDENTITY
+func _gem(ci: CanvasItem, at: Vector2, r: float, c: Color) -> void: Ui.diamond(ci, tf * at, r * tf.x.x, c); ci.draw_set_transform_matrix(tf) # a diamond is a turned square, so it sets its own transform
