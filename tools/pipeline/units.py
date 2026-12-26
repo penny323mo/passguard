@@ -1,10 +1,10 @@
 """Unit definitions. Usage: blender -b --python units.py -- <unit> <outdir> [sheet.png]"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *; import clips as C
-STEEL=dict(col=(.62,.64,.67),tex='metal_plate',scale=2,rough=.36,metal=.92,bump=.12,wear=(.9,.91,.92),wearw=1.2,tc=.5); DSTEEL=dict(STEEL,col=(.40,.41,.44),rough=.45)
+STEEL=dict(col=(.50,.51,.53),tex='metal_plate',scale=2,rough=.36,metal=.92,bump=.12,wear=(.74,.75,.76),wearw=.9,tc=.5); DSTEEL=dict(STEEL,col=(.40,.41,.44),rough=.45)
 GOLD=dict(col=(.80,.60,.28),rough=.34,metal=.95,bump=.1,wear=(1,.86,.5),wearw=1); LEATH=dict(col=(.36,.23,.13),tex='brown_leather',scale=4,rough=.62,wear=(.62,.46,.30),wearw=.8); DLEATH=dict(LEATH,col=(.20,.14,.10))
 WOOD=dict(col=(.42,.28,.16),tex='brown_leather',scale=6,rough=.7,wear=(.66,.5,.32),wearw=.6); MAIL=dict(col=(.55,.57,.60),rough=.45,metal=.85,bump=.8,chain=True)
-SKIN=dict(col=(.78,.56,.43),rough=.55,bump=.10,dirt=.1); BLUE=dict(col=(.13,.29,.62),tex='cotton_jersey',scale=5,rough=.85,tc=.7,wear=(.42,.55,.80),wearw=.35,bump=.35); RED=dict(col=(.52,.085,.07),tex='cotton_jersey',scale=5,rough=.85,tc=.7,wear=(.72,.28,.22),wearw=.35,bump=.35)
+SKIN=dict(col=(.78,.56,.43),rough=.55,bump=.10,dirt=.1); BLUE=dict(col=(.12,.24,.47),tex='cotton_jersey',scale=5,rough=.85,tc=.7,wear=(.42,.55,.80),wearw=.35,bump=.35); RED=dict(col=(.44,.085,.065),tex='cotton_jersey',scale=5,rough=.85,tc=.7,wear=(.72,.28,.22),wearw=.35,bump=.35)
 TROU=dict(col=(.27,.24,.21),tex='poly_wool_herringbone',scale=5,rough=.9,tc=.8); CREAM=dict(col=(.80,.74,.60),tex='cotton_jersey',scale=5,rough=.88); DARK=dict(col=(.07,.06,.06),rough=.7); STR=dict(col=(.85,.82,.72),rough=.8); EYE=dict(col=(.52,.48,.43),rough=.35,bump=0,dirt=.2); BROW=dict(col=(.12,.075,.05),rough=.9); FEATHER=dict(col=(.93,.90,.84),rough=.9)
 b=lambda *n:[B[x] for x in n]
 torso=lambda lo,hi,sl=.0:(lambda V,W:(V[:,2]>lo)&(V[:,2]<hi)&((W[:,b('ua_r','ua_l','la_r','la_l','ha_r','ha_l')].sum(1)<sl) if sl else True)&(abs(V[:,0])<.36))
@@ -103,7 +103,7 @@ def guard():
     for p in sh: p.V+=[.055,0,0]
     P+=prop(sh,'l')
     # the shield is painted in rest space: its face plane spans Y/Z at the left hand
-    M=dict(skin=SKIN,eye=EYE,brow=BROW,dark=DARK,mail=MAIL,blue=BLUE,trou=TROU,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,plume=dict(BLUE,col=(.16,.38,.80)),shield=dict(BLUE,col=(.12,.27,.60),tex='rusty_metal_02',tc=.35,rough=.55,wear=(.7,.72,.75),wearw=1.4)); return P,M,C.guard(.9),1.0
+    M=dict(skin=SKIN,eye=EYE,brow=BROW,dark=DARK,mail=MAIL,blue=BLUE,trou=TROU,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,plume=dict(BLUE,col=(.13,.28,.55)),shield=dict(BLUE,col=(.11,.22,.42),tex='rusty_metal_02',tc=.35,rough=.55,wear=(.7,.72,.75),wearw=1.4)); return P,M,C.guard(.9),1.0
 def light():
     bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.47,0),arm(-.3,.80)),.015,'red',800,5,0,.002),skirt(.97,.50,.186,.305,'red',8,.022,30,6,split=(0,)),bd.shell(leg(.32,.92),tuck(.006),'trou',380,4),*boots(bd,'dleath'),*belt(bd,.965,.186,'dleath','steel'),
       bd.shell(lambda V,W:torso(1.10,1.40,.28)(V,W),.026,'leath',360,8)]
@@ -158,7 +158,7 @@ def general():
         for i in range(nu-1): a=j*nu+i; F.append((a,a+1,a+nu+1,a+nu))
     ck=mod(Part(V,F,'cape',None,70),('SOLIDIFY',dict(thickness=.012,offset=1))); t=np.clip((1.43-ck.V[:,2])/1.0,0,1); W=np.zeros((len(ck.V),len(BONES))); l=1/(1+np.exp(-ck.V[:,0]*14)); W[:,B['chest']]=np.clip(1-1.7*t,0,1); r=1-W[:,B['chest']]; W[:,B['hips']]=r*(1-.45*t); W[:,B['th_l']]=r*.45*t*l; W[:,B['th_r']]=r*.45*t*(1-l); ck.W=W; P.append(ck)
     gl=[tube([(0,0,-.62),(0,0,.80)],[.017,.017],'wood',8),tube([(0,0,-.66),(0,0,-.58)],[.012,.024],'gold',8),tube([(0,0,.74),(0,0,.84)],[.026,.030],'gold',8),plate([(-.030,.82),(-.050,.98),(-.030,1.20),(.050,1.42),(.045,1.20),(.105,1.08),(.075,.98),(.035,.92),(.030,.82)],.026,'steel',.45)]
-    P+=prop(gl,'r'); M=dict(skin=dict(SKIN,col=(.70,.50,.39)),eye=EYE,brow=BROW,dark=DARK,mail=dict(MAIL,col=(.36,.36,.38)),plate=dict(STEEL,col=(.30,.29,.31),rough=.38,wear=(.85,.80,.74),wearw=1.4),gold=GOLD,red=RED,cape=dict(RED,col=(.46,.05,.06),wearw=.5),plume=dict(RED,col=(.66,.08,.06)),dsteel=DSTEEL,dleath=DLEATH,wood=dict(WOOD,col=(.24,.12,.09)),steel=STEEL); return P,M,C.general(.8),1.0
+    P+=prop(gl,'r'); M=dict(skin=dict(SKIN,col=(.70,.50,.39)),eye=EYE,brow=BROW,dark=DARK,mail=dict(MAIL,col=(.36,.36,.38)),plate=dict(STEEL,col=(.30,.29,.31),rough=.38,wear=(.85,.80,.74),wearw=1.4),gold=GOLD,red=RED,cape=dict(RED,col=(.46,.05,.06),wearw=.5),plume=dict(RED,col=(.50,.08,.06)),dsteel=DSTEEL,dleath=DLEATH,wood=dict(WOOD,col=(.24,.12,.09)),steel=STEEL); return P,M,C.general(.8),1.0
 def run(name,out,sh=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); P,M,cl,_=globals()[name]()
     for p in P: assert len(p.F),(name,p.mat)

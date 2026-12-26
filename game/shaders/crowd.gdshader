@@ -49,6 +49,7 @@ void fragment() {
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
 	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
 	vec3 up_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; float sky = 0.5 + 0.5 * up_n.y; occ *= mix(0.45, 1.0, sky); ALBEDO *= mix(vec3(0.72, 0.70, 0.76), vec3(1.0), smoothstep(0.15, 0.75, sky)); AO = occ;
+	ALBEDO *= mix(vec3(1.0), vec3(0.50, 0.55, 0.62), o.b); ROUGHNESS = mix(ROUGHNESS, clamp(o.g * 0.95 + 0.02, 0.30, 0.62), o.b); // steel: dark and cool, bright only where the sun strikes it
 	float wr = texture(wear, rest * vec2(0.9, 0.55) + who * 0.13).r * 0.65 + texture(wear, rest * 3.1 + who * 0.31).r * 0.35; ALBEDO *= mix(1.0, 0.62 + 0.80 * wr, 0.35 + 0.65 * max(dyed, bl)); // sun-faded and soiled patches, different on each man
 	NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 0.8;
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);

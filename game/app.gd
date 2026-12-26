@@ -4,7 +4,7 @@ enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
 var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
 var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false}
 var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
-var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false
+var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
@@ -137,6 +137,8 @@ func _process(dt: float) -> void:
 	var a := acc / Sim.DT if run else 1.0; var vdt := dt if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
+	var want := 1.0 if held >= 0 or hud and hud.sel >= 0 else 0.0
+	if grid_on != want: grid_on = move_toward(grid_on, want, dt * 6.0); env.grid_mat.set_shader_parameter("shown", grid_on)
 	if at == At.BATTLE:
 		if not b.offer.is_empty() and replay_i < 0 and bot == null and menus.get_child_count() == 0: _let_go(); menus.offer(b)
 		snap += dt

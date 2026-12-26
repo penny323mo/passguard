@@ -177,6 +177,22 @@ def material(name,col,tex=None,scale=3,rough=.7,metal=0,bump=.25,wear=None,wearw
         mp=nd('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(scale,)*3; L(tcn,mp.inputs[0]); L(mp.outputs[0],im.inputs[0]); bw=nd('ShaderNodeRGBToBW'); L(im.outputs[0],bw.inputs[0])
         px=np.empty(len(im.image.pixels),np.float32); im.image.pixels.foreach_get(px); px=px.reshape(-1,4)[:,:3]; mean=float(((px**2.2)@np.array([.2126,.7152,.0722])).mean())
         k=mth('DIVIDE',bw.outputs[0],mean); k=mth('ADD',mth('MULTIPLY',k,tc),1-tc); h=k; cc=nd('ShaderNodeCombineColor'); [L(k,cc.inputs[i]) for i in range(3)]; C=mix(1.0,C,cc.outputs[0],'MULTIPLY')
+    # what makes a surface read as cloth, hide or old steel from a few metres: folds, creases, stains and scratches
+    cloth=tex in('cotton_jersey','poly_wool_herringbone') and scale<7; hide=tex=='brown_leather' and scale<5; steel=metal>.6 and not chain; relief=None
+    def noise(sc,det=3,dist=0.,rough_=.5,off=0.):
+        q=nd('ShaderNodeMapping'); q.inputs['Scale'].default_value=sc; q.inputs['Location'].default_value=(off,)*3; L(tcn,q.inputs[0]); n=nd('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=1; n.inputs['Detail'].default_value=det; n.inputs['Distortion'].default_value=dist; n.inputs['Roughness'].default_value=rough_; L(q.outputs[0],n.inputs['Vector']); return n.outputs[0]
+    ramp=lambda v,a,b:mth('DIVIDE',mth('SUBTRACT',v,a),b-a,True)
+    grey=lambda v:(lambda c:([L(v,c.inputs[i]) for i in range(3)],c.outputs[0])[1])(nd('ShaderNodeCombineColor'))
+    if cloth: # long folds that hang, crossed by a few slack creases
+        ridge=lambda v:mth('SUBTRACT',1,mth('MULTIPLY',mth('ABSOLUTE',mth('SUBTRACT',v,.5)),4.5),True)
+        f1=ridge(noise((13,13,2.0),2,.9)); f2=ridge(noise((7,7,11),2,1.4,off=3.)); relief=mth('ADD',mth('MULTIPLY',f1,.72),mth('MULTIPLY',f2,.38)); C=mix(1.0,C,grey(mth('ADD',mth('MULTIPLY',relief,.78),.50)),'MULTIPLY')
+        C=mix(mth('MULTIPLY',ramp(relief,.62,1.),.22),C,tuple(.55*x+.10 for x in lin)); C=mix(mth('MULTIPLY',ramp(noise((5,5,4),5,.4,off=9.),.52,.72),.42),C,tuple(.45*x+y for x,y in zip(lin,(.020,.013,.007))))
+    if hide: relief=mth('SUBTRACT',1,mth('MULTIPLY',mth('ABSOLUTE',mth('SUBTRACT',noise((38,38,30),4,.8),.5)),6.),True); C=mix(mth('MULTIPLY',relief,.45),C,tuple(x*.30 for x in lin)); C=mix(mth('MULTIPLY',ramp(noise((11,11,11),4,off=5.),.52,.72),.40),C,tuple(min(1,x*1.9+.01) for x in lin))
+    if steel: # hammer marks, long scratches, brown in the hollows
+        relief=noise((26,26,26),2); scr=ramp(noise((14,210,60),2,.3,off=2.),.60,.70); C=mix(1.0,C,grey(mth('ADD',mth('MULTIPLY',ramp(noise((8,8,8),6,.6,off=7.),.30,.72),.75),.38)),'MULTIPLY'); C=mix(mth('MULTIPLY',scr,.35),C,tuple(min(1,x*1.5+.12) for x in lin)); C=mix(mth('MULTIPLY',ramp(noise((17,17,17),5,.5,off=4.),.55,.74),.50),C,(.052,.030,.017))
+    if name=='shield': # painted boards that have been hit: grain, cuts to the wood, flaked patches, grime
+        grain=noise((70,70,5),4,.5); cuts=ramp(noise((9,9,95),2,.5,off=1.),.63,.69); flake=ramp(noise((15,15,15),6,.7,.68,off=8.),.60,.64); relief=mth('ADD',mth('MULTIPLY',grain,.5),mth('MULTIPLY',mth('SUBTRACT',1,mth('MAXIMUM',cuts,flake)),.8))
+        C=mix(1.0,C,grey(mth('ADD',mth('MULTIPLY',grain,.7),.55)),'MULTIPLY'); C=mix(mth('MULTIPLY',ramp(noise((6,6,6),5,.4,off=6.),.42,.72),.60),C,tuple(.35*x+y for x,y in zip(lin,(.018,.013,.008)))); C=mix(mth('MULTIPLY',mth('MAXIMUM',cuts,flake),.85),C,(.150,.092,.050))
     if chain:
         s=310.; a=mth('SINE',mth('MULTIPLY',mth('ADD',X,Y),s)); b=mth('SINE',mth('MULTIPLY',Z,s*1.1)); h=mth('ADD',mth('MULTIPLY',mth('ABSOLUTE',mth('MULTIPLY',a,b)),.9),.35); cc=nd('ShaderNodeCombineColor'); [L(h,cc.inputs[i]) for i in range(3)]; C=mix(.85,C,cc.outputs[0],'MULTIPLY')
     C=mix(mth('MULTIPLY',nz,.55),C,tuple(x*.55 for x in lin)) if not isinstance(C,tuple) else mix(mth('MULTIPLY',nz,.55),tuple(C),tuple(x*.55 for x in lin))
@@ -184,12 +200,15 @@ def material(name,col,tex=None,scale=3,rough=.7,metal=0,bump=.25,wear=None,wearw
         ex,ez,es,ecol=emblem; x=mth('ABSOLUTE',mth('DIVIDE',mth('SUBTRACT',X,ex),es)); z=mth('DIVIDE',mth('SUBTRACT',Z,ez),es)
         chev=mth('COMPARE',mth('ADD',z,x),.25); chev.node.inputs[2].default_value=.16; e1=mth('MULTIPLY',chev,mth('LESS_THAN',x,.85)); chev2=mth('COMPARE',mth('ADD',z,x),-.35); chev2.node.inputs[2].default_value=.10; e=mth('MAXIMUM',e1,mth('MULTIPLY',chev2,mth('LESS_THAN',x,.85))); C=mix(mth('MULTIPLY',e,.9),C,[c**2.2 for c in ecol])
     ed=nd('ShaderNodeAmbientOcclusion',inside=True,samples=16); ed.inputs['Distance'].default_value=.012; edge=mth('MULTIPLY',mth('SUBTRACT',1,ed.outputs['AO']),mth('ADD',mth('MULTIPLY',nz,1.6),-.15),True)
+    if cloth: C=mix(mth('MULTIPLY',ramp(edge,.25,.7),.75),C,tuple(x*.22+.012 for x in lin)); edge=mth('MULTIPLY',edge,.25) # a sewn, dirty hem instead of a bright outline
     if wear: C=mix(mth('MULTIPLY',edge,wearw,True),C,[c**2.2 for c in wear])
-    ao=nd('ShaderNodeAmbientOcclusion',samples=16); ao.inputs['Distance'].default_value=.22; A=ao.outputs['AO']; Ac=nd('ShaderNodeCombineColor'); aa=mth('ADD',mth('MULTIPLY',A,.62),.38); [L(aa,Ac.inputs[i]) for i in range(3)]; C=mix(1.0,C,Ac.outputs[0],'MULTIPLY')
+    ao=nd('ShaderNodeAmbientOcclusion',samples=16); ao.inputs['Distance'].default_value=.22; A=ao.outputs['AO']; near_=nd('ShaderNodeAmbientOcclusion',samples=16); near_.inputs['Distance'].default_value=.035; A=mth('MULTIPLY',A,mth('ADD',mth('MULTIPLY',near_.outputs['AO'],.55),.45)); Ac=nd('ShaderNodeCombineColor'); aa=mth('ADD',mth('MULTIPLY',A,.74),.26); [L(aa,Ac.inputs[i]) for i in range(3)]; C=mix(1.0,C,Ac.outputs[0],'MULTIPLY')
     dz=mth('MULTIPLY',mth('SUBTRACT',1,mth('DIVIDE',Z,.42),True),mth('MULTIPLY',mth('ADD',nz,.25),dirt*2),True); C=mix(dz,C,(.10,.066,.038))
     out=nd('ShaderNodeOutputMaterial'); e1=nd('ShaderNodeEmission'); L(C,e1.inputs[0])
     r=mth('ADD',mth('MULTIPLY',mth('SUBTRACT',nz,.5),.45),rough,True); r=mth('SUBTRACT',r,mth('MULTIPLY',edge,.12),True); o=nd('ShaderNodeCombineColor'); L(A,o.inputs[0]); L(r,o.inputs[1]); mv=mth('MULTIPLY',mth('SUBTRACT',1,dz),metal); L(mv,o.inputs[2]); e2=nd('ShaderNodeEmission'); L(o.outputs[0],e2.inputs[0])
-    bs=nd('ShaderNodeBsdfPrincipled'); bp=nd('ShaderNodeBump'); bp.inputs['Strength'].default_value=bump; bp.inputs['Distance'].default_value=.004; hh=mth('ADD',h,mth('MULTIPLY',nz,.4)) if h is not None else nz; L(hh,bp.inputs['Height']); L(bp.outputs[0],bs.inputs['Normal'])
+    bs=nd('ShaderNodeBsdfPrincipled'); bp=nd('ShaderNodeBump'); bp.inputs['Strength'].default_value=bump; bp.inputs['Distance'].default_value=.004; hh=mth('ADD',h,mth('MULTIPLY',nz,.4)) if h is not None else nz; L(hh,bp.inputs['Height'])
+    if relief is not None: b2=nd('ShaderNodeBump'); b2.inputs['Strength'].default_value=.95 if cloth else .5; b2.inputs['Distance'].default_value=.016 if cloth else .003; L(relief,b2.inputs['Height']); L(b2.outputs[0],bp.inputs['Normal'])
+    bs.inputs['Roughness'].default_value=.5; L(bp.outputs[0],bs.inputs['Normal'])
     m['k']=1; return m,dict(albedo=e1,orm=e2,normal=bs),out
 def finish(name,parts,mats,out,size=1024,lod=(0,4200,1100),rows=None,nb=None):
     """Join parts, unwrap, bake, and write name.mesh (binary), textures and stats."""

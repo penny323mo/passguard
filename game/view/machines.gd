@@ -13,8 +13,9 @@ func _init() -> void:
 	var g: Node = load("res://assets/env/catapult.glb").instantiate()
 	for m in g.find_children("*", "MeshInstance3D", true, false): parts[String(m.name)] = m.mesh
 	g.free()
-	for k: Array in [["wood", Color(0.46, 0.31, 0.19), 0.0, 0.8], ["iron", Color(0.40, 0.42, 0.46), 0.85, 0.42], ["rope", Color(0.72, 0.62, 0.42), 0.0, 0.95], ["stone", Color(0.52, 0.51, 0.49), 0.0, 0.9]]:
+	for k: Array in [["wood", Color(0.46, 0.31, 0.19), 0.0, 0.8], ["iron", Color(0.17, 0.165, 0.165), 0.45, 0.72], ["rope", Color(0.72, 0.62, 0.42), 0.0, 0.95], ["stone", Color(0.52, 0.51, 0.49), 0.0, 0.9]]:
 		var m := StandardMaterial3D.new(); m.albedo_color = k[1]; m.metallic = k[2]; m.roughness = k[3]
+		if k[0] == "iron": m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 3.5; m.albedo_texture = load("res://assets/env/rock_wall_08_diff_1k.jpg"); m.albedo_color = Color(0.36, 0.34, 0.34) # forged and rusted, not chromed
 		if k[0] != "iron": m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 2.2; m.albedo_texture = load("res://assets/env/%s.jpg" % ("dead_tree_trunk_diff" if k[0] != "stone" else "rock_wall_08_diff_1k")); m.albedo_color = k[1].lightened(0.45)
 		mats[k[0]] = m
 	column = mark(2, Color(0.45, 0.8, 1.0, 0.9)); column.visible = false
