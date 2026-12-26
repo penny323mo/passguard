@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.11：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.12：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,11 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.12：頭盔戴正（EVD-088）
+- 原因：頭部比頸部前傾，頭盔卻按頸部位置放，偏後約 4 厘米又過低，額頭穿出盔面。輕步兵、斧兵、盾兵、弓手及將領重新定位後重建（`units.py` 的 `seat()`）；動作檔逐 byte 不變。
+- 換邊時磨舊紅布留有紅斑，已修正。卡牌及主畫面重拍。
+- 本機：戰鬥規則 166/0、介面 28/0、觸控 37/37。
 
 ## v1.3.11：皮膚材質及主畫面打燈（EVD-087）
 - 原因：著色程式把皮膚當成染紅的布，隨機加光至過曝，令臉部慘白如面具。現在皮膚獨立處理：每人膚色不同、陰影透暖色、部分人有鬚根。

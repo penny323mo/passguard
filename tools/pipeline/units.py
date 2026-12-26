@@ -49,6 +49,8 @@ def pauldron(s,mat,trim=None,r=.088,layers=3):
         if trim and i==layers-1: t=rev([(1.0,.05),(1.05,.09),(1.0,.13)],trim,12,rr,rr*1.05); t.V[:,2]*=rr; t.mv(ry(sx*(.42+.26*i))); t.V+=c+np.array([sx*(.012+.022*i),0,.006-.040*i]); t.W=np.tile(p.W[:1],(len(t.V),1)); o.append(t)
     return o
 HC=np.array([0,.013,1.575])
+def seat(y,z): # the head lies further forward than the neck: set headgear over the brow, or the forehead comes through it
+    global HC; HC=np.array([0,.013-y,1.575+z])
 def helm(profile,mat,n=18,sx=.092,sy=.112): p=rev(profile,mat,n,sx,sy,40); p.V+=HC; return p.bone('head')
 DOME=[(1.10,.02),(1.12,.35),(1.05,.62),(.86,.88),(.55,1.05),(.22,1.13),(.03,1.15)]
 def dome(mat,lo=.0,k=1.0): return helm([(r*k,z*.112*k) for r,z in [(1.10,lo)]+DOME[1:]],mat)
@@ -57,7 +59,7 @@ def sword(mat='steel',L=.72,w=.026,trim='gold'):
 def prop(ps,s): return [p.at('prop_'+s) for p in ps]
 
 def archer():
-    bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),
+    seat(.024,.012); bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),
       bd.shell(either(torso(.80,1.46,0),arm(-.3,.52)),lambda V:.014+.004*(V[:,2]<1.05),'blue',850,5,.0,.0022),
       skirt(.96,.60,.182,.285,'blue',10,.016,30,5),bd.shell(leg(.32,.92),tuck(.006),'trou',420,4),*boots(bd,'leath'),
       bd.shell(arm(.40,1.02),.008,'cream',260,3),*belt(bd,.965,.180,'dleath'),
@@ -79,7 +81,7 @@ def archer():
     for p in ar: P.append(p.at('arrow'))
     M=dict(skin=SKIN,eye=EYE,brow=BROW,dark=DARK,blue=BLUE,blue2=dict(BLUE,col=(.09,.20,.47)),trou=TROU,leath=LEATH,dleath=DLEATH,cream=CREAM,gold=GOLD,wood=WOOD,feather=FEATHER,string=STR,steel=STEEL); return P,M,C.archer(1.0),1.0
 def guard():
-    bd=Body(.35); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.60)),.013,'mail',820,4),bd.shell(leg(.32,.58),tuck(.008),'trou',360,4),*boots(bd,'dleath'), # trousers stop under the skirts, or they poke through in a stride
+    seat(.036,.034); bd=Body(.35); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.60)),.013,'mail',820,4),bd.shell(leg(.32,.58),tuck(.008),'trou',360,4),*boots(bd,'dleath'), # trousers stop under the skirts, or they poke through in a stride
       bd.shell(torso(.98,1.40,.30),.030,'blue',480,10),skirt(.99,.50,.202,.300,'blue',6,.016,28,5,split=(6,7,21,20)),*belt(bd,.985,.202,'leath')]
     for s in 'rl':
         P+=[*pauldron(s,'steel','gold',.098),band(s,.18,.96,.060,.047,'steel'),band(s,.10,.20,.064,.066,'gold'),*fist(s,'dleath'),band(s,-.05,.92,.072,.054,'steel','sh'),]; k=ell(J['kne_'+s]+[0,-.045,.01],(.052,.034,.058),'steel',9,6).bone('sh_'+s); k.W[:,B['sh_'+s]]=.5; k.W[:,B['th_'+s]]=.5; P.append(k)
@@ -105,7 +107,7 @@ def guard():
     # the shield is painted in rest space: its face plane spans Y/Z at the left hand
     M=dict(skin=SKIN,eye=EYE,brow=BROW,dark=DARK,mail=MAIL,blue=BLUE,trou=TROU,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,plume=dict(BLUE,col=(.13,.28,.55)),shield=dict(BLUE,col=(.11,.22,.42),tex='rusty_metal_02',tc=.35,rough=.55,wear=(.7,.72,.75),wearw=1.4)); return P,M,C.guard(.9),1.0
 def light():
-    bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.47,0),arm(-.3,.80)),.015,'red',800,5,0,.002),skirt(.97,.50,.186,.305,'red',8,.022,30,6,split=(0,)),bd.shell(leg(.32,.92),tuck(.006),'trou',380,4),*boots(bd,'dleath'),*belt(bd,.965,.186,'dleath','steel'),
+    seat(.04,.056); bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.47,0),arm(-.3,.80)),.015,'red',800,5,0,.002),skirt(.97,.50,.186,.305,'red',8,.022,30,6,split=(0,)),bd.shell(leg(.32,.92),tuck(.006),'trou',380,4),*boots(bd,'dleath'),*belt(bd,.965,.186,'dleath','steel'),
       bd.shell(lambda V,W:torso(1.10,1.40,.28)(V,W),.026,'leath',360,8)]
     for s in 'rl': P+=[band(s,.55,.96,.050,.042,'dleath'),*fist(s,'skin'),*pauldron(s,'dsteel',None,.084,1)]
     P+=[dome('steel',-.05,1.03),helm([(1.12,-.05),(1.30,-.055),(1.32,-.035),(1.14,-.022)],'steel'),helm([(1.13,.0),(1.17,.008),(1.17,.026),(1.12,.032)],'red')]
@@ -116,12 +118,12 @@ def light():
     P+=prop(sp,'r'); M=dict(skin=SKIN,eye=EYE,brow=BROW,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=dict(LEATH,col=(.27,.15,.10)),steel=STEEL,dsteel=DSTEEL,wood=WOOD); return P,M,C.light(.9),1.0
 def axehead(k=1.): return [plate([(.012,-.035*k),(.06*k,-.055*k),(.135*k,-.115*k),(.165*k,-.04*k),(.17*k,.03*k),(.140*k,.10*k),(.06*k,.045*k),(.012,.035*k)],.022*k,'steel',.45),tube([(0,0,-.045*k),(0,0,.045*k)],[.022*k]*2,'dsteel',7),plate([(-.012,-.022*k),(-.012,.022*k),(-.075*k,.0)],.02*k,'dsteel')]
 def axe():
-    bd=Body(.8,-.35); P=[bd.shell(headp,0,'skin',480),*eyes(bd),bd.shell(either(lambda V,W:torso(.90,1.47,0)(V,W),arm(-.3,1.0)),.0005,'skin',1250),bd.shell(leg(.32,.96),tuck(.012),'trou',480,6),*boots(bd,'leath'),skirt(.975,.60,.200,.292,'red',8,.020,30,5,split=(7,22)),*belt(bd,.98,.202,'dleath','steel',.07)]
+    seat(.036,.034); bd=Body(.8,-.35); P=[bd.shell(headp,0,'skin',480),*eyes(bd),bd.shell(either(lambda V,W:torso(.90,1.47,0)(V,W),arm(-.3,1.0)),.0005,'skin',1250),bd.shell(leg(.32,.96),tuck(.012),'trou',480,6),*boots(bd,'leath'),skirt(.975,.60,.200,.292,'red',8,.020,30,5,split=(7,22)),*belt(bd,.98,.202,'dleath','steel',.07)]
     for s in 'rl': P+=[band(s,.42,.97,.060,.047,'dleath'),band(s,.60,.68,.060,.057,'dsteel'),*fist(s,'skin')]
     P+=pauldron('r','dsteel','leath',.108,3); st=tube([(-.17,.11,1.40),(-.12,-.10,1.38),(.02,-.165,1.20),(.15,-.13,1.03),(.17,.07,1.0)],[.024]*5,'dleath',6,.35); P.append(bd.fix(st,3))
     hd=dome('red',-.02,1.05); P+=[hd,helm([(1.13,-.022),(1.20,-.015),(1.20,.030),(1.12,.036)],'dleath')]
     for x in(-.02,.02): t=tube([(x,.125,.02),(x*2,.17,-.05),(x*3,.16,-.15)],[.018,.016,.006],'red',6,.4); t.V+=HC; P.append(t.bone('head'))
-    bear=ell(HC+[0,-.075,-.118],(.052,.045,.060),'hair',10,7); P.append(bear.bone('head'))
+    bear=ell(np.array([0,-.062,1.457]),(.052,.045,.060),'hair',10,7); P.append(bear.bone('head'))
     for s in 'rl':
         a=[tube([(0,0,-.16),(0,0,.44)],[.015,.016],'wood',7),*[(lambda q:(setattr(q,'V',q.V+[0,0,.40]),q)[1])(q) for q in axehead(1.05)]]
         P+=prop(a,s)
@@ -138,7 +140,7 @@ def giant():
     for p in sh: p.mv(ry(math.pi/2)); p.V+=[.06,0,0]
     P+=prop(sh,'l'); M=dict(skin=dict(SKIN,col=(.70,.50,.39),dirt=.2),eye=EYE,brow=BROW,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=LEATH,steel=dict(STEEL,col=(.52,.53,.55)),dsteel=DSTEEL,wood=WOOD,shield=dict(RED,col=(.42,.10,.08),tex='brown_leather',tc=.6,rough=.6,wear=(.6,.45,.3),wearw=1.3)); return P,M,C.giant(.75),1.0
 def general():
-    bd=Body(1.05,-.4); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.70)),.014,'mail',900,4),bd.shell(leg(.32,.60),.012,'mail',420,4),*boots(bd,'dsteel',.40),
+    seat(.04,.046); bd=Body(1.05,-.4); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.70)),.014,'mail',900,4),bd.shell(leg(.32,.60),.012,'mail',420,4),*boots(bd,'dsteel',.40),
       bd.shell(torso(1.02,1.43,.30),.036,'plate',760,8),skirt(.99,.46,.232,.340,'red',7,.020,32,6,split=(8,24),sy=.84),*belt(bd,.985,.236,'dleath','gold',.075,.84)]
     for i,z in enumerate((.955,.885,.815)): # overlapping hip plates
         for sx in(-1,1):
