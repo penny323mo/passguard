@@ -51,7 +51,7 @@ func _menu() -> void:
 	_sides(false); _frame()
 	if show_bot == null: _attract()
 	sfx.muted = true; sfx.song("menu"); scrim.visible = false
-func _sides(attack: bool) -> void: env.sides(attack); crowd.sides(attack); machines.sides(attack)
+func _sides(attack: bool) -> void: env.sides(attack); crowd.sides(attack); machines.sides(attack); sfx.attack = attack
 func _attract() -> void: # a quiet battle runs behind the menus
 	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()
 	for i in 90: b.step(); b.sim.events.clear(); b.events.clear()
@@ -184,7 +184,7 @@ func _process(dt: float) -> void:
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
-		fx.chips(DOOR, 26, 1.5); fx.dust(DOOR + Vector3(0, 0, -0.5), 18, 2.2); sfx.play("boom"); jolt = 1.0
+		fx.chips(DOOR, 26, 1.5); fx.dust(DOOR + Vector3(0, 0, -0.5), 18, 2.2); sfx.play("breach"); jolt = 1.0
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	var want := 1.0 if held >= 0 or hud and hud.sel >= 0 else 0.0
@@ -237,7 +237,7 @@ func _step() -> void:
 	for e: Array in b.sim.events:
 		fx.event(e); machines.event(e); sfx.event(e)
 		if e[0] == Sim.Ev.GATE and env.attack: fx.chips(DOOR, 7)
-		if at != At.MENU: jolt = maxf(jolt, JOLT.get(int(e[0]), 0.0))
+		if at != At.MENU: jolt = maxf(jolt, JOLT.get(int(e[0]), 0.0) * (0.45 if e[0] == Sim.Ev.GATE and env.attack else 1.0))
 	b.sim.events.clear()
 	if hud:
 		for e: Dictionary in b.events:

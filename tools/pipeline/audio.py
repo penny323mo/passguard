@@ -105,3 +105,11 @@ def battle():
     for i in range(64): k=[7,8,10,8,9,7,10,12][(i*3+i//8)%8]; t.put(pluck(N(deg(k)),1.0,.4),(8*4+i*.5)*b,.42,.3*(-1)**i)
     t.out('music_battle',.62)
 menu(); battle()
+# the enemy's gate: a heavy knock on oak with splintering, then both leaves coming down (last, so the sounds above keep their random numbers)
+def oak(f,s,d): t=T(s); return sum(np.sin(2*np.pi*f*r*t+rng.random()*6)*np.exp(-t/(d/r**.8))/r**.7 for r in (1,2.32,3.87,5.41))
+def crack(n,s,lo=700,hi=5200): # n short snaps, thinning out
+    x=np.zeros(int(s*SR))
+    for a in np.sort(rng.random(n)**1.8)*(s-.05): k=int(a*SR); c=band(noise(.03),lo,hi)*env(int(.03*SR),.0005,.006); x[k:k+len(c)]+=c*(.35+.65*rng.random())
+    return x
+for i in range(3): save('ram%d'%i,room(mix(sweep(.45,125-8*i,52,18)*env(int(.45*SR),.002,.07)*.55,oak(196+19*i,.4,.085)*.9,band(noise(.12),180,1700)*env(int(.12*SR),.001,.025)*1.1,late(crack(9+3*i,.32)*.6,.02)),.35,.24),.85)
+save('breach',room(mix(sweep(1.0,140,36,10)*env(int(1.0*SR),.002,.18)*.6,crack(46,.9)*.95,oak(168,.8,.17)*.9,late(mix(sweep(.6,105,40,14)*env(int(.6*SR),.002,.14)*.6,band(noise(.5),160,1900)*env(int(.5*SR),.003,.11)*1.6),.55),late(metal([310,540,870],.7,.16)*.14,.58)),.6,.3),.9)

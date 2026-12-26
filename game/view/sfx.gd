@@ -1,8 +1,8 @@
 class_name Sfx extends Node
 ## Sound for battle and interface. A volley or a melee is played as a few voices, not one per soldier.
-const GAP := {"bow": 0.05, "hit": 0.06, "clang": 0.07, "fall": 0.09, "slam": 0.15, "ice": 0.12, "zap": 0.09, "fire": 0.12, "arcane": 0.10, "boom": 0.10}
-const VOL := {"bow": -13.0, "hit": -13.0, "clang": -15.0, "fall": -12.0, "slam": -4.0, "ice": -12.0, "zap": -9.0, "fire": -11.0, "arcane": -12.0, "boom": -3.0, "hoof": -4.0, "throw": -7.0, "wind": -3.0, "gate": -1.0, "sweep": -5.0, "tap": -8.0, "pick": -8.0, "place": -4.0, "card": -8.0, "deny": -6.0, "merge": -3.0, "enchant": -5.0, "count": -4.0, "start": -3.0, "win": -3.0, "lose": -3.0, "horn": -5.0}
-var bank := {}; var pool: Array[AudioStreamPlayer] = []; var last := {}; var turn := 0; var music := AudioStreamPlayer.new(); var tune := ""; var sound_on := true; var music_on := true; var muted := false; var duck := 0.0
+const GAP := {"bow": 0.05, "hit": 0.06, "clang": 0.07, "fall": 0.09, "slam": 0.15, "ice": 0.12, "zap": 0.09, "fire": 0.12, "arcane": 0.10, "boom": 0.10, "ram": 0.12}
+const VOL := {"bow": -13.0, "hit": -13.0, "clang": -15.0, "fall": -12.0, "slam": -4.0, "ice": -12.0, "zap": -9.0, "fire": -11.0, "arcane": -12.0, "boom": -3.0, "hoof": -4.0, "throw": -7.0, "wind": -3.0, "gate": -1.0, "ram": -4.0, "breach": -1.0, "sweep": -5.0, "tap": -8.0, "pick": -8.0, "place": -4.0, "card": -8.0, "deny": -6.0, "merge": -3.0, "enchant": -5.0, "count": -4.0, "start": -3.0, "win": -3.0, "lose": -3.0, "horn": -5.0}
+var bank := {}; var pool: Array[AudioStreamPlayer] = []; var last := {}; var turn := 0; var music := AudioStreamPlayer.new(); var tune := ""; var sound_on := true; var music_on := true; var muted := false; var duck := 0.0; var attack := false ## the gate on the field is the enemy's
 func _init() -> void:
 	for n: String in VOL:
 		var v := []
@@ -39,7 +39,9 @@ func event(e: Array) -> void:
 		Sim.Ev.DEATH: play("fall", 5.0 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 0.0, 0.7 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 1.0)
 		Sim.Ev.SLAM: play("slam")
 		Sim.Ev.SWEEP: play("sweep"); play("slam", -5.0)
-		Sim.Ev.GATE: play("gate"); Platform.vibrate(60)
+		Sim.Ev.GATE: # the alarm bell and the long buzz are for our own gate only
+			if attack: play("ram"); Platform.vibrate(15)
+			else: play("gate"); Platform.vibrate(60)
 		Sim.Ev.CHARGE: play("horn", -3.0); play("hoof")
 		Sim.Ev.MERGE: play("merge")
 		Sim.Ev.DROP: play("place")
