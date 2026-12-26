@@ -171,6 +171,7 @@ func _init() -> void:
 	var rb: Battle = rx.call("B", ["powder"]); rb.sim.add_wave(Sim.Kind.LIGHT, 0.0, 9.0, 3, 1); var lit: Array = range(rb.sim.n).filter(func(i: int) -> bool: return rb.sim.foe[i] == 1); for i: int in lit: rb.sim.hp[i] = 5.0
 	rb.sim.hurt(lit[0], 99.0, 0, 0, 0); rb._relics(); ok("REQ-116-powder-chains", lit.all(func(i: int) -> bool: return not rb.sim.alive[i]))
 	ok("REQ-116-relics-in-battle", rx.call("E", ["third"]).sim.mine.size() == 3 and rx.call("B", ["reserve"]).sim.mine.size() == 5 and rx.call("E", ["shatter"]).sim.frail > 1.0 and rx.call("C", ["bargain"]).cost("giant") == 3 and rx.call("B", ["counsel"]).most() == 3)
+	var wr := Expedition.start(5, "C", 1, "huo", {}); wr.enter(0); var g0: int = wr.stage().gate; wr.settle(false, 4, 0); var wj := Expedition.new(JSON.parse_string(JSON.stringify(wr.s))); ok("REQ-116-breach-stays", g0 > 4 and wj.s.fight and wj.stage().gate == 4 and int(wj.s.hp) == Expedition.HP - 5); wj.settle(true, 0, 0); ok("REQ-116-breach-forgotten-after", int(wj.s.worn) == 0)
 	var pay := Expedition.start(5, "B", 1, "huo", {}); pay.enter(0); pay.settle(true, 7, 10); ok("REQ-116-gate-damage-stays", int(pay.s.hp) == 7 and pay.s.choice.size() == 3)
 	# replay and snapshot
 	for id in ["A01", "B01", "C05", "B06"]:

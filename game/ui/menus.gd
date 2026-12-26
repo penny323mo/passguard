@@ -96,6 +96,7 @@ func run_event(e: Expedition) -> void:
 	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54))
 func run_fight(e: Expedition) -> void:
 	var n := e.here(); var st: Dictionary = app.stages[Expedition.ID]; _new(0.0, 26); _backdrop(0.62); back = app.go_title; box.add_child(RunUi.Gate.new(e)); var pc := Control.new(); pc.custom_minimum_size = Vector2(330, 330); pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(pc); _pic(RunUi.PIC[n.t], Rect2(0, 0, 330, 330), pc); _head(Tx.t("node_" + n.t)); box.add_child(Ui.label(Tx.t("trait_%s_d" % n["trait"]) if n["trait"] != "" else Tx.t("node_%s_d%s" % [n.t, "_c" if e.s.school == "C" and n.t == "boss" else ""]), 44, Color("ffb79a") if n["trait"] != "" else Ui.PAPER))
+	if int(e.s.get("worn", 0)) > 0: box.add_child(Ui.label(Tx.t("worn", int(e.s.worn)), 42, Ui.GOLD))
 	var cnt := {}; for w: Dictionary in st.waves: for f: Array in w.get("foes", []): cnt[f[0]] = int(cnt.get(f[0], 0)) + int(f[2]) * int(f[3])
 	if st.mode == "C": for u: Array in st.start: cnt[u[0]] = int(cnt.get(u[0], 0)) + (1 if u[0] in ["hero", "catapult"] else (9 if u.size() > 2 and not u[2] is String else 3))
 	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 16); box.add_child(r)

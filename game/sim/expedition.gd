@@ -83,9 +83,9 @@ func loadout() -> Dictionary: return {"lead": s.lead, "lv": s.lv.duplicate(), "r
 func settle(win: bool, gate: int, kills: int) -> void:
 	s.fight = false; s.kills = int(s.kills) + kills
 	if s.school != "C": s.hp = clampi(gate, 0, int(s.top)) if win else 0
-	elif not win: s.hp = maxi(0, int(s.hp) - 5) # a beaten assault costs men; the road is still open while any are left
+	elif not win: s.worn = maxi(1, gate); s.hp = maxi(0, int(s.hp) - 5) # the breach stays open for the next attempt; a beaten assault costs men; the road is still open while any are left
 	if int(s.hp) <= 0: s.end = "lost"; return
-	if win: s.wins = int(s.wins) + 1
+	if win: s.wins = int(s.wins) + 1; s.worn = 0
 	if here().t == "boss":
 		if win: s.end = "won"
 		else: s.fight = true
@@ -122,9 +122,9 @@ func _assault(L: int, r: RandomNumberGenerator, boss: bool, horde: bool, scene: 
 		if p < 0.42 and L >= 2: return ["hero", c, ["ice", "thunder", "fire", "arcane"][r.randi() % 4], 1 + int(L >= 7)]
 		return ["archer", c] if late or L < 4 or p < 0.7 else ["archer", c, 2]
 	for i in n: start_.append(put.call(false))
-	for i in 3 + L / 3: W.append({"t": 18.0 + i * 17.0, "units": [put.call(true)]}); if L >= 4 and i % 2 == 1: W.append({"t": 26.0 + i * 17.0, "ride": 0})
+	for i in (3 + L / 3 if L > 4 or here()["trait"] == "" else 2): W.append({"t": 18.0 + i * 17.0, "units": [put.call(true)]}); if L >= 4 and i % 2 == 1: W.append({"t": 26.0 + i * 17.0, "ride": 0})
 	W.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t < b.t); var deck := ["light", "axe", "rocks", "giant", "light", "drum", "axe", "general"] if L >= 4 else ["light", "axe", "giant", "light", "rocks", "drum"]
-	var st := {"mode": "C", "scene": scene, "gate": (9 if L < 5 else 12) + L + 3 * (int(s.tier) - 1), "seed": absi(hash([int(s.seed), int(s.row), int(s.col), int(s.hp)])) % 100000, "time": 120, "think": 6, "start": start_, "hand": [], "deck": deck, "cards": ["light", "axe", "giant", "rocks", "drum"] + (["general"] if L >= 4 else []), "waves": W}
+	var st := {"mode": "C", "scene": scene, "gate": int(s.get("worn", 0)) if int(s.get("worn", 0)) > 0 else (9 if L < 5 else 12) + L + 3 * (int(s.tier) - 1), "seed": absi(hash([int(s.seed), int(s.row), int(s.col), int(s.hp)])) % 100000, "time": 120, "think": 6, "start": start_, "hand": [], "deck": deck, "cards": ["light", "axe", "giant", "rocks", "drum"] + (["general"] if L >= 4 else []), "waves": W}
 	if boss: st.boss = {"col": 0, "hp": 0, "t": 14}
 	return st
 
