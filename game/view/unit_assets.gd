@@ -30,15 +30,15 @@ func _init(n: String, bones := false) -> void:
 	shade = lods[2] if bones else _joined(lods[2])
 
 static func _joined(m: ArrayMesh) -> ArrayMesh: ## a shadow needs positions and bones only, so vertices split for texture or shading become one again
-	var a := m.surface_get_arrays(0); var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var I: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]; var W: PackedByteArray = a[Mesh.ARRAY_CUSTOM1]; var seen := {}; var to := PackedInt32Array(); to.resize(P.size()); var p := PackedVector3Array(); var bi := PackedByteArray(); var bw := PackedByteArray()
+	var a := m.surface_get_arrays(0); var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var I: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]; var W: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]; var seen := {}; var to := PackedInt32Array(); to.resize(P.size()); var p := PackedVector3Array(); var bi := PackedFloat32Array(); var bw := PackedFloat32Array()
 	for i in P.size():
-		var k := [P[i], I.decode_s64(i * 8), W.decode_s64(i * 8)]
-		if not seen.has(k): seen[k] = p.size(); p.append(P[i]); bi.append_array(I.slice(i * 8, i * 8 + 8)); bw.append_array(W.slice(i * 8, i * 8 + 8))
+		var k := [P[i], I.slice(i * 4, i * 4 + 4), W.slice(i * 4, i * 4 + 4)]
+		if not seen.has(k): seen[k] = p.size(); p.append(P[i]); bi.append_array(k[1]); bw.append_array(k[2])
 		to[i] = seen[k]
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	for i in ix.size(): ix[i] = to[ix[i]]
 	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = p; o[Mesh.ARRAY_CUSTOM0] = bi; o[Mesh.ARRAY_CUSTOM1] = bw; o[Mesh.ARRAY_INDEX] = ix
-	var r := ArrayMesh.new(); r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)); r.custom_aabb = m.custom_aabb; return r
+	var r := ArrayMesh.new(); r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)); r.custom_aabb = m.custom_aabb; return r
 
 func _mesh(path: String, bones: bool) -> ArrayMesh:
 	var f := FileAccess.open(path, FileAccess.READ); var nv := f.get_32(); var ni := f.get_32(); var r := f.get_buffer(nv * 48).to_float32_array(); var bi := f.get_buffer(nv * 16).to_float32_array(); var bw := f.get_buffer(nv * 16).to_float32_array(); var idx := f.get_buffer(ni * 4).to_int32_array()
@@ -47,12 +47,10 @@ func _mesh(path: String, bones: bool) -> ArrayMesh:
 		var k := i * 12; P[i] = Vector3(r[k], r[k+2], -r[k+1]); N[i] = Vector3(r[k+3], r[k+5], -r[k+4]); T[i*4] = r[k+6]; T[i*4+1] = r[k+8]; T[i*4+2] = -r[k+7]; T[i*4+3] = r[k+9]; U[i] = Vector2(r[k+10], r[k+11])
 	for i in range(0, ni, 3): var q := idx[i]; idx[i] = idx[i+2]; idx[i+2] = q                      # Godot uses clockwise front faces
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TANGENT] = T; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_INDEX] = idx; var fl := 0
+	# full floats for bones and weights: with half floats the web renderer tears bodies apart (tests/skin_web.gd)
 	if bones: a[Mesh.ARRAY_BONES] = PackedInt32Array(Array(bi)); a[Mesh.ARRAY_WEIGHTS] = bw
-	else: a[Mesh.ARRAY_CUSTOM0] = _halves(bi); a[Mesh.ARRAY_CUSTOM1] = _halves(bw); fl = (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	else: a[Mesh.ARRAY_CUSTOM0] = bi; a[Mesh.ARRAY_CUSTOM1] = bw; fl = (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl); me.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6)); tris.append(ni / 3); return me
-
-static func _halves(v: PackedFloat32Array) -> PackedByteArray: ## bone numbers stay exact, weights keep 11 bits
-	var im := Image.create_from_data(1, v.size() / 4, false, Image.FORMAT_RGBAF, v.to_byte_array()); im.convert(Image.FORMAT_RGBAH); return im.get_data()
 
 func textures(m: ShaderMaterial) -> void:
 	for t in ["albedo", "orm", "normal"]: m.set_shader_parameter("t_" + t, load("res://assets/units/%s_%s.png" % [name, t]))
