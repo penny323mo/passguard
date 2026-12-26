@@ -66,6 +66,7 @@
 | PG-REQ-111 | REQ-111-* | GAMEPLAY-EXPANSION（DEC-019／020）：三位主將、被動及技能 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-112 | REQ-112-* | GAMEPLAY-EXPANSION（DEC-019／020）：養成、選牌、舊進度轉換 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-113 | REQ-113-*、web-stage-A06／B06／C06 | GAMEPLAY-EXPANSION（DEC-019／020）：首領戰 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
+| PG-REQ-115 | REQ-115-*、FIT-* | Owner 2026-12-26：兩倍及三倍速；所有螢幕形狀不切畫面 | Mac 自動化通過；iPhone Duo 真機待確認 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

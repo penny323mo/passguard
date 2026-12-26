@@ -39,12 +39,13 @@ class Btn extends BaseButton:
 	func _draw() -> void:
 		var d := is_pressed(); var r := Rect2(Vector2(0, 5 if d else 0), size); var a := IRON.lightened(0.10); var b := INK; var e := Color(GOLD, 0.75); var c := PAPER
 		if kind == "main": a = Color("c9443a"); b = Color("6d1518"); e = GOLD.lightened(0.15)
+		if kind == "main_s": a = Color("b98a35"); b = Color("6a4715"); e = GOLD.lightened(0.2)
 		if disabled: a = Color(0.2, 0.21, 0.24); b = Color(0.12, 0.13, 0.15); e = Color(0.5, 0.5, 0.5, 0.5); c = Color(MUTED, 0.6)
 		if d: a = a.darkened(0.22); b = b.darkened(0.2)
 		Ui.plate(self, r, a, b, e, minf(26.0, size.y * 0.2))
 		if kind == "main": for sx in [-1.0, 1.0]: Ui.diamond(self, Vector2(size.x * 0.5 + sx * (size.x * 0.5 - 52.0), r.position.y + size.y * 0.5), 11.0, GOLD)
 		if kind == "pause": for sx in [-1.0, 1.0]: draw_rect(Rect2(size.x * 0.5 + sx * 15.0 - 8.0, r.position.y + size.y * 0.5 - 25.0, 16, 50), PAPER)
-		else: Ui.text(self, Ui.serif if kind != "small" else Ui.sans, t, Vector2(size.x * 0.5, r.position.y + size.y * 0.5), fs, c)
+		else: Ui.text(self, Ui.serif if not kind in ["small", "main_s"] else Ui.sans, t, Vector2(size.x * 0.5, r.position.y + size.y * 0.5), fs, c)
 class Plate extends Control:
 	var top := Color(IRON, 0.94); var low := Color(INK, 0.96); var edge := Color(GOLD, 0.7); var corner := 28.0
 	func _init(size_ := Vector2.ZERO, edge_ := Color(GOLD, 0.7)) -> void: custom_minimum_size = size_; edge = edge_; mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER

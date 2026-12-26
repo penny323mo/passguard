@@ -2,7 +2,7 @@ extends Node3D
 ## The game: menus, one battle at a time, results and saving. The M0 stress scene (main.gd) is only reached through its test routes.
 enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
 var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
-var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false}
+var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false, "speed": 1}
 var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
 var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0
 
@@ -65,13 +65,13 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
-	get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
+	get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
-	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
+	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id)), true)
 func restart() -> void: start_stage(stage_id)
 func start_replay() -> void: play_log(stage_id, b.log.duplicate() if replay_i < 0 else replay, b.army)
-func play_log(id: String, l: Array, army := {}) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Siege.make(conf, id, stages[id], army), false); partial = false; replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
+func play_log(id: String, l: Array, army := {}) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Siege.make(conf, id, stages[id], army), false); partial = false; replay = l; replay_i = 0; speed = maxi(2, speed); hud.show_speed(speed); at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
 func resume_saved() -> void:
 	var o := Battle.thaw(_saved_battle(), conf, stages); save.body.erase("battle")
 	if o == null: _store(); go_title(); return
@@ -84,6 +84,13 @@ func pause_battle() -> void:
 	_let_go(); at = At.PAUSE; _snapshot(); paused_menu()
 func paused_menu() -> void: menus.paused()
 func unpause() -> void: menus.close(); at = At.COUNT if replay_i < 0 else At.BATTLE; count = 1.6; counted = 0
+func faster() -> void: # 1, 2, 3 and round again; kept for the next battle
+	speed = speed % 3 + 1; opt.speed = speed; save.body.settings = opt.duplicate(); _store(); hud.show_speed(speed); sfx.play("tap")
+## The chosen speed, but never while a finger is aiming or a warlord's blow is on its way: those need a person's reaction time.
+func pace_now() -> int:
+	if at != At.BATTLE: return 1
+	if arg.has("tour") or replay_i >= 0: return speed
+	return 1 if held >= 0 or casting or hud.sel >= 0 or not b.boss.is_empty() and not b.boss.cells.is_empty() else speed
 func quit_battle() -> void: save.body.erase("battle"); _store(); show_bot = null; low = 1.0; _frame(); go_map()
 func take_boon(i: int) -> void: sfx.play("enchant"); b.pick(i); menus.close()
 func _snapshot() -> void:
@@ -132,10 +139,10 @@ func _process(dt: float) -> void:
 		if counted != 0 or c <= 0: counted = c
 		if count <= 0.0: at = At.BATTLE; sfx.play("start"); hud.say(Tx.t("countdown_go"), 1.1)
 	if run:
-		acc += dt * (speed if at == At.BATTLE else 1)
+		acc += dt * pace_now()
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
-	var a := acc / Sim.DT if run else 1.0; var vdt := dt if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	var want := 1.0 if held >= 0 or hud and hud.sel >= 0 else 0.0
@@ -269,6 +276,8 @@ func _probe() -> Dictionary: # positions are fractions of the screen; tests touc
 		var s: Dictionary = b.sim.squads[q]
 		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)
 	for c in 10: o.cells.append(f.call(cam.unproject_position(Vector3(b.sim.cell_x(c), 0, -b.sim.cell_d(c)))))
-	if hud: o.shown = hud.cards.size(); o.pause = f.call(hud.btn.get_global_rect().get_center()); o.slots = [f.call(hud.slot(0)), f.call(hud.slot(1)), f.call(hud.slot(2))]
+	o.speed = speed; o.pace = pace_now()
+	if hud: o.faster = f.call(hud.quick.get_global_rect().get_center()); o.shown = hud.cards.size(); o.pause = f.call(hud.btn.get_global_rect().get_center()); o.slots = [f.call(hud.slot(0)), f.call(hud.slot(1)), f.call(hud.slot(2))]
 	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): o.buttons[n.t if n.t != "" else String(n.name)] = f.call(n.get_global_rect().get_center())
+	o.cut = menus.find_children("*", "BaseButton", true, false).filter(func(n: Control) -> bool: return not Rect2(Vector2.ZERO, vs).grow(1.0).encloses(n.get_global_rect())).map(func(n: Ui.Btn) -> String: return n.t if n.t != "" else String(n.name))
 	return o

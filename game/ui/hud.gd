@@ -1,17 +1,20 @@
 class_name Hud extends Control
 ## Battle interface: gate, wave progress, hand, hints, and marks drawn over units. Input arrives from App; this class only shows and hits.
 signal pause
+signal faster
+var quick: Ui.Btn
+func show_speed(n: int) -> void: quick.t = "×%d" % n; quick.kind = "main_s" if n > 1 else "small"; quick.queue_redraw()
 var build: String = ProjectSettings.get_setting("application/config/version")
 var b: Battle; var cam: Camera3D; var cards := {}; var sel := -1; var sel_at := Vector2.ZERO; var hold := 0.0; var hover := -1; var col := -1; var bad := ""; var shake := 0.0; var gate_seen := 0; var t := 0.0; var banner: Label; var hint: Label; var hint_t := 0.0; var banner_t := 0.0; var top_y := 40.0; var low_y := 40.0; var btn: Ui.Btn; var reduce := false; var red := 0.0; var left_hand := false; var frame: Frame; var war: Siege ## set in attack mode
 func _init(battle: Battle, cam_: Camera3D) -> void:
 	b = battle; war = b as Siege; cam = cam_; gate_seen = b.sim.gate_hp; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame = Frame.new(); frame.h = self; frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(frame)
-	btn = Ui.Btn.new("", func() -> void: pause.emit(), "pause", Vector2(112, 112)); add_child(btn)
+	btn = Ui.Btn.new("", func() -> void: pause.emit(), "pause", Vector2(112, 112)); add_child(btn); quick = Ui.Btn.new("×1", func() -> void: faster.emit(), "small", Vector2(112, 96), 50); add_child(quick)
 	banner = Ui.label("", 60, Ui.PAPER, true); hint = Ui.label("", 46, Color("ffd9a0")); hint.add_theme_constant_override("outline_size", 14); hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); add_child(hint); add_child(banner)
 	for h: Dictionary in b.hand: _make(h, Vector2.INF, 0.0)
 	resized.connect(_place); _place.call_deferred()
 func _place() -> void:
-	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112)
+	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112); quick.position = btn.position + Vector2(0, 126); quick.size = Vector2(112, 96)
 	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if war or not b.stage.has("boss") else 262)); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118)
 func _span() -> float: return minf(size.x - 72.0, 1134.0)
 func slot(i: int) -> Vector2: # centre of a hand slot
@@ -96,7 +99,7 @@ func _boss() -> void:
 	var beat := 0.55 + 0.45 * sin(t * 12.0)
 	if not war: for c: int in b.boss.cells: _cell_poly(c, Color(1.0, 0.22, 0.08) * (0.7 + 0.5 * beat))
 	if war: return
-	var w := _span() - 160.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); draw_rect(Rect2(x0 - 5, y - 5, w + 10, 38), Color(0, 0, 0, 0.8)); draw_rect(Rect2(x0, y, w * f, 28), Color("b3241a").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
+	var w := _span() - 270.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); draw_rect(Rect2(x0 - 5, y - 5, w + 10, 38), Color(0, 0, 0, 0.8)); draw_rect(Rect2(x0, y, w * f, 28), Color("b3241a").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
 	for k in 2: draw_rect(Rect2(x0 + w * (k + 1) / 3.0 - 2, y, 4, 28), Color(0, 0, 0, 0.9))
 	Ui.text(self, Ui.serif, Tx.t("boss_name_" + b.id), Vector2(size.x * 0.5, y + 62), 46, Color("ffd9a0"), 12)
 func _skill() -> void: # the commander: dark until the skill has gathered, then it glows. Rectangles and pictures only

@@ -3,12 +3,22 @@ class_name Menus extends Control
 var app: Node; var box: VBoxContainer; var back: Callable
 func _init(a: Node) -> void: app = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 func close() -> void:
-	back = Callable()
+	back = Callable(); again = Callable()
 	for c in get_children(): remove_child(c); c.queue_free()
 func _new(shade: float, sep := 34, align := BoxContainer.ALIGNMENT_CENTER) -> VBoxContainer:
 	close(); var s := ColorRect.new(); s.color = Color(0.03, 0.04, 0.06, shade); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(s)
-	var safe := Platform.safe(); var m := MarginContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); m.add_theme_constant_override("margin_top", int(60 + safe.x * get_viewport_rect().size.y)); m.add_theme_constant_override("margin_bottom", int(60 + safe.y * get_viewport_rect().size.y)); m.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(m)
-	box = VBoxContainer.new(); box.alignment = align; box.add_theme_constant_override("separation", sep); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.add_child(box); return box
+	page = MarginContainer.new(); page.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(page)
+	box = VBoxContainer.new(); box.alignment = align; box.add_theme_constant_override("separation", sep); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; page.add_child(box); box.minimum_size_changed.connect(_later); _later(); return box
+var page: MarginContainer; var due := false
+var again: Callable # a page that places things by hand is laid out anew when the screen changes shape
+func _ready() -> void: resized.connect(func() -> void: _later(); if again.is_valid(): again.call_deferred())
+func _later() -> void: if not due: due = true; _fit.call_deferred()
+## Everything on a page is always on the screen: a page taller or wider than the room between the notch and the home bar is drawn smaller.
+func _fit() -> void:
+	due = false
+	if page == null or not is_instance_valid(page) or page.is_queued_for_deletion(): return
+	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var top := safe.x + 40.0; var low := safe.y + 40.0; var need := box.get_combined_minimum_size(); var k := minf(1.0, minf((vs.y - top - low) / maxf(need.y, 1.0), (vs.x - 40.0) / maxf(need.x, 1.0)))
+	page.add_theme_constant_override("margin_top", int(top / k)); page.add_theme_constant_override("margin_bottom", int(low / k)); page.scale = Vector2.ONE * k; page.position = Vector2.ZERO; page.size = vs / k
 func gap(h: float, grow := false) -> void:
 	var c := Control.new(); c.custom_minimum_size.y = h; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c)
 	if grow: c.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -34,7 +44,7 @@ class Purse extends Control:
 	func _init(k: int) -> void: n = k; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void: WarUi.coin(self, Vector2(60, 56), 30); draw_string(Ui.sans, Vector2(106, 74), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Ui.PAPER)
 func map() -> void:
-	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
+	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; again = map; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
 	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var sz := Vector2(vs.y * Portraits.MAP_SIZE.x / Portraits.MAP_SIZE.y, vs.y); var o := Vector2((vs.x - sz.x) * 0.5, 0)
 	var t := TextureRect.new(); t.texture = load("res://assets/ui/war_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = o; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(t)
 	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), func() -> void: app.sfx.play("tap"); app.go_preview(id)); f.add_child(c); c.position = o + Portraits.spot(id) * sz - Vector2(123, 110)
