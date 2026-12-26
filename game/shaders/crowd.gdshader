@@ -42,14 +42,18 @@ void fragment() {
 	float w1 = fract(who * 0.375 + 0.06), w2 = fract(who * 0.625 + 0.1), mx = max(al.r, max(al.g, al.b)), mn = min(al.r, min(al.g, al.b)), sat = (mx - mn) / (mx + 0.001);
 	vec3 o = texture(t_orm, UV).rgb;
 	// bare skin: light, warm and neither metal nor cloth. It must not pass for faded red wool, or faces turn chalk white
-	float pink = smoothstep(0.78, 0.92, al.b / (al.g + 0.001)); // worn red wool goes pink, skin goes yellow
-	float skin = (1.0 - pink) * smoothstep(0.16, 0.30, al.r) * smoothstep(0.28, 0.40, al.g / (al.r + 0.001)) * smoothstep(0.25, 0.42, al.b / (al.g + 0.001)) * smoothstep(0.10, 0.25, sat) * step(al.g, al.r) * (1.0 - o.b);
+	float gr = al.g / (mx + 0.001), bg = al.b / (al.g + 0.001); vec4 q = clamp((vec4(al.r, gr, bg, bg) - vec4(0.18, 0.30, 0.28, 0.80)) * vec4(9.0, 10.0, 7.5, 9.0), 0.0, 1.0); float pink = q.w; // worn red wool goes pink, skin goes yellow
+	float skin = q.x * q.y * q.z * (1.0 - pink) * (1.0 - o.b) * step(al.g, al.r * 0.85);
 	float dyed = smoothstep(0.55, 0.80, sat) * (1.0 - skin); // strong red or blue cloth: fresh, faded or dark dye
-	float cloth_hue = (1.0 - skin) * smoothstep(mix(0.30, 0.12, pink), mix(0.50, 0.30, pink), sat) * (al.r > al.b ? smoothstep(0.02, 0.05, al.r) * (1.0 - smoothstep(mix(0.30, 0.50, pink), mix(0.42, 0.85, pink), al.g / (mx + 0.001))) : 1.0 - smoothstep(0.35, 0.75, al.g / (mx + 0.001))); al = mix(al, al.r > al.b ? vec3(al.r * 0.30, al.r * 0.50, al.r * 0.92) : vec3(al.b * 0.95, al.b * 0.16, al.b * 0.12), swap * cloth_hue);
+	if (swap > 0.0) { // the same men on the other side
+		vec4 h = al.r > al.b ? vec4(mix(0.30, 0.12, pink), mix(0.50, 0.30, pink), mix(0.30, 0.50, pink), mix(0.42, 0.85, pink)) : vec4(0.30, 0.50, 0.35, 0.75);
+		float cloth_hue = (1.0 - skin) * smoothstep(h.x, h.y, sat) * (1.0 - smoothstep(h.z, h.w, gr)) * (al.r > al.b ? smoothstep(0.02, 0.05, al.r) : 1.0);
+		al = mix(al, al.r > al.b ? vec3(al.r * 0.30, al.r * 0.50, al.r * 0.92) : vec3(al.b * 0.95, al.b * 0.16, al.b * 0.12), swap * cloth_hue);
+	}
 	al *= mix(vec3(1.0), mix(vec3(0.62, 0.60, 0.66), vec3(1.30, 1.22, 1.12), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
 	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl);
 	al = mix(al, vec3(dot(al, vec3(0.3, 0.59, 0.11))), 0.16 * skin); al *= mix(vec3(1.0), mix(vec3(0.60, 0.57, 0.55), vec3(0.84, 0.81, 0.78), w2), skin); // weathered, each man his own tone
-	al *= mix(vec3(1.0), vec3(0.62, 0.62, 0.66), skin * w1 * smoothstep(1.50, 1.53, rest.y) * (1.0 - smoothstep(1.565, 1.60, rest.y))); // some have not shaved
+	if (!light) al *= mix(vec3(1.0), vec3(0.62, 0.62, 0.66), skin * w1 * smoothstep(1.50, 1.53, rest.y) * (1.0 - smoothstep(1.565, 1.60, rest.y))); // some have not shaved
 	// dyed wool and worn steel: deep colour, no pure red or blue, darker in folds and towards the feet
 	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.49 : 0.64, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.50, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.62, 1.0, o.r); al *= mix(vec3(0.80, 0.70, 0.62), vec3(1.0), smoothstep(0.0, 0.22, high));
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));

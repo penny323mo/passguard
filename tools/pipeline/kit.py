@@ -43,6 +43,11 @@ def near(V,W,Q,k=4):
     for i,q in enumerate(Q):
         r=t.find_n(Vector(q),k); w=np.array([1/(d+1e-4) for _,_,d in r]); o[i]=(W[[j for _,j,_ in r]]*w[:,None]).sum(0)/w.sum()
     return o
+def carried(d,nb):
+    o=np.zeros((len(d.vertices),nb))
+    for v in d.vertices:
+        for g in v.groups: o[v.index,g.group]=g.weight
+    t=o.sum(1); assert (t>.2).all(),('points without a bone',int((t<=.2).sum())); return o/t[:,None]
 def rev(profile,mat,n=20,sx=1,sy=1,sharp=35,cap=False,fn=None):
     """Lathe around Z: profile = [(r,z)]."""
     V=[];F=[]
@@ -234,11 +239,14 @@ def finish(name,parts,mats,out,size=1024,lod=(0,4200,1100),rows=None,nb=None):
             m,s,o=built[k]; t=m.node_tree; [t.links.remove(l) for l in list(o.inputs[0].links)]; t.links.new(s[ps].outputs[0],o.inputs[0]); n=t.nodes.get('BK') or t.nodes.new('ShaderNodeTexImage'); n.name='BK'; n.image=im; t.nodes.active=n
         bpy.ops.object.bake(type='NORMAL' if ps=='normal' else 'EMIT'); im.filepath_raw=f'{out}/{name}_{ps}.png'; im.file_format='PNG'; im.save()
     st={}
+    # weights travel with the mesh through the simplifier. Taking them from the nearest point instead gave skirts the bone of an arrow lying beside them
+    for b in range(W.shape[1]):
+        g=ob.vertex_groups.new(name=f'b{b}'); [g.add([int(i)],float(W[i,b]),'REPLACE') for i in np.nonzero(W[:,b]>1e-5)[0]]
     for li,target in enumerate((None,)+tuple(lod[1:])):
         o2=ob
         if target:
             o2=ob.copy(); o2.data=ob.data.copy(); sc.collection.objects.link(o2); m=o2.modifiers.new('d','DECIMATE'); m.ratio=min(1,target/len(me.polygons)); d=bpy.context.evaluated_depsgraph_get(); tmp=o2; o2=bpy.data.objects.new('l',bpy.data.meshes.new_from_object(tmp.evaluated_get(d))); bpy.data.objects.remove(tmp)
-        d=o2.data; d.calc_tangents(); P=np.array([v.co for v in d.vertices]); Wv=W if li==0 else near(np.array(V),W,P,2); key={}; idx=[]; rec=[]; uv=d.uv_layers.active.data
+        d=o2.data; d.calc_tangents(); P=np.array([v.co for v in d.vertices]); Wv=W if li==0 else carried(d,W.shape[1]); key={}; idx=[]; rec=[]; uv=d.uv_layers.active.data
         for pl in d.polygons:
             for li2 in pl.loop_indices:
                 l=d.loops[li2]; r=(l.vertex_index,*np.round(l.normal,3),*np.round(uv[li2].uv,5),round(l.bitangent_sign)); 
