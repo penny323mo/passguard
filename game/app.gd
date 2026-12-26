@@ -139,7 +139,7 @@ func _process(dt: float) -> void:
 		if over_t <= 0.0: _results()
 	if at == At.BATTLE:
 		var row := tele.frame(step_us, n, crowd.us_anim, crowd.us_write, get_viewport()); step_us = 0.0
-		if not row.is_empty(): row.live = b.sim.live_foe + b.sim.live_friend; row.clock = snappedf(b.clock(), 0.1); _adapt(row.fps); Platform.tick(JSON.stringify(row))
+		if not row.is_empty(): row.live = b.sim.live_foe + b.sim.live_friend; row.clock = snappedf(b.clock(), 0.1); _adapt(1000.0 / maxf(1.0, row.p50) if row.fps > 5.0 else 60.0, absf(row.p50 - 33.3) < 0.9 and row.p95 < 37.0); Platform.tick(JSON.stringify(row))
 	elif tele.last > 0: tele.last = 0; tele.ms.clear()
 
 ## Still screens draw less often, so the phone is cool when the battle starts. A touch brings back full speed at once. Battles are never slowed.
@@ -152,11 +152,19 @@ func _pace(dt: float) -> void:
 	if Engine.max_fps != cap: Engine.max_fps = cap
 func _input(_e: InputEvent) -> void: awake = 2.0
 var slow := 0; var smooth_ := 0
-func _adapt(fps: float) -> void:
+var held30 := false ## the system allows 30 a second (low power mode): fewer pixels would only blur the picture
+func _adapt(fps: float, even30 := false) -> void:
+	## fps is the usual frame of the last second, so one hitch changes nothing. After a change the next second is not judged (slow = -1).
 	## A phone that has throttled keeps its frame rate by drawing the 3D view at fewer pixels. The interface stays sharp.
 	if fps > 75.0 and Platform.web(): fast = true
 	var vp := get_viewport(); slow = slow + 1 if fps < 54.0 else 0; smooth_ = smooth_ + 1 if fps > 58.0 else 0
-	if slow >= 2 and vp.scaling_3d_scale > 0.61: vp.scaling_3d_scale = maxf(0.6, vp.scaling_3d_scale - 0.14); slow = 0
+	if even30 and held30: slow = 0; return
+	if (slow >= 2 or slow == 1 and fps < 42.0) and vp.scaling_3d_scale > 0.61: vp.scaling_3d_scale = maxf(0.6, vp.scaling_3d_scale - (0.14 if fps > 48.0 else (0.26 if fps > 36.0 else 0.4))); slow = -1 # far too slow: go down at once, not a step every two seconds
+	elif slow >= 2 and fps < 50.0: # the 3D view is at its lowest and it is still slow: the full-size page is the cost, so shrink that and give the 3D view its pixels back
+		slow = -1
+		if even30: held30 = true; vp.scaling_3d_scale = float(arg.scale); Platform.finest(); return # a third of the pixels and still exactly two refreshes a frame: it is a limit, not a load
+		var by := Platform.coarser()
+		if by > 0.0: vp.scaling_3d_scale = minf(float(arg.scale), vp.scaling_3d_scale * by)
 	elif smooth_ >= 25 and vp.scaling_3d_scale < float(arg.scale) - 0.01: vp.scaling_3d_scale = minf(float(arg.scale), vp.scaling_3d_scale + 0.07); smooth_ = 0
 
 func _step() -> void:

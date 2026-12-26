@@ -62,8 +62,11 @@ const PG = window.PG = (() => {
   }
 
   // ---------- canvas: fills the screen. The game keeps the board the same size and shows more forest on wide screens
+  let fine = 1; // 1, then 2/3, then 1/2 of the screen's pixels, only when the game reports that nothing else keeps it moving
+  function finest() { if (fine < 1) { fine = 1; note('finest', {}); fit(); } }
+  function coarser() { if (fine <= 0.5) return 0; const was = fine; fine = fine > 0.9 ? 2 / 3 : 0.5; note('coarser', { fine }); fit(); return was / fine; }
   function fit() {
-    const W = innerWidth, H = innerHeight, w = Math.min(W, Math.round(H * 2.3)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || [3, 2, 1.5][losses]);
+    const W = innerWidth, H = innerHeight, w = Math.min(W, Math.round(H * 2.3)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || [3, 2, 1.5][losses]) * fine;
     canvas.style.width = w + 'px'; canvas.style.height = H + 'px'; const cw = Math.round(w * d), ch = Math.round(H * d); if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   }
   function guard() {
@@ -126,6 +129,6 @@ const PG = window.PG = (() => {
   addEventListener('resize', () => note('viewport', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio })); document.addEventListener('visibilitychange', () => { note('visibility', { state: document.visibilityState }); if (document.hidden && D.rows.length) keep(); });
   addEventListener('error', e => note('error', { message: String(e.message) })); addEventListener('unhandledrejection', e => note('error', { message: String(e.reason) }));
   const inset = side => { const e = document.createElement('div'); e.style.cssText = `position:fixed;visibility:hidden;height:env(safe-area-inset-${side})`; document.body.append(e); const h = e.offsetHeight; e.remove(); return h / Math.max(1, innerHeight); };
-  const api = { hides: 0, get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
+  const api = { hides: 0, coarser, finest, get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
   return api;
 })();

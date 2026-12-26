@@ -28,4 +28,11 @@ func run() -> void:
 	var was: bool = app.opt.flash; var seen_calm := []
 	for i in 2: app.toggle("flash"); seen_calm.append([app.opt.flash, app.crowd.mats.all(func(m: ShaderMaterial) -> bool: return m.get_shader_parameter("calm") == (1.0 if app.opt.flash else 0.0)), app.fx.mt.get_shader_parameter("calm") == (1.0 if app.opt.flash else 0.0)])
 	ok("FX-03-setting-reaches-battle", app.opt.flash == was and seen_calm[0][0] != was and seen_calm.all(func(c: Array) -> bool: return c[1] and c[2]) and app.crowd.mats.size() > 10, str(seen_calm))
+	var vp: Viewport = app.get_viewport(); var keep := vp.scaling_3d_scale; var path := []; app.slow = 0; app.smooth_ = 0; vp.scaling_3d_scale = 1.0
+	for f: float in [60.0, 52.0, 60.0, 60.0]: app._adapt(f)
+	path.append(vp.scaling_3d_scale); app._adapt(20.0); path.append(vp.scaling_3d_scale); app._adapt(20.0); path.append(vp.scaling_3d_scale)
+	for i in 30: app._adapt(60.0)
+	path.append(vp.scaling_3d_scale); ok("P-slow-phone-steps", is_equal_approx(path[0], 1.0) and is_equal_approx(path[1], 0.6) and is_equal_approx(path[2], 0.6) and path[3] > 0.65, "one slow second, 20 fps, the second after, half a minute smooth: %s" % [path]); app.slow = 0; vp.scaling_3d_scale = 1.0
+	for i in 12: app._adapt(30.0, true)
+	ok("P-low-power-keeps-picture", app.held30 and is_equal_approx(vp.scaling_3d_scale, 1.0), "a steady 30 that nothing improves: scale %.2f" % vp.scaling_3d_scale); vp.scaling_3d_scale = keep; app.slow = 0; app.held30 = false
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

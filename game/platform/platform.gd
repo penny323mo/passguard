@@ -12,6 +12,10 @@ static func store_save(s: String) -> void:
 static func ready(version: String, renderer: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").ready(version, renderer)
 ## Performance line for the on-device diagnostic log. Nothing is uploaded.
+## Draws the whole page at fewer pixels. Returns how many times fewer in each direction, or 0 when there is nothing left to give.
+static func coarser() -> float: return float(JavaScriptBridge.get_interface("PG").coarser()) if web() else 0.0
+static func finest() -> void:
+	if web(): JavaScriptBridge.get_interface("PG").finest()
 static func tick(json: String) -> void:
 	if web(): JavaScriptBridge.get_interface("PG").tick(json)
 static func open_tests() -> void:
