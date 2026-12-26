@@ -36,5 +36,6 @@ static func merge(a: SaveData, b: SaveData) -> SaveData:
 	for s: SaveData in [a, b]:
 		for k: Variant in s.body.progress.unlocked: u[k] = true
 		for m: String in s.body.progress.best: o.set_best_kills(m, int(s.body.progress.best[m]))
+	for s: SaveData in [b if late == a else a, late]: if s.body.get("campaign") is Dictionary: o.body.campaign = s.body.campaign.duplicate(true) # one war cannot be mixed from two
 	if late.body.has("replays"): o.body.replays = late.body.replays.duplicate(true)
 	o.body.progress.unlocked = u.keys(); o.body.progress.unlocked.sort(); return o

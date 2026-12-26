@@ -2,7 +2,7 @@ extends SceneTree
 ## FX-01 on one picture: a general's warning, landing marks, ice, lightning, fire, a merge and a stone, all at once.  godot --path game --script tests/fx_scene.gd -- --phone=1 --tour=B06 --out=<folder>
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
-	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.arg["tour"] = "none"; app.save = SaveData.new()
+	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.arg["tour"] = "none"; app.save = SaveData.new(); app.open_war()
 	app.start_stage("B06"); app.at = app.At.BATTLE; app.count = 0.0; var s: Sim = app.b.sim
 	for c in 10: var q := s.squad_at(c); if q >= 0: s.squads[q].dead = true; for i: int in s.squads[q].m.duplicate(): s._release(i)
 	for c in [0, 1, 3, 4]: s.add_friend(Sim.Kind.GUARD, c, 2 if c == 1 else 1)

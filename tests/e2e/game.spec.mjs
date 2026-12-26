@@ -30,8 +30,8 @@ for (const id of ['A01', 'B06']) test(`real battle ${id} runs in both scenes`, a
   await page.screenshot({ path: info.outputPath(id + '.png') });
 });
 test('menus by touch, then a hidden page pauses the battle @layout', async ({ page }) => {
-  await open(page, '?probe=1&sw=0'); const v = page.viewportSize(), st = () => page.evaluate(() => PG.state ? JSON.parse(PG.state) : {});
-  for (const k of ['出征', 'mode_B', 'B01', '迎戰']) { await expect.poll(async () => !!((await st()).buttons || {})[k], { timeout: 15000 }).toBe(true); await page.waitForTimeout(400); const q = (await st()).buttons[k]; await page.touchscreen.tap(q[0] * v.width, q[1] * v.height); }
+  await open(page, '?probe=1&sw=0&all=1'); const v = page.viewportSize(), st = () => page.evaluate(() => PG.state ? JSON.parse(PG.state) : {});
+  for (const k of ['出征', 'B01', '迎戰']) { await expect.poll(async () => !!((await st()).buttons || {})[k], { timeout: 15000 }).toBe(true); await page.waitForTimeout(400); const q = (await st()).buttons[k]; await page.touchscreen.tap(q[0] * v.width, q[1] * v.height); }
   await expect.poll(async () => { const s = await st(); return s.screen === 'BATTLE' && s.clock > 1; }, { timeout: 20000 }).toBe(true);
   const c = (await st()).cells, sides = [Math.abs(c[1][0] - c[0][0]) * v.width, Math.abs(c[6][0] - c[5][0]) * v.width, Math.abs(c[5][1] - c[0][1]) * v.height]; console.log('cell size in points', v.width, sides.map(x => x.toFixed(1)).join(' ')); expect(Math.min(...sides)).toBeGreaterThanOrEqual(44);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('blur')); });

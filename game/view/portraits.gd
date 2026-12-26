@@ -1,7 +1,7 @@
 class_name Portraits extends Node3D
 ## Renders the pictures for cards and menus from the real game models. godot --path game -- mode=portraits out=<dir>
-var out: String
-func _init(o: String) -> void: out = o
+var out: String; var only := ""
+func _init(o: String, only_ := "") -> void: out = o; only = only_
 func _ready() -> void:
 	var conf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); var A := UnitAssets.all(); var K := Sim.Kind; var T := Sim.St
 	# name, size, units [kind, x, d, yaw, state, time, element], camera eye, target, fov
@@ -30,6 +30,12 @@ func _ready() -> void:
 	for r in 2: for c in 6: J[-1][2].append([K.GUARD, -1.25 + c * 0.5, 0.95 - r * 0.42, PI, T.BRACE, fmod(c * 0.37 + r, 1.5), -1])
 	for r in 2: for c in 5: J[-1][2].append([K.ARCHER, -1.05 + c * 0.52, -0.1 - r * 0.42, PI, T.ATTACK, 0.38 + 0.012 * c, -1])
 	J[-1][2].append([K.CATAPULT, 1.45, -0.9, 2.9, T.IDLE, 0.0, -1]); J[-1][2].append([K.CATAPULT, -1.45, -0.9, 3.3, T.IDLE, 0.0, -1])
+	J.append_array([ # the three commanders, shown to the waist
+		["lead_huo", Vector2i(512, 640), [[K.GENERAL, 0, 0, 2.75, T.IDLE, 0.0, -1]], Vector3(0, 1.45, -4.0), Vector3(0.0, 1.16, 0), 17.5],
+		["lead_su", Vector2i(512, 640), [[K.HERO, 0, 0, 2.5, T.ATTACK, 0.40, -1]], Vector3(0, 1.0, -3.0), Vector3(0.05, 0.78, 0), 17.0],
+		["lead_yue", Vector2i(512, 640), [[K.GIANT, 0, 0, 2.8, T.IDLE, 0.2, -1]], Vector3(0, 1.6, -4.2), Vector3(0.0, 1.18, 0), 19.0]])
+	if only == "map": J.clear()
+	elif only != "": J = J.filter(func(j: Array) -> bool: return String(j[0]).begins_with(only))
 	for j: Array in J:
 		var sv := SubViewport.new(); sv.size = j[1]; sv.own_world_3d = true; sv.transparent_bg = true; sv.msaa_3d = Viewport.MSAA_8X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(sv)
 		var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.72, 0.78, 0.92); e.ambient_light_energy = 0.55; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.02; e.tonemap_white = 5.0
@@ -39,13 +45,14 @@ func _ready() -> void:
 		for u: Array in j[2]:
 			var i := s.spawn(u[0], u[0] in [K.LIGHT, K.AXE, K.GIANT, K.GENERAL], u[1], u[2], 0, 0); s.yaw[i] = u[3]; s.pyaw[i] = u[3]; s.st[i] = u[4]; s.st_t[i] = u[5]
 			s.squads.append({"foe": false, "kind": u[0], "el": u[6], "etier": 2, "m": [i]}); s.squad[i] = s.squads.size() - 1
-		var cr := CrowdR3.new(A, 0); sv.add_child(cr); var ma := Machines.new(); sv.add_child(ma); cr.sides(j[0].begins_with("red_") or j[0] in ["card_light", "card_axe", "card_giant", "card_general", "mode_C"]); cr.refresh(s, 1.0, 0.0); ma.refresh(s, 0.0, 0.0)
+		var cr := CrowdR3.new(A, 0); sv.add_child(cr); var ma := Machines.new(); sv.add_child(ma); cr.sides(j[0].begins_with("red_") or j[0] in ["card_light", "card_axe", "card_giant", "card_general", "mode_C", "lead_huo", "lead_yue"]); cr.refresh(s, 1.0, 0.0); ma.refresh(s, 0.0, 0.0)
 		if j[0] in ["card_drum", "card_rocks"]: _props(sv, j[0], ma)
 		for i in s.n: cr.an.fade[i] = 0.0
 		cr.refresh(s, 1.0, 0.0)
 		var c := Camera3D.new(); c.fov = j[5]; sv.add_child(c); c.look_at_from_position(j[3], j[4]); c.current = true
 		for q in 8: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; var im := sv.get_texture().get_image(); im.save_png("%s/%s.png" % [out, j[0]]); print("PIC ", j[0]); sv.queue_free()
+	if only in ["", "map"]: await _map(); for red in [false, true]: for keep in [false, true]: await _city(red, keep)
 	get_tree().quit()
 func _props(sv: Node, n: String, ma: Machines) -> void: # the drum and the stones have no soldier, so they are built here
 	var add := func(m: Mesh, mat: Material, p: Vector3, r := Vector3.ZERO, sc := Vector3.ONE) -> void: var i := MeshInstance3D.new(); i.mesh = m; i.material_override = mat; i.position = p; i.rotation = r; i.scale = sc; sv.add_child(i)
@@ -56,3 +63,59 @@ func _props(sv: Node, n: String, ma: Machines) -> void: # the drum and the stone
 	var h := CylinderMesh.new(); h.top_radius = 0.385; h.bottom_radius = 0.40; h.height = 0.04; add.call(h, skin, Vector3(0, 0.565, 0)); var t := TorusMesh.new(); t.inner_radius = 0.375; t.outer_radius = 0.425; add.call(t, ma.mats.iron, Vector3(0, 0.545, 0)); add.call(t, ma.mats.iron, Vector3(0, 0.09, 0), Vector3.ZERO, Vector3(0.88, 1, 0.88))
 	var st := CylinderMesh.new(); st.top_radius = 0.018; st.bottom_radius = 0.026; st.height = 0.62; var ball := SphereMesh.new(); ball.radius = 0.055; ball.height = 0.11
 	for x in [-1.0, 1.0]: add.call(st, ma.mats.wood, Vector3(x * 0.20, 0.72, -0.12), Vector3(0.5, 0, x * 1.05)); add.call(ball, skin, Vector3(x * -0.06, 0.60, -0.05))
+
+# ---------------------------------------------------------------- the campaign map, built from the same ground, trees, rocks and walls as the battles
+const MAP_SIZE := Vector2i(1500, 2185)
+static func spot(id: String) -> Vector2: ## where a city lies on the picture, 0-1
+	var m: Array = Campaign.MAP[id]; return Vector2(0.5 + (m[0] - 0.5) * 0.62, 0.10 + m[1] * 0.76)
+func _stage(sz: Vector2i, clear: bool) -> SubViewport:
+	var sv := SubViewport.new(); sv.size = sz; sv.own_world_3d = true; sv.transparent_bg = clear; sv.msaa_3d = Viewport.MSAA_8X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(sv)
+	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR if clear else Environment.BG_COLOR; e.background_color = Color(0.1, 0.11, 0.1); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.66, 0.74, 0.92); e.ambient_light_energy = 0.42; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.25; e.tonemap_white = 6.0; e.adjustment_enabled = true; e.adjustment_contrast = 1.12; we.environment = e; sv.add_child(we)
+	var d := DirectionalLight3D.new(); d.rotation_degrees = Vector3(-34, 60, 0); d.light_color = Color(1.0, 0.86, 0.66); d.light_energy = 2.6; d.shadow_enabled = true; d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; d.directional_shadow_max_distance = 90.0; d.shadow_blur = 1.4; sv.add_child(d)
+	if not clear: e.adjustment_saturation = 0.80; e.tonemap_exposure = 0.92
+	return sv
+func _save(sv: SubViewport, n: String) -> void:
+	for q in 8: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_png("%s/%s.png" % [out, n]); print("PIC ", n); sv.queue_free()
+func _city(red: bool, keep: bool) -> void:
+	var sv := _stage(Vector2i(360, 320), true); var env := BattleEnv.new("fort"); env.house.roof = env.roof; env.roof.cull_mode = BaseMaterial3D.CULL_DISABLED; env.roof.albedo_color = Color(0.95, 0.30, 0.22) if red else Color(0.34, 0.56, 1.05); var root := Node3D.new(); sv.add_child(root)
+	for c in env.castle_parts: var i := MeshInstance3D.new(); i.mesh = c.mesh; i.material_override = c.material_override; i.position = Vector3(0, 0, 1.6); root.add_child(i)
+	var ms := env.meshes("fort"); var hs: Array = [[-2.0, -1.0, 0.0, 0.75], [1.9, -1.2, 1.57, 0.8], [0.0, -1.5, 0.0, 0.95]]
+	if keep: hs.append_array([[-1.1, -3.4, 1.57, 1.0], [1.3, -3.5, 0.0, 1.05]])
+	for h: Array in hs: for n: String in ms: if n.begins_with("h_"): var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = env.house[n.get_slice("_", 1)] if n.get_slice("_", 1) != "roof" else env.roof; i.transform = Transform3D(Basis(Vector3.UP, h[2]).scaled(Vector3.ONE * h[3]), Vector3(h[0], 0, h[1])); root.add_child(i)
+	var c := Camera3D.new(); c.fov = 20.0; sv.add_child(c); c.look_at_from_position(Vector3(0, 24, 22), Vector3(0, 0.3, -0.4)); c.current = true
+	await _save(sv, "city_%s%s" % ["red" if red else "blue", "_keep" if keep else ""]); env.free()
+func _map() -> void:
+	var sv := _stage(MAP_SIZE, false); var env := BattleEnv.new("forest"); var rng := RandomNumberGenerator.new(); rng.seed = 11
+	var c := Camera3D.new(); c.fov = 24.0; c.far = 200.0; sv.add_child(c); c.look_at_from_position(Vector3(0, 62, 44), Vector3(0, 0, 0)); c.current = true
+	await get_tree().process_frame
+	var g := func(uv: Vector2) -> Vector2: var p := uv * Vector2(MAP_SIZE); var o := c.project_ray_origin(p); var r := c.project_ray_normal(p); var q := o - r * (o.y / r.y); return Vector2(q.x, q.z)
+	var side := 60.0; var px := 1024; var im := Image.create(px, px, false, Image.FORMAT_L8); var ways: Array = []; var towns: Array = []
+	for id: String in Campaign.MAP:
+		var b: Vector2 = g.call(spot(id)); towns.append(b)
+		for f: String in Campaign.MAP[id][2]:
+			var a: Vector2 = g.call(spot(f)); var bend := (b - a).orthogonal() * rng.randf_range(-0.16, 0.16)
+			for k in 121: var t := k / 120.0; ways.append(a.lerp(b, t) + bend * sin(t * PI) + (b - a).orthogonal() * 0.025 * sin(t * 13.0))
+	for w: Vector2 in ways:
+		var o := (w / side + Vector2(0.5, 0.5)) * px
+		for y in range(-9, 10): for x in range(-9, 10): var q := Vector2i(o) + Vector2i(x, y); if q.x >= 0 and q.y >= 0 and q.x < px and q.y < px: var v := clampf(1.25 - Vector2(q).distance_to(o) / 7.0, 0.0, 1.0); if v > im.get_pixelv(q).r: im.set_pixelv(q, Color(v, v, v))
+	var pl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(side, side); pl.mesh = pm; var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/warmap.gdshader"); sm.set_shader_parameter("road", ImageTexture.create_from_image(im)); sm.set_shader_parameter("north", -22.0); sm.set_shader_parameter("south", 20.0)
+	for k: Array in [["grass_d", "leafy_grass"], ["dirt_d", "park_dirt"], ["dry_d", "dirt_aerial_03"]]: sm.set_shader_parameter(k[0], env.tx(k[1] + "_diff_1k"))
+	var fn := FastNoiseLite.new(); fn.seed = 9; fn.frequency = 0.018; fn.fractal_octaves = 4; sm.set_shader_parameter("noise", ImageTexture.create_from_image(env._seamless(fn))); pl.material_override = sm; sv.add_child(pl)
+	var open := func(p: Vector2, town: float, way: float) -> bool: return towns.all(func(t: Vector2) -> bool: return absf(t.x - p.x) > town or p.y - t.y > town * 0.8 or t.y - p.y > town) and ways.all(func(t: Vector2) -> bool: return t.distance_squared_to(p) > way * way)
+	var woods := FastNoiseLite.new(); woods.seed = 3; woods.frequency = 0.085; var tr := [[], [], []]; var bu := [[], []]; var hill := []
+	for j in 12000:
+		var p := Vector2(rng.randf_range(-24, 24), rng.randf_range(-27, 25)); var up := clampf((20.0 - p.y) / 42.0, 0.0, 1.0); var n := woods.get_noise_2dv(p); var edge := clampf((absf(p.x) - 9.0) / 5.0, 0.0, 1.0)
+		if n + edge * 0.25 < lerpf(-0.02, 0.30, up) or not open.call(p, 1.7, 0.55): continue
+		if rng.randf() < 0.75: tr[rng.randi() % 3].append(env.at(p.x, p.y, rng.randf_range(0.26, 0.42)))
+		else: bu[rng.randi() % 2].append(env.at(p.x, p.y, rng.randf_range(0.45, 0.75)))
+	for k in 3: env.multi(env.foliage["tree%d_leaf" % k], env.leaf, tr[k]); env.multi(env.foliage["tree%d_bark" % k], env.bark, tr[k])
+	for k in 2: env.multi(env.foliage["bush%d" % k], env.leaf_low, bu[k])
+	# crags: the battle's boulders at the size of hills, more of them to the north
+	var rock := StandardMaterial3D.new(); rock.albedo_texture = env.tx("namaqualand_boulder_02_diff"); rock.normal_enabled = true; rock.normal_texture = env.tx("namaqualand_boulder_02_nor_gl"); rock.roughness = 0.95; rock.albedo_color = Color(0.60, 0.60, 0.62); var ms := env.meshes("namaqualand_boulder_02")
+	for j in 420:
+		var p := Vector2(rng.randf_range(-24, 24), rng.randf_range(-27, 22)); var up := clampf((16.0 - p.y) / 36.0, 0.0, 1.0); var s := rng.randf_range(1.2, 4.6) * (0.45 + 0.75 * up)
+		if rng.randf() < up * 0.75 + 0.03 and open.call(p, 1.7 + s * 0.42, 0.5 + s * 0.42): hill.append(env.at(p.x, p.y, s, -0.10 * s, 0.25))
+	for k: String in ms: env.multi(ms[k], rock, hill); break
+	for n in env.get_children(): if n is MultiMeshInstance3D and n.get_index() >= env.get_child_count() - 9: n.reparent(sv, false)
+	await _save(sv, "war_map"); env.free()

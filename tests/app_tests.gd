@@ -11,7 +11,7 @@ func finish(app: Node) -> void:
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
 	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.set_process(false)
-	app.arg["tour"] = "none"; app.save = SaveData.new() # never touch the real save
+	app.arg["tour"] = "none"; app.save = SaveData.new(); app.open_war() # never touch the real save
 	app.start_stage("A01"); app.bot = Bot.new("control"); finish(app); app.bot = null; var r: Array = app.save.body.get("replays", []); ok("REC-kept", r.size() == 1 and r[0].id == "A01" and r[0].won, "" if r.is_empty() else "%d bytes" % String(r[0].log).length())
 	var back := SaveData.load_from(app.save.envelope()); var rr: Dictionary = back.body.replays[0]; ok("REC-survives-save", app.can_replay(rr))
 	app.go_replays(); app.watch(rr); finish(app); ok("REC-same-battle", str(app.b.state_hash()) == rr.end, "%s s" % snappedf(app.b.clock(), 0.1)); app._results(); ok("REC-returns-to-list", app.at == app.At.MENU and app.save.body.replays.size() == 1)
@@ -21,7 +21,7 @@ func run() -> void:
 	Tx.t("title"); var q := {}
 	for k: String in Tx.table.zh: q[k] = String(Tx.table.zh[k]); var re := RegEx.create_from_string("[^\\x00-\\x7f]+"); q[k] = re.sub(q[k], "x", true)
 	Tx.table["qa"] = q; Tx.lang = "qa"; var cjk := RegEx.create_from_string("[\\x{3000}-\\x{9fff}\\x{ff00}-\\x{ffef}]"); var left := []; var seen := 0; app.save.body.progress.unlocked = app.stages.order.A + app.stages.order.B
-	for f: Callable in [app.go_title, app.go_modes, app.go_levels.bind("A"), app.go_levels.bind("B"), app.go_preview.bind("A03"), app.go_preview.bind("B06"), app.go_settings, app.go_replays, app.start_stage.bind("B01"), app.pause_battle, app.paused_menu, app._results]:
+	for f: Callable in [app.go_title, app.go_map, app.go_camp, app.go_preview.bind("C04"), app.go_preview.bind("A03"), app.go_preview.bind("B06"), app.go_settings, app.go_replays, app.start_stage.bind("B01"), app.pause_battle, app.paused_menu, app._results]:
 		f.call(); await process_frame; var t := []; texts(app, t); seen += t.size()
 		for x: String in t: if cjk.search(x): left.append(x)
 	ok("T15-second-language", left.is_empty() and seen > 60, "%d texts, left: %s" % [seen, left.slice(0, 5)]); Tx.lang = "zh"

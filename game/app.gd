@@ -4,15 +4,15 @@ enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
 var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
 var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false}
 var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
-var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""
+var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
 	var Stress := load("res://main.gd")
 	if arg.mode in ["bench", "demo", "stress"] or arg.has("dense") or arg.has("auto") or arg.has("skip") or not Stress.again.is_empty(): var m: Node3D = Stress.new(); add_child(m); set_process(false); set_process_unhandled_input(false); return
-	if arg.mode == "portraits": add_child(Portraits.new(arg.out)); set_process(false); return
+	if arg.mode == "portraits": add_child(Portraits.new(arg.out, arg.get("only", ""))); set_process(false); return
 	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true)
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true); open_war()
 	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
 	if arg.has("calm"): opt.flash = true # pictures for FX-03
 	_calm()
@@ -37,11 +37,13 @@ func _frame() -> void:
 		var f := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-33.0), deg_to_rad(8.0), 0)), Vector3(1.0, 4.7, 5.6)); cam.transform = cam.transform.interpolate_with(f, smoothstep(0.0, 1.0, low))
 
 # ------------------------------------------------------------ screens
-func unlocked(id: String) -> bool:
-	var l: Array = stages.order[stages[id].mode]; var i := l.find(id); return i <= 0 or save.best_kills(l[i - 1]) > 0
-func all_clear() -> bool: return (stages.order.A + stages.order.B + stages.order.C).all(func(id: String) -> bool: return save.best_kills(id) > 0)
+func open_war() -> void: # a save from before the campaign keeps every city its stages had won
+	if not save.body.get("campaign") is Dictionary: save.body.campaign = Campaign.from_best(save.body.progress.best)
+	war = Campaign.new(save.body.campaign)
+func keep_war() -> void: if not arg.has("tour"): _store()
+func may_enter(id: String) -> bool: return war.open(id) or arg.has("all") # ?all=1 is for tests
 func _menu() -> void:
-	at = At.MENU; held = -1; machines.aim(-1); _lit(-1)
+	get_viewport().disable_3d = false; at = At.MENU; held = -1; casting = false; machines.aim(-1); _lit(-1)
 	if hud: hud.queue_free(); hud = null
 	_sides(false); _frame()
 	if show_bot == null: _attract()
@@ -51,8 +53,8 @@ func _attract() -> void: # a quiet battle runs behind the menus
 	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()
 	for i in 90: b.step(); b.sim.events.clear(); b.events.clear()
 func go_title() -> void: _drop_stale(); _menu(); low = 1.0; _frame(); menus.title(_saved_battle() != "")
-func go_modes() -> void: _menu(); menus.modes()
-func go_levels(m: String) -> void: _menu(); menus.levels(m)
+func go_map() -> void: _menu(); get_viewport().disable_3d = true; menus.map() # the picture covers everything, so the field behind it rests
+func go_camp(from := "") -> void: _menu(); menus.camp(from)
 func go_preview(id: String) -> void: _menu(); menus.preview(id)
 func go_settings(from_pause := false) -> void: menus.settings(from_pause)
 func toggle(k: String) -> void:
@@ -63,13 +65,13 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
-	b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
+	get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
-func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id]), true)
+func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id)), true)
 func restart() -> void: start_stage(stage_id)
-func start_replay() -> void: play_log(stage_id, b.log.duplicate() if replay_i < 0 else replay)
-func play_log(id: String, l: Array) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Siege.make(conf, id, stages[id]), false); partial = false; replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
+func start_replay() -> void: play_log(stage_id, b.log.duplicate() if replay_i < 0 else replay, b.army)
+func play_log(id: String, l: Array, army := {}) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Siege.make(conf, id, stages[id], army), false); partial = false; replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
 func resume_saved() -> void:
 	var o := Battle.thaw(_saved_battle(), conf, stages); save.body.erase("battle")
 	if o == null: _store(); go_title(); return
@@ -82,7 +84,8 @@ func pause_battle() -> void:
 	_let_go(); at = At.PAUSE; _snapshot(); paused_menu()
 func paused_menu() -> void: menus.paused()
 func unpause() -> void: menus.close(); at = At.COUNT if replay_i < 0 else At.BATTLE; count = 1.6; counted = 0
-func quit_battle() -> void: save.body.erase("battle"); _store(); var m: String = b.stage.mode; show_bot = null; low = 1.0; _frame(); go_levels(m)
+func quit_battle() -> void: save.body.erase("battle"); _store(); show_bot = null; low = 1.0; _frame(); go_map()
+func take_boon(i: int) -> void: sfx.play("enchant"); b.pick(i); menus.close()
 func _snapshot() -> void:
 	if replay_i >= 0 or b.out != Battle.Out.RUN or arg.has("tour"): return
 	snap = 0.0; save.body.battle = b.freeze(); _store()
@@ -91,19 +94,20 @@ func _finish() -> void:
 	if replay_i >= 0: return
 	save.body.erase("battle"); if not partial: _keep_replay()
 	if b.out == Battle.Out.WIN: fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
+	gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
 	if not arg.has("tour"): _store()
 func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
-const RULES := "1" ## raise when battle code changes in a way that would alter an old replay
+const RULES := "2" ## raise when battle code changes in a way that would alter an old replay
 func _keep_replay() -> void: # the last ten finished battles: rules, seed (in the stage), commands and the final state
-	var l: Array = save.body.get("replays", []); l.push_front({"id": b.id, "won": b.out == Battle.Out.WIN, "stars": b.stars(), "secs": int(b.clock()), "kills": b.sim.kills, "sum": rules_sum(b.id), "end": str(b.state_hash()), "log": Marshalls.raw_to_base64(var_to_bytes(b.log).compress(FileAccess.COMPRESSION_DEFLATE))}); save.body.replays = l.slice(0, 10)
+	var l: Array = save.body.get("replays", []); l.push_front({"id": b.id, "won": b.out == Battle.Out.WIN, "stars": b.stars(), "secs": int(b.clock()), "kills": b.sim.kills, "sum": rules_sum(b.id), "army": b.army.duplicate(true), "end": str(b.state_hash()), "log": Marshalls.raw_to_base64(var_to_bytes(b.log).compress(FileAccess.COMPRESSION_DEFLATE))}); save.body.replays = l.slice(0, 10)
 func can_replay(r: Dictionary) -> bool: return stages.has(r.id) and r.sum == rules_sum(r.id)
 func watch(r: Dictionary) -> void:
 	var l: Variant = bytes_to_var(Marshalls.base64_to_raw(r.log).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE))
-	if l is Array: play_log(r.id, l)
+	if l is Array: play_log(r.id, l, r.get("army", {}))
 func go_replays() -> void: _menu(); menus.replays()
 func _results() -> void:
 	if replay_i >= 0 and replay_from == At.MENU: go_replays(); return
-	var l: Array = stages.order[b.stage.mode]; var i := l.find(b.id); menus.result(b, fresh, not partial, l[i + 1] if b.out == Battle.Out.WIN and i + 1 < l.size() else "")
+	menus.result(b, fresh, not partial, gain)
 
 func _exit_tree() -> void:
 	for k: String in scenes: if scenes[k] != env: scenes[k].free()
@@ -134,6 +138,7 @@ func _process(dt: float) -> void:
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	if at == At.BATTLE:
+		if not b.offer.is_empty() and replay_i < 0 and bot == null and menus.get_child_count() == 0: _let_go(); menus.offer(b)
 		snap += dt
 		if snap > 5.0: _snapshot()
 	elif at == At.OVER and over_t > 0.0:
@@ -199,6 +204,7 @@ func ground(p: Vector2) -> Vector2:
 func _lit(c: int, state := 0.0) -> void: env.grid_mat.set_shader_parameter("lit", Vector4(c % 5, c / 5, state, 0) if c >= 0 else Vector4(-1, -1, 0, 0))
 func _let_go() -> void:
 	if held >= 0: var o: int = b.sim.squads[held].origin; b.drop(held, b.sim.cell_x(o), b.sim.cell_d(o)); held = -1
+	casting = false
 	if hud: hud.sel = -1; hud.hover = -1; hud.hold = 0.0
 	machines.aim(-1); _lit(-1)
 var finger := -1 # browsers may number every new touch differently, so the first finger down is the one that plays
@@ -211,17 +217,25 @@ func _unhandled_input(e: InputEvent) -> void:
 	if hud == null or replay_i >= 0 and at == At.BATTLE or not (at == At.BATTLE or at == At.COUNT): return
 	if e is InputEventScreenTouch:
 		if e.pressed:
+			if hud.skill_box().has_point(e.position) and not b.army.is_empty():
+				if at != At.BATTLE: return
+				if b.charge < 1.0: sfx.play("deny"); hud.complain(Tx.t("skill_wait")); return
+				casting = true; sfx.play("pick"); return
 			var u := hud.card_at(e.position)
 			if u >= 0: hud.sel = u; hud.hold = 0.0; hud.sel_at = e.position; grab = e.position; sfx.play("pick"); return
 			var g := ground(e.position); var q := b.sim.friend_squad_near(g.x, g.y)
 			if at == At.BATTLE and q >= 0 and b.lift(q): held = q; sfx.play("pick"); _hover_squad(g)
+		elif casting: casting = false; machines.aim(-1); cast(_aim_lane(e.position))
 		elif hud.sel >= 0: _play_card(e.position)
 		elif held >= 0:
 			var g := ground(e.position); var r := b.drop(held, g.x, g.y); held = -1; _lit(-1)
 			if r == 0 and b.sim.cell_at(g.x, g.y) < 0: hud.complain(Tx.t("why_move"))
 	elif e is InputEventScreenDrag:
-		if hud.sel >= 0: hud.sel_at = e.position; _hover_card(e.position)
+		if casting: machines.aim(_aim_lane(e.position))
+		elif hud.sel >= 0: hud.sel_at = e.position; _hover_card(e.position)
 		elif held >= 0: var g := ground(e.position); b.drag(held, g.x, g.y + 0.15); _hover_squad(g)
+func _aim_lane(p: Vector2) -> int: return _target(p).y if b.army.lead == "su" and not hud.skill_box().has_point(p) else -1 # only the arrow storm is aimed
+func cast(col: int) -> void: if b.cast(col): hud.say(Tx.t("skill_" + b.army.lead), 1.6); Platform.vibrate(30)
 func _hover_squad(g: Vector2) -> void:
 	var c := b.sim.cell_at(g.x, g.y); var st := 0.0
 	if c >= 0: var o := b.sim.squad_at(c, held); st = 1.0 if o >= 0 and b.sim.squads[o].kind == b.sim.squads[held].kind and b.sim.squads[o].tier == 1 and b.sim.squads[held].tier == 1 and b.sim.squads[o].kind in [Sim.Kind.ARCHER, Sim.Kind.GUARD] else 0.0
@@ -245,7 +259,7 @@ func _play_card(p: Vector2) -> void:
 
 func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch
 	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
-	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}
+	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "charge": snappedf(b.charge, 0.01), "offer": b.offer, "boons": b.boons, "gold": int(war.s.gold), "held_cities": war.s.held.keys(), "lead": war.s.lead, "skill": f.call(hud.skill_box().get_center()) if hud else [0, 0], "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}
 	for q: int in b.sim.mine:
 		var s: Dictionary = b.sim.squads[q]
 		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)

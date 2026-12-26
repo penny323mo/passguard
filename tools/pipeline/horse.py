@@ -107,7 +107,7 @@ def lancer(out,sheetp=None):
     # stirrups follow the horse body
     global solve
     s0=solve; T1=mat(np.eye(3),off); T0=mat(np.eye(3),-off); g=globals(); g['solve']=lambda c:[T1@m@T0 for m in s0(c)]
-    M=dict(coat=dict(col=(.30,.17,.10),tex='brown_leather',scale=1.5,tc=.25,rough=.55,bump=.08,dirt=.35),mane=dict(col=(.09,.065,.05),tex='poly_wool_herringbone',scale=6,rough=.75,bump=.5),blue=BLUE,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,skin=SKIN,eye=EYE,dark=DARK,mail=MAIL,trou=TROU,plume=dict(BLUE,col=(.16,.38,.80)),wood=dict(WOOD,col=(.20,.30,.52)))
+    M=dict(coat=dict(col=(.30,.17,.10),tex='brown_leather',scale=1.5,tc=.25,rough=.55,bump=.08,dirt=.35),mane=dict(col=(.09,.065,.05),tex='poly_wool_herringbone',scale=6,rough=.75,bump=.5),blue=BLUE,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,skin=SKIN,eye=EYE,brow=U.BROW,dark=DARK,mail=MAIL,trou=TROU,plume=dict(BLUE,col=(.16,.38,.80)),wood=dict(WOOD,col=(.20,.30,.52)))
     P=H+R
     if os.environ.get('ANIM_ONLY'): write_anim('lancer',build_clips(),solve_all,out,NB0+len(HB)); print('BUILT anim lancer'); return
     print('lancer parts',sum(tris(p) for p in P)); ob,WW,st=finish('lancer',P,M,out,lod=(0,8000,2200),nb=NB0+len(HB)); cl=build_clips(); A,meta=write_anim('lancer',cl,solve_all,out,NB0+len(HB))

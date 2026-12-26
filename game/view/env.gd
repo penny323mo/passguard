@@ -101,6 +101,7 @@ func _fort() -> void:
 	for k: Array in [["wood", Color(0.50, 0.34, 0.22), 0.0, 0.8, "dead_tree_trunk_diff"], ["iron", Color(0.22, 0.22, 0.25), 0.7, 0.5, ""], ["dark", Color(0.02, 0.02, 0.025), 0.0, 1.0, ""], ["roof", Color(0.95, 0.50, 0.38), 0.0, 0.85, "rock_wall_08_diff_1k"]]:
 		var m := StandardMaterial3D.new(); m.albedo_color = k[1]; m.metallic = k[2]; m.roughness = k[3]
 		if k[4] != "": m.albedo_texture = tx(k[4]); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 1.4; m.albedo_color = k[1].lightened(0.25)
+		if k[0] == "roof": m.cull_mode = BaseMaterial3D.CULL_DISABLED # the tiles face inwards in the model; without this only the ribs show
 		M[k[0]] = m
 	house = M; var xf := {"a": [], "b": [], "h": []}; var ban := [[], []]
 	for q in 6:

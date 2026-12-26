@@ -51,6 +51,12 @@ func event(e: Array) -> void:
 			for i in 22: var a := i / 22.0 * TAU; add(p + Vector3(cos(a) * 0.45, 0.05, sin(a) * 0.45), Vector3(-cos(a) * 0.3, rng.randf_range(1.2, 2.8), -sin(a) * 0.3), rng.randf_range(0.4, 0.8), 0.16, 0.03, c, 1.0, 1.0)
 		Sim.Ev.DRUM:
 			for q in 4: ring(Vector3(p.x, 0.02, -2.0 - q * 2.2), Color(1.0, 0.78, 0.35, 0.8), 1.5, 0.5)
+		Sim.Ev.MEND:
+			ring(p, Color(0.45, 1.0, 0.55, 0.8), 0.9, 0.5)
+			for i in 3: add(p + Vector3(rng.randfn(0, 0.12), 0.2, rng.randfn(0, 0.12)), Vector3(0, rng.randf_range(0.7, 1.4), 0), rng.randf_range(0.5, 0.8), 0.13, 0.04, Color(0.6, 1.0, 0.65, 0.95), 1.0, 1.0)
+		Sim.Ev.RAIN:
+			for i in 16: var q := Vector3(p.x + rng.randf_range(-0.55, 0.55), 0.05, -rng.randf_range(0.2, 13.0)); seg(q + Vector3(0.35, 3.4, 0.5), q, 0.035, Color(0.92, 0.88, 0.78, 0.9), rng.randf_range(0.10, 0.20)); if i % 3 == 0: dust(q, 1, 0.7)
+		Sim.Ev.DREAD: ring(p, Color(1.0, 0.25, 0.12, 0.85), 1.0, 0.6); add(p + Vector3(0, 1.0, 0), Vector3(0, 0.25, 0), 0.7, 0.34, 0.10, Color(1.0, 0.35, 0.2, 0.9), 1.0, 0.8)
 		Sim.Ev.THROW: dust(p, 6, 0.9)
 		Sim.Ev.BOOM:
 			dust(p, 16, 2.0); ring(p, Color(1.0, 0.75, 0.4, 0.9), 2.3, 0.45); add(p + Vector3(0, 0.3, 0), Vector3.ZERO, 0.14, 1.3, 0.5, Color(1.0, 0.8, 0.45, 0.9), 0.0, 0.9)

@@ -17,6 +17,7 @@ func _span() -> float: return minf(size.x - 72.0, 1134.0)
 func slot(i: int) -> Vector2: # centre of a hand slot
 	return Vector2(size.x * 0.5 + (i - 1) * (Card.SIZE.x + 34.0), size.y - low_y - Card.SIZE.y * 0.5 + absf(i - 1) * 10.0)
 func bin() -> Rect2: var x := size.x * 0.5 + (_span() * 0.5 - 150.0) * (-1.0 if left_hand else 1.0); return Rect2(x - 105, slot(0).y - Card.SIZE.y * 0.5 - 330, 210, 210)
+func skill_box() -> Rect2: var x := size.x * 0.5 + (Card.SIZE.x * 1.5 + 34.0 + 84.0) * (1.0 if left_hand else -1.0); return Rect2(x - 76, slot(1).y - 96, 152, 192)
 func to_screen(x: float, d: float, h := 0.0) -> Vector2: return cam.unproject_position(Vector3(x, h, -d))
 
 func _make(h: Dictionary, from: Vector2, delay: float) -> void:
@@ -41,7 +42,8 @@ func _process(dt: float) -> void:
 	banner_t -= dt; banner.modulate.a = clampf(banner_t * 3.0, 0.0, 1.0); hint_t -= dt; hint.modulate.a = clampf(hint_t * 4.0, 0.0, 1.0)
 	if sel >= 0: hold += dt
 	for i in b.hand.size():
-		var c: Card = cards.get(b.hand[i].uid); if c == null: continue
+		if not cards.has(b.hand[i].uid): _make(b.hand[i], Vector2.INF, 0.0)
+		var c: Card = cards[b.hand[i].uid]
 		var fly := maxf(0.0, float(c.get_meta("fly", 0.0)) - dt); c.set_meta("fly", fly); c.visible = true; var to := slot(i); var sc := 1.0; var rot := deg_to_rad((i - 1) * 2.4); var k := minf(1.0, dt * 14.0)
 		if fly > 0.0: to = c.get_meta("from") + Vector2(0, -90); sc = 0.62; rot = 0.0; k = minf(1.0, dt * 9.0) # pops up where the squad fell, then flies to the hand
 		elif c.uid == sel: to = sel_at + Vector2(0, -190); sc = 0.62; rot = 0.0; k = minf(1.0, dt * 26.0)
@@ -80,6 +82,7 @@ func _draw() -> void:
 				var p := to_screen(s.x[i], s.d[i], top) + Vector2(0, -34); var ec: Color = [Color("2f8fd0"), Color("c08a12"), Color("c2401a"), Color("7a3fc4")][q.el]; Ui.disc(self, p, 34, Color(0.04, 0.05, 0.08, 0.85)); Ui.disc(self, p, 30, ec.darkened(0.25)); draw_texture_rect(Ui.art("el_" + ["ice", "thunder", "fire", "arcane"][q.el]), Rect2(p - Vector2(29, 29), Vector2(58, 58)), false, Color(1.35, 1.35, 1.35))
 				for z in int(q.etier): Ui.diamond(self, p + Vector2((z - (q.etier - 1) * 0.5) * 20.0, 34), 8, Ui.GOLD)
 	if war: _power()
+	if not b.army.is_empty(): _skill()
 	# possible places for the held card
 	if sel >= 0 and b.find(sel) >= 0:
 		var card: String = b.hand[b.find(sel)].card; var pulse := 0.65 + 0.35 * sin(t * 7.0)
@@ -88,6 +91,12 @@ func _draw() -> void:
 			if hover >= 0 and bad != "": _cell_poly(hover, Color(1.0, 0.3, 0.2))
 		if hold > 0.5 and war == null:
 			var r := bin(); var on := r.has_point(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54, Ui.PAPER)
+func _skill() -> void: # the commander: dark until the skill has gathered, then it glows. Rectangles and pictures only
+	var r := skill_box(); var full := b.charge >= 1.0; var glow := 0.5 + 0.5 * sin(t * 5.0)
+	if full: draw_rect(r.grow(10), Color(1.0, 0.80, 0.35, 0.25 + 0.35 * glow))
+	draw_rect(r.grow(4), Ui.GOLD if full else Color(0.35, 0.30, 0.20)); draw_rect(r, Color("2c3c5c")); draw_texture_rect_region(Ui.art("lead_" + b.army.lead), r, Rect2(76, 60, 344, 435)); var h := r.size.y * (1.0 - b.charge)
+	if not full: draw_rect(Rect2(r.position, Vector2(r.size.x, h)), Color(0.02, 0.03, 0.05, 0.72)); draw_rect(Rect2(r.position.x, r.position.y + h - 3, r.size.x, 4), Color(Ui.GOLD, 0.8))
+	Ui.text(self, Ui.serif, Tx.t("skill_" + b.army.lead), Vector2(r.get_center().x, r.end.y + 26), 36, Ui.GOLD if full else Ui.MUTED, 10)
 func _power() -> void: # orders: rectangles only, so it may change every frame
 	var w := Card.SIZE.x * 3.0 + 68.0; var x0 := size.x * 0.5 - w * 0.5; var y := size.y - low_y + 22.0; var g := (w - 9.0 * 8.0) / 10.0
 	for i in 10:
