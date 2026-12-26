@@ -19,6 +19,7 @@ var table := ""                              # fingerprint of the stage as publi
 var army := {}                               # campaign loadout: {lead, lv, raid}; empty in a plain battle
 var charge := 0.35                           # the commander's skill is ready at 1
 var offer: Array = []; var offers := 0; var boons: Array = [] # three choices; the battle waits until one is taken
+var boss := {}                              # the warlord of a last city: {i, gen, max, phase, next, cells, t, thrown, dead}
 const SKILL_TIME := 38.0
 const BOONS := ["sharp", "tough", "swift", "zeal", "stock"]
 
@@ -36,13 +37,13 @@ func waves_left() -> int: return stage.waves.size() - next_wave
 
 func step() -> void:
 	if out != Out.RUN or not offer.is_empty(): return
-	_lead(); _waves(); sim.step(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	_lead(); _waves(); _boss(); sim.step(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE:
 			leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
 			if first_leak < 0.0: first_leak = clock()
 	if sim.gate_hp <= 0: _end(Out.LOSE)
-	elif next_wave >= stage.waves.size() and sim.live_foe == 0: _end(Out.WIN)
+	elif next_wave >= stage.waves.size() and sim.live_foe == 0 and (not stage.has("boss") or boss.get("dead", false)): _end(Out.WIN)
 
 func _end(o: int) -> void: out = o; events.append({"type": "end", "win": o == Out.WIN})
 
@@ -54,6 +55,30 @@ func _waves() -> void:
 		if w.has("card"): carriers.append({"card": w.card, "due": clock() + float(w.get("due", stage.due)), "units": units, "done": false})
 		if w.has("say"): events.append({"type": "say", "key": w.say})
 		if offers < 2 and next_wave >= roundi(stage.waves.size() * (0.3 + 0.32 * offers)): _offer()
+
+# ---------------------------------------------------------------- the warlord: three phases, and blows that are shown before they land
+const WARN := 2.6; const FLIGHT := 1.25
+func _boss() -> void:
+	if not stage.has("boss") or boss.get("dead", false): return
+	if boss.is_empty():
+		if clock() < float(stage.boss.t): return
+		var i: int = sim.add_wave(Sim.Kind.GENERAL, float(stage.boss.col) - 3.0, float(sim.cfg.trial.entry_depth), 1, 1)[0]; sim.hp[i] *= float(stage.boss.hp)
+		boss = {"i": i, "gen": sim.gen[i], "max": sim.hp[i], "phase": 0, "next": clock() + 7.0, "cells": [], "t": 0.0, "thrown": false, "dead": false}; events.append({"type": "say", "key": "boss_" + id}); events.append({"type": "boss"}); return
+	var b: int = boss.i
+	if sim.gen[b] != boss.gen or not sim.alive[b]: boss.dead = true; boss.cells = []; events.append({"type": "say", "key": "boss_down"}); return
+	var ph := clampi(3 - ceili(sim.hp[b] / float(boss.max) * 3.0), 0, 2)
+	if ph > boss.phase: # wounded and furious: his guard comes running
+		boss.phase = ph; boss.next = clock() + 2.0; events.append({"type": "say", "key": "boss_rage"}); events.append({"type": "boss"})
+		for c in [-1.5, 1.5]: sim.add_wave(Sim.Kind.LIGHT, clampf(sim.x[b] + c, -1.8, 1.8), minf(sim.d[b] + 2.5, float(sim.cfg.trial.entry_depth)), 3, 1 + ph)
+	if boss.cells.is_empty():
+		if clock() < boss.next: return
+		var l: Array = sim.mine.filter(func(q: int) -> bool: return not sim.squads[q].dead and sim.squads[q].cell >= 0); var men := func(q: int) -> int: return sim.squads[q].m.reduce(func(n: int, i: int) -> int: return n + sim.alive[i], 0) * 10 - sim.squads[q].cell
+		l.sort_custom(func(p: int, q: int) -> bool: return men.call(p) > men.call(q))
+		if l.is_empty(): boss.next = clock() + 1.0; return
+		boss.cells = l.slice(0, 1 + boss.phase).map(func(q: int) -> int: return sim.squads[q].cell); boss.t = WARN; boss.thrown = false; events.append({"type": "danger"})
+	boss.t -= DT
+	if not boss.thrown and boss.t <= FLIGHT: boss.thrown = true; for c: int in boss.cells: sim.cmd_rocks(c)
+	if boss.t <= -0.2: boss.cells = []; boss.next = clock() + 7.5 - 1.2 * boss.phase
 
 func _drops() -> void:
 	## A card appears where its squad fell. If the squad is still there at the due time, or slipped past, it comes anyway, once.
@@ -174,7 +199,7 @@ func stars() -> int: return 0 if out != Out.WIN else (3 if sim.gate_hp >= int(st
 func score() -> int: return sim.gate_hp ## what the save keeps as the best result
 ## Stars for a saved best result.
 static func stars_for(st: Dictionary, best: int) -> int: return best if st.mode == "C" else (0 if best <= 0 else (3 if best >= int(st.gate) else (2 if best * 2 >= int(st.gate) else 1)))
-func state_hash() -> int: return hash([sim.state_hash(), hand, queue, next_wave, out])
+func state_hash() -> int: return hash([sim.state_hash(), hand, queue, next_wave, out] + ([] if boss.is_empty() else [boss.phase, boss.next, boss.cells, boss.dead]))
 
 # ---------------------------------------------------------------- snapshot: every script variable of both objects
 static func _vars(o: Object, skip: Array) -> Dictionary:

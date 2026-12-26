@@ -192,6 +192,8 @@ func _step() -> void:
 		for e: Dictionary in b.events:
 			if e.type == "card": sfx.play("card")
 			elif e.type == "refill": pass
+			elif e.type == "boss": sfx.play("horn", 3.0, 0.7); jolt = 1.0
+			elif e.type == "danger": sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)
 			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")
 			hud.event(e)
@@ -261,7 +263,7 @@ func _play_card(p: Vector2) -> void:
 
 func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch
 	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
-	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "charge": snappedf(b.charge, 0.01), "offer": b.offer, "boons": b.boons, "gold": int(war.s.gold), "held_cities": war.s.held.keys(), "lead": war.s.lead, "skill": f.call(hud.skill_box().get_center()) if hud else [0, 0], "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}
+	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "charge": snappedf(b.charge, 0.01), "offer": b.offer, "boss": b.boss, "boons": b.boons, "gold": int(war.s.gold), "held_cities": war.s.held.keys(), "lead": war.s.lead, "skill": f.call(hud.skill_box().get_center()) if hud else [0, 0], "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}
 	for q: int in b.sim.mine:
 		var s: Dictionary = b.sim.squads[q]
 		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)

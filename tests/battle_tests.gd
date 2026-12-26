@@ -129,9 +129,26 @@ func _init() -> void:
 			spin += 1; while rj < bb.log.size() and int(bb.log[rj][0]) <= cc.sim.tick: cc.apply(bb.log[rj]); rj += 1
 			cc.step(); cc.sim.events.clear()
 		ok("REQ-102-choices-replay-" + id, bb.boons.size() == 2 and rp.state_hash() == bb.state_hash() and rp.boons == bb.boons, "%s, %d s" % [bb.boons, bb.clock()]); ok("REQ-102-snapshot-" + id, cc != null and cc.state_hash() == bb.state_hash())
+	# the warlords (REQ-113)
+	var wl := Siege.make(conf, "B06", stages.B06); wl.sim.tick = int(94.0 * 60); wl.next_wave = stages.B06.waves.size(); run(wl, 0.1); var bi: int = wl.boss.i
+	ok("REQ-113-comes-last", wl.out == Battle.Out.RUN and wl.sim.kind[bi] == Sim.Kind.GENERAL and wl.sim.hp[bi] == 1440.0)
+	while wl.boss.cells.is_empty() and wl.clock() < 120.0: wl.step()
+	var aim: int = wl.boss.cells[0]; var vq := wl.sim.squad_at(aim); var strong := 0.0; for i: int in wl.sim.squads[vq].m: strong += maxf(0.0, wl.sim.hp[i])
+	var twin := Battle.thaw(wl.freeze(), conf, stages); run(wl, 2.9); var stood := 0.0; for i: int in wl.sim.squads[vq].m: stood += maxf(0.0, wl.sim.hp[i])
+	var spare := range(10).filter(func(k: int) -> bool: return twin.sim.squad_at(k) < 0 and absi(k % 5 - aim % 5) > 1); twin.lift(vq); twin.drop(vq, twin.sim.cell_x(spare[0]), twin.sim.cell_d(spare[0])); run(twin, 2.9); var moved := 0.0; for i: int in twin.sim.squads[vq].m: moved += maxf(0.0, twin.sim.hp[i])
+	ok("REQ-113-blow-can-be-dodged", stood < strong * 0.6 and moved == strong, "%.0f men-strength, stayed %.0f, moved %.0f" % [strong, stood, moved])
+	wl.sim.hp[bi] = 900.0; var there := wl.sim.live_foe; run(wl, 0.1); ok("REQ-113-second-phase-calls-guards", wl.boss.phase == 1 and wl.sim.live_foe == there + 12)
+	for i in wl.sim.n: if wl.sim.foe[i] and wl.sim.alive[i]: wl.sim.hurt(i, 99999, 0, 0, 0)
+	run(wl, 0.2); ok("REQ-113-win-when-he-falls", wl.out == Battle.Out.WIN and wl.boss.dead)
+	var cl := Siege.make(conf, "C06", stages.C06) as Siege; cl.power = 10.0; cl.sim.tick = 16 * 60; for k in 3: cl.sim.add_wave(Sim.Kind.LIGHT, 1.0, 9.0, 3, 2)
+	for q_: int in cl.sim.mine: for i: int in cl.sim.squads[q_].m: cl.sim.hurt(i, 99999, 0, 0, 0) # an empty wall, so that only the storm can hurt
+	var had := {}; for i in cl.sim.n: if cl.sim.foe[i] and cl.sim.alive[i]: had[i] = cl.sim.hp[i]
+	run(cl, 0.1); var told: Array = cl.boss.cells.duplicate(); run(cl, 2.0); var early := 0; for i: int in had: early += int(cl.sim.hp[i] < had[i])
+	run(cl, 2.2); var h9 := 0.0; var h8 := 0.0; for i: int in had: h9 += had[i]; h8 += maxf(0.0, cl.sim.hp[i]) if cl.sim.alive[i] else 0.0
+	ok("REQ-113-arrow-storm-on-crowded-lane", told == [3] and early == 0 and h8 < h9 * 0.7 and h8 > 0.0, "%.0f to %.0f" % [h9, h8])
 	# replay and snapshot
-	for id in ["A01", "B01", "C05"]:
-		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0
+	for id in ["A01", "B01", "C05", "B06"]:
+		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan", "B06": "siege"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0
 		while b.out == Battle.Out.RUN: bot.step(b); b.step(); b.sim.events.clear(); if b.sim.tick == 2400: copy = Battle.thaw(b.freeze(), conf, stages); h1 = b.state_hash()
 		var c := Siege.make(conf, id, stages[id]); var i := 0
 		while c.out == Battle.Out.RUN:
@@ -146,17 +163,19 @@ func _init() -> void:
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
 	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
+func late(id: String) -> Dictionary: return {} if id[2] != "6" else {"lead": "su", "lv": {"archer": 3, "guard": 3, "lancer": 3, "hero": 3, "catapult": 3, "light": 3, "axe": 3, "giant": 3, "general": 3}, "raid": false, "foe": 140}
 func _stages() -> void: # every stage: doing nothing loses, two different plans win
 	var b: Battle
 	for id: String in stages.order.A + stages.order.B + stages.order.C:
 		if OS.get_cmdline_user_args().size() > 0 and not id in OS.get_cmdline_user_args(): continue
 		for p: String in (["idle", "rush", "plan"] if stages[id].mode == "C" else ["idle", "control", "burst"] if stages[id].mode == "A" else ["idle", "line", "siege"]):
-			b = Siege.make(conf, id, stages[id]); var bot := Bot.new(p)
+			b = Siege.make(conf, id, stages[id], late(id)); var bot := Bot.new(p)
 			while b.out == Battle.Out.RUN and b.clock() < 200.0: bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
 			if "ten" in OS.get_cmdline_user_args() and p != "idle": # the same plan again and again must end in exactly the same way
 				var same := 0; var h := b.state_hash()
 				for k in 9:
-					var c := Siege.make(conf, id, stages[id]); var again := Bot.new(p)
+					var c := Siege.make(conf, id, stages[id], late(id)); var again := Bot.new(p)
 					while c.out == Battle.Out.RUN and c.clock() < 200.0: again.step(c); c.step(); c.sim.events.clear(); c.events.clear()
 					same += int(c.state_hash() == h and c.out == b.out)
 				ok("REQ-053-ten-%s-%s" % [id, p], same == 9, "%d of 9 repeats identical" % same)

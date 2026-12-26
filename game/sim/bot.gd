@@ -27,6 +27,10 @@ func step(b: Battle) -> void:
 	if plan == "idle" or b.clock() < next: return
 	if b.charge >= 1.0 and b.sim.live_foe > (0 if b is Siege else 8): b.cast()
 	if b is Siege: next = b.clock() + pace; _attack(b); return
+	if not b.boss.is_empty() and not b.boss.cells.is_empty() and not b.boss.thrown and plan != "careless": # step out from under the stones
+		for c: int in b.boss.cells:
+			var q := b.sim.squad_at(c); var free := range(10).filter(func(k: int) -> bool: return b.sim.squad_at(k) < 0 and not k in b.boss.cells); free.sort_custom(func(m: int, k: int) -> bool: return absi(m % 5 - c % 5) * 2 + absi(m / 5 - c / 5) < absi(k % 5 - c % 5) * 2 + absi(k / 5 - c / 5))
+			if q >= 0 and not free.is_empty(): next = b.clock() + 0.25; _move(b, q, free[0]); return
 	next = b.clock() + pace; var P: Dictionary = PLAN[plan]; var w := _danger(b); var hot := w.find(w.max()); var s := b.sim
 	for h: Dictionary in b.hand.duplicate():
 		var card: String = h.card

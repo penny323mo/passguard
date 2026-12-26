@@ -35,7 +35,7 @@ func left() -> float: return maxf(0.0, float(stage.time) - clock())
 func step() -> void:
 	if out != Out.RUN or not offer.is_empty(): return
 	_lead(); if offers < 2 and clock() >= 25.0 + 30.0 * offers: _offer()
-	power = minf(POWER_MAX, power + rate * DT); _enemy(); sim.step(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	power = minf(POWER_MAX, power + rate * DT); _enemy(); _storm(); sim.step(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE: leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
 	if sim.gate_hp <= 0: _end(Out.WIN)
@@ -51,6 +51,16 @@ func _enemy() -> void:
 		sortie.t -= DT
 		if sortie.t <= 0.0: sim.cmd_cavalry(sortie.col); sortie = {}
 	if float(stage.think) > 0.0 and clock() >= next_think: next_think = clock() + float(stage.think); _shift()
+func _storm() -> void: # the lord of the last city answers a crowded lane with arrows, after two seconds' warning
+	if not stage.has("boss"): return
+	if boss.is_empty(): boss = {"phase": 0, "next": float(stage.boss.t), "cells": [], "t": 0.0, "dead": false}
+	if boss.phase == 0 and sim.gate_hp * 2 <= int(stage.gate): boss.phase = 1; events.append({"type": "say", "key": "boss_rage_c"}); events.append({"type": "boss"})
+	if boss.cells.is_empty():
+		if clock() < boss.next or sim.live_foe < 4: return
+		boss.cells = [_busiest()]; boss.t = 2.2; events.append({"type": "sortie", "col": boss.cells[0]}); events.append({"type": "say", "key": "boss_storm"})
+	boss.t -= DT
+	if boss.t <= 0.0: # a wound, not a massacre: a healed or trained squad comes through
+		sim.cmd_rain(boss.cells[0], true, 2.0); boss.cells = []; boss.next = clock() + (15.0 if boss.phase == 0 else 10.0)
 func pressure() -> Array: # the army's weight in every column; the closer, the heavier
 	var w := [0.0, 0.0, 0.0, 0.0, 0.0]
 	for i in sim.n:

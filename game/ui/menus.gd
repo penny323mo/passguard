@@ -62,7 +62,7 @@ class Stars extends Control:
 			for k in 10: var a := -PI * 0.5 + k * PI / 5.0; p.append(c + Vector2(cos(a), sin(a)) * (r * 1.12 if k % 2 == 0 else r * 0.48))
 			draw_colored_polygon(p, Color("f2c04a") if i < n else Color(0.10, 0.11, 0.14, 0.9)); p.append(p[0]); draw_polyline(p, Color(Ui.GOLD, 0.95 if i < n else 0.4), 3.0, true)
 func preview(id: String) -> void:
-	var st: Dictionary = app.stages[id]; _new(0.70, 22); back = app.go_map; var cw: Campaign = app.war; box.add_child(Ui.label(Tx.t("preview" if cw.s.raid != id else "preview_raid"), 46, Ui.GOLD, true)); _head(Tx.t("at_" + id)); box.add_child(Ui.label(Tx.t(id) + "  " + Tx.t(id + "_sub"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("goal") if st.mode != "C" else Tx.t("goal_c", [int(st.time) / 60, int(st.time) % 60, int(st.time * 0.6)]), 40, Ui.MUTED)); var cnt := {}; var order := []
+	var st: Dictionary = app.stages[id]; _new(0.70, 22); back = app.go_map; var cw: Campaign = app.war; box.add_child(Ui.label(Tx.t("preview_raid" if cw.s.raid == id else (("preview_boss_c" if st.mode == "C" else "preview_boss") if st.has("boss") else "preview")), 46, Ui.GOLD, true)); _head(Tx.t("at_" + id)); box.add_child(Ui.label(Tx.t(id) + "  " + Tx.t(id + "_sub"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("goal") if st.mode != "C" else Tx.t("goal_c", [int(st.time) / 60, int(st.time) % 60, int(st.time * 0.6)]), 40, Ui.MUTED)); var cnt := {}; var order := []
 	for w: Dictionary in st.waves:
 		for f: Array in w.get("foes", []):
 			if not cnt.has(f[0]): order.append(f[0]); cnt[f[0]] = 0

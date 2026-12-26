@@ -208,7 +208,7 @@ func cmd_rocks(c: int) -> void:
 func cmd_mend(side: bool, part: float) -> void:
 	for i in n:
 		if alive[i] and bool(foe[i]) == side: hp[i] = minf(maxf(hp[i], K[kind[i]].hp), hp[i] + K[kind[i]].hp * part); events.append([Ev.MEND, x[i], d[i], i])
-func cmd_rain(col: int, side: bool) -> void: rain.append({"col": col, "t": 0.0, "n": 0, "foe": side})
+func cmd_rain(col: int, side: bool, dmg := 8.0) -> void: rain.append({"col": col, "t": 0.0, "n": 0, "foe": side, "dmg": dmg})
 func cmd_dread(side: bool, secs: float) -> void:
 	for i in n:
 		if alive[i] and bool(foe[i]) == side: cd[i] = secs; events.append([Ev.DREAD, x[i], d[i], i]); if side: slow_t[i] = secs; slow_k[i] = 1.0; tgt[i] = -1; _state(i, St.HIT)
@@ -218,7 +218,7 @@ func _rain() -> void:
 		r.t += DT
 		while r.n < 8 and r.t > 0.35 + r.n * 0.16:
 			r.n += 1; events.append([Ev.RAIN, float(r.col) - 2.0, 0.0, int(r.foe)])
-			for i in n: if alive[i] and bool(foe[i]) == r.foe and absf(x[i] - float(r.col) + 2.0) < 0.62: hurt(i, 8.0, x[i], d[i] - (0.1 if r.foe else -0.1), Kind.ARCHER, 0.0, true)
+			for i in n: if alive[i] and bool(foe[i]) == r.foe and absf(x[i] - float(r.col) + 2.0) < 0.62: hurt(i, r.dmg, x[i], d[i] - (0.1 if r.foe else -0.1), Kind.ARCHER, 0.0, true)
 	rain = rain.filter(func(r: Dictionary) -> bool: return r.n < 8)
 
 func cmd_tornado(col: int) -> void: vortex.append({"col": col, "t": 0.0, "hit": {}}); events.append([Ev.VORTEX, float(col) - 2.0, 0.0, 0])

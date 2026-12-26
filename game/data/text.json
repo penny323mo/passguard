@@ -230,6 +230,18 @@
   "at_A06": "點將台",
   "at_C05": "寒鐵關",
   "at_B06": "萬軍原",
-  "at_C06": "龍城"
+  "at_C06": "龍城",
+  "boss_name_A06": "鐵面侯",
+  "boss_name_B06": "吞山侯",
+  "boss_name_C06": "龍城主",
+  "boss_A06": "鐵面侯親自叩關",
+  "boss_B06": "吞山侯親自叩關",
+  "boss_rage": "敵帥震怒，親衛齊出",
+  "boss_down": "敵帥已倒",
+  "boss_danger": "落石將至，快移兵",
+  "boss_storm": "箭雨將至，換路進兵",
+  "boss_rage_c": "龍城主震怒，箭雨更急",
+  "preview_boss": "首領戰　小心紅格落石",
+  "preview_boss_c": "首領戰　人多一路會招箭雨"
  }
 }

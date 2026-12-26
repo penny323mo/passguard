@@ -12,7 +12,7 @@ func _init(battle: Battle, cam_: Camera3D) -> void:
 	resized.connect(_place); _place.call_deferred()
 func _place() -> void:
 	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112)
-	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + 150); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118)
+	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if war or not b.stage.has("boss") else 262)); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118)
 func _span() -> float: return minf(size.x - 72.0, 1134.0)
 func slot(i: int) -> Vector2: # centre of a hand slot
 	return Vector2(size.x * 0.5 + (i - 1) * (Card.SIZE.x + 34.0), size.y - low_y - Card.SIZE.y * 0.5 + absf(i - 1) * 10.0)
@@ -75,12 +75,13 @@ func _draw() -> void:
 		var k := s.kind[i]; var top: float = {5: 2.05, 6: 2.15, 7: 1.45, 8: 1.35}.get(k, 0.0)
 		if top == 0.0: continue
 		var f: float = s.hp[i] / float(s.K[k].hp)
-		if f < 0.995: _bar(to_screen(s.x[i], s.d[i], top), 120.0 if k == 6 else 84.0, f, Color("e0503a") if bool(s.foe[i]) != (war != null) else Color("6fbf5a"))
+		if f < 0.995 and (b.boss.is_empty() or b.boss.get("i", -1) != i): _bar(to_screen(s.x[i], s.d[i], top), 120.0 if k == 6 else 84.0, f, Color("e0503a") if bool(s.foe[i]) != (war != null) else Color("6fbf5a"))
 		if k == Sim.Kind.HERO:
 			var q: Dictionary = s.squads[s.squad[i]]
 			if q.el >= 0:
 				var p := to_screen(s.x[i], s.d[i], top) + Vector2(0, -34); var ec: Color = [Color("2f8fd0"), Color("c08a12"), Color("c2401a"), Color("7a3fc4")][q.el]; Ui.disc(self, p, 34, Color(0.04, 0.05, 0.08, 0.85)); Ui.disc(self, p, 30, ec.darkened(0.25)); draw_texture_rect(Ui.art("el_" + ["ice", "thunder", "fire", "arcane"][q.el]), Rect2(p - Vector2(29, 29), Vector2(58, 58)), false, Color(1.35, 1.35, 1.35))
 				for z in int(q.etier): Ui.diamond(self, p + Vector2((z - (q.etier - 1) * 0.5) * 20.0, 34), 8, Ui.GOLD)
+	if not b.boss.is_empty() and not b.boss.dead: _boss()
 	if war: _power()
 	if not b.army.is_empty(): _skill()
 	# possible places for the held card
@@ -91,6 +92,13 @@ func _draw() -> void:
 			if hover >= 0 and bad != "": _cell_poly(hover, Color(1.0, 0.3, 0.2))
 		if hold > 0.5 and war == null:
 			var r := bin(); var on := r.has_point(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54, Ui.PAPER)
+func _boss() -> void:
+	var beat := 0.55 + 0.45 * sin(t * 12.0)
+	if not war: for c: int in b.boss.cells: _cell_poly(c, Color(1.0, 0.22, 0.08) * (0.7 + 0.5 * beat))
+	if war: return
+	var w := _span() - 160.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); draw_rect(Rect2(x0 - 5, y - 5, w + 10, 38), Color(0, 0, 0, 0.8)); draw_rect(Rect2(x0, y, w * f, 28), Color("b3241a").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
+	for k in 2: draw_rect(Rect2(x0 + w * (k + 1) / 3.0 - 2, y, 4, 28), Color(0, 0, 0, 0.9))
+	Ui.text(self, Ui.serif, Tx.t("boss_name_" + b.id), Vector2(size.x * 0.5, y + 62), 46, Color("ffd9a0"), 12)
 func _skill() -> void: # the commander: dark until the skill has gathered, then it glows. Rectangles and pictures only
 	var r := skill_box(); var full := b.charge >= 1.0; var glow := 0.5 + 0.5 * sin(t * 5.0)
 	if full: draw_rect(r.grow(10), Color(1.0, 0.80, 0.35, 0.25 + 0.35 * glow))
