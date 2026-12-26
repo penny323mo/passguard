@@ -15,6 +15,7 @@ var carriers: Array = []                     # {card, due, units: [[index, gener
 var events: Array = []                       # {type, ...}; drained by the view
 var log: Array = []                          # accepted commands, for replays
 var leaks := [0, 0, 0, 0, 0]; var first_leak := -1.0; var dealt := 0; var played := 0; var peak := 0
+var table := ""                              # fingerprint of the stage as published, before the campaign touched it
 var army := {}                               # campaign loadout: {lead, lv, raid}; empty in a plain battle
 var charge := 0.35                           # the commander's skill is ready at 1
 var offer: Array = []; var offers := 0; var boons: Array = [] # three choices; the battle waits until one is taken
@@ -185,12 +186,12 @@ static func _put(o: Object, v: Dictionary) -> void:
 	for k: String in v:
 		if v[k] is Array: (o.get(k) as Array).assign(v[k])
 		else: o.set(k, v[k])
-func freeze() -> String: return Marshalls.raw_to_base64(var_to_bytes({"v": 2, "id": id, "table": JSON.stringify(stage).md5_text(), "battle": _vars(self, ["sim", "stage", "events", "log"]), "sim": _vars(sim, ["cfg", "K", "events"])}).compress(FileAccess.COMPRESSION_DEFLATE))
+func freeze() -> String: return Marshalls.raw_to_base64(var_to_bytes({"v": 2, "id": id, "table": table if table != "" else JSON.stringify(stage).md5_text(), "battle": _vars(self, ["sim", "stage", "events", "log"]), "sim": _vars(sim, ["cfg", "K", "events"])}).compress(FileAccess.COMPRESSION_DEFLATE))
 static func thaw(text: String, conf: Dictionary, stages: Dictionary) -> Battle:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(4 << 20, FileAccess.COMPRESSION_DEFLATE)
 	if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw)
 	if not (o is Dictionary) or o.get("v") != 2 or not stages.has(o.get("id")) or o.get("table") != JSON.stringify(stages[o.id]).md5_text(): return null # the stage has changed since
-	var b: Battle = load("res://sim/siege.gd").make(conf, o.id, stages[o.id], o.battle.get("army", {})); _put(b, o.battle); _put(b.sim, o.sim)
+	var b: Battle = load("res://sim/siege.gd").make(conf, o.id, stages[o.id], o.battle.get("army", {})); _put(b, o.battle); _put(b.sim, o.sim); b.events.clear()
 	for k: String in b.boons: b._boon(k, false)
 	return b

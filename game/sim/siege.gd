@@ -8,8 +8,12 @@ var sent := 0
 
 ## l: the campaign's loadout. Without one the battle is the plain stage.
 static func make(conf: Dictionary, stage_id: String, st: Dictionary, l := {}) -> Battle:
-	var c := conf if l.is_empty() else Campaign.trained(conf, l); var b: Battle = Siege.new(c, stage_id, st) if st.mode == "C" else Battle.new(c, stage_id, st)
-	b.army = l; return b
+	var table := JSON.stringify(st).md5_text()
+	if not l.get("skip", []).is_empty() and st.mode == "C": st = st.duplicate(); st.deck = st.deck.filter(func(k: String) -> bool: return not k in l.skip)
+	var c := conf if l.is_empty() else Campaign.trained(conf, l, st.mode == "C"); var b: Battle = Siege.new(c, stage_id, st) if st.mode == "C" else Battle.new(c, stage_id, st)
+	b.army = l; b.table = table
+	if l.has("bring"): b._deal(l.bring, Vector2.INF, "bring"); b.events.clear()
+	return b
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
 	super(conf, stage_id, st)
 	for u: Array in st.start: _garrison(u)

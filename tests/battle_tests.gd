@@ -97,7 +97,16 @@ func _init() -> void:
 	var c3 := Campaign.new({}); var raids := 0; for id: String in ["A01", "B01", "C01"]: raids += int(c3.settle(id, true, 3).raid != "")
 	var struck: String = c3.s.raid; var fall := c3.settle(struck, false, 0); ok("REQ-110-counter-attack", raids == 1 and fall.lost and not c3.held(struck) and c3.open("C02"), struck); ok("REQ-111-second-commander-joins", Campaign.new({}).choose("su") == false and cp.choose("yue"))
 	c3.s.gold = 100; ok("REQ-112-training", c3.train("guard") and c3.level("guard") == 2 and int(c3.s.gold) == 10 and not c3.train("guard"))
-	var l5 := {"lead": "huo", "lv": {"archer": 3}, "raid": true}; var big := Siege.make(conf, "B01", stages.B01, l5); ok("REQ-112-training-counts", is_equal_approx(big.sim.K[0].hp, roundf(36 * 1.24)) and big.sim.K[3].hp == 30.0 and conf.kinds.archer.hp == 36)
+	var l5 := {"lead": "huo", "lv": {"archer": 3}, "raid": true}; var big := Siege.make(conf, "B01", stages.B01, l5); ok("REQ-112-training-counts", is_equal_approx(big.sim.K[0].hp, roundf(36 * 1.24 * 1.10)) and big.sim.K[3].hp == 30.0 and conf.kinds.archer.hp == 36)
+	var lv2 := {"lead": "yue", "lv": {"archer": 5, "light": 5}, "raid": false, "foe": 120}; var de := Siege.make(conf, "B02", stages.B02, lv2).sim.K; var on := Siege.make(conf, "C03", stages.C03, lv2).sim.K
+	ok("REQ-112-training-never-helps-the-enemy", de[3].hp == roundf(24 * 1.2) and on[3].hp == roundf(24 * 1.48) and on[0].hp == roundf(36 * 1.2) and de[0].hp == roundf(36 * 1.48))
+	var pick3 := Campaign.new({}); var kinds := {}; for x: String in stages.C06.deck: kinds[x] = true
+	var gone_ := 0; for x: String in kinds: gone_ += int(pick3.leave(x, stages.C06.deck))
+	pick3.s.bring["B"] = "guard"; var sk := Siege.make(conf, "C06", stages.C06, pick3.loadout("C06")); var br := Siege.make(conf, "B02", stages.B02, pick3.loadout("B02")); var br0 := Battle.new(conf, "B02", stages.B02)
+	ok("REQ-112-own-choice-of-cards", gone_ == kinds.size() - 3 and not sk.stage.deck.any(func(x: String) -> bool: return x in pick3.s.skip) and br.hand.size() + br.queue.size() == br0.hand.size() + 1 and Battle.thaw(sk.freeze(), conf, stages) != null and Battle.thaw(br.freeze(), conf, stages) != null, "%d kinds of card" % kinds.size())
+	var late := Campaign.new({}); for x: String in ["A01", "B01", "C01"]: late.settle(x, true, 3)
+	var weak: String = late.s.raid; var fell := ""; for x in 3: fell += late.settle("C01", true, 1).fell
+	ok("REQ-110-ignored-city-falls", fell == weak and not late.held(weak) and late.s.raid == "")
 	var hurt_ := Siege.make(conf, "B01", stages.B01, l5); hurt_.charge = 1.0; for i in hurt_.sim.n: hurt_.sim.hp[i] = 10.0
 	hurt_.cast(); ok("REQ-111-mend", hurt_.sim.hp[0] > 20.0 and hurt_.charge == 0.0 and not hurt_.cast())
 	for lead in ["su", "yue"]:
