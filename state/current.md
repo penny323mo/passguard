@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.6：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.7：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,10 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.7：手機主畫面圖示（EVD-083）
+- 修正 Owner 回報：加入主畫面仍見舊圖。原因：圖示檔自 M0 起從未更換。現由 `uiart.py` 的 `app` 以標誌同一立體模型渲染，並改用新檔名避開舊快取；建置時檢查圖示齊全。
+- iOS 不會更新已加入的圖示，須移除後重新加入；主畫面版的進度與 Safari 分開儲存，移除會刪去該份進度。真機未驗證。
 
 ## v1.3.6：三件寶物圖（EVD-082）
 - 修正：元素弓手遠征的碎冰、野火、狂風三件寶物沒有圖（自 v1.3.0 起；圖名錯）。由線上整趟遠征測試捉到。新增 `REQ-117-every-picture-exists`，逐張核對 50 個圖名；修正前 FAIL，修正後 PASS。

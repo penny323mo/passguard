@@ -65,6 +65,16 @@ def logo():
     for x in (-1.1, -.55, 0, .55, 1.1): ball(.075, 'red', (x, 1.62, .16), .7)
     cast('守隘', 'iron', 4.2, .24, .075, (0, .10, .36), 1.04, 4); cast('守隘', 'gold', 4.2, .13, .0, (0, .10, .66), 1.04)
     shape([(-2.55, -1.62), (-2.15, -1.86), (-2.5, -2.12), (2.5, -2.12), (2.15, -1.86), (2.55, -1.62)], 'red', .05, .04, .30); shape([(-1.95, -1.52), (1.95, -1.52), (1.95, -2.05), (-1.95, -2.05)], 'red', .06, .04, .46); shape([(-1.95, -1.52), (1.95, -1.52), (1.95, -2.05), (-1.95, -2.05)], 'gold', .06, .02, .50, hole=[(-1.89, -1.58), (1.89, -1.58), (1.89, -1.99), (-1.89, -1.99)]); text('PASSGUARD', 'gold', .60, .03, .008, (0, -1.79, .60), 1.2); shot('logo', 1400, 1100, 6.6, .10)
+def app(): # the picture on the phone's home screen: the same shield, filling an opaque square, without the small words
+    shape(rect(9, 9, .01), 'navy', .05, .01, -1.6)
+    sword(math.radians(45), (.42, .30), -.75, 1.42); sword(math.radians(-45), (-.42, .30), -.75, 1.42)
+    shape(shield(1.95, 2.0), 'gold', .16, .09, -.2); shape(shield(1.72, 1.76), 'blue', .12, .03, .0); shape(shield(1.62, 1.66), 'gold', .02, .02, .12, hole=shield(1.55, 1.59))
+    for i in range(5): x = (i - 2) * .52; shape([(-.19, 0), (.19, 0), (.19, .42 + .12 * (2 - abs(i - 2))), (-.19, .42 + .12 * (2 - abs(i - 2)))], 'gold', .16, .05, -.12, loc=(x, 1.57 - .05 * abs(i - 2)))
+    shape([(-1.42, 1.45), (1.42, 1.45), (1.36, 1.69), (-1.36, 1.69)], 'gold', .18, .05, -.08)
+    for x in (-1.1, -.55, 0, .55, 1.1): ball(.075, 'red', (x, 1.57, .16), .7)
+    MATS['bright'] = mat('bright', (.95, .70, .34), 1, .34, bump=.02, worn=.2); cast('守隘', 'iron', 4.35, .24, .05, (0, .02, .36), 1.03, 4); cast('守隘', 'bright', 4.35, .13, -.006, (0, .02, .66), 1.03)
+    bpy.context.view_layer.update(); S.render.film_transparent = False; S.render.image_settings.color_mode = 'RGB'; shot('app', 1024, 1024, 4.85)
+
 def frame(name, w, h, fill, edge='gold', studs=True): # drawn as nine pieces in the game: corners keep their shape
     W, H = w / 100, h / 100; c = .24; shape(rect(W - .10, H - .12, c), 'iron', .10, .05, -.1, loc=(0, -.02)); shape(rect(W - .22, H - .24, c - .03), fill, .06, .06, .02)
     shape(rect(W - .12, H - .14, c), edge, .07, .035, .10, hole=rect(W - .32, H - .34, c - .07)); shape(rect(W - .42, H - .44, c - .10), edge, .01, .010, .10, hole=rect(W - .46, H - .48, c - .11))
@@ -90,7 +100,7 @@ def chest(): shape([(-.9, -.75), (.9, -.75), (.9, .1), (-.9, .1)], 'wood', .2, .
 def fire(): shape([(-.75, -.85), (.75, -.72), (.72, -.55), (-.78, -.68)], 'wood', .1, .05, 0); shape([(-.75, -.60), (.75, -.86), (.78, -.70), (-.72, -.44)], 'wood', .1, .05, .1); shape([(-.45, -.55), (.42, -.55), (.62, -.1), (.42, .3), (.36, .05), (.16, .45), (.06, 1.05), (-.22, .6), (-.32, .15), (-.46, .32), (-.62, -.1)], 'gold', .06, .08, .18); shape([(-.2, -.5), (.2, -.5), (.28, -.2), (.05, .4), (-.12, .05), (-.26, -.15)], 'red', .06, .05, .3)
 def skull(): shape([(-.3, -.9), (.3, -.9), (.36, -.45), (.7, -.2), (.78, .35), (.5, .82), (0, .98), (-.5, .82), (-.78, .35), (-.7, -.2), (-.36, -.45)], 'paper', .15, .12, 0); [ball(.2, 'iron', (x, .1, .26), .4) for x in (-.33, .33)]; shape([(-.08, -.3), (.08, -.3), (0, -.08)], 'iron', .28, .01, .02); [shape([(x - .02, -.9), (x + .02, -.9), (x + .02, -.55), (x - .02, -.55)], 'iron', .28, .004, .02) for x in (-.14, 0, .14)]
 def question(): shape([(.62 * math.cos(a) , .35 + .62 * math.sin(a)) for a in [math.radians(170 - i * 14) for i in range(18)]] + [(.12, -.32), (.12, -.55), (-.14, -.55), (-.14, -.16)] + [(.34 * math.cos(a), .35 + .34 * math.sin(a)) for a in [math.radians(-50 + i * 15) for i in range(15)]], 'gold', .10, .05, .05); ball(.17, 'gold', (0, -.88, .1), .8)
-JOBS = {'logo': logo, 'fr_main': lambda: frame('fr_main', 360, 180, 'red'), 'fr_plain': lambda: frame('fr_plain', 360, 180, 'navy'), 'fr_gold': lambda: frame('fr_gold', 240, 160, 'wood', studs=False), 'fr_panel': lambda: frame('fr_panel', 420, 420, 'hide'), 'fr_foe': lambda: frame('fr_foe', 360, 240, 'red', 'iron', False), 'fr_small': lambda: frame('fr_small', 240, 160, 'navy', studs=False)}
+JOBS = {'logo': logo, 'app': app, 'fr_main': lambda: frame('fr_main', 360, 180, 'red'), 'fr_plain': lambda: frame('fr_plain', 360, 180, 'navy'), 'fr_gold': lambda: frame('fr_gold', 240, 160, 'wood', studs=False), 'fr_panel': lambda: frame('fr_panel', 420, 420, 'hide'), 'fr_foe': lambda: frame('fr_foe', 360, 240, 'red', 'iron', False), 'fr_small': lambda: frame('fr_small', 240, 160, 'navy', studs=False)}
 for k, f in dict(ic_war=swords, ic_stand=keep, ic_run=flag, ic_camp=hammer, ic_log=scroll, ic_set=gear, ic_elite=helmet, ic_chest=chest, ic_rest=fire, ic_boss=skull, ic_event=question).items(): JOBS[k] = (lambda k=k, f=f: icon(k, f))
 for k, f in JOBS.items():
     if ONLY and k not in ONLY: continue
