@@ -15,6 +15,11 @@ var carriers: Array = []                     # {card, due, units: [[index, gener
 var events: Array = []                       # {type, ...}; drained by the view
 var log: Array = []                          # accepted commands, for replays
 var leaks := [0, 0, 0, 0, 0]; var first_leak := -1.0; var dealt := 0; var played := 0; var peak := 0
+var army := {}                               # campaign loadout: {lead, lv, raid}; empty in a plain battle
+var charge := 0.35                           # the commander's skill is ready at 1
+var offer: Array = []; var offers := 0; var boons: Array = [] # three choices; the battle waits until one is taken
+const SKILL_TIME := 38.0
+const BOONS := ["sharp", "tough", "swift", "zeal", "stock"]
 
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
 	id = stage_id; stage = st; sim = Sim.new(conf, int(st.seed)); sim.gate_hp = int(st.gate)
@@ -29,8 +34,8 @@ func clock() -> float: return sim.tick * DT
 func waves_left() -> int: return stage.waves.size() - next_wave
 
 func step() -> void:
-	if out != Out.RUN: return
-	_waves(); sim.step(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	if out != Out.RUN or not offer.is_empty(): return
+	_lead(); _waves(); sim.step(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE:
 			leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
@@ -47,6 +52,7 @@ func _waves() -> void:
 			for i in sim.add_wave(FOES[g[0]], float(g[1]) - 3.0, float(sim.cfg.trial.entry_depth) + (float(g[4]) if g.size() > 4 else 0.0), g[2], g[3]): units.append([i, sim.gen[i]])
 		if w.has("card"): carriers.append({"card": w.card, "due": clock() + float(w.get("due", stage.due)), "units": units, "done": false})
 		if w.has("say"): events.append({"type": "say", "key": w.say})
+		if offers < 2 and next_wave >= roundi(stage.waves.size() * (0.3 + 0.32 * offers)): _offer()
 
 func _drops() -> void:
 	## A card appears where its squad fell. If the squad is still there at the due time, or slipped past, it comes anyway, once.
@@ -120,7 +126,49 @@ func apply(c: Array) -> void:
 		"lift": lift(c[2])
 		"drag": drag(c[2], c[3], c[4])
 		"drop": drop(c[2], c[3], c[4])
+		"cast": cast(c[2])
+		"pick": pick(c[2])
 
+# ---------------------------------------------------------------- the commander and the choices in battle; campaign only
+func attack() -> bool: return stage.mode == "C"
+func _lead() -> void: if not army.is_empty(): charge = minf(1.0, charge + DT / SKILL_TIME)
+func own() -> Array: # kinds the player fields in this battle
+	return [Sim.Kind.LIGHT, Sim.Kind.AXE, Sim.Kind.GIANT, Sim.Kind.GENERAL] if attack() else [Sim.Kind.ARCHER, Sim.Kind.GUARD, Sim.Kind.LANCER, Sim.Kind.HERO, Sim.Kind.CATAPULT]
+func thickest() -> int: # the column with most enemies
+	var w := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for i in sim.n: if sim.alive[i] and bool(sim.foe[i]) != attack(): w[clampi(int(floor(sim.x[i] + 2.5)), 0, 4)] += sim.hp[i]
+	return w.find(w.max())
+func cast(col := -1) -> bool:
+	if out != Out.RUN or army.is_empty() or charge < 1.0: return false
+	charge = 0.0; log.append([sim.tick, "cast", col])
+	match army.lead:
+		"huo": sim.cmd_mend(attack(), 0.45)
+		"su": sim.cmd_rain(col if col >= 0 else thickest(), not attack())
+		"yue": sim.cmd_dread(not attack(), 3.0)
+	return true
+func _offer() -> void:
+	if army.is_empty(): return
+	var l := BOONS.duplicate(); var h := hash([int(stage.seed), offers, sim.kills]); offer = []; offers += 1
+	for i in 3: offer.append(l.pop_at(absi(h >> (i * 5)) % l.size()))
+	events.append({"type": "offer"})
+func pick(i: int) -> bool:
+	if i < 0 or i >= offer.size(): return false
+	var b: String = offer[i]; offer = []; boons.append(b); log.append([sim.tick, "pick", i]); _boon(b, true); return true
+func _boon(b: String, fresh: bool) -> void: # fresh = false: only the tables, after loading a saved battle
+	for k: int in own():
+		var P: Dictionary = sim.K[k]
+		match b:
+			"sharp":
+				P.dmg *= 1.25; if P.has("dmg9"): P.dmg9 *= 1.25
+			"tough":
+				P.hp = roundf(P.hp * 1.25)
+				if fresh: for i in sim.n: if sim.alive[i] and sim.kind[i] == k: sim.hp[i] *= 1.25
+			"swift": P.period *= 0.82; P.speed *= 1.15
+	if not fresh: return
+	match b:
+		"zeal": charge = 1.0
+		"stock": _stock()
+func _stock() -> void: sim.gate_hp += 2
 func stars() -> int: return 0 if out != Out.WIN else (3 if sim.gate_hp >= int(stage.gate) else (2 if sim.gate_hp * 2 >= int(stage.gate) else 1))
 func score() -> int: return sim.gate_hp ## what the save keeps as the best result
 ## Stars for a saved best result.
@@ -143,4 +191,6 @@ static func thaw(text: String, conf: Dictionary, stages: Dictionary) -> Battle:
 	if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw)
 	if not (o is Dictionary) or o.get("v") != 2 or not stages.has(o.get("id")) or o.get("table") != JSON.stringify(stages[o.id]).md5_text(): return null # the stage has changed since
-	var b: Battle = load("res://sim/siege.gd").make(conf, o.id, stages[o.id]); _put(b, o.battle); _put(b.sim, o.sim); return b
+	var b: Battle = load("res://sim/siege.gd").make(conf, o.id, stages[o.id], o.battle.get("army", {})); _put(b, o.battle); _put(b.sim, o.sim)
+	for k: String in b.boons: b._boon(k, false)
+	return b

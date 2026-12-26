@@ -2,12 +2,14 @@ class_name Siege extends Battle
 ## The player attacks. The simulation is the same one: its marching side is now the player's army and its ten cells hold the enemy garrison.
 const COST := {"light": 2, "axe": 3, "giant": 4, "general": 6, "drum": 2, "rocks": 3}
 const SQUAD := {"light": [3, 2], "axe": [3, 1], "giant": [1, 1], "general": [1, 1]}
-const POWER_MAX := 10.0; const POWER_RATE := 1.0 / 1.5; const START := 9.3 ## depth where the army enters
-var power := 4.0; var deck_i := 0; var next_think := 3.0; var sortie := {} ## a cavalry charge that has been announced: {col, t}
+const POWER_MAX := 10.0;  const START := 9.3 ## depth where the army enters
+var power := 4.0; var rate := 1.0 / 1.5; var deck_i := 0; var next_think := 3.0; var sortie := {} ## a cavalry charge that has been announced: {col, t}
 var sent := 0
 
-static func make(conf: Dictionary, stage_id: String, st: Dictionary) -> Battle:
-	return Siege.new(conf, stage_id, st) if st.mode == "C" else Battle.new(conf, stage_id, st)
+## l: the campaign's loadout. Without one the battle is the plain stage.
+static func make(conf: Dictionary, stage_id: String, st: Dictionary, l := {}) -> Battle:
+	var c := conf if l.is_empty() else Campaign.trained(conf, l); var b: Battle = Siege.new(c, stage_id, st) if st.mode == "C" else Battle.new(c, stage_id, st)
+	b.army = l; return b
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
 	super(conf, stage_id, st)
 	for u: Array in st.start: _garrison(u)
@@ -27,8 +29,9 @@ func _draw() -> void:
 
 func left() -> float: return maxf(0.0, float(stage.time) - clock())
 func step() -> void:
-	if out != Out.RUN: return
-	power = minf(POWER_MAX, power + POWER_RATE * DT); _enemy(); sim.step(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	if out != Out.RUN or not offer.is_empty(): return
+	_lead(); if offers < 2 and clock() >= 25.0 + 30.0 * offers: _offer()
+	power = minf(POWER_MAX, power + rate * DT); _enemy(); sim.step(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE: leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
 	if sim.gate_hp <= 0: _end(Out.WIN)
@@ -81,3 +84,4 @@ func lift(_q: int) -> bool: return false
 func stars() -> int: return 0 if out != Out.WIN else (3 if clock() <= float(stage.time) * 0.6 else (2 if clock() <= float(stage.time) * 0.8 else 1))
 func score() -> int: return stars()
 func state_hash() -> int: return hash([super(), power, deck_i, sortie, next_think])
+func _stock() -> void: rate *= 1.3; power = minf(POWER_MAX, power + 4.0)

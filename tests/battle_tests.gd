@@ -90,6 +90,36 @@ func _init() -> void:
 	var gq := w.sim.squad_at(2); w.play(w.hand[0].uid, 2, -1); run(w, 2.0); for i: int in w.sim.squads[gq].m: cut += maxf(0.0, w.sim.hp[i])
 	ok("REQ-100-rocks", cut < full * 0.75, "%.0f to %.0f" % [full, cut]); ok("REQ-100-enemy-squads-stay", not w.lift(gq) and not w.discard(w.hand[0].uid))
 	w.sim.gate_hp = 0; run(w, 0.05); ok("REQ-100-win-and-stars", w.out == Battle.Out.WIN and w.stars() == 3 and w.score() == 3 and Battle.stars_for(stages.C03, 2) == 2)
+	# campaign (REQ-110 to 112)
+	var cp := Campaign.new({}); ok("REQ-110-first-city-only", Campaign.MAP.keys().filter(cp.open) == ["A01"]); var reached := {}; var guard_ := 0
+	while cp.s.held.size() < 18 and guard_ < 60: guard_ += 1; var nx: Array = Campaign.MAP.keys().filter(func(k: String) -> bool: return cp.open(k) and not cp.held(k)); reached[nx[0]] = true; cp.settle(nx[0], true, 2)
+	ok("REQ-110-every-city-reachable", cp.s.held.size() == 18 and stages.order.A.size() + stages.order.B.size() + stages.order.C.size() == 18)
+	var c3 := Campaign.new({}); var raids := 0; for id: String in ["A01", "B01", "C01"]: raids += int(c3.settle(id, true, 3).raid != "")
+	var struck: String = c3.s.raid; var fall := c3.settle(struck, false, 0); ok("REQ-110-counter-attack", raids == 1 and fall.lost and not c3.held(struck) and c3.open("C02"), struck); ok("REQ-111-second-commander-joins", Campaign.new({}).choose("su") == false and cp.choose("yue"))
+	c3.s.gold = 100; ok("REQ-112-training", c3.train("guard") and c3.level("guard") == 2 and int(c3.s.gold) == 10 and not c3.train("guard"))
+	var l5 := {"lead": "huo", "lv": {"archer": 3}, "raid": true}; var big := Siege.make(conf, "B01", stages.B01, l5); ok("REQ-112-training-counts", is_equal_approx(big.sim.K[0].hp, roundf(36 * 1.24)) and big.sim.K[3].hp == 30.0 and conf.kinds.archer.hp == 36)
+	var hurt_ := Siege.make(conf, "B01", stages.B01, l5); hurt_.charge = 1.0; for i in hurt_.sim.n: hurt_.sim.hp[i] = 10.0
+	hurt_.cast(); ok("REQ-111-mend", hurt_.sim.hp[0] > 20.0 and hurt_.charge == 0.0 and not hurt_.cast())
+	for lead in ["su", "yue"]:
+		var v := Siege.make(conf, "B02", stages.B02, {"lead": lead, "lv": {}, "raid": false}); run(v, 9.0); var was := {}
+		for i in v.sim.n: if v.sim.foe[i] and v.sim.alive[i]: was[i] = [v.sim.hp[i], v.sim.d[i]]
+		v.charge = 1.0; for sq_: Dictionary in v.sim.squads: sq_.cd = 9.0
+		v.cast(); run(v, 1.9); var lost := 0.0; var far := 0.0
+		for i: int in was: lost += was[i][0] - (maxf(0.0, v.sim.hp[i]) if v.sim.alive[i] else 0.0); if v.sim.alive[i]: far = maxf(far, was[i][1] - v.sim.d[i])
+		ok("REQ-111-" + lead, was.size() > 3 and (lost > 30.0 if lead == "su" else far < 0.1), "%d enemies, strength lost %.0f, furthest advance %.2f" % [was.size(), lost, far])
+	for id: String in ["B03", "C04"]:
+		var arm := {"lead": "su", "lv": {"archer": 2, "axe": 3}, "raid": false}; var bb := Siege.make(conf, id, stages[id], arm); var bt := Bot.new("siege" if id[0] == "B" else "plan"); var cc: Battle = null; var hh := 0
+		var turns := 0
+		while bb.out == Battle.Out.RUN and turns < 15000: turns += 1; bt.step(bb); bb.step(); bb.sim.events.clear(); if bb.sim.tick == 3900 and cc == null: cc = Battle.thaw(bb.freeze(), conf, stages); hh = bb.state_hash()
+		var rp := Siege.make(conf, id, stages[id], arm); var ri := 0; var spin := 0
+		while rp.out == Battle.Out.RUN and spin < 20000:
+			spin += 1; while ri < bb.log.size() and int(bb.log[ri][0]) <= rp.sim.tick: rp.apply(bb.log[ri]); ri += 1
+			rp.step(); rp.sim.events.clear()
+		var rj := 0; for v: Array in bb.log: rj += int(int(v[0]) < 3900)
+		while cc != null and cc.out == Battle.Out.RUN and spin < 40000:
+			spin += 1; while rj < bb.log.size() and int(bb.log[rj][0]) <= cc.sim.tick: cc.apply(bb.log[rj]); rj += 1
+			cc.step(); cc.sim.events.clear()
+		ok("REQ-102-choices-replay-" + id, bb.boons.size() == 2 and rp.state_hash() == bb.state_hash() and rp.boons == bb.boons, "%s, %d s" % [bb.boons, bb.clock()]); ok("REQ-102-snapshot-" + id, cc != null and cc.state_hash() == bb.state_hash())
 	# replay and snapshot
 	for id in ["A01", "B01", "C05"]:
 		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0

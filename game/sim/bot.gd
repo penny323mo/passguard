@@ -23,7 +23,9 @@ func _move(b: Battle, q: int, c: int) -> void:
 	if b.lift(q): b.drop(q, b.sim.cell_x(c), b.sim.cell_d(c))
 
 func step(b: Battle) -> void:
+	if not b.offer.is_empty(): b.pick(0); return # the clock stands still until a choice is made
 	if plan == "idle" or b.clock() < next: return
+	if b.charge >= 1.0 and b.sim.live_foe > (0 if b is Siege else 8): b.cast()
 	if b is Siege: next = b.clock() + pace; _attack(b); return
 	next = b.clock() + pace; var P: Dictionary = PLAN[plan]; var w := _danger(b); var hot := w.find(w.max()); var s := b.sim
 	for h: Dictionary in b.hand.duplicate():

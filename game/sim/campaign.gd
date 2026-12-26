@@ -1,0 +1,62 @@
+class_name Campaign extends RefCounted
+## The war between battles: which cities are held, what they pay, what the army has learned. Plain data in the save; no nodes, no clock.
+## city: [x, y on the map 0-1, cities that open it, all of them needed]
+const MAP := {
+	"A01": [0.50, 0.94, [], false], "C01": [0.27, 0.84, ["A01"], false], "B01": [0.73, 0.84, ["A01"], false],
+	"A02": [0.14, 0.72, ["C01"], false], "C02": [0.50, 0.73, ["C01", "B01"], false], "B02": [0.86, 0.72, ["B01"], false],
+	"A03": [0.17, 0.59, ["A02"], false], "C03": [0.50, 0.60, ["C02"], false], "B03": [0.83, 0.59, ["B02"], false],
+	"A04": [0.31, 0.48, ["A03", "C03"], false], "B04": [0.69, 0.48, ["C03", "B03"], false],
+	"A05": [0.15, 0.36, ["A04"], false], "C04": [0.50, 0.37, ["A04", "B04"], false], "B05": [0.85, 0.36, ["B04"], false],
+	"A06": [0.22, 0.23, ["A05"], false], "C05": [0.50, 0.25, ["C04"], false], "B06": [0.78, 0.23, ["B05"], false],
+	"C06": [0.50, 0.09, ["C05"], false]}
+const TROOPS := ["archer", "hero", "guard", "catapult", "lancer", "light", "axe", "giant", "general"]
+const PRICE := [90, 150, 230, 330]; const TOP := 5; const GAIN := 0.12
+const LEADS := {"huo": 0, "su": 3, "yue": 7} ## cities to hold before each commander joins
+var s: Dictionary
+func _init(state: Dictionary) -> void:
+	s = state
+	for k: Array in [["gold", 0], ["held", {}], ["lv", {}], ["lead", "huo"], ["raid", ""], ["wins", 0]]: if not s.has(k[0]): s[k[0]] = k[1]
+## Cities already won in the old stage list are held from the start.
+static func from_best(best: Dictionary) -> Dictionary:
+	var h := {}
+	for id: String in MAP: if int(best.get(id, 0)) > 0: h[id] = 1
+	return {"held": h, "gold": 60 * h.size()}
+func held(id: String) -> bool: return s.held.has(id)
+func open(id: String) -> bool: return held(id) or MAP[id][2].is_empty() or MAP[id][2].any(held)
+func level(k: String) -> int: return int(s.lv.get(k, 1))
+func price(k: String) -> int: return PRICE[level(k) - 1] if level(k) < TOP else 0
+func train(k: String) -> bool:
+	if level(k) >= TOP or int(s.gold) < price(k): return false
+	s.gold = int(s.gold) - price(k); s.lv[k] = level(k) + 1; return true
+func has_lead(l: String) -> bool: return s.held.size() >= int(LEADS[l])
+func choose(l: String) -> bool:
+	if not has_lead(l): return false
+	s.lead = l; return true
+static func depth(id: String) -> int: return int(id.substr(1))
+func pay(id: String, stars: int) -> int:
+	var full := 80 + 25 * depth(id) + 35 * stars; return full if not held(id) or s.raid == id else roundi(full * 0.35)
+## What a battle for this city is fought with.
+func loadout(id: String) -> Dictionary: return {"lead": s.lead, "lv": s.lv.duplicate(), "raid": s.raid == id}
+## Books the result. Returns what changed, for the result screen.
+func settle(id: String, win: bool, stars: int) -> Dictionary:
+	var r := {"gold": 0, "taken": false, "lost": false, "raid": "", "lead": ""}; var n: int = s.held.size()
+	if win:
+		r.gold = pay(id, stars); r.taken = not held(id); s.wins = int(s.wins) + 1; s.held[id] = maxi(stars, int(s.held.get(id, 0)))
+		if s.raid == id: s.raid = ""
+	else:
+		r.gold = 20
+		if s.raid == id: s.held.erase(id); s.raid = ""; r.lost = true
+	s.gold = int(s.gold) + int(r.gold)
+	for l: String in LEADS: if LEADS[l] > n and LEADS[l] <= s.held.size(): r.lead = l
+	if r.taken and s.raid == "" and s.held.size() % 3 == 0: # the enemy strikes back at a city the player defends
+		var c: Array = s.held.keys().filter(func(k: String) -> bool: return k[0] != "C" and k != id and MAP.has(k)); c.sort()
+		if not c.is_empty(): s.raid = c[(int(s.wins) * 7) % c.size()]; r.raid = s.raid
+	return r
+## The balance table with the army's training in it. The player's troops never share a kind with the enemy's in the same mode.
+static func trained(conf: Dictionary, l: Dictionary) -> Dictionary:
+	var c := conf.duplicate(true)
+	for k: String in l.get("lv", {}):
+		var f := 1.0 + GAIN * (int(l.lv[k]) - 1); c.kinds[k].hp = roundf(c.kinds[k].hp * f); c.kinds[k].dmg = c.kinds[k].dmg * f
+		if c.kinds[k].has("dmg9"): c.kinds[k].dmg9 = c.kinds[k].dmg9 * f
+	if l.get("raid", false): for k in ["light", "axe", "giant", "general"]: c.kinds[k].hp = roundf(c.kinds[k].hp * 1.25)
+	return c

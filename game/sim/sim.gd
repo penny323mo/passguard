@@ -3,7 +3,7 @@ class_name Sim extends RefCounted
 
 enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM }
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
@@ -32,6 +32,7 @@ var burn_n := PackedInt32Array(); var burn_t := PackedFloat32Array(); var burn_d
 var bolts: Array = []                        # arcane arrows: {x,d,vx,vd,t,left,mult,vol}
 var zaps: Array = []                         # pending lightning jumps: {t,x,d,dmg,mults,hit}
 var stones: Array = []                       # catapult shots: {x0,d0,x1,d1,t,dur}
+var rain: Array = []                         # arrow storm: {col,t,n,foe}
 var vortex: Array = []                       # tornado: {col,t,hit}
 var last_dead := Vector2.ZERO
 var gate_hp := 5
@@ -203,6 +204,23 @@ func cmd_rocks(c: int) -> void:
 	for j in 3: var o: Vector2 = [Vector2.ZERO, Vector2(-0.34, 0.16), Vector2(0.34, -0.12)][j]; stones.append({"x0": cell_x(c) * 0.6, "d0": 11.0, "x1": cell_x(c) + o.x, "d1": cell_d(c) + o.y, "t": -0.12 * j, "dur": 1.25, "own": true})
 	events.append([Ev.THROW, cell_x(c) * 0.6, 11.0, 0])
 
+## The commanders' skills. side: true = the marching army, false = those who hold the cells.
+func cmd_mend(side: bool, part: float) -> void:
+	for i in n:
+		if alive[i] and bool(foe[i]) == side: hp[i] = minf(maxf(hp[i], K[kind[i]].hp), hp[i] + K[kind[i]].hp * part); events.append([Ev.MEND, x[i], d[i], i])
+func cmd_rain(col: int, side: bool) -> void: rain.append({"col": col, "t": 0.0, "n": 0, "foe": side})
+func cmd_dread(side: bool, secs: float) -> void:
+	for i in n:
+		if alive[i] and bool(foe[i]) == side: cd[i] = secs; events.append([Ev.DREAD, x[i], d[i], i]); if side: slow_t[i] = secs; slow_k[i] = 1.0; tgt[i] = -1; _state(i, St.HIT)
+	if not side: for id in mine: squads[id].cd = maxf(squads[id].cd, secs)
+func _rain() -> void:
+	for r: Dictionary in rain:
+		r.t += DT
+		while r.n < 8 and r.t > 0.35 + r.n * 0.16:
+			r.n += 1; events.append([Ev.RAIN, float(r.col) - 2.0, 0.0, int(r.foe)])
+			for i in n: if alive[i] and bool(foe[i]) == r.foe and absf(x[i] - float(r.col) + 2.0) < 0.62: hurt(i, 8.0, x[i], d[i] - (0.1 if r.foe else -0.1), Kind.ARCHER, 0.0, true)
+	rain = rain.filter(func(r: Dictionary) -> bool: return r.n < 8)
+
 func cmd_tornado(col: int) -> void: vortex.append({"col": col, "t": 0.0, "hit": {}}); events.append([Ev.VORTEX, float(col) - 2.0, 0.0, 0])
 
 # ---------------------------------------------------------------- step
@@ -258,7 +276,7 @@ func _nearest(i: int, r: float, want_foe: int, half_w: float) -> int:
 func step() -> void:
 	var t0 := Time.get_ticks_usec(); tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
-	_grid(); _friends(); _foes(); _charge(); _separate(); _projectiles(); _magic(); _finish()
+	_grid(); _friends(); _foes(); _charge(); _separate(); _projectiles(); _magic(); _rain(); _finish()
 	us_last = Time.get_ticks_usec() - t0
 
 func _turn(i: int, a: float, rate := 9.0) -> void: yaw[i] = lerp_angle(yaw[i], a, minf(1.0, rate * DT))
