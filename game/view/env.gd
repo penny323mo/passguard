@@ -27,7 +27,7 @@ func _init(kind := "forest") -> void:
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58); sun.rotation_degrees = Vector3(-42, 58, 0)
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(64, 34); g.mesh = pm; g.position = Vector3(0, 0, -11); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/ground%s.gdshader" % ("_fort" if fort else ""))
 	for k: Array in ([["path", "castle_brick_07"], ["soil", "dirt_aerial_03"]] if fort else [["path", "park_dirt"], ["soil", "brown_mud_leaves_01"], ["grass", "leafy_grass"]]): gm.set_shader_parameter(k[0] + "_d", tx(k[1] + "_diff_1k")); gm.set_shader_parameter(k[0] + "_n", tx(k[1] + "_nor_gl_1k"))
-	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; gm.set_shader_parameter("noise", ImageTexture.create_from_image(_seamless(fn))); g.material_override = gm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn)); gm.set_shader_parameter("noise", noise); g.material_override = gm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 	g.add_to_group("ground"); ground_plane = g; _grid()
 	for part: Array in ([["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle], ["rocks", _rocks], ["plants", _plants]]):
 		var n0 := get_child_count(); part[1].call()
@@ -87,16 +87,20 @@ func _forest(row: Callable, a: float, b: float) -> void:
 		var z := -20.0
 		while z < 0.4: row.call(side, z); z += rng.randf_range(a, b)
 	for k in 3: multi(foliage["tree%d_leaf" % k], leaf, tr[k]); multi(foliage["tree%d_bark" % k], bark, tr[k])
+var noise: ImageTexture
+func _stone(c: Color, gain: float, size: float, vcol := 0.0, moss := 0.5) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/stone.gdshader"); m.set_shader_parameter("noise", noise); m.set_shader_parameter("tex_d", tx("rock_wall_08_diff_1k")); m.set_shader_parameter("tex_n", tx("rock_wall_08_nor_gl_1k"))
+	m.set_shader_parameter("tint", c); m.set_shader_parameter("gain", gain); m.set_shader_parameter("scale", size); m.set_shader_parameter("vcol", vcol); m.set_shader_parameter("moss", moss); return m
 func _castle() -> void:
-	var ms := meshes("castle"); var st := StandardMaterial3D.new(); st.albedo_texture = tx("rock_wall_08_diff_1k"); st.normal_enabled = true; st.normal_texture = tx("rock_wall_08_nor_gl_1k"); st.uv1_triplanar = true; st.uv1_world_triplanar = true; st.uv1_scale = Vector3.ONE * 0.55; st.roughness = 0.9; st.albedo_color = Color(1.05, 1.0, 0.94); st.vertex_color_use_as_albedo = true
+	var ms := meshes("castle"); var st := _stone(Color(1.0, 0.95, 0.90), 1.05, 0.55, 1.0)
 	var rf := StandardMaterial3D.new(); rf.albedo_color = Color(0.40, 0.62, 1.10); rf.albedo_texture = tx("rock_wall_08_diff_1k"); rf.uv1_triplanar = true; rf.uv1_scale = Vector3.ONE * 1.3; rf.roughness = 0.7
 	roof = rf; var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
 	var ir := StandardMaterial3D.new(); ir.albedo_color = Color(0.72, 0.74, 0.78); ir.metallic = 0.8; ir.roughness = 0.38
-	var fl: StandardMaterial3D = st.duplicate(); fl.albedo_color = Color(1.42, 1.34, 1.20); fl.uv1_scale = Vector3.ONE * 0.9
+	var fl := _stone(Color(1.0, 0.94, 0.85), 1.42, 0.9, 1.0)
 	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i)
 func _fort() -> void:
 	## Stone lane between two walls. Left walls are the right ones turned round, so both inner faces look at the lane.
-	var ms := meshes("fort"); var stone: StandardMaterial3D = castle_parts[0].material_override.duplicate(); stone.albedo_color = Color(1.10, 1.0, 0.92); stone.vertex_color_use_as_albedo = false; var fl: StandardMaterial3D = stone.duplicate(); fl.albedo_color = Color(1.4, 1.28, 1.14); fl.uv1_scale = Vector3.ONE * 0.9
+	var ms := meshes("fort"); var stone := _stone(Color(1.0, 0.92, 0.85), 1.10, 0.55, 0.0, 0.25); var fl := _stone(Color(1.0, 0.92, 0.82), 1.4, 0.9, 0.0, 0.25)
 	var M := {"stone": stone, "floor": fl}
 	for k: Array in [["wood", Color(0.50, 0.34, 0.22), 0.0, 0.8, "dead_tree_trunk_diff"], ["iron", Color(0.22, 0.22, 0.25), 0.7, 0.5, ""], ["dark", Color(0.02, 0.02, 0.025), 0.0, 1.0, ""], ["roof", Color(0.95, 0.50, 0.38), 0.0, 0.85, "rock_wall_08_diff_1k"]]:
 		var m := StandardMaterial3D.new(); m.albedo_color = k[1]; m.metallic = k[2]; m.roughness = k[3]
