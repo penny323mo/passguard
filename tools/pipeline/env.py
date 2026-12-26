@@ -66,7 +66,7 @@ def rocks():
             f=f'{E}{src}/textures/{src}_{t}_1k.jpg'; shutil.copy(f,f'{OUT}/{src}_{t}.jpg')
 def castle():
     """Gate wall at the near edge. Blender Y+ = Godot -Z; wall top seen from above. Stone colour comes from a triplanar material."""
-    reset(); sc=bpy.context.scene; S=[];W=[];M=[]
+    reset(); sc=bpy.context.scene; S=[];W=[];M=[];H=[]
     def box(c,s,l,bev=.03): 
         x=[(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]; p=Part([np.array(q)*np.array(s)/2+np.array(c) for q in x],[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'s'); l.append(mod(p,('BEVEL',dict(width=bev,segments=2))))
     # Body, then two parapets with a paved walk between them. The outer one (towards the enemy) is the taller.
@@ -87,7 +87,9 @@ def castle():
         for k in range(6): box((sx*(1.35+k*.13),yi-.26,top-.07-k*.13),(.13,.30,.10),S,.015)
         for bx,by,bs in((2.02,-.63,.105),(1.80,-.60,.09)):
             t=rev([(.80*bs,0),(bs,.10),(bs*1.02,.16),(.80*bs,.27),(.02,.27)],'m',14); t.V+=[sx*bx,by,top+.02]; M.append(t)
-        for k in range(5): M.append(tube([(sx*(.62+k*.085),-.60,top+.03),(sx*(.62+k*.085),-.515,top+.62)],[.011,.009],'m',6))
+        for k in range(5): # spears leaning on a rail: shaft, socket, leaf blade
+            u=np.array([0,.085,.59]); u/=np.linalg.norm(u); a=np.array([sx*(.62+k*.085),-.60,top+.03]); at=lambda d: tuple(a+u*d); g=.58+.03*((k*7)%3)
+            M.append(tube([at(0),at(g)],[.012,.010],'m',6)); H.append(tube([at(g-.03),at(g+.03),at(g+.05),at(g+.10),at(g+.19)],[.015,.012,.013,.030,.002],'m',6))
         box((sx*.79,-.545,top+.36),(.50,.035,.035),M,.006)
     for sx in(-1,1):
         x=sx*3.05; t=rev([(.80,-.2),(.76,.9),(.74,1.25),(.84,1.33),(.88,1.40),(.88,1.55),(.70,1.55),(.70,1.42),(.02,1.42)],'s',28,sharp=35); t.V*=[1.12,1.12,1]; t.V+=[x,-.98,0]; S.append(t)
@@ -97,7 +99,7 @@ def castle():
     # wooden gate leaves lying flush under the arch and iron bands
     box((0,-.27,.36),(1.5,.06,.80),M,.02)
     obs=[]
-    for n,l in(('stone',S),('floor',F_),('roof',W),('trim',M)):
+    for n,l in(('stone',S),('floor',F_),('roof',W),('trim',M),('iron',H)):
         V=[];F=[]
         for p in l: o=len(V); V+=list(p.V); F+=[tuple(i+o for i in f) for f in p.F]
         ob=to_obj(Part(V,F,'s'),n); bm=bmesh.new(); bm.from_mesh(ob.data); 
@@ -174,7 +176,7 @@ def catapult():
     for k in range(7): G['arm_rope'].append(rev([(.052,-.018),(.066,0),(.052,.018)],'s',14).mv(ry(math.pi/2))); G['arm_rope'][-1].V+=[(k-3)*.042,0,0]
     a=tube([(0,-.16,0),(0,.25,0),(0,.80,0)],[.046,.042,.032],'s',8,up=(0,0,1)); G['arm_wood'].append(a)
     for y in(.18,.42,.62): t=tube([(0,y-.02,0),(0,y+.02,0)],[.049,.048],'s',8,up=(0,0,1)); G['arm_iron'].append(t)
-    c=rev([(.02,-.055),(.09,-.045),(.135,.005),(.140,.045),(.120,.045),(.105,.012),(.02,-.02)],'s',16); c.V+=[0,.88,.02]; G['arm_wood'].append(c); st=ell((0,.88,.075),(.092,.095,.088),'s',9,7); st.V+=rng.normal(size=st.V.shape)*.006; G['arm_stone'].append(st)
+    c=rev([(.0008,-.055),(.09,-.045),(.135,.005),(.140,.045),(.120,.045),(.105,.012),(.0008,-.02)],'s',16); c.V+=[0,.88,.02]; G['arm_wood'].append(c); st=ell((0,.88,.075),(.092,.095,.088),'s',9,7); st.V+=rng.normal(size=st.V.shape)*.006; G['arm_stone'].append(st)
     obs=[]
     for n,l in G.items():
         V=[];F=[]

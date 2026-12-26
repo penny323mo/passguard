@@ -32,7 +32,7 @@ func _scene(kind: String) -> void: # built on first use, then kept
 	if cam: _frame()
 
 func _frame() -> void:
-	env.place(cam, get_viewport().get_visible_rect().size)
+	env.place(cam, get_viewport().get_visible_rect().size); env.grid.visible = low <= 0.0 # no board lines behind the menus
 	if low > 0.0: # the title looks at the same field from lower down
 		var f := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-33.0), deg_to_rad(8.0), 0)), Vector3(1.0, 4.7, 5.6)); cam.transform = cam.transform.interpolate_with(f, smoothstep(0.0, 1.0, low))
 
@@ -47,7 +47,7 @@ func _menu() -> void:
 	sfx.muted = true; sfx.song("menu"); scrim.visible = false
 func _attract() -> void: # a quiet battle runs behind the menus
 	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()
-	for i in 240: b.step(); b.sim.events.clear(); b.events.clear()
+	for i in 90: b.step(); b.sim.events.clear(); b.events.clear()
 func go_title() -> void: _drop_stale(); _menu(); low = 1.0; _frame(); menus.title(_saved_battle() != "")
 func go_modes() -> void: _menu(); menus.modes()
 func go_levels(m: String) -> void: _menu(); menus.levels(m)

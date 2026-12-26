@@ -1,6 +1,6 @@
 class_name BattleEnv extends Node3D
 ## Forest pass: ground blend, rocks, trees, undergrowth, gate wall, light. Fixed seed so that every run looks the same.
-var grid_mat: ShaderMaterial; var sun: DirectionalLight3D; var rng := RandomNumberGenerator.new(); var wide: Array[Node3D] = []
+var grid: MeshInstance3D; var grid_mat: ShaderMaterial; var sun: DirectionalLight3D; var rng := RandomNumberGenerator.new(); var wide: Array[Node3D] = []
 func tx(n: String) -> Texture2D: return load("res://assets/env/%s.jpg" % n)
 func meshes(n: String) -> Dictionary:
 	var r: Dictionary = {}; var s: Node = load("res://assets/env/%s.glb" % n).instantiate()
@@ -54,7 +54,7 @@ func _sides() -> void:
 func _seamless(fn: FastNoiseLite) -> Image:
 	var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); return im
 func _grid() -> void:
-	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(5, 2); m.mesh = p; m.position = Vector3(0, 0.012, -1); grid_mat = ShaderMaterial.new(); grid_mat.shader = load("res://shaders/grid.gdshader"); m.material_override = grid_mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(5, 2); grid = m; m.mesh = p; m.position = Vector3(0, 0.012, -1); grid_mat = ShaderMaterial.new(); grid_mat.shader = load("res://shaders/grid.gdshader"); m.material_override = grid_mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 var castle_parts: Array[MeshInstance3D] = []; var foliage: Dictionary; var leaf: ShaderMaterial; var leaf_low: ShaderMaterial; var bark: StandardMaterial3D; var tr: Array = []
 func _tree(x: float, z: float, s: float) -> void: tr[rng.randi() % 3].append(at(x, z, s))
 func _forest(row: Callable, a: float, b: float) -> void:
@@ -66,9 +66,10 @@ func _forest(row: Callable, a: float, b: float) -> void:
 func _castle() -> void:
 	var ms := meshes("castle"); var st := StandardMaterial3D.new(); st.albedo_texture = tx("rock_wall_08_diff_1k"); st.normal_enabled = true; st.normal_texture = tx("rock_wall_08_nor_gl_1k"); st.uv1_triplanar = true; st.uv1_world_triplanar = true; st.uv1_scale = Vector3.ONE * 0.55; st.roughness = 0.9; st.albedo_color = Color(1.05, 1.0, 0.94); st.vertex_color_use_as_albedo = true
 	var rf := StandardMaterial3D.new(); rf.albedo_color = Color(0.40, 0.62, 1.10); rf.albedo_texture = tx("rock_wall_08_diff_1k"); rf.uv1_triplanar = true; rf.uv1_scale = Vector3.ONE * 1.3; rf.roughness = 0.7
-	var wd := StandardMaterial3D.new(); wd.albedo_color = Color(0.42, 0.30, 0.20); wd.roughness = 0.8
+	var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
+	var ir := StandardMaterial3D.new(); ir.albedo_color = Color(0.72, 0.74, 0.78); ir.metallic = 0.8; ir.roughness = 0.38
 	var fl: StandardMaterial3D = st.duplicate(); fl.albedo_color = Color(1.42, 1.34, 1.20); fl.uv1_scale = Vector3.ONE * 0.9
-	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else wd); i.position = Vector3(0, 0, 0.42); add_child(i); castle_parts.append(i)
+	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, 0, 0.42); add_child(i); castle_parts.append(i)
 func _fort() -> void:
 	## Stone lane between two walls. Left walls are the right ones turned round, so both inner faces look at the lane.
 	var ms := meshes("fort"); var stone: StandardMaterial3D = castle_parts[0].material_override.duplicate(); stone.albedo_color = Color(1.10, 1.0, 0.92); stone.vertex_color_use_as_albedo = false; var fl: StandardMaterial3D = stone.duplicate(); fl.albedo_color = Color(1.4, 1.28, 1.14); fl.uv1_scale = Vector3.ONE * 0.9
