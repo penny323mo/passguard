@@ -46,7 +46,7 @@ func run() -> void:
 				var A := va.get_texture().get_image(); var B := vb.get_texture().get_image(); var bad := 0; var body := 0
 				for y in PX: for x in PX:
 					var p := A.get_pixel(x, y); var q := B.get_pixel(x, y); var on := q.g < 0.98 or q.r > 0.05
-					body += int(on); bad += int(absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.25)
+					body += int(on); bad += int((p.g < 0.98 or p.r > 0.05) != on) if m[0] == "shadow" else int(absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.25) # a shadow mesh has no normals and only its outline is ever seen
 				worst = maxf(worst, bad / maxf(body, 1.0)); if body < 500: worst = 1.0
 				if out != "": A.save_png("%s/%s_%s_%d_shader.png" % [out, n, m[0], row]); B.save_png("%s/%s_%s_%d_cpu.png" % [out, n, m[0], row])
 				va.queue_free(); vb.queue_free()
