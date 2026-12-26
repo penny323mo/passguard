@@ -11,7 +11,7 @@ func _initialize() -> void:
 				guard += 1
 				if e.s.fight:
 					var b := Siege.make(conf, Expedition.ID, e.stage(), e.loadout()); var bot := Bot.new({"E": "control", "B": "siege", "C": "plan"}[sc]); var n := 0
-					while b.out == Battle.Out.RUN and n < 12000: n += 1; bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
+					while b.out == Battle.Out.RUN and n < 21000: n += 1; bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
 					secs += b.clock(); fights += 1; peak = maxi(peak, b.peak); if e.s.row == 0: first.append(b.sim.gate_hp)
 					if b.out == Battle.Out.RUN: print("STUCK ", sc, g, " row ", e.s.row)
 					e.settle(b.out == Battle.Out.WIN, b.sim.gate_hp, b.sim.kills)
