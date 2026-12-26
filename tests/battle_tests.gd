@@ -146,6 +146,13 @@ func _init() -> void:
 	run(cl, 0.1); var told: Array = cl.boss.cells.duplicate(); run(cl, 2.0); var early := 0; for i: int in had: early += int(cl.sim.hp[i] < had[i])
 	run(cl, 2.2); var h9 := 0.0; var h8 := 0.0; for i: int in had: h9 += had[i]; h8 += maxf(0.0, cl.sim.hp[i]) if cl.sim.alive[i] else 0.0
 	ok("REQ-113-arrow-storm-on-crowded-lane", told == [3] and early == 0 and h8 < h9 * 0.7 and h8 > 0.0, "%.0f to %.0f" % [h9, h8])
+	# the last stand (REQ-103)
+	var held_: Array = []; var top := 0
+	for lv: int in [1, 5]:
+		var es := Siege.make(conf, "E01", stages.E01, {"lead": "huo", "lv": {"archer": lv, "guard": lv, "catapult": lv, "lancer": lv}, "raid": false, "foe": 100}); var eb := Bot.new("siege"); var turns_ := 0
+		while es.out == Battle.Out.RUN and turns_ < 45000: turns_ += 1; eb.step(es); es.step(); es.sim.events.clear(); es.events.clear()
+		held_.append(es.held_waves()); top = maxi(top, es.peak); ok("REQ-103-ends-%d" % lv, es.out == Battle.Out.LOSE and es.boons.size() >= 2 and es.score() == es.held_waves(), "%d waves, %d s, %d choices" % [es.held_waves(), es.clock(), es.boons.size()])
+	ok("REQ-103-training-holds-longer", held_[1] > held_[0] + 4 and top <= 170, "%s waves, most on the field %d" % [held_, top])
 	# replay and snapshot
 	for id in ["A01", "B01", "C05", "B06"]:
 		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan", "B06": "siege"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0

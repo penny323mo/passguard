@@ -32,6 +32,7 @@ var burn_n := PackedInt32Array(); var burn_t := PackedFloat32Array(); var burn_d
 var bolts: Array = []                        # arcane arrows: {x,d,vx,vd,t,left,mult,vol}
 var zaps: Array = []                         # pending lightning jumps: {t,x,d,dmg,mults,hit}
 var stones: Array = []                       # catapult shots: {x0,d0,x1,d1,t,dur}
+var lord := -1                               # the warlord: drawn larger
 var rain: Array = []                         # arrow storm: {col,t,n,foe}
 var vortex: Array = []                       # tornado: {col,t,hit}
 var last_dead := Vector2.ZERO

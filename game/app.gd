@@ -41,7 +41,7 @@ func open_war() -> void: # a save from before the campaign keeps every city its 
 	if not save.body.get("campaign") is Dictionary: save.body.campaign = Campaign.from_best(save.body.progress.best)
 	war = Campaign.new(save.body.campaign)
 func keep_war() -> void: if not arg.has("tour"): _store()
-func may_enter(id: String) -> bool: return war.open(id) or arg.has("all") # ?all=1 is for tests
+func may_enter(id: String) -> bool: return (war.s.held.size() >= Campaign.STAND_NEEDS if id[0] == "E" else war.open(id)) or arg.has("all") # ?all=1 is for tests
 func _menu() -> void:
 	get_viewport().disable_3d = false; at = At.MENU; held = -1; casting = false; machines.aim(-1); _lit(-1)
 	if hud: hud.queue_free(); hud = null
@@ -93,8 +93,9 @@ func _finish() -> void:
 	at = At.OVER; over_t = 1.5; _let_go(); sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
 	if replay_i >= 0: return
 	save.body.erase("battle"); if not partial: _keep_replay()
-	if b.out == Battle.Out.WIN: fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
-	gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
+	if b.stage.has("endless"): fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); gain = {"gold": war.stand(b.score()), "taken": false, "lost": false, "raid": "", "lead": "", "fell": ""}
+	elif b.out == Battle.Out.WIN: fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
+	if not b.stage.has("endless"): gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
 	if not arg.has("tour"): _store()
 func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
 const RULES := "2" ## raise when battle code changes in a way that would alter an old replay

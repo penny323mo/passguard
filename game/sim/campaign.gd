@@ -32,11 +32,14 @@ func has_lead(l: String) -> bool: return s.held.size() >= int(LEADS[l])
 func choose(l: String) -> bool:
 	if not has_lead(l): return false
 	s.lead = l; return true
+const STAND_NEEDS := 3 ## cities to hold before the last stand opens
+func stand(waves: int) -> int: var g := 12 * waves; s.gold = int(s.gold) + g; return g
 static func depth(id: String) -> int: return int(id.substr(1))
 func pay(id: String, stars: int) -> int:
 	var full := 80 + 25 * depth(id) + 35 * stars; return full if not held(id) or s.raid == id else roundi(full * 0.35)
 ## What a battle for this city is fought with. The enemy is stronger the deeper the war goes; foe is in percent.
 func loadout(id: String) -> Dictionary:
+	if id[0] == "E": return {"lead": s.lead, "lv": s.lv.duplicate(), "raid": false, "foe": 100}
 	var l := {"lead": s.lead, "lv": s.lv.duplicate(), "raid": s.raid == id, "foe": 100 + 8 * (depth(id) - 1)}
 	if id[0] == "C": l.skip = s.skip.duplicate()
 	elif s.bring.has(id[0]): l.bring = s.bring[id[0]]

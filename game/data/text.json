@@ -242,6 +242,14 @@
   "boss_storm": "箭雨將至，換路進兵",
   "boss_rage_c": "龍城主震怒，箭雨更急",
   "preview_boss": "首領戰　小心紅格落石",
-  "preview_boss_c": "首領戰　人多一路會招箭雨"
+  "preview_boss_c": "首領戰　人多一路會招箭雨",
+  "stand": "死守",
+  "at_E01": "孤城死守",
+  "E01": "敵軍一波強過一波",
+  "E01_sub": "守到城破為止",
+  "goal_stand": "每守一波得 12 金，每六波可再抉擇一次",
+  "stand_best": "最佳：守住 %d 波",
+  "stand_held": "守住 %d 波",
+  "ever_more": "越來越強"
  }
 }

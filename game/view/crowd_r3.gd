@@ -49,7 +49,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if away: fcnt[k] += 1
 		else: cnt[k] += 1
 		var h := float((i * 73 + s.gen[i] * 37) % 97) / 97.0
-		var sc: float = s.K[s.kind[i]].scale * (0.955 + 0.09 * h); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
+		var sc: float = s.K[s.kind[i]].scale * (0.955 + 0.09 * h) * (1.32 if i == s.lord else 1.0); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
 		# looks only, the rules never see it: nobody stands exactly on the drill grid or faces exactly the same way
 		var h2 := fmod(h * 11.3, 1.0) - 0.5; var h3 := fmod(h * 23.9, 1.0) - 0.5; var loose := 0.0 if kd == Sim.Kind.LANCER or kd == Sim.Kind.HERO else (0.035 if kd == Sim.Kind.GUARD else (0.10 if s.foe[i] else 0.07))
 		var time := s.tick * Sim.DT; y += h2 * loose * 2.2 + sin(time * (0.7 + h) + h * 40.0) * loose * 0.45

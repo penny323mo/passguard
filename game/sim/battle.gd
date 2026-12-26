@@ -51,10 +51,10 @@ func _waves() -> void:
 	while next_wave < stage.waves.size() and float(stage.waves[next_wave].t) <= clock():
 		var w: Dictionary = stage.waves[next_wave]; next_wave += 1; var units := []
 		for g: Array in w.foes: # [kind, column 1-5, across, deep, optional extra depth]
-			for i in sim.add_wave(FOES[g[0]], float(g[1]) - 3.0, float(sim.cfg.trial.entry_depth) + (float(g[4]) if g.size() > 4 else 0.0), g[2], g[3]): units.append([i, sim.gen[i]])
+			for i in sim.add_wave(FOES[g[0]], float(g[1]) - 3.0, float(sim.cfg.trial.entry_depth) + (float(g[4]) if g.size() > 4 else 0.0), g[2], g[3]): units.append([i, sim.gen[i]]); if w.has("hp"): sim.hp[i] = roundf(sim.hp[i] * float(w.hp))
 		if w.has("card"): carriers.append({"card": w.card, "due": clock() + float(w.get("due", stage.due)), "units": units, "done": false})
 		if w.has("say"): events.append({"type": "say", "key": w.say})
-		if offers < 2 and next_wave >= roundi(stage.waves.size() * (0.3 + 0.32 * offers)): _offer()
+		if next_wave >= (5 + 6 * offers if stage.has("endless") else roundi(stage.waves.size() * (0.3 + 0.32 * offers))) and (offers < 2 or stage.has("endless")): _offer()
 
 # ---------------------------------------------------------------- the warlord: three phases, and blows that are shown before they land
 const WARN := 2.6; const FLIGHT := 1.25
@@ -62,10 +62,10 @@ func _boss() -> void:
 	if not stage.has("boss") or boss.get("dead", false): return
 	if boss.is_empty():
 		if clock() < float(stage.boss.t): return
-		var i: int = sim.add_wave(Sim.Kind.GENERAL, float(stage.boss.col) - 3.0, float(sim.cfg.trial.entry_depth), 1, 1)[0]; sim.hp[i] *= float(stage.boss.hp)
+		var i: int = sim.add_wave(Sim.Kind.GENERAL, float(stage.boss.col) - 3.0, float(sim.cfg.trial.entry_depth), 1, 1)[0]; sim.hp[i] *= float(stage.boss.hp); sim.lord = i
 		boss = {"i": i, "gen": sim.gen[i], "max": sim.hp[i], "phase": 0, "next": clock() + 7.0, "cells": [], "t": 0.0, "thrown": false, "dead": false}; events.append({"type": "say", "key": "boss_" + id}); events.append({"type": "boss"}); return
 	var b: int = boss.i
-	if sim.gen[b] != boss.gen or not sim.alive[b]: boss.dead = true; boss.cells = []; events.append({"type": "say", "key": "boss_down"}); return
+	if sim.gen[b] != boss.gen or not sim.alive[b]: boss.dead = true; sim.lord = -1; boss.cells = []; events.append({"type": "say", "key": "boss_down"}); return
 	var ph := clampi(3 - ceili(sim.hp[b] / float(boss.max) * 3.0), 0, 2)
 	if ph > boss.phase: # wounded and furious: his guard comes running
 		boss.phase = ph; boss.next = clock() + 2.0; events.append({"type": "say", "key": "boss_rage"}); events.append({"type": "boss"})
@@ -196,9 +196,10 @@ func _boon(b: String, fresh: bool) -> void: # fresh = false: only the tables, af
 		"stock": _stock()
 func _stock() -> void: sim.gate_hp += 2
 func stars() -> int: return 0 if out != Out.WIN else (3 if sim.gate_hp >= int(stage.gate) else (2 if sim.gate_hp * 2 >= int(stage.gate) else 1))
-func score() -> int: return sim.gate_hp ## what the save keeps as the best result
+func held_waves() -> int: return next_wave if out == Out.WIN else maxi(0, next_wave - 1) ## last stand: waves met and survived
+func score() -> int: return held_waves() if stage.has("endless") else sim.gate_hp ## what the save keeps as the best result
 ## Stars for a saved best result.
-static func stars_for(st: Dictionary, best: int) -> int: return best if st.mode == "C" else (0 if best <= 0 else (3 if best >= int(st.gate) else (2 if best * 2 >= int(st.gate) else 1)))
+static func stars_for(st: Dictionary, best: int) -> int: return 0 if st.has("endless") else best if st.mode == "C" else (0 if best <= 0 else (3 if best >= int(st.gate) else (2 if best * 2 >= int(st.gate) else 1)))
 func state_hash() -> int: return hash([sim.state_hash(), hand, queue, next_wave, out] + ([] if boss.is_empty() else [boss.phase, boss.next, boss.cells, boss.dead]))
 
 # ---------------------------------------------------------------- snapshot: every script variable of both objects

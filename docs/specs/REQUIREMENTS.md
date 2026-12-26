@@ -61,11 +61,11 @@
 | PG-REQ-100 | REQ-100-*、web-stage-C01–C06 | GAMEPLAY-EXPANSION（DEC-019／020）：進攻模式六關 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-101 | REQ-101-* | GAMEPLAY-EXPANSION（DEC-019／020）：兵牌可補員及成九人隊 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-102 | REQ-102-* | GAMEPLAY-EXPANSION（DEC-019／020）：戰鬥中三揀一 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
-| PG-REQ-103 |  | GAMEPLAY-EXPANSION（DEC-019／020）：無盡守城 | 未開始 | NOT TESTED |
+| PG-REQ-103 | REQ-103-*、web-stage-E01 | GAMEPLAY-EXPANSION（DEC-019／020）：無盡守城 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-110 | REQ-110-*、tests/war.gd | GAMEPLAY-EXPANSION（DEC-019／020）：戰役地圖、反攻、失城 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-111 | REQ-111-* | GAMEPLAY-EXPANSION（DEC-019／020）：三位主將、被動及技能 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-112 | REQ-112-* | GAMEPLAY-EXPANSION（DEC-019／020）：養成、選牌、舊進度轉換 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
-| PG-REQ-113 |  | GAMEPLAY-EXPANSION（DEC-019／020）：首領戰 | 未開始 | NOT TESTED |
+| PG-REQ-113 | REQ-113-*、web-stage-A06／B06／C06 | GAMEPLAY-EXPANSION（DEC-019／020）：首領戰 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
