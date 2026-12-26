@@ -25,7 +25,7 @@ class Lead extends Ui.Btn:
 	func _init(i: String, chosen: bool, open: bool, cities: int, sz: Vector2, fn: Callable) -> void: super("", fn, "lead", sz, 56); name = "lead_" + i; id = i; on = chosen; need = cities; disabled = not open
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); Ui.plate(self, r, Color("3d4f73") if on else Color("2a303c"), Ui.INK, Ui.GOLD.lightened(0.2) if on else Color(Ui.GOLD, 0.35), 24.0, 7.0 if on else 3.0, false)
-		var h := size.y - 26.0; var w := h * 0.8; draw_texture_rect(Ui.art("lead_" + id), Rect2(size.x * 0.5 - w * 0.5, 12, w, h), false, Color.WHITE if not disabled else Color(0.12, 0.13, 0.16))
+		var h := size.y - 26.0; var w := h * 0.8; var pic := Ui.art("lead_" + id); var vis := minf(w, size.x - 20.0); var k := pic.get_height() / h; draw_texture_rect_region(pic, Rect2(size.x * 0.5 - vis * 0.5, 12, vis, h), Rect2((w - vis) * 0.5 * k, 0, vis * k, pic.get_height()), Color.WHITE if not disabled else Color(0.12, 0.13, 0.16))
 		draw_rect(Rect2(8, size.y - 128, size.x - 16, 116), Color(0.04, 0.05, 0.07, 0.82)); Ui.text(self, Ui.serif, Tx.t("lead_" + id), Vector2(size.x * 0.5, size.y - 92), 54, Ui.PAPER if not disabled else Ui.MUTED); Ui.text(self, Ui.sans, Tx.t("skill_" + id) if not disabled else Tx.t("lead_need", need), Vector2(size.x * 0.5, size.y - 40), 34, Ui.GOLD if not disabled else Ui.MUTED)
 
 class Troop extends Ui.Btn: ## tap to train
@@ -34,8 +34,8 @@ class Troop extends Ui.Btn: ## tap to train
 	func _draw() -> void:
 		var d := is_pressed(); Ui.plate(self, Rect2(Vector2.ZERO, size), Ui.IRON.lightened(0.06 if not d else 0.0), Ui.INK, Color(Ui.GOLD, 0.8 if can else 0.3), 22.0, 4.0, false); draw_texture_rect(WarUi.troop_art(k), Rect2(8, 6, 184, 184), false)
 		var f := Ui.serif; draw_string(f, Vector2(204, 62), WarUi.troop_name(k), HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Ui.PAPER)
-		for i in Campaign.TOP: draw_rect(Rect2(206 + i * 40, 84, 32, 14), Ui.GOLD if i < lv else Color(0, 0, 0, 0.6))
-		var btn := Rect2(204, 118, 308, 60); draw_rect(btn, Color("8f2a24") if can else Color(0.12, 0.13, 0.16))
+		for i in Campaign.TOP: Ui.gauge(self, Rect2(208 + i * 42, 83, 32, 15), 1.0 if i < lv else 0.0, Ui.GOLD, 2.0)
+		var btn := Rect2(204, 118, 308, 60); Ui.frame(self, "fr_main" if can else "fr_small", btn, Color.WHITE if can else Color(0.6, 0.6, 0.6), 20.0)
 		if price > 0: WarUi.coin(self, Vector2(240, 148), 20); Ui.text(self, Ui.sans, str(price), Vector2(312, 148), 40, Ui.PAPER if can else Ui.MUTED); Ui.text(self, Ui.serif, Tx.t("train"), Vector2(434, 148), 38, Ui.PAPER if can else Ui.MUTED)
 		else: Ui.text(self, Ui.serif, Tx.t("top_level"), btn.get_center(), 38, Ui.GOLD)
 

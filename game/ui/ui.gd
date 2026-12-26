@@ -35,6 +35,18 @@ static func plate(ci: CanvasItem, r: Rect2, top: Color, _low: Color, edge := GOL
 	frame(ci, ("fr_foe" if not big else "fr_main") if red else ("fr_plain" if big else "fr_small"), r, Color(lit * dim, lit * dim, lit * dim, minf(1.0, top.a + 0.15)), 46.0 if big else 34.0)
 static func diamond(ci: CanvasItem, at: Vector2, s: float, c: Color) -> void: # a turned rectangle, which needs no buffer of its own
 	ci.draw_set_transform(at, PI * 0.25); ci.draw_rect(Rect2(-s * 0.7071, -s * 0.7071, s * 1.4142, s * 1.4142), c); ci.draw_set_transform(Vector2.ZERO)
+static var shades := []
+static func _shade(top: float, mid: float, low: float) -> ImageTexture: # light falling on a rounded bar
+	var im := Image.create(4, 64, false, Image.FORMAT_RGBA8)
+	for y in 64: var v := y / 63.0; var g := lerpf(top, mid, v * 2.0) if v < 0.5 else lerpf(mid, low, v * 2.0 - 1.0); g += 0.22 * exp(-pow((v - 0.24) / 0.09, 2.0)) * top; for x in 4: im.set_pixel(x, y, Color(g, g, g))
+	return ImageTexture.create_from_image(im)
+## A metal rail with a rounded, lit filling. Pictures only: no buffers, so it may be drawn in every frame.
+static func gauge(ci: CanvasItem, r: Rect2, f: float, c: Color, rim := 4.0) -> void:
+	if shades.is_empty(): shades = [_shade(0.80, 0.62, 0.40), _shade(0.30, 0.55, 0.95)]
+	ci.draw_rect(r.grow(rim + 2.0), Color(0, 0, 0, 0.6)); ci.draw_texture_rect(shades[0], r.grow(rim), false, Color(0.80, 0.60, 0.30)); ci.draw_rect(r.grow(1.0), Color(0.02, 0.02, 0.03)); ci.draw_texture_rect(shades[1], r, false, Color(0.13, 0.15, 0.20))
+	var w := roundf(r.size.x * clampf(f, 0.0, 1.0)); if w < 1.0: return
+	ci.draw_texture_rect(shades[0], Rect2(r.position, Vector2(w, r.size.y)), false, c * 1.35)
+	if f < 1.0 and w > 6.0: ci.draw_rect(Rect2(r.position.x + w - 3.0, r.position.y, 3.0, r.size.y), Color(1.0, 0.92, 0.75, 0.55))
 static var disc_tex: ImageTexture
 static func disc(ci: CanvasItem, at: Vector2, r: float, c: Color) -> void:
 	if disc_tex == null:

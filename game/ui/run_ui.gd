@@ -46,5 +46,5 @@ class Gate extends Control: ## what is left of the gate, carried from battle to 
 	var e: Expedition
 	func _init(x: Expedition) -> void: e = x; custom_minimum_size = Vector2(1080, 116); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		Ui.frame(self, "fr_small", Rect2(Vector2.ZERO, size), Color.WHITE, 34.0); draw_texture_rect(Ui.art("ic_stand"), Rect2(18, 8, 100, 100), false); var w := 560.0; var f := float(e.s.hp) / float(e.s.top); draw_rect(Rect2(140, 40, w, 36), Color(0, 0, 0, 0.7)); draw_rect(Rect2(143, 43, (w - 6) * f, 30), Color("8a1f18").lerp(Color("c8903a"), f)); Ui.text(self, Ui.sans, "%d / %d" % [int(e.s.hp), int(e.s.top)], Vector2(140 + w * 0.5, 58), 34, Ui.PAPER, 10)
+		Ui.frame(self, "fr_small", Rect2(Vector2.ZERO, size), Color.WHITE, 34.0); draw_texture_rect(Ui.art("ic_stand"), Rect2(18, 8, 100, 100), false); var w := 560.0; var f := float(e.s.hp) / float(e.s.top); Ui.gauge(self, Rect2(142, 42, w - 4, 32), f, Color("a02418").lerp(Color("d8a040"), f)); Ui.text(self, Ui.sans, "%d / %d" % [int(e.s.hp), int(e.s.top)], Vector2(140 + w * 0.5, 58), 34, Ui.PAPER, 10)
 		Ui.text(self, Ui.serif, Tx.t("tier_n", int(e.s.tier)) if e.s.daily == "" else Tx.t("daily"), Vector2(890, 58), 46, Ui.GOLD, 8)

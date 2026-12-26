@@ -155,6 +155,7 @@ func go_replays() -> void: _menu(); menus.replays()
 func _results() -> void:
 	if replay_i >= 0 and replay_from == At.MENU: go_replays(); return
 	if b.id == Expedition.ID: go_run(); return
+	if hud: hud.visible = false # the hand would show through between the buttons
 	menus.result(b, fresh, not partial, gain)
 
 func _exit_tree() -> void:

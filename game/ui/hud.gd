@@ -109,7 +109,7 @@ func _boss() -> void:
 	var beat := 0.55 + 0.45 * sin(t * 12.0)
 	if not war: for c: int in b.boss.cells: _cell_poly(c, Color(1.0, 0.22, 0.08) * (0.7 + 0.5 * beat))
 	if war: return
-	var w := _span() - 270.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); draw_rect(Rect2(x0 - 5, y - 5, w + 10, 38), Color(0, 0, 0, 0.8)); draw_rect(Rect2(x0, y, w * f, 28), Color("b3241a").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
+	var w := _span() - 270.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); Ui.gauge(self, Rect2(x0, y, w, 28), f, Color("c02a1c").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
 	for k in 2: draw_rect(Rect2(x0 + w * (k + 1) / 3.0 - 2, y, 4, 28), Color(0, 0, 0, 0.9))
 	Ui.text(self, Ui.serif, Tx.t("boss_name_" + b.id), Vector2(size.x * 0.5, y + 62), 46, Color("ffd9a0"), 12)
 const FACE := {"huo": Rect2(100, 185, 235, 235), "su": Rect2(125, 20, 285, 285), "yue": Rect2(90, 165, 290, 290)} ## the face in each commander's picture
@@ -127,7 +127,7 @@ func _power() -> void: # orders: one rectangle with its own shader, so it may ch
 	orders.size = Vector2(w + 12.0, 48.0); orders.position = Vector2(x0 - 6.0, y - 7.0); var m: ShaderMaterial = orders.material; m.set_shader_parameter("size", orders.size); m.set_shader_parameter("have", war.power); m.set_shader_parameter("beat", 0.5 + 0.5 * sin(t * 5.0) if war.power >= 9.99 and not reduce else 0.0)
 func _war_frame(ci: CanvasItem) -> void:
 	var s := b.sim; var w := _span(); var x0 := size.x * 0.5 - w * 0.5; var bw := w - 112.0 - 28.0; var full := float(b.stage.gate); var r := Rect2(x0, top_y, bw, 112); Ui.plate(ci, r, Color(Ui.IRON, 0.92), Color(Ui.INK, 0.94), Color(Ui.GOLD, 0.7), 20.0, 3.5)
-	Ui.shield(ci, Vector2(x0 + 58 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 25.0, true, true); var bar := Rect2(x0 + 104, top_y + 34, bw - 104 - 250, 44); ci.draw_rect(bar.grow(5), Color(0, 0, 0, 0.75)); ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * s.gate_hp / full, 44)), Color("c23a2a"))
+	Ui.shield(ci, Vector2(x0 + 58 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 25.0, true, true); var bar := Rect2(x0 + 104, top_y + 34, bw - 104 - 250, 44); Ui.gauge(ci, bar, s.gate_hp / full, Color("d0402c"))
 	Ui.text(ci, Ui.sans, "%d / %d" % [s.gate_hp, int(full)], bar.get_center(), 38, Ui.PAPER, 9); var left := ceili(war.left()); Ui.text(ci, Ui.sans, "%d:%02d" % [left / 60, left % 60], Vector2(x0 + bw - 122, top_y + 56), 62, Ui.PAPER if left > 20 else Color("ff8a6a"), 10)
 	Ui.text(ci, Ui.sans, build, Vector2(x0 + bw * 0.5, top_y + 132), 22, Color(Ui.PAPER, 0.6), 5)
 func draw_frame(ci: CanvasItem) -> void:
