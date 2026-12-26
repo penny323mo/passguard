@@ -55,6 +55,7 @@ class Rule extends Control: ## a thin gold line with a diamond
 		var y := size.y * 0.5; var m := size.x * 0.5; var g := Color(GOLD, 0.0)
 		for sx in [-1.0, 1.0]: draw_polyline_colors(PackedVector2Array([Vector2(m + sx * 26, y), Vector2(m + sx * m, y)]), PackedColorArray([GOLD, g]), 3.0, true)
 		Ui.diamond(self, Vector2(m, y), 11, GOLD)
-static func shield(ci: CanvasItem, c: Vector2, s: float, on: bool) -> void:
+static func shield(ci: CanvasItem, c: Vector2, s: float, on: bool, red := false) -> void:
 	var p := PackedVector2Array([c + Vector2(-s, -s), c + Vector2(0, -s * 1.25), c + Vector2(s, -s), c + Vector2(s * 0.92, s * 0.25), c + Vector2(0, s * 1.3), c + Vector2(-s * 0.92, s * 0.25)]); var a := Color("7db4ee") if on else Color(0.16, 0.17, 0.2, 0.9); var b := Color("23538f") if on else Color(0.1, 0.1, 0.12, 0.9)
+	if red: a = Color("e2664e"); b = Color("7a1c16")
 	ci.draw_polygon(p, PackedColorArray([a, a, a, b, b, b])); p.append(p[0]); ci.draw_polyline(p, GOLD if on else Color(0.4, 0.4, 0.4, 0.8), 3.5, true)

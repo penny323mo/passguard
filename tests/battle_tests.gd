@@ -22,7 +22,7 @@ func _init() -> void:
 	ok("CARD-kill-drop-once", e.size() == 1 and e[0].why == "kill" and e[0].at != Vector2.INF and b.dealt == 1)
 	b = mk([], [], [{"t": 0, "foes": [["light", 3, 1, 1]], "card": "ice"}, {"t": 90, "foes": [["light", 3, 1, 1]]}], 99); run(b, 19.5); var n0 := b.dealt; run(b, 1.0); var n1 := b.dealt; run(b, 20.0); ok("CARD-pity-once", n0 == 0 and n1 == 1 and b.dealt == 1)
 	b = mk([], ["ice", "fire", "hero", "arcane"], FAR); ok("CARD-hand-max-3", b.hand.size() == 3 and b.queue.size() == 1); b.discard(b.hand[0].uid); ok("CARD-queue-refills", b.hand.size() == 3 and b.queue.is_empty() and b.hand[2].card == "arcane")
-	b = mk([["hero", "R1"]], [], FAR); ok("CARD-why", b.why_not("hero", 5, -1) == "occupied" and b.why_not("hero", -1, -1) == "bad_place" and b.why_not("catapult", 2, -1) == "rear_only" and b.why_not("ice", 6, -1) == "need_archer" and b.why_not("ice", 5, -1) == "" and b.why_not("tornado", -1, 3) == "")
+	b = mk([["hero", "R1"]], [], FAR); ok("CARD-why", b.why_not("hero", 5, -1) == "full" and b.why_not("archer", 5, -1) == "occupied" and b.why_not("hero", -1, -1) == "bad_place" and b.why_not("catapult", 2, -1) == "rear_only" and b.why_not("ice", 6, -1) == "need_archer" and b.why_not("ice", 5, -1) == "" and b.why_not("tornado", -1, 3) == "")
 	b.sim.cmd_enchant(b.sim.squad_at(5), 0); ok("ELEM-locked", b.why_not("fire", 5, -1) == "locked"); b.sim.cmd_enchant(b.sim.squad_at(5), 0); ok("ELEM-max-tier", b.why_not("ice", 5, -1) == "max_tier" and not b.sim.cmd_enchant(b.sim.squad_at(5), 0))
 	# elements
 	b = mk([], [], FAR); var g := []; for i in 4: g.append(foe(b, K.GIANT, 0.9 * i - 1.4, 9.0))
@@ -72,11 +72,29 @@ func _init() -> void:
 	b = mk([], [], [{"t": 0, "foes": [["general", 3, 1, 1, -14.5]]}]); run(b, 6.0); ok("END-general-breaks-gate", b.out == Battle.Out.LOSE and b.leaks[2] == 5)
 	b = mk([], [], [{"t": 0, "foes": [["light", 3, 1, 1]]}]); run(b, 0.5); ok("END-not-early", b.out == Battle.Out.RUN); for i in b.sim.n: if b.sim.foe[i]: b.sim.hurt(i, 999, 0, 0, 0)
 	run(b, 0.1); ok("END-win", b.out == Battle.Out.WIN and b.stars() == 3)
+	# troop cards on squads that already stand (REQ-101)
+	b = mk([["archer", "R2"], ["guard", "F2"]], ["archer", "guard", "archer"], [{"t": 60, "foes": [["light", 3, 1, 1]]}]); var q2 := b.sim.squad_at(6); b.play(b.hand[0].uid, 6, -1); run(b, 1.5)
+	ok("REQ-101-three-become-nine", b.sim.squads[q2].tier == 2 and b.sim.squads[q2].m.size() == 9 and b.why_not("archer", 6, -1) == "full" and b.why_not("guard", 6, -1) == "occupied")
+	for j in 4: b.sim.hurt(b.sim.squads[q2].m[j], 999, 0, 5, 0)
+	run(b, 4.0); var down := 0; for i: int in b.sim.squads[q2].m: down += b.sim.alive[i]
+	b.play(b.hand[1].uid, 6, -1); run(b, 1.5); var up := 0; for i: int in b.sim.squads[q2].m: up += b.sim.alive[i]
+	ok("REQ-101-losses-made-good", down == 5 and up == 9 and b.why_not("archer", 6, -1) == "full", "%d then %d" % [down, up])
+	# attack mode (REQ-100)
+	var w := Siege.make(conf, "C03", stages.C03) as Siege; ok("REQ-100-opening", w.hand.size() == 3 and w.power == 4.0 and w.sim.live_foe == 0)
+	w.power = 1.0; ok("REQ-100-orders-needed", w.play(w.hand[0].uid, -1, 2) == "power" and w.hand.size() == 3); w.power = 10.0
+	var before := w.power; w.hand[0].card = "light"; ok("REQ-100-march", w.play(w.hand[0].uid, -1, 1) == "" and is_equal_approx(w.power, before - 2.0) and w.hand.size() == 3); run(w, 0.1); ok("REQ-100-six-men", w.sim.live_foe == 6)
+	w.hand[0].card = "drum"; w.play(w.hand[0].uid, -1, 1); var d0 := 0.0; for i in w.sim.n: if w.sim.foe[i]: d0 += w.sim.d[i] / 6.0
+	run(w, 2.0); var d1 := 0.0; for i in w.sim.n: if w.sim.foe[i]: d1 += w.sim.d[i] / 6.0
+	ok("REQ-100-drum", d0 - d1 > 1.7, "%.2f cells in 2 s" % (d0 - d1)); w.hand[0].card = "rocks"; w.power = 10.0; var full := 0.0; var cut := 0.0
+	for i: int in w.sim.squads[w.sim.squad_at(2)].m: full += w.sim.hp[i]
+	var gq := w.sim.squad_at(2); w.play(w.hand[0].uid, 2, -1); run(w, 2.0); for i: int in w.sim.squads[gq].m: cut += maxf(0.0, w.sim.hp[i])
+	ok("REQ-100-rocks", cut < full * 0.75, "%.0f to %.0f" % [full, cut]); ok("REQ-100-enemy-squads-stay", not w.lift(gq) and not w.discard(w.hand[0].uid))
+	w.sim.gate_hp = 0; run(w, 0.05); ok("REQ-100-win-and-stars", w.out == Battle.Out.WIN and w.stars() == 3 and w.score() == 3 and Battle.stars_for(stages.C03, 2) == 2)
 	# replay and snapshot
-	for id in ["A01", "B01"]:
-		var plan := "burst" if id == "A01" else "siege"; b = Battle.new(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0
+	for id in ["A01", "B01", "C05"]:
+		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0
 		while b.out == Battle.Out.RUN: bot.step(b); b.step(); b.sim.events.clear(); if b.sim.tick == 2400: copy = Battle.thaw(b.freeze(), conf, stages); h1 = b.state_hash()
-		var c := Battle.new(conf, id, stages[id]); var i := 0
+		var c := Siege.make(conf, id, stages[id]); var i := 0
 		while c.out == Battle.Out.RUN:
 			while i < b.log.size() and int(b.log[i][0]) <= c.sim.tick: c.apply(b.log[i]); i += 1
 			c.step(); c.sim.events.clear()
@@ -91,17 +109,17 @@ func _init() -> void:
 	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 func _stages() -> void: # every stage: doing nothing loses, two different plans win
 	var b: Battle
-	for id: String in stages.order.A + stages.order.B:
+	for id: String in stages.order.A + stages.order.B + stages.order.C:
 		if OS.get_cmdline_user_args().size() > 0 and not id in OS.get_cmdline_user_args(): continue
-		for p: String in (["idle", "control", "burst"] if stages[id].mode == "A" else ["idle", "line", "siege"]):
-			b = Battle.new(conf, id, stages[id]); var bot := Bot.new(p)
+		for p: String in (["idle", "rush", "plan"] if stages[id].mode == "C" else ["idle", "control", "burst"] if stages[id].mode == "A" else ["idle", "line", "siege"]):
+			b = Siege.make(conf, id, stages[id]); var bot := Bot.new(p)
 			while b.out == Battle.Out.RUN and b.clock() < 200.0: bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
 			if "ten" in OS.get_cmdline_user_args() and p != "idle": # the same plan again and again must end in exactly the same way
 				var same := 0; var h := b.state_hash()
 				for k in 9:
-					var c := Battle.new(conf, id, stages[id]); var again := Bot.new(p)
+					var c := Siege.make(conf, id, stages[id]); var again := Bot.new(p)
 					while c.out == Battle.Out.RUN and c.clock() < 200.0: again.step(c); c.step(); c.sim.events.clear(); c.events.clear()
 					same += int(c.state_hash() == h and c.out == b.out)
 				ok("REQ-053-ten-%s-%s" % [id, p], same == 9, "%d of 9 repeats identical" % same)
-			ok("T14-%s-%s" % [id, p], (b.out == Battle.Out.LOSE) if p == "idle" else (b.out == Battle.Out.WIN), "gate %d at %d s, peak %d" % [b.sim.gate_hp, b.clock(), b.peak])
+			ok("T14-%s-%s" % [id, p], (b.out == Battle.Out.LOSE) if p == "idle" or p == "rush" and id != "C01" else (b.out == Battle.Out.WIN), "gate %d at %d s, peak %d" % [b.sim.gate_hp, b.clock(), b.peak])
 	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))

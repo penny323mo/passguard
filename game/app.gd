@@ -22,7 +22,7 @@ func _ready() -> void:
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
-const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0}
+const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
 var replay_from := At.OVER; var jolt := 0.0; var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
 	if env and env.scene == kind: return
@@ -32,19 +32,21 @@ func _scene(kind: String) -> void: # built on first use, then kept
 	if cam: _frame()
 
 func _frame() -> void:
-	env.place(cam, get_viewport().get_visible_rect().size); env.grid.visible = low <= 0.0 # no board lines behind the menus
+	env.place(cam, get_viewport().get_visible_rect().size); env.grid.visible = low <= 0.0 and not env.attack # no board lines behind the menus
 	if low > 0.0: # the title looks at the same field from lower down
 		var f := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-33.0), deg_to_rad(8.0), 0)), Vector3(1.0, 4.7, 5.6)); cam.transform = cam.transform.interpolate_with(f, smoothstep(0.0, 1.0, low))
 
 # ------------------------------------------------------------ screens
 func unlocked(id: String) -> bool:
 	var l: Array = stages.order[stages[id].mode]; var i := l.find(id); return i <= 0 or save.best_kills(l[i - 1]) > 0
-func all_clear() -> bool: return (stages.order.A + stages.order.B).all(func(id: String) -> bool: return save.best_kills(id) > 0)
+func all_clear() -> bool: return (stages.order.A + stages.order.B + stages.order.C).all(func(id: String) -> bool: return save.best_kills(id) > 0)
 func _menu() -> void:
 	at = At.MENU; held = -1; machines.aim(-1); _lit(-1)
 	if hud: hud.queue_free(); hud = null
+	_sides(false); _frame()
 	if show_bot == null: _attract()
 	sfx.muted = true; sfx.song("menu"); scrim.visible = false
+func _sides(attack: bool) -> void: env.sides(attack); crowd.sides(attack); machines.sides(attack)
 func _attract() -> void: # a quiet battle runs behind the menus
 	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()
 	for i in 90: b.step(); b.sim.events.clear(); b.events.clear()
@@ -61,13 +63,13 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
-	b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
+	b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = 1; over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
-func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Battle.new(conf, id, stages[id]), true)
+func start_stage(id: String) -> void: replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id]), true)
 func restart() -> void: start_stage(stage_id)
 func start_replay() -> void: play_log(stage_id, b.log.duplicate() if replay_i < 0 else replay)
-func play_log(id: String, l: Array) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Battle.new(conf, id, stages[id]), false); partial = false; replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
+func play_log(id: String, l: Array) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Siege.make(conf, id, stages[id]), false); partial = false; replay = l; replay_i = 0; speed = 2; at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
 func resume_saved() -> void:
 	var o := Battle.thaw(_saved_battle(), conf, stages); save.body.erase("battle")
 	if o == null: _store(); go_title(); return
@@ -88,7 +90,7 @@ func _finish() -> void:
 	at = At.OVER; over_t = 1.5; _let_go(); sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
 	if replay_i >= 0: return
 	save.body.erase("battle"); if not partial: _keep_replay()
-	if b.out == Battle.Out.WIN: fresh = b.sim.gate_hp > save.best_kills(b.id); save.set_best_kills(b.id, b.sim.gate_hp); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
+	if b.out == Battle.Out.WIN: fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
 	if not arg.has("tour"): _store()
 func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
 const RULES := "1" ## raise when battle code changes in a way that would alter an old replay
@@ -183,6 +185,7 @@ func _step() -> void:
 		for e: Dictionary in b.events:
 			if e.type == "card": sfx.play("card")
 			elif e.type == "refill": pass
+			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)
 			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")
 			hud.event(e)
 		for uid: int in hud.cards.keys(): if b.find(uid) < 0 and not b.queue.any(func(h: Dictionary) -> bool: return h.uid == uid): hud.drop_card(uid)
@@ -227,12 +230,12 @@ func _target(p: Vector2) -> Vector2i: # cell and column under the card; the colu
 	var g := ground(p + Vector2(0, -40)); return Vector2i(b.sim.cell_at(g.x, g.y), clampi(int(floor(g.x + 2.5)), 0, 4) if absf(g.x) < 2.9 and g.y > -0.3 else -1)
 func _hover_card(p: Vector2) -> void:
 	var i := b.find(hud.sel); if i < 0: return
-	var card: String = b.hand[i].card; var t := _target(p); var wide := card in ["tornado", "cavalry"]; hud.hover = -1 if wide else t.x; hud.bad = b.why_not(card, t.x, t.y); machines.aim(t.y if wide else -1)
+	var card: String = b.hand[i].card; var t := _target(p); var wide := card in Battle.LANE; hud.hover = -1 if wide else t.x; hud.bad = b.why_not(card, t.x, t.y); machines.aim(t.y if wide else -1)
 func _play_card(p: Vector2) -> void:
 	var u := hud.sel; var t := _target(p); var i := b.find(u); var toss := hud.hold > 0.5 and hud.bin().has_point(p); hud.sel = -1; hud.hover = -1; hud.hold = 0.0; machines.aim(-1)
 	if i < 0: return
 	if toss: b.discard(u); sfx.play("tap")
-	elif p.distance_to(grab) < 40.0 or hud.card_at(p) >= 0: hud.complain(Tx.t(b.hand[i].card + "_d")); return # a tap explains the card
+	elif p.distance_to(grab) < 40.0 or hud.card_at(p) >= 0: hud.complain(Tx.t(("own_" if b is Siege else "") + b.hand[i].card + "_d")); return # a tap explains the card
 	elif at != At.BATTLE: return
 	else:
 		var r := b.play(u, t.x, t.y)
@@ -242,7 +245,7 @@ func _play_card(p: Vector2) -> void:
 
 func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch
 	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
-	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}}
+	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}
 	for q: int in b.sim.mine:
 		var s: Dictionary = b.sim.squads[q]
 		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)

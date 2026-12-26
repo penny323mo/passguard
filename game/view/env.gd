@@ -26,23 +26,44 @@ func _init(kind := "forest") -> void:
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(64, 34); g.mesh = pm; g.position = Vector3(0, 0, -11); var gm := ShaderMaterial.new(); gm.shader = load("res://shaders/ground%s.gdshader" % ("_fort" if fort else ""))
 	for k: Array in ([["path", "castle_brick_07"], ["soil", "dirt_aerial_03"]] if fort else [["path", "park_dirt"], ["soil", "brown_mud_leaves_01"], ["grass", "leafy_grass"]]): gm.set_shader_parameter(k[0] + "_d", tx(k[1] + "_diff_1k")); gm.set_shader_parameter(k[0] + "_n", tx(k[1] + "_nor_gl_1k"))
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; gm.set_shader_parameter("noise", ImageTexture.create_from_image(_seamless(fn))); g.material_override = gm; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
-	g.add_to_group("ground"); _grid()
+	g.add_to_group("ground"); ground_plane = g; _grid()
 	for part: Array in ([["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle], ["rocks", _rocks], ["plants", _plants]]):
 		var n0 := get_child_count(); part[1].call()
 		for i in range(n0, get_child_count()): get_child(i).add_to_group(part[0])
+	var n2 := get_child_count(); _beyond()
+	for i in range(n2, get_child_count()): behind.append(get_child(i)); get_child(i).visible = false
 	var n1 := get_child_count(); _sides()
 	for i in range(n1, get_child_count()): wide.append(get_child(i))
 	set_wide(false)
 const PHONE_ASPECT := 0.62
+const FIELD := 10.2 ## attack mode looks from the army's end of the field, this far from the gate
+var attack := false; var flags: Array = []; var ground_plane: MeshInstance3D; var behind: Array[Node3D] = []; var roof: StandardMaterial3D
+func sides(on: bool) -> void:
+	attack = on; ground_plane.position.z = -11.0 + (9.0 if on else 0.0)
+	for m in flags: m.albedo_color = Color(0.16, 0.34, 0.72) if (flags.find(m) == 0) != on else Color(0.62, 0.10, 0.09)
+	for n in behind: n.visible = on
+	if roof: roof.albedo_color = Color(1.0, 0.36, 0.28) if on else Color(0.40, 0.62, 1.10)
 func place(cam: Camera3D, vs: Vector2) -> void:
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
 	## Wider screens (unfolded phone, landscape) keep the board size of a phone-shaped view and show more forest at the sides.
 	var asp := vs.x / vs.y; cam.fov = 38.0; var hf := 2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * minf(asp, PHONE_ASPECT)); var dist := 5.0 / 0.76 * 0.5 / tan(hf * 0.5); var pitch := deg_to_rad(55.0)
 	cam.rotation = Vector3(-pitch, 0, 0); var fwd := Vector3(0, -sin(pitch), -cos(pitch)); var up := Vector3(0, cos(pitch), -sin(pitch)); var board := Vector3(0, 0, -1.0) # board centre is placed at 27 % from the bottom edge
 	var y := -(1.0 - 2.0 * 0.27) * tan(deg_to_rad(cam.fov) * 0.5); cam.position = board - (fwd + up * y) * dist
+	if attack: var turn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -FIELD)); cam.transform = turn * cam.transform
 	set_wide(asp > PHONE_ASPECT)
 func set_wide(on: bool) -> void:
 	for n in wide: n.visible = on
+func _beyond() -> void: ## what stands behind the enemy wall in attack mode: a wood, or the keep's own yard
+	if scene == "fort":
+		var ms := meshes("fort"); var xf := []
+		for r in 3: for c in 7: xf.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.15, 0.15) + (PI * 0.5 if (c + r) % 2 else 0.0)).scaled(Vector3.ONE * rng.randf_range(0.8, 1.05)), Vector3((c - 3) * 2.7 + rng.randf_range(-0.3, 0.3), -0.25, 5.4 + r * 3.0)))
+		for n: String in ms: if n.begins_with("h_"): multi(ms[n], house[n.get_slice("_", 1)], xf, false)
+		return
+	for k in 2:
+		var xf := []
+		for j in 46: xf.append(at(rng.randf_range(-7.5, 7.5), rng.randf_range(4.0, 11.0), rng.randf_range(1.5, 2.8)))
+		multi(foliage["bush%d" % k], leaf_low, xf, false)
+var house := {}
 func _sides() -> void:
 	## Only for wide screens: the wall and the forest go on past the phone view. Nothing here touches the battlefield.
 	for c in castle_parts.duplicate(): for sx in [-1.0, 1.0]: var i := MeshInstance3D.new(); i.mesh = c.mesh; i.material_override = c.material_override; i.position = c.position + Vector3(sx * 9.0, 0, 0); add_child(i)
@@ -66,7 +87,7 @@ func _forest(row: Callable, a: float, b: float) -> void:
 func _castle() -> void:
 	var ms := meshes("castle"); var st := StandardMaterial3D.new(); st.albedo_texture = tx("rock_wall_08_diff_1k"); st.normal_enabled = true; st.normal_texture = tx("rock_wall_08_nor_gl_1k"); st.uv1_triplanar = true; st.uv1_world_triplanar = true; st.uv1_scale = Vector3.ONE * 0.55; st.roughness = 0.9; st.albedo_color = Color(1.05, 1.0, 0.94); st.vertex_color_use_as_albedo = true
 	var rf := StandardMaterial3D.new(); rf.albedo_color = Color(0.40, 0.62, 1.10); rf.albedo_texture = tx("rock_wall_08_diff_1k"); rf.uv1_triplanar = true; rf.uv1_scale = Vector3.ONE * 1.3; rf.roughness = 0.7
-	var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
+	roof = rf; var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
 	var ir := StandardMaterial3D.new(); ir.albedo_color = Color(0.72, 0.74, 0.78); ir.metallic = 0.8; ir.roughness = 0.38
 	var fl: StandardMaterial3D = st.duplicate(); fl.albedo_color = Color(1.42, 1.34, 1.20); fl.uv1_scale = Vector3.ONE * 0.9
 	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, 0, 0.42); add_child(i); castle_parts.append(i)
@@ -78,7 +99,7 @@ func _fort() -> void:
 		var m := StandardMaterial3D.new(); m.albedo_color = k[1]; m.metallic = k[2]; m.roughness = k[3]
 		if k[4] != "": m.albedo_texture = tx(k[4]); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 1.4; m.albedo_color = k[1].lightened(0.25)
 		M[k[0]] = m
-	var xf := {"a": [], "b": [], "h": []}; var ban := [[], []]
+	house = M; var xf := {"a": [], "b": [], "h": []}; var ban := [[], []]
 	for q in 6:
 		for side in [-1.0, 1.0]:
 			var kind := "b" if (q + int(side > 0.0)) % 3 == 1 else "a"; var z := -1.75 - q * 4.0; var t := Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(side * 3.22, 0, z)); xf[kind].append(t)
@@ -90,7 +111,7 @@ func _fort() -> void:
 		var k := n.get_slice("_", 0)
 		if k == "banner": continue
 		multi(ms[n], M[n.get_slice("_", 1)], xf[k], not n.ends_with("dark"))
-	for c in 2: var bm := StandardMaterial3D.new(); bm.albedo_color = Color(0.16, 0.34, 0.72) if c == 0 else Color(0.62, 0.10, 0.09); bm.roughness = 0.9; bm.cull_mode = BaseMaterial3D.CULL_DISABLED; multi(ms["banner"], bm, ban[c])
+	for c in 2: var bm := StandardMaterial3D.new(); bm.albedo_color = Color(0.16, 0.34, 0.72) if c == 0 else Color(0.62, 0.10, 0.09); flags.append(bm); bm.roughness = 0.9; bm.cull_mode = BaseMaterial3D.CULL_DISABLED; multi(ms["banner"], bm, ban[c])
 	var fire := []; var glow := []
 	for p: Vector3 in flames: fire.append(Transform3D(Basis().scaled(Vector3(0.30, 0.52, 0.30)), p + Vector3(0, 0.17, 0))); glow.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * 2.6), Vector3(p.x - signf(p.x) * 0.35, 0.02, p.z)))
 	for v: Array in [[fire, 0], [glow, 1]]: var qm := QuadMesh.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/flame.gdshader"); sm.set_shader_parameter("glow", v[1]); multi(qm, sm, v[0], false)

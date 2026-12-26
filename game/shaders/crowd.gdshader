@@ -10,6 +10,7 @@ uniform sampler2D t_normal : hint_normal, filter_linear_mipmap;
 uniform vec3 rim_col : source_color = vec3(0.5, 0.6, 0.8);
 uniform vec4 cloth : source_color = vec4(0.0); // a = 1 replaces the blue cloth, for the element archers
 uniform vec3 glow : source_color = vec3(0.0);
+uniform float swap = 0.0; // attack mode: red and blue cloth trade places
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 varying flat vec2 flash;
 varying flat vec4 tint; varying flat float who; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying float high; // height above the ground, in cells
@@ -40,6 +41,7 @@ void fragment() {
 	vec3 al = texture(t_albedo, UV).rgb * tint.rgb;
 	float w1 = fract(who * 0.375 + 0.06), w2 = fract(who * 0.625 + 0.1), mx = max(al.r, max(al.g, al.b)), mn = min(al.r, min(al.g, al.b)), sat = (mx - mn) / (mx + 0.001);
 	float dyed = smoothstep(0.55, 0.80, sat); // strong red or blue cloth: fresh, faded or dark dye
+	float cloth_hue = smoothstep(0.35, 0.60, sat) * (1.0 - smoothstep(0.35, 0.75, al.g / (mx + 0.001))); al = mix(al, al.r > al.b ? vec3(al.r * 0.24, al.r * 0.50, al.r * 1.25) : vec3(al.b * 0.95, al.b * 0.16, al.b * 0.12), swap * cloth_hue);
 	al *= mix(vec3(1.0), mix(vec3(0.62, 0.60, 0.66), vec3(1.30, 1.22, 1.12), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
 	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl); vec3 o = texture(t_orm, UV).rgb;
 	// dyed wool and worn steel: deep colour, no pure red or blue, darker in folds and towards the feet

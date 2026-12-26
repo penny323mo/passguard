@@ -49,6 +49,8 @@ func event(e: Array) -> void:
 		Sim.Ev.ENCHANT:
 			var c: Color = EL[e[3]]; ring(p, c, 2.0, 0.6); ring(p, c, 1.2, 0.4)
 			for i in 22: var a := i / 22.0 * TAU; add(p + Vector3(cos(a) * 0.45, 0.05, sin(a) * 0.45), Vector3(-cos(a) * 0.3, rng.randf_range(1.2, 2.8), -sin(a) * 0.3), rng.randf_range(0.4, 0.8), 0.16, 0.03, c, 1.0, 1.0)
+		Sim.Ev.DRUM:
+			for q in 4: ring(Vector3(p.x, 0.02, -2.0 - q * 2.2), Color(1.0, 0.78, 0.35, 0.8), 1.5, 0.5)
 		Sim.Ev.THROW: dust(p, 6, 0.9)
 		Sim.Ev.BOOM:
 			dust(p, 16, 2.0); ring(p, Color(1.0, 0.75, 0.4, 0.9), 2.3, 0.45); add(p + Vector3(0, 0.3, 0), Vector3.ZERO, 0.14, 1.3, 0.5, Color(1.0, 0.8, 0.45, 0.9), 0.0, 0.9)

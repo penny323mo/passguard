@@ -2,16 +2,16 @@ class_name Hud extends Control
 ## Battle interface: gate, wave progress, hand, hints, and marks drawn over units. Input arrives from App; this class only shows and hits.
 signal pause
 var build: String = ProjectSettings.get_setting("application/config/version")
-var b: Battle; var cam: Camera3D; var cards := {}; var sel := -1; var sel_at := Vector2.ZERO; var hold := 0.0; var hover := -1; var col := -1; var bad := ""; var shake := 0.0; var gate_seen := 0; var t := 0.0; var banner: Label; var hint: Label; var hint_t := 0.0; var banner_t := 0.0; var top_y := 40.0; var low_y := 40.0; var btn: Ui.Btn; var reduce := false; var red := 0.0; var left_hand := false; var frame: Frame
+var b: Battle; var cam: Camera3D; var cards := {}; var sel := -1; var sel_at := Vector2.ZERO; var hold := 0.0; var hover := -1; var col := -1; var bad := ""; var shake := 0.0; var gate_seen := 0; var t := 0.0; var banner: Label; var hint: Label; var hint_t := 0.0; var banner_t := 0.0; var top_y := 40.0; var low_y := 40.0; var btn: Ui.Btn; var reduce := false; var red := 0.0; var left_hand := false; var frame: Frame; var war: Siege ## set in attack mode
 func _init(battle: Battle, cam_: Camera3D) -> void:
-	b = battle; cam = cam_; gate_seen = b.sim.gate_hp; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b = battle; war = b as Siege; cam = cam_; gate_seen = b.sim.gate_hp; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame = Frame.new(); frame.h = self; frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(frame)
 	btn = Ui.Btn.new("", func() -> void: pause.emit(), "pause", Vector2(112, 112)); add_child(btn)
 	banner = Ui.label("", 60, Ui.PAPER, true); hint = Ui.label("", 46, Color("ffd9a0")); hint.add_theme_constant_override("outline_size", 14); hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); add_child(hint); add_child(banner)
 	for h: Dictionary in b.hand: _make(h, Vector2.INF, 0.0)
 	resized.connect(_place); _place.call_deferred()
 func _place() -> void:
-	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = 40.0 + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112)
+	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112)
 	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + 150); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118)
 func _span() -> float: return minf(size.x - 72.0, 1134.0)
 func slot(i: int) -> Vector2: # centre of a hand slot
@@ -20,7 +20,8 @@ func bin() -> Rect2: var x := size.x * 0.5 + (_span() * 0.5 - 150.0) * (-1.0 if 
 func to_screen(x: float, d: float, h := 0.0) -> Vector2: return cam.unproject_position(Vector3(x, h, -d))
 
 func _make(h: Dictionary, from: Vector2, delay: float) -> void:
-	var c := Card.new(h.card, h.uid); add_child(c); cards[h.uid] = c; c.position = (from if from != Vector2.INF else Vector2(size.x * 0.5, size.y + 300)) - Card.SIZE * 0.5; c.scale = Vector2.ONE * (0.15 if from != Vector2.INF else 0.8); c.set_meta("fly", delay + (0.55 if from != Vector2.INF else 0.0)); c.set_meta("from", from)
+	var c := Card.new(h.card, h.uid); if war: c.cost = Siege.COST[h.card]
+	add_child(c); cards[h.uid] = c; c.position = (from if from != Vector2.INF else Vector2(size.x * 0.5, size.y + 300)) - Card.SIZE * 0.5; c.scale = Vector2.ONE * (0.15 if from != Vector2.INF else 0.8); c.set_meta("fly", delay + (0.55 if from != Vector2.INF else 0.0)); c.set_meta("from", from)
 func event(e: Dictionary) -> void:
 	match e.type:
 		"card":
@@ -48,9 +49,10 @@ func _process(dt: float) -> void:
 	for h: Dictionary in b.queue: # waiting cards fly up, then wait out of sight behind the counter
 		var c: Card = cards.get(h.uid); if c == null: continue
 		var fly := maxf(0.0, float(c.get_meta("fly", 0.0)) - dt); c.set_meta("fly", fly); var to: Vector2 = Vector2(size.x * 0.5 + _span() * 0.5 - 40, size.y - low_y - 40) if fly <= 0.0 else c.get_meta("from") + Vector2(0, -90); c.position = c.position.lerp(to - Card.SIZE * 0.5, minf(1.0, dt * 9.0)); c.scale = c.scale.lerp(Vector2.ONE * (0.62 if fly > 0.0 else 0.12), minf(1.0, dt * 8.0))
+	if war: for h: Dictionary in b.hand: var c: Card = cards.get(h.uid); if c and c.poor != (war.power < c.cost): c.poor = not c.poor; c.queue_redraw()
 	queue_redraw()
 	# the frame is redrawn only when something in it changed: every polygon drawn costs the graphics driver a new buffer
-	var now := [size, top_y, b.sim.gate_hp, b.next_wave, b.hand.size(), b.queue.size(), banner.text if banner_t > 0.0 else "", snappedf(clampf(banner_t * 3.0, 0.0, 1.0), 0.05), snappedf(shake, 0.01) if not reduce else 0.0]
+	var now := [size, top_y, b.sim.gate_hp, b.next_wave, b.hand.size(), b.queue.size(), banner.text if banner_t > 0.0 else "", snappedf(clampf(banner_t * 3.0, 0.0, 1.0), 0.05), snappedf(shake, 0.01) if not reduce else 0.0, ceili(war.left()) if war else 0, war.power >= 9.99 if war else false]
 	if now != shown: shown = now; frame.queue_redraw()
 var shown := []
 class Frame extends Control:
@@ -71,29 +73,43 @@ func _draw() -> void:
 		var k := s.kind[i]; var top: float = {5: 2.05, 6: 2.15, 7: 1.45, 8: 1.35}.get(k, 0.0)
 		if top == 0.0: continue
 		var f: float = s.hp[i] / float(s.K[k].hp)
-		if f < 0.995: _bar(to_screen(s.x[i], s.d[i], top), 120.0 if k == 6 else 84.0, f, Color("e0503a") if s.foe[i] else Color("6fbf5a"))
+		if f < 0.995: _bar(to_screen(s.x[i], s.d[i], top), 120.0 if k == 6 else 84.0, f, Color("e0503a") if bool(s.foe[i]) != (war != null) else Color("6fbf5a"))
 		if k == Sim.Kind.HERO:
 			var q: Dictionary = s.squads[s.squad[i]]
 			if q.el >= 0:
 				var p := to_screen(s.x[i], s.d[i], top) + Vector2(0, -34); var ec: Color = [Color("2f8fd0"), Color("c08a12"), Color("c2401a"), Color("7a3fc4")][q.el]; Ui.disc(self, p, 34, Color(0.04, 0.05, 0.08, 0.85)); Ui.disc(self, p, 30, ec.darkened(0.25)); draw_texture_rect(Ui.art("el_" + ["ice", "thunder", "fire", "arcane"][q.el]), Rect2(p - Vector2(29, 29), Vector2(58, 58)), false, Color(1.35, 1.35, 1.35))
 				for z in int(q.etier): Ui.diamond(self, p + Vector2((z - (q.etier - 1) * 0.5) * 20.0, 34), 8, Ui.GOLD)
+	if war: _power()
 	# possible places for the held card
 	if sel >= 0 and b.find(sel) >= 0:
 		var card: String = b.hand[b.find(sel)].card; var pulse := 0.65 + 0.35 * sin(t * 7.0)
-		if not card in ["tornado", "cavalry"]:
-			for c in 10: if b.why_not(card, c, -1) == "": _cell_poly(c, Color(0.45, 0.85, 1.0, 1.0) if c != hover else Color(1.0, 0.9, 0.5) * pulse)
+		if not card in Battle.LANE:
+			for c in 10: if b.why_not(card, c, -1) in ["", "power"]: _cell_poly(c, Color(0.45, 0.85, 1.0, 1.0) if c != hover else Color(1.0, 0.9, 0.5) * pulse)
 			if hover >= 0 and bad != "": _cell_poly(hover, Color(1.0, 0.3, 0.2))
-		if hold > 0.5:
+		if hold > 0.5 and war == null:
 			var r := bin(); var on := r.has_point(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54, Ui.PAPER)
+func _power() -> void: # orders: rectangles only, so it may change every frame
+	var w := Card.SIZE.x * 3.0 + 68.0; var x0 := size.x * 0.5 - w * 0.5; var y := size.y - low_y + 22.0; var g := (w - 9.0 * 8.0) / 10.0
+	for i in 10:
+		var r := Rect2(x0 + i * (g + 8.0), y, g, 34); var f := clampf(war.power - i, 0.0, 1.0); draw_rect(r.grow(4), Color(0, 0, 0, 0.7)); draw_rect(r, Color(0.12, 0.15, 0.2, 0.9))
+		if f > 0.0: draw_rect(Rect2(r.position, Vector2(g * f, 34)), Color("e0b04a") if f >= 1.0 else Color("8a6a30"))
+func _war_frame(ci: CanvasItem) -> void:
+	var s := b.sim; var w := _span(); var x0 := size.x * 0.5 - w * 0.5; var bw := w - 112.0 - 28.0; var full := float(b.stage.gate); var r := Rect2(x0, top_y, bw, 112); Ui.plate(ci, r, Color(Ui.IRON, 0.92), Color(Ui.INK, 0.94), Color(Ui.GOLD, 0.7), 20.0, 3.5)
+	Ui.shield(ci, Vector2(x0 + 58 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 25.0, true, true); var bar := Rect2(x0 + 104, top_y + 34, bw - 104 - 250, 44); ci.draw_rect(bar.grow(5), Color(0, 0, 0, 0.75)); ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * s.gate_hp / full, 44)), Color("c23a2a"))
+	Ui.text(ci, Ui.sans, "%d / %d" % [s.gate_hp, int(full)], bar.get_center(), 38, Ui.PAPER, 9); var left := ceili(war.left()); Ui.text(ci, Ui.sans, "%d:%02d" % [left / 60, left % 60], Vector2(x0 + bw - 122, top_y + 56), 62, Ui.PAPER if left > 20 else Color("ff8a6a"), 10)
+	Ui.text(ci, Ui.sans, build, Vector2(x0 + bw * 0.5, top_y + 132), 22, Color(Ui.PAPER, 0.6), 5)
 func draw_frame(ci: CanvasItem) -> void:
+	var w := _span()
+	if war: _war_frame(ci)
+	else: _bar_frame(ci)
+	for i in 3: if i >= b.hand.size(): var r := Rect2(slot(i) - Card.SIZE * 0.5, Card.SIZE); var p := Ui.cut(r, 24); ci.draw_colored_polygon(p, Color(0, 0, 0, 0.28)); p.append(p[0]); ci.draw_polyline(p, Color(Ui.GOLD, 0.28), 3.0, true)
+	if banner_t > 0.0: var bw := banner.get_theme_font("font").get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 130.0; var a := clampf(banner_t * 3.0, 0.0, 1.0); Ui.plate(ci, Rect2(size.x * 0.5 - bw * 0.5, banner.position.y - 14, bw, 118), Color(Ui.IRON, 0.86 * a), Color(Ui.INK, 0.9 * a), Color(Ui.GOLD, 0.7 * a), 22.0, 3.0, false)
+	if not b.queue.is_empty(): var p := Vector2(size.x * 0.5 + w * 0.5 - 60, slot(0).y - Card.SIZE.y * 0.5 - 40); Ui.text(ci, Ui.sans, Tx.t("queued", b.queue.size()), p, 40, Ui.GOLD, 10)
+func _bar_frame(ci: CanvasItem) -> void:
 	var s := b.sim; var w := _span(); var x0 := size.x * 0.5 - w * 0.5
-	# top bar
 	var g := int(b.stage.gate); var gw := 58.0 * g + 44.0; Ui.plate(ci, Rect2(x0, top_y, gw, 112), Color(Ui.IRON, 0.92), Color(Ui.INK, 0.94), Color(Ui.GOLD, 0.7), 20.0, 3.5)
 	for i in g: Ui.shield(ci, Vector2(x0 + 51 + i * 58.0 + (sin(t * 60.0) * 7.0 * shake if not reduce else 0.0), top_y + 53), 21.0, i < s.gate_hp)
 	var n: int = b.stage.waves.size(); var px := x0 + gw + 28.0; var pw := x0 + w - 112.0 - 28.0 - px; var y := top_y + 78.0; var done := b.next_wave
 	Ui.text(ci, Ui.sans, Tx.t("wave") % [mini(done, n), n], Vector2(px + pw * 0.5, top_y + 34), 40, Ui.PAPER, 10); ci.draw_line(Vector2(px, y), Vector2(px + pw, y), Color(0, 0, 0, 0.7), 14.0); ci.draw_line(Vector2(px, y), Vector2(px + pw * done / n, y), Ui.GOLD, 8.0)
 	Ui.text(ci, Ui.sans, build, Vector2(px + pw * 0.5, top_y + 110), 22, Color(Ui.PAPER, 0.6), 5)
 	for i in n: var at := Vector2(px + pw * (i + 0.5) / n, y); var boss: bool = b.stage.waves[i].foes[0][0] == "general"; Ui.diamond(ci, at, 17 if boss else 9, Color(0, 0, 0, 0.8)); Ui.diamond(ci, at, 13 if boss else 6, (Color("f05038") if boss else Ui.PAPER) if i >= done else (Color("7a2a22") if boss else Color("7a5a24")))
-	for i in 3: if i >= b.hand.size(): var r := Rect2(slot(i) - Card.SIZE * 0.5, Card.SIZE); var p := Ui.cut(r, 24); ci.draw_colored_polygon(p, Color(0, 0, 0, 0.28)); p.append(p[0]); ci.draw_polyline(p, Color(Ui.GOLD, 0.28), 3.0, true)
-	if banner_t > 0.0: var bw := banner.get_theme_font("font").get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 130.0; var a := clampf(banner_t * 3.0, 0.0, 1.0); Ui.plate(ci, Rect2(size.x * 0.5 - bw * 0.5, banner.position.y - 14, bw, 118), Color(Ui.IRON, 0.86 * a), Color(Ui.INK, 0.9 * a), Color(Ui.GOLD, 0.7 * a), 22.0, 3.0, false)
-	if not b.queue.is_empty(): var p := Vector2(size.x * 0.5 + w * 0.5 - 60, slot(0).y - Card.SIZE.y * 0.5 - 40); Ui.text(ci, Ui.sans, Tx.t("queued", b.queue.size()), p, 40, Ui.GOLD, 10)

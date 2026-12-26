@@ -3,6 +3,7 @@ class_name Battle extends RefCounted
 enum Out { RUN, WIN, LOSE }
 const DT := Sim.DT
 const HAND := 3
+const LANE := ["tornado", "cavalry", "light", "axe", "giant", "general", "drum"] ## cards played on a column, not on a cell
 const EL := {"ice": Sim.El.ICE, "thunder": Sim.El.THUNDER, "fire": Sim.El.FIRE, "arcane": Sim.El.ARCANE}
 const UNIT := {"hero": Sim.Kind.HERO, "archer": Sim.Kind.ARCHER, "guard": Sim.Kind.GUARD, "catapult": Sim.Kind.CATAPULT}
 const FOES := {"light": Sim.Kind.LIGHT, "axe": Sim.Kind.AXE, "giant": Sim.Kind.GIANT, "general": Sim.Kind.GENERAL}
@@ -17,6 +18,7 @@ var leaks := [0, 0, 0, 0, 0]; var first_leak := -1.0; var dealt := 0; var played
 
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
 	id = stage_id; stage = st; sim = Sim.new(conf, int(st.seed)); sim.gate_hp = int(st.gate)
+	if st.mode == "C": return # the garrison and the deck: siege.gd
 	for u: Array in st.start: sim.add_friend(UNIT[u[0]], cell(u[1]))
 	for c: String in st.hand: _deal(c, Vector2.INF, "start")
 	sim.events.clear(); events.clear() # the view reads the opening hand directly
@@ -80,13 +82,14 @@ func why_not(card: String, c: int, col: int) -> String:
 	if c < 0: return "bad_place"
 	var q := sim.squad_at(c)
 	if UNIT.has(card):
-		if q >= 0: return "occupied"
+		if q >= 0: return "occupied" if sim.squads[q].kind != UNIT[card] else ("" if grows(q) or sim.wounded(q) else "full")
 		return "rear_only" if card == "catapult" and c < 5 else ""
 	if q < 0 or sim.squads[q].kind != Sim.Kind.HERO: return "need_archer"
 	var s: Dictionary = sim.squads[q]
 	if s.el != Sim.El.NONE and s.el != EL[card]: return "locked"
 	return "max_tier" if s.etier >= 2 else ""
 
+func grows(q: int) -> bool: return sim.squads[q].tier == 1 and sim.squads[q].kind in [Sim.Kind.ARCHER, Sim.Kind.GUARD]
 func play(uid: int, c: int, col: int) -> String:
 	var i := find(uid)
 	if out != Out.RUN or i < 0: return "gone"
@@ -94,6 +97,9 @@ func play(uid: int, c: int, col: int) -> String:
 	if r != "": return r
 	if card == "tornado": sim.cmd_tornado(col)
 	elif card == "cavalry": sim.cmd_cavalry(col)
+	elif UNIT.has(card) and sim.squad_at(c) >= 0: # the same kind of squad: three become nine, a full one gets its men and strength back
+		var q := sim.squad_at(c); if grows(q): sim.squads[q].tier = 2
+		sim.cmd_reinforce(q)
 	elif UNIT.has(card): sim.add_friend(UNIT[card], c); sim.events.append([Sim.Ev.DROP, sim.cell_x(c), sim.cell_d(c), 0])
 	else: sim.cmd_enchant(sim.squad_at(c), EL[card])
 	played += 1; _use(i); log.append([sim.tick, "play", uid, c, col]); return ""
@@ -116,6 +122,9 @@ func apply(c: Array) -> void:
 		"drop": drop(c[2], c[3], c[4])
 
 func stars() -> int: return 0 if out != Out.WIN else (3 if sim.gate_hp >= int(stage.gate) else (2 if sim.gate_hp * 2 >= int(stage.gate) else 1))
+func score() -> int: return sim.gate_hp ## what the save keeps as the best result
+## Stars for a saved best result.
+static func stars_for(st: Dictionary, best: int) -> int: return best if st.mode == "C" else (0 if best <= 0 else (3 if best >= int(st.gate) else (2 if best * 2 >= int(st.gate) else 1)))
 func state_hash() -> int: return hash([sim.state_hash(), hand, queue, next_wave, out])
 
 # ---------------------------------------------------------------- snapshot: every script variable of both objects
@@ -134,4 +143,4 @@ static func thaw(text: String, conf: Dictionary, stages: Dictionary) -> Battle:
 	if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw)
 	if not (o is Dictionary) or o.get("v") != 2 or not stages.has(o.get("id")) or o.get("table") != JSON.stringify(stages[o.id]).md5_text(): return null # the stage has changed since
-	var b := Battle.new(conf, o.id, stages[o.id]); _put(b, o.battle); _put(b.sim, o.sim); return b
+	var b: Battle = load("res://sim/siege.gd").make(conf, o.id, stages[o.id]); _put(b, o.battle); _put(b.sim, o.sim); return b

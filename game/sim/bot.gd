@@ -7,7 +7,8 @@ const PLAN := {
 	"burst": {"keep": ["hero", "arcane", "fire", "tornado"]},     # A: pierce and burn
 	"line": {"keep": ["archer", "guard", "cavalry"]},             # B: merged archers behind shields
 	"siege": {"keep": ["catapult", "guard", "cavalry"]},          # B: stone throwers behind shields
-	"careless": {"keep": ["hero", "archer", "guard", "ice", "fire"], "still": true}} # never repositions
+	"careless": {"keep": ["hero", "archer", "guard", "ice", "fire"], "still": true}, # never repositions
+	"rush": {}, "plan": {}} # C: everything down the middle at once; save up, then strike where the wall is thin
 func _init(p: String, pace_ := 0.6) -> void: plan = p; pace = pace_
 
 func _mine(b: Battle, k: int) -> Array:
@@ -23,6 +24,7 @@ func _move(b: Battle, q: int, c: int) -> void:
 
 func step(b: Battle) -> void:
 	if plan == "idle" or b.clock() < next: return
+	if b is Siege: next = b.clock() + pace; _attack(b); return
 	next = b.clock() + pace; var P: Dictionary = PLAN[plan]; var w := _danger(b); var hot := w.find(w.max()); var s := b.sim
 	for h: Dictionary in b.hand.duplicate():
 		var card: String = h.card
@@ -35,9 +37,10 @@ func step(b: Battle) -> void:
 			for i in s.n: if s.foe[i] and s.alive[i] and s.d[i] < 2.5: b.play(h.uid, -1, clampi(int(floor(s.x[i] + 2.5)), 0, 4)); return
 		elif Battle.UNIT.has(card):
 			var base := 0 if card == "guard" else 5; var order := [hot, 2, 1, 3, 0, 4]
-			for c: int in order: if b.play(h.uid, base + c, -1) == "": return
+			for c: int in order: if s.squad_at(base + c) < 0 and b.play(h.uid, base + c, -1) == "": return
 			if card != "catapult":
-				for c: int in order: if b.play(h.uid, 5 - base + c, -1) == "": return
+				for c: int in order: if s.squad_at(5 - base + c) < 0 and b.play(h.uid, 5 - base + c, -1) == "": return
+			for q: int in _mine(b, Battle.UNIT[card]): if s.wounded(q) and b.play(h.uid, s.squads[q].cell, -1) == "": return
 		else:
 			for same in [true, false]: # finish one archer before starting another
 				for q: int in _mine(b, Sim.Kind.HERO):
@@ -57,3 +60,25 @@ func step(b: Battle) -> void:
 		for q: int in l: var v: float = w[s.squads[q].cell % 5]; if v < wv: wv = v; worst = q
 		var c := (0 if k == Sim.Kind.GUARD else 5) + to
 		if worst >= 0 and w[to] > wv * 1.5 + 1.0 and s.squad_at(c) < 0: _move(b, worst, c); return
+
+## Attack mode. A push needs enough orders saved to send two squads together.
+var pushing := 0; var lane := 2
+func _attack(b: Siege) -> void:
+	if plan == "rush":
+		for h: Dictionary in b.hand: if b.play(h.uid, 7, 2) == "": return
+		return
+	var s := b.sim; var guard := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for i in s.n:
+		if not s.foe[i] and s.alive[i]: for c in 5: guard[c] += (1.0 if s.kind[i] != Sim.Kind.CATAPULT else 3.0) * s.hp[i] / 40.0 * maxf(0.0, 1.6 - absf(s.x[i] - c + 2.0))
+	if pushing <= 0:
+		if b.power < 8.0: return
+		pushing = 3; lane = guard.find(guard.min())
+	var worst := -1; var wv := 0.0
+	for q: int in s.mine: if not s.squads[q].dead and s.squads[q].cell >= 0: var v: float = s.squads[q].m.size() * (1.0 if s.squads[q].kind == Sim.Kind.ARCHER else 0.7) + (4.0 if s.squads[q].kind in [Sim.Kind.CATAPULT, Sim.Kind.HERO] else 0.0) - absf(s.squads[q].cell % 5 - lane); if v > wv: wv = v; worst = s.squads[q].cell
+	var marching := 0
+	for i in s.n: if s.foe[i] and s.alive[i] and absf(s.x[i] - lane + 2.0) < 0.75: marching += 1
+	for want: Array in [["giant", "general"], ["axe", "light"], ["rocks"], ["drum"]]:
+		for h: Dictionary in b.hand.duplicate():
+			if not h.card in want or h.card == "drum" and marching < 5 or h.card == "rocks" and worst < 0: continue
+			if b.play(h.uid, worst, lane) == "": pushing -= 1; return
+	if b.power < 2.0 or b.power >= 9.5: pushing = 0

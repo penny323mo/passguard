@@ -27,6 +27,8 @@ func _contact() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/contact.gdshader"); m.render_priority = -1; var n := MultiMeshInstance3D.new(); n.multimesh = under; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 func _patch(j: int, px: float, pz: float, w: float, a: float) -> void:
 	var o := j * 16; ub[o] = w; ub[o+3] = px; ub[o+5] = 1.0; ub[o+7] = 0.016; ub[o+10] = w; ub[o+11] = pz; ub[o+15] = a
+func sides(attack: bool) -> void:
+	for m in mats: m.set_shader_parameter("swap", 1.0 if attack else 0.0)
 func calm(on: bool) -> void:
 	for m in mats: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
@@ -40,7 +42,8 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		var k := s.kind[i]
 		if k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
 		var tc: Color = tint[k]
-		if s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
+		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.35, 1.22, 0.85) # the war drum
+		elif s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
 		elif s.burn_n[i] > 0: tc = Color(1.30, 0.80, 0.55)
 		var away := s.d[i] > far_from and s.kind[i] < Sim.Kind.GIANT; var b: PackedFloat32Array = far[k] if away else buf[k]; var o: int = (fcnt[k] if away else cnt[k]) * 20
 		if away: fcnt[k] += 1

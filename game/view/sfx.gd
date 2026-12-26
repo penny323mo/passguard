@@ -49,5 +49,6 @@ func event(e: Array) -> void:
 		Sim.Ev.ARCANE: play("arcane")
 		Sim.Ev.ENCHANT: play("enchant")
 		Sim.Ev.VORTEX: play("wind")
+		Sim.Ev.DRUM: play("slam", 2.0, 1.5); play("horn", -4.0, 1.2)
 		Sim.Ev.THROW: play("throw")
 		Sim.Ev.BOOM: play("boom")

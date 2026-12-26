@@ -3,7 +3,7 @@ class_name Sim extends RefCounted
 
 enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW }
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
@@ -178,6 +178,30 @@ func cmd_enchant(id: int, el: int) -> bool:
 	s.el = el; s.etier += 1
 	for i: int in s.m: events.append([Ev.ENCHANT, x[i], d[i], el, s.etier, i])
 	return true
+
+## Fills every empty place of a squad with a fresh man from behind and heals the rest.
+func cmd_reinforce(id: int) -> void:
+	var s: Dictionary = squads[id]; var want: int = [1, 3, 9][s.tier]; var have := {}
+	for i: int in s.m:
+		if alive[i]: hp[i] = K[s.kind].hp; have[slot[i]] = true
+	for sl in want:
+		if not have.has(sl): var o := slot_off(s.tier, sl); var i := spawn(s.kind, false, cell_x(s.cell) + o.x, cell_d(s.cell) - 0.6, id, sl); if i >= 0: s.m.append(i)
+	s.form = float(cfg.merge_time); events.append([Ev.MERGE, cell_x(s.cell), cell_d(s.cell), id])
+func wounded(id: int) -> bool:
+	var s: Dictionary = squads[id]; var up := 0
+	for i: int in s.m: if alive[i]: up += int(hp[i] >= K[s.kind].hp)
+	return up < [1, 3, 9][s.tier]
+## The squad walks to another cell instead of being carried.
+func cmd_shift(id: int, c: int) -> void: squads[id].cell = c; squads[id].form = 0.0
+## War drum: everyone marching in the column goes faster. Ice cancels it, because both use the same place.
+func cmd_drum(col: int) -> void:
+	for i in n:
+		if foe[i] and alive[i] and absf(x[i] - float(col) + 2.0) < 0.75: slow_t[i] = 5.0; slow_k[i] = -0.7
+	events.append([Ev.DRUM, float(col) - 2.0, 5.0, 0])
+## Three stones from the attackers' engines on one cell.
+func cmd_rocks(c: int) -> void:
+	for j in 3: var o: Vector2 = [Vector2.ZERO, Vector2(-0.34, 0.16), Vector2(0.34, -0.12)][j]; stones.append({"x0": cell_x(c) * 0.6, "d0": 11.0, "x1": cell_x(c) + o.x, "d1": cell_d(c) + o.y, "t": -0.12 * j, "dur": 1.25, "own": true})
+	events.append([Ev.THROW, cell_x(c) * 0.6, 11.0, 0])
 
 func cmd_tornado(col: int) -> void: vortex.append({"col": col, "t": 0.0, "hit": {}}); events.append([Ev.VORTEX, float(col) - 2.0, 0.0, 0])
 
@@ -532,6 +556,9 @@ func _magic() -> void:
 		p.t += DT
 		if p.t >= p.dur:
 			events.append([Ev.BOOM, p.x1, p.d1, 0])
+			if p.has("own"): # the player's stones fall on the garrison
+				for j in n: if not foe[j] and alive[j] and (x[j] - p.x1) ** 2 + (d[j] - p.d1) ** 2 < 0.42: hurt(j, 34.0, p.x1, p.d1 + 0.05, Kind.CATAPULT, 0.8)
+				continue
 			for j: int in _around(p.x1, p.d1, K[Kind.CATAPULT].splash, 8, {}): hurt(j, K[Kind.CATAPULT].dmg, p.x1, p.d1 - 0.3, Kind.CATAPULT, 1.6)
 			continue
 		stones[w] = p; w += 1

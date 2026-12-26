@@ -38,6 +38,10 @@ func event(e: Array) -> void:
 func aim(col: int, c := Color(0.45, 0.8, 1.0, 0.9)) -> void:
 	column.visible = col >= 0
 	if col >= 0: column.position = Vector3(col - 2.0, 0.025, -4.4); column.scale = Vector3(0.5, 1, 4.6); column.material_override.set_shader_parameter("col", c); column.material_override.set_shader_parameter("fade", 1.0)
+func sides(attack: bool) -> void: from_far = attack
+var from_far := false
+func warn_column(col: int) -> void: # the enemy gate opens and riders come down this column
+	for q in 4: _put(1, Color(1.0, 0.22, 0.10, 0.95), col - 2.0, 2.2 + q * 1.5, 0.62, 0.0, 2.0)
 func clear() -> void:
 	for l: Array in live: l[0].visible = false
 	live.clear(); column.visible = false
