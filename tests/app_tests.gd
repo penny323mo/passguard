@@ -37,5 +37,12 @@ func run() -> void:
 	ok("P-low-power-keeps-picture", app.held30 and is_equal_approx(vp.scaling_3d_scale, 1.0), "a steady 30 that nothing improves: scale %.2f" % vp.scaling_3d_scale); vp.scaling_3d_scale = keep; app.slow = 0; app.held30 = false
 	var gone := {}; var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
 	for lang: String in words: for w: String in words[lang].values(): for ch in w: if ch != "\n" and not (Ui.serif.has_char(ch.unicode_at(0)) and Ui.sans.has_char(ch.unicode_at(0))): gone[ch] = true
+	var blank := []; var names := ["home", "logo", "war_map"]
+	for k: String in Expedition.RELICS: names.append_array([Expedition.RELICS[k][1]] if Expedition.RELICS[k][1] != "lead" else ["lead_huo", "lead_su", "lead_yue"])
+	for k: String in Expedition.SCHOOLS: names.append("card_" + Expedition.SCHOOLS[k][0])
+	for k: String in Campaign.TROOPS: names.append(WarUi.TROOP_ART.get(k, "card_" + k))
+	names.append_array(RunUi.PIC.values())
+	for k: String in names: if Ui.art(k) == null: blank.append(k)
+	ok("REQ-117-every-picture-exists", blank.is_empty(), "missing: %s of %d" % [blank, names.size()])
 	ok("REQ-013-every-letter-has-a-shape", gone.is_empty(), "missing: %s" % "".join(gone.keys()))
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

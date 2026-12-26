@@ -8,7 +8,7 @@ const RELICS := {
 	"banner": ["EBC", "ic_run"], "plate": ["EBC", "ic_elite"], "swift": ["EBC", "card_cavalry"], "tiger": ["EBC", "lead"], "salve": ["EBC", "ic_rest"], "blood": ["EBC", "ic_boss"], "grain": ["EBC", "ic_chest"], "counsel": ["EBC", "ic_log"], "storm": ["EBC", "card_archer"],
 	"powder": ["EB", "card_rocks"], "frost": ["EB", "el_ice"],
 	"repeater": ["B", "card_archer"], "spikes": ["B", "card_guard"], "twin": ["B", "card_catapult"], "reserve": ["B", "card_guard"], "hoof": ["B", "card_cavalry"],
-	"third": ["E", "card_hero"], "prism": ["E", "el_arcane"], "shatter": ["E", "ice"], "wildfire": ["E", "fire"], "gale": ["E", "tornado"],
+	"third": ["E", "card_hero"], "prism": ["E", "el_arcane"], "shatter": ["E", "el_ice"], "wildfire": ["E", "el_fire"], "gale": ["E", "el_tornado"],
 	"vanguard": ["C", "card_light"], "orders": ["C", "ic_war"], "ram": ["C", "ic_stand"], "martyr": ["C", "card_axe"], "bargain": ["C", "card_giant"], "wardrum": ["C", "card_drum"]}
 const TRAITS := ["iron", "haste", "fury", "horde", "fog"] ## what makes an elite, shown before the road is chosen
 const EVENTS := {"altar": ["blood_price", "leave"], "deserter": ["take_in", "leave"], "gambler": ["gamble", "leave"], "well": ["drink", "drill"]}
