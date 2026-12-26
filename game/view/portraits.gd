@@ -105,7 +105,7 @@ func _save(sv: SubViewport, n: String) -> void:
 	for q in 8: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_png("%s/%s.png" % [out, n]); print("PIC ", n); sv.queue_free()
 func _city(red: bool, keep: bool) -> void:
-	var sv := _stage(Vector2i(360, 320), true); var env := BattleEnv.new("fort"); env.house.roof = env.roof; env.roof.cull_mode = BaseMaterial3D.CULL_DISABLED; env.roof.albedo_color = Color(0.95, 0.30, 0.22) if red else Color(0.34, 0.56, 1.05); var root := Node3D.new(); sv.add_child(root)
+	var sv := _stage(Vector2i(360, 320), true); var env := BattleEnv.new("fort"); env.house.roof = env.roof; env.roof.set_shader_parameter("tint", BattleEnv.RED_TILE if red else BattleEnv.BLUE_TILE); var root := Node3D.new(); sv.add_child(root)
 	for c in env.castle_parts: var i := MeshInstance3D.new(); i.mesh = c.mesh; i.material_override = c.material_override; i.position = Vector3(0, 0, 1.6); root.add_child(i)
 	var ms := env.meshes("fort"); var hs: Array = [[-2.0, -1.0, 0.0, 0.75], [1.9, -1.2, 1.57, 0.8], [0.0, -1.5, 0.0, 0.95]]
 	if keep: hs.append_array([[-1.1, -3.4, 1.57, 1.0], [1.3, -3.5, 0.0, 1.05]])

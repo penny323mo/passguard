@@ -16,7 +16,7 @@ var scene := "forest"; var flames: Array = []
 func _init(kind := "forest") -> void:
 	scene = kind; var fort := kind == "fort"
 	rng.seed = 20261225
-	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.10, 0.13, 0.09); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.70, 0.76, 0.86); e.ambient_light_energy = 0.30; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.30; e.tonemap_white = 6.0
+	var we := WorldEnvironment.new(); var e := Environment.new(); air = e; e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.10, 0.13, 0.09); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.70, 0.76, 0.86); e.ambient_light_energy = 0.30; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.30; e.tonemap_white = 6.0
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color(0.45, 0.58, 0.80); sm.sky_horizon_color = Color(0.92, 0.86, 0.74); sm.ground_bottom_color = Color(0.30, 0.25, 0.18); sm.ground_horizon_color = Color(0.62, 0.54, 0.42); sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY; e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_depth_begin = 20.0; e.fog_depth_end = 40.0; e.fog_light_color = Color(0.50, 0.55, 0.52); e.fog_density = 0.35; e.fog_sky_affect = 0.0; e.adjustment_enabled = true; e.adjustment_saturation = 1.0; e.adjustment_contrast = 1.10; we.environment = e; add_child(we)
 	# light with a direction: a warm low sun against a dim cool sky, so that bodies have a lit side and a dark side
@@ -40,12 +40,16 @@ func _init(kind := "forest") -> void:
 const PHONE_ASPECT := 0.62
 const PITCH := 49.0 ## low enough to see faces, shields and stance instead of the tops of hats
 const FIELD := 10.2 ## attack mode looks from the army's end of the field, this far from the gate
-var attack := false; var flags: Array = []; var ground_plane: MeshInstance3D; var behind: Array[Node3D] = []; var roof: StandardMaterial3D
+var attack := false; var flags: Array = []; var ground_plane: MeshInstance3D; var behind: Array[Node3D] = []; var roof: ShaderMaterial
+var air: Environment
 func sides(on: bool) -> void:
-	attack = on; ground_plane.position.z = -11.0 + (9.0 if on else 0.0)
+	attack = on; air.ambient_light_energy = (0.32 if scene == "fort" else 0.30) * (1.75 if on else 1.0) # seen from the field the enemy wall stands with its back to the sun: more light comes off the ground
+	for m in lit_walls: m.set_shader_parameter("bounce", 0.42 if on else 0.0); m.set_shader_parameter("vcol", 0.10 if on else 1.0) # the model is painted dark on its outer face
+	if door: door.vertex_color_use_as_albedo = not on; door.emission_enabled = on; door.emission = Color(0.115, 0.066, 0.036)
+	ground_plane.position.z = -11.0 + (9.0 if on else 0.0)
 	for m in flags: m.albedo_color = Color(0.16, 0.34, 0.72) if (flags.find(m) == 0) != on else Color(0.62, 0.10, 0.09)
 	for n in behind: n.visible = on
-	if roof: roof.albedo_color = Color(1.0, 0.36, 0.28) if on else Color(0.40, 0.62, 1.10)
+	if roof: roof.set_shader_parameter("tint", RED_TILE if on else BLUE_TILE)
 static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
 func place(cam: Camera3D, vs: Vector2) -> void:
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
@@ -99,23 +103,25 @@ var noise: ImageTexture
 func _stone(c: Color, gain: float, size: float, vcol := 0.0, moss := 0.5) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/stone.gdshader"); m.set_shader_parameter("noise", noise); m.set_shader_parameter("tex_d", tx("rock_wall_08_diff_1k")); m.set_shader_parameter("tex_n", tx("rock_wall_08_nor_gl_1k"))
 	m.set_shader_parameter("tint", c); m.set_shader_parameter("gain", gain); m.set_shader_parameter("scale", size); m.set_shader_parameter("vcol", vcol); m.set_shader_parameter("moss", moss); return m
+const BLUE_TILE := Color(0.22, 0.30, 0.46); const RED_TILE := Color(0.60, 0.27, 0.20)
+func _tiles(c: Color) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/roof.gdshader"); m.set_shader_parameter("noise", noise); m.set_shader_parameter("tint", c); return m
+var lit_walls: Array[ShaderMaterial] = []; var door: StandardMaterial3D
 func _castle() -> void:
 	var ms := meshes("castle"); var st := _stone(Color(1.0, 0.95, 0.90), 1.05, 0.55, 1.0)
-	var rf := StandardMaterial3D.new(); rf.albedo_color = Color(0.40, 0.62, 1.10); rf.albedo_texture = tx("rock_wall_08_diff_1k"); rf.uv1_triplanar = true; rf.uv1_scale = Vector3.ONE * 1.3; rf.roughness = 0.7
+	var rf := _tiles(BLUE_TILE)
 	roof = rf; var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
 	var ir := StandardMaterial3D.new(); ir.albedo_color = Color(0.72, 0.74, 0.78); ir.metallic = 0.8; ir.roughness = 0.38
-	var fl := _stone(Color(1.0, 0.94, 0.85), 1.42, 0.9, 1.0)
+	var fl := _stone(Color(1.0, 0.94, 0.85), 1.42, 0.9, 1.0); lit_walls = [st]; door = wd
 	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i)
 func _fort() -> void:
 	## Stone lane between two walls. Left walls are the right ones turned round, so both inner faces look at the lane.
 	var ms := meshes("fort"); var stone := _stone(Color(1.0, 0.92, 0.85), 1.10, 0.55, 0.0, 0.25); var fl := _stone(Color(1.0, 0.92, 0.82), 1.4, 0.9, 0.0, 0.25)
 	var M := {"stone": stone, "floor": fl}
-	for k: Array in [["wood", Color(0.50, 0.34, 0.22), 0.0, 0.8, "dead_tree_trunk_diff"], ["iron", Color(0.22, 0.22, 0.25), 0.7, 0.5, ""], ["dark", Color(0.02, 0.02, 0.025), 0.0, 1.0, ""], ["roof", Color(0.95, 0.50, 0.38), 0.0, 0.85, "rock_wall_08_diff_1k"]]:
+	for k: Array in [["wood", Color(0.50, 0.34, 0.22), 0.0, 0.8, "dead_tree_trunk_diff"], ["iron", Color(0.22, 0.22, 0.25), 0.7, 0.5, ""], ["dark", Color(0.02, 0.02, 0.025), 0.0, 1.0, ""]]:
 		var m := StandardMaterial3D.new(); m.albedo_color = k[1]; m.metallic = k[2]; m.roughness = k[3]
 		if k[4] != "": m.albedo_texture = tx(k[4]); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 1.4; m.albedo_color = k[1].lightened(0.25)
-		if k[0] == "roof": m.cull_mode = BaseMaterial3D.CULL_DISABLED # the tiles face inwards in the model; without this only the ribs show
 		M[k[0]] = m
-	house = M; var xf := {"a": [], "b": [], "h": []}; var ban := [[], []]
+	M.roof = _tiles(Color(0.58, 0.36, 0.27)); house = M; var xf := {"a": [], "b": [], "h": []}; var ban := [[], []]
 	for q in 6:
 		for side in [-1.0, 1.0]:
 			var kind := "b" if (q + int(side > 0.0)) % 3 == 1 else "a"; var z := -1.75 - q * 4.0; var t := Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(side * 3.22, 0, z)); xf[kind].append(t)
@@ -133,7 +139,7 @@ func _fort() -> void:
 	for v: Array in [[fire, 0], [glow, 1]]: var qm := QuadMesh.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/flame.gdshader"); sm.set_shader_parameter("glow", v[1]); multi(qm, sm, v[0], false)
 func _rocks() -> void:
 	for n: String in ["namaqualand_boulder_02", "rock_moss_set_01", "dead_tree_trunk"]:
-		var ms := meshes(n); var m := StandardMaterial3D.new(); m.albedo_texture = tx(n + "_diff"); m.normal_enabled = true; m.normal_texture = tx(n + "_nor_gl"); m.roughness = 0.9; m.albedo_color = Color(1.25, 1.2, 1.1); var keys := ms.keys(); keys.sort(); var idx := 0
+		var ms := meshes(n); var m := ShaderMaterial.new(); m.shader = load("res://shaders/rock.gdshader"); m.set_shader_parameter("tex_d", tx(n + "_diff")); m.set_shader_parameter("tex_n", tx(n + "_nor_gl")); m.set_shader_parameter("noise", noise); m.set_shader_parameter("moss", 0.45 if n.begins_with("dead") else 0.8); m.set_shader_parameter("gain", 0.9 if n.begins_with("dead") else 0.72); var keys := ms.keys(); keys.sort(); var idx := 0
 		for k: String in keys:
 			var xf := []; var c := 9 if n.begins_with("nama") else (1 if n.begins_with("dead") else 7)
 			for j in c:

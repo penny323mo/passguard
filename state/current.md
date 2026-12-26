@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.0：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.1：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,11 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.1：減負及場景材質（EVD-077）
+- **減負**：路面、石堡地面及石牆只讀該點看得見的貼圖（路面原本每點讀約十四次）。`tests/same_look.gd` 比對新舊畫面：樹林平均差 0.016、石堡 0.019（滿分 255）。**實際快多少未量度**：15:00 後不可做效能壓力測試，亦無真機。
+- **材質**：石頭加濕痕、青苔及泥腳；塔頂改為瓦面；攻城時敵方城牆及城門由近乎全黑改為看得清。Owner 未評審。
+- 本機：戰鬥規則 163/0、觸控 0 失敗、Duo 內屏適配及開合 0 失敗、Playwright 20/20。
 
 ## v1.3.0：遠征、新主畫面、Duo 全姿勢（DEC-021，EVD-076）
 - **遠征（PG-REQ-116）**：見 [玩法擴展](../docs/specs/GAMEPLAY-EXPANSION.md)。自動玩家第一階、一級兵，每兵路八局：元素弓手勝 6、弓盾砲陣勝 4、突擊軍勝 6。高階難度重調後未再模擬。
