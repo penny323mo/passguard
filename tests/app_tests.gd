@@ -45,4 +45,10 @@ func run() -> void:
 	for k: String in names: if Ui.art(k) == null: blank.append(k)
 	ok("REQ-117-every-picture-exists", blank.is_empty(), "missing: %s of %d" % [blank, names.size()])
 	ok("REQ-013-every-letter-has-a-shape", gone.is_empty(), "missing: %s" % "".join(gone.keys()))
+	app.start_stage("C01"); var ev: BattleEnv = app.env; var whole: bool = ev.gate_worn == 0.0 and ev.gate_fall == 0.0 and ev.gatehouse.size() == 4 and ev.gatehouse.all(func(n: Node3D) -> bool: return n.visible); var falls := 0
+	for part: float in [0.7, 0.7, 0.3, 0.0, 0.0]: for beat in 60: falls += int(ev.gate_tick(part, 1.0 / 60.0))
+	ok("REQ-119-gate-shows-its-damage", whole and falls == 1 and ev.gate_worn == 1.0 and ev.gate_fall == 1.0, "whole %s, fell %d times" % [whole, falls])
+	app.b.sim.gate_hp -= 1; app.hud._process(0.016); ok("REQ-119-hitting-the-enemy-is-not-a-wound", app.hud.red == 0.0)
+	app.start_stage("C01"); ok("REQ-119-next-battle-has-a-whole-gate", app.env.gate_worn == 0.0 and app.env.gate_fall == 0.0)
+	app.start_stage("A01"); ok("REQ-119-defender-sees-no-gatehouse", app.env.gatehouse.all(func(n: Node3D) -> bool: return not n.visible)); app.b.sim.gate_hp -= 1; app.hud._process(0.016); ok("REQ-119-own-gate-hit-flashes", app.hud.red > 0.0)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

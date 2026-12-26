@@ -29,6 +29,8 @@ func lightning(a: Vector3, b: Vector3) -> void:
 		for i in 6:
 			var u := (i + 1) / 6.0; var q := a.lerp(b, u) + Vector3(rng.randfn(0, 0.09), rng.randfn(0, 0.09), rng.randfn(0, 0.09)) * (0.0 if i == 5 else 1.0); seg(p, q, 0.10 if k == 0 else 0.05, Color(1.0, 0.92, 0.55, 0.95), 0.16 + 0.05 * k); p = q
 func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1, c, 2.0, 0.15, 0.0, true)
+func chips(p: Vector3, n: int, s := 1.0) -> void: # splinters of a wooden gate, thrown at the attacker
+	for i in n: add(p + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.1, 0.7), 0.05), Vector3(rng.randfn(0, 0.9), rng.randf_range(1.0, 2.8), -rng.randf_range(0.4, 1.8)) * s, rng.randf_range(0.4, 0.8), 0.09 * s, 0.05, Color(0.42, 0.27, 0.15, 1.0), 0.0, 0.0, 7.0)
 func event(e: Array) -> void:
 	var p := Vector3(e[1], 0.0, -float(e[2]))
 	match e[0]:

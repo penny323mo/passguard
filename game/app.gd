@@ -3,6 +3,7 @@ extends Node3D
 enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
 var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
 var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false, "speed": 1}
+const DOOR := Vector3(0, 0.1, 0.70) ## the enemy's gate, seen in attack mode
 var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
 var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0; var run: Expedition
 
@@ -182,6 +183,8 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
+	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
+		fx.chips(DOOR, 26, 1.5); fx.dust(DOOR + Vector3(0, 0, -0.5), 18, 2.2); sfx.play("boom"); jolt = 1.0
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	var want := 1.0 if held >= 0 or hud and hud.sel >= 0 else 0.0
@@ -233,6 +236,7 @@ func _step() -> void:
 	step_us += Time.get_ticks_usec() - t0
 	for e: Array in b.sim.events:
 		fx.event(e); machines.event(e); sfx.event(e)
+		if e[0] == Sim.Ev.GATE and env.attack: fx.chips(DOOR, 7)
 		if at != At.MENU: jolt = maxf(jolt, JOLT.get(int(e[0]), 0.0))
 	b.sim.events.clear()
 	if hud:

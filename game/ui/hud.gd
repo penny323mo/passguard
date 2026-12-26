@@ -49,7 +49,7 @@ func drop_card(uid: int) -> void:
 
 func _process(dt: float) -> void:
 	t += dt; shake = maxf(0.0, shake - dt * 3.0); red = maxf(0.0, red - dt * 1.4)
-	if b.sim.gate_hp != gate_seen: shake = 1.0; red = 1.0; gate_seen = b.sim.gate_hp
+	if b.sim.gate_hp != gate_seen: shake = 1.0; red = 0.0 if war else 1.0; gate_seen = b.sim.gate_hp
 	banner_t -= dt; banner.modulate.a = clampf(banner_t * 3.0, 0.0, 1.0); hint_t -= dt; hint.modulate.a = clampf(hint_t * 4.0, 0.0, 1.0)
 	if sel >= 0: hold += dt
 	for i in b.hand.size():

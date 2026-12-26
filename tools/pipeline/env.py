@@ -66,7 +66,7 @@ def rocks():
             f=f'{E}{src}/textures/{src}_{t}_1k.jpg'; shutil.copy(f,f'{OUT}/{src}_{t}.jpg')
 def castle():
     """Gate wall at the near edge. Blender Y+ = Godot -Z; wall top seen from above. Stone colour comes from a triplanar material."""
-    reset(); sc=bpy.context.scene; S=[];W=[];M=[];H=[];L=[];GS=[];GW=[];GI=[]
+    reset(); sc=bpy.context.scene; S=[];W=[];M=[];H=[];L=[];GS=[];GW=[];GI=[];GD=[]
     def box(c,s,l,bev=.03): 
         x=[(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]; p=Part([np.array(q)*np.array(s)/2+np.array(c) for q in x],[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'s'); l.append(mod(p,('BEVEL',dict(width=bev,segments=2))))
     # Body, then two parapets with a paved walk between them. The outer one (towards the enemy) is the taller.
@@ -111,10 +111,11 @@ def castle():
         a=math.pi*(k+.5)/9; q=[]; box((0,0,0),(.20,.26,.17),q,.02); q[0].mv(ry(-(a-math.pi/2))); q[0].V+=[(hw+.05)*math.cos(a),-.13,sp+(rise+.07)*math.sin(a)]; GS+=q
     for k in range(-1,2): box((k*.34,-.30,1.45),(.22,.24,.26),GS,.03)
     box((0,-.27,1.335),(1.35,.36,.06),GS,.015)
+    box((0,-.196,.55),(2*hw,.014,1.10),GD,.002) # darkness behind the planks
     for k in range(12): # planks, cut to the arch, no two quite level
         w=2*hw/12; x=-hw+w*(k+.5); t=arch(abs(x)-w*.3); box((x,-.150+rng.uniform(-.006,.006),(t+.0)/2),(w-.010,.05,t),GW,.008)
     obs=[]
-    for n,l in(('stone',S),('floor',F_),('roof',W),('trim',M),('iron',H),('flag',L),('gate_stone',GS),('gate_wood',GW),('gate_iron',GI)):
+    for n,l in(('stone',S),('floor',F_),('roof',W),('trim',M),('iron',H),('flag',L),('gate_stone',GS),('gate_wood',GW),('gate_iron',GI),('gate_dark',GD)):
         V=[];F=[]
         for p in l: o=len(V); V+=list(p.V); F+=[tuple(i+o for i in f) for f in p.F]
         ob=to_obj(Part(V,F,'s'),n); bm=bmesh.new(); bm.from_mesh(ob.data); 
