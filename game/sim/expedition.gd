@@ -101,7 +101,7 @@ func stage() -> Dictionary:
 	if s.school == "C": return _assault(L, r, boss, horde, scene)
 	var hero: bool = s.school == "E"; var n := 7 + L / 2 + (2 if boss else 0); var W: Array = []; var t := 0.0; var deal: Array = (["hero", "EL", "EL", "tornado", "hero", "EL", "EL", "EL", "tornado"] if hero else ["guard", "archer", "catapult", "archer", "guard", "cavalry", "guard", "archer", "catapult", "cavalry"]); var els := ["ice", "thunder", "fire", "arcane"]; var main: String = els[r.randi() % 4]
 	for i in n:
-		var left := (2.0 + 0.62 * L) * (0.75 + 0.55 * i / float(n)) * (0.9 if hero else 1.3) * (1.3 if horde else 1.0); var foes: Array = []; var cols := [1.5, 3.0, 4.5]; if r.randf() < 0.5: cols = [2.0, 4.0]
+		var left := (2.0 + 0.62 * L) * (0.75 + 0.55 * i / float(n)) * (0.9 if hero else 1.19) * (1.3 if horde else 1.0); var foes: Array = []; var cols := [1.5, 3.0, 4.5]; if r.randf() < 0.5: cols = [2.0, 4.0]
 		while left > 0.6 and not cols.is_empty():
 			var c: float = cols.pop_at(r.randi() % cols.size()); var p := r.randf()
 			if left >= 7.0 and L >= 5 and p < 0.35: foes.append(["general", c, 1, 1]); left -= 7.0
@@ -115,7 +115,7 @@ func stage() -> Dictionary:
 	if boss: st.boss = {"col": 3, "hp": 2.6, "t": t - 6.0}
 	return st
 func _assault(L: int, r: RandomNumberGenerator, boss: bool, horde: bool, scene: String) -> Dictionary:
-	var cells := ["R1", "R2", "R3", "R4", "R5", "F1", "F2", "F3", "F4", "F5"]; var start_: Array = []; var W: Array = []; var free := cells.duplicate(); var n := mini(8, 2 + L / 2 + (2 if horde else 0) + (1 if boss else 0)); var put := func(late: bool) -> Array:
+	var cells := ["R1", "R2", "R3", "R4", "R5", "F1", "F2", "F3", "F4", "F5"]; var start_: Array = []; var W: Array = []; var free := cells.duplicate(); var n := mini(8, 2 + L / 2 + ((2 if L > 3 else 1) if horde else 0) + (1 if boss else 0)); var put := func(late: bool) -> Array:
 		var c: String = free.pop_at(r.randi() % free.size()) if not free.is_empty() else cells[r.randi() % 10]; var p := r.randf()
 		if c[0] == "F": return ["guard", c] if late or r.randf() < 0.7 else ["guard", c, 2]
 		if p < 0.16 and L >= 3: return ["catapult", c]
@@ -124,7 +124,7 @@ func _assault(L: int, r: RandomNumberGenerator, boss: bool, horde: bool, scene: 
 	for i in n: start_.append(put.call(false))
 	for i in 3 + L / 3: W.append({"t": 18.0 + i * 17.0, "units": [put.call(true)]}); if L >= 4 and i % 2 == 1: W.append({"t": 26.0 + i * 17.0, "ride": 0})
 	W.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t < b.t); var deck := ["light", "axe", "rocks", "giant", "light", "drum", "axe", "general"] if L >= 4 else ["light", "axe", "giant", "light", "rocks", "drum"]
-	var st := {"mode": "C", "scene": scene, "gate": 10 + L + 2 * (int(s.tier) - 1), "seed": absi(hash([int(s.seed), int(s.row), int(s.col), int(s.hp)])) % 100000, "time": 120, "think": 6, "start": start_, "hand": [], "deck": deck, "cards": ["light", "axe", "giant", "rocks", "drum"] + (["general"] if L >= 4 else []), "waves": W}
+	var st := {"mode": "C", "scene": scene, "gate": (9 if L < 5 else 12) + L + 3 * (int(s.tier) - 1), "seed": absi(hash([int(s.seed), int(s.row), int(s.col), int(s.hp)])) % 100000, "time": 120, "think": 6, "start": start_, "hand": [], "deck": deck, "cards": ["light", "axe", "giant", "rocks", "drum"] + (["general"] if L >= 4 else []), "waves": W}
 	if boss: st.boss = {"col": 0, "hp": 0, "t": 14}
 	return st
 
