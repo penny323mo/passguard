@@ -66,7 +66,7 @@ def rocks():
             f=f'{E}{src}/textures/{src}_{t}_1k.jpg'; shutil.copy(f,f'{OUT}/{src}_{t}.jpg')
 def castle():
     """Gate wall at the near edge. Blender Y+ = Godot -Z; wall top seen from above. Stone colour comes from a triplanar material."""
-    reset(); sc=bpy.context.scene; S=[];W=[];M=[];H=[]
+    reset(); sc=bpy.context.scene; S=[];W=[];M=[];H=[];L=[];GS=[];GW=[];GI=[]
     def box(c,s,l,bev=.03): 
         x=[(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]; p=Part([np.array(q)*np.array(s)/2+np.array(c) for q in x],[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'s'); l.append(mod(p,('BEVEL',dict(width=bev,segments=2))))
     # Body, then two parapets with a paved walk between them. The outer one (towards the enemy) is the taller.
@@ -95,11 +95,26 @@ def castle():
         x=sx*3.05; t=rev([(.80,-.2),(.76,.9),(.74,1.25),(.84,1.33),(.88,1.40),(.88,1.55),(.70,1.55),(.70,1.42),(.02,1.42)],'s',28,sharp=35); t.V*=[1.12,1.12,1]; t.V+=[x,-.98,0]; S.append(t)
         for i in range(10): a=2*math.pi*(i+.5)/10; q=[]; box((0,0,0),(.26,.17,.26),q,.03); q[0].mv(rz(a)); q[0].V+=[x+.885*math.cos(a+math.pi/2),-.98+.885*math.sin(a+math.pi/2),1.66]; S+=q
         r=rev([(.60,1.42),(.62,1.62),(.60,1.64),(.04,2.25),(.01,2.27)],'s',16,sharp=30); r.V+=[x,-.98,0]; W.append(r); M.append(tube([(x,-.98,2.2),(x,-.98,2.65)],[.02,.012],'m',6))
-        f=Part([(x,-.98,2.62),(x,-.98,2.38),(x+.42*1,-1.02,2.56),(x+.40*1,-.96,2.40)],[(0,1,3,2)],'w'); W.append(mod(f,('SOLIDIFY',dict(thickness=.01))))
-    # wooden gate leaves lying flush under the arch and iron bands
-    box((0,-.27,.36),(1.5,.06,.80),M,.02)
+        f=Part([(x,-.98,2.62),(x,-.98,2.38),(x+.42*1,-1.02,2.56),(x+.40*1,-.96,2.40)],[(0,1,3,2)],'w'); L.append(mod(f,('SOLIDIFY',dict(thickness=.01))))
+    # gatehouse on the outer face, shown only to an attacker: piers, arch, two leaves of planks with straps, studs and rings
+    hw,sp,rise=.60,.80,.30; arch=lambda x: sp+rise*math.sqrt(max(0,1-(x/hw)**2))
+    box((0,-.37,1.06),(1.7,.32,.52),GS)
+    for sx in(-1,1):
+        z=.0
+        for k in range(7): h=.19; wd=.34+(.05 if k%2 else 0); box((sx*(hw+.17),-.17,z+h/2+.02),(wd,.34,h-.012),GS,.022); z+=h
+        box((sx*(hw+.17),-.17,1.39),(.46,.42,.07),GS,.02); box((sx*(hw+.17),-.17,1.53),(.30,.30,.22),GS,.03)
+        for bx in(.0,): GI.append(tube([(sx*.13,-.105,.62),(sx*.13,-.085,.62)],[.030,.022],'m',8)); r_=rev([(.050,-.008),(.062,0),(.050,.008)],'m',14); r_.mv(rx(math.pi/2)); r_.V+=[sx*.13,-.085,.565]; GI.append(r_)
+        for zb in(.36,.62,.88):
+            x1=hw*(1 if zb<sp else math.sqrt(max(0,1-((zb-sp)/rise)**2)))-.02; box((sx*(x1+.03)/2,-.115,zb),(x1-.03,.022,.055),GI,.006)
+            for j in range(4): e=ell((sx*(.08+(x1-.12)*j/3),-.102,zb),(.017,.012,.017),'m',6,4); GI.append(e)
+    for k in range(9): # wedge stones of the arch
+        a=math.pi*(k+.5)/9; q=[]; box((0,0,0),(.20,.26,.17),q,.02); q[0].mv(ry(-(a-math.pi/2))); q[0].V+=[(hw+.05)*math.cos(a),-.13,sp+(rise+.07)*math.sin(a)]; GS+=q
+    for k in range(-1,2): box((k*.34,-.30,1.45),(.22,.24,.26),GS,.03)
+    box((0,-.27,1.335),(1.35,.36,.06),GS,.015)
+    for k in range(12): # planks, cut to the arch, no two quite level
+        w=2*hw/12; x=-hw+w*(k+.5); t=arch(abs(x)-w*.3); box((x,-.150+rng.uniform(-.006,.006),(t+.0)/2),(w-.010,.05,t),GW,.008)
     obs=[]
-    for n,l in(('stone',S),('floor',F_),('roof',W),('trim',M),('iron',H)):
+    for n,l in(('stone',S),('floor',F_),('roof',W),('trim',M),('iron',H),('flag',L),('gate_stone',GS),('gate_wood',GW),('gate_iron',GI)):
         V=[];F=[]
         for p in l: o=len(V); V+=list(p.V); F+=[tuple(i+o for i in f) for f in p.F]
         ob=to_obj(Part(V,F,'s'),n); bm=bmesh.new(); bm.from_mesh(ob.data); 
@@ -110,6 +125,7 @@ def castle():
     # vertex occlusion
     sc.render.engine='CYCLES'; sc.cycles.samples=32; w=bpy.data.worlds.new('w'); sc.world=w
     for ob in obs:
+        for o in obs: o.hide_render=o.name.startswith('gate') and not ob.name.startswith('gate') # a defender never sees the gatehouse, nor its shade
         ob.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); ob.data.color_attributes.active_color_index=0; ob.data.materials.append(bpy.data.materials.new('x')); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active=ob; bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
     export(obs,'castle')
 def fort():

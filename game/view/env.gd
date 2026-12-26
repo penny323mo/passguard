@@ -47,6 +47,8 @@ func sides(on: bool) -> void:
 	for m in lit_walls: m.set_shader_parameter("bounce", 0.42 if on else 0.0); m.set_shader_parameter("vcol", 0.10 if on else 1.0) # the model is painted dark on its outer face
 	if door: door.vertex_color_use_as_albedo = not on; door.emission_enabled = on; door.emission = Color(0.115, 0.066, 0.036)
 	ground_plane.position.z = -11.0 + (9.0 if on else 0.0)
+	for n in gatehouse: n.visible = on
+	if pennon: pennon.albedo_color = Color(0.50, 0.085, 0.07) if on else Color(0.10, 0.20, 0.42)
 	for m in flags: m.albedo_color = Color(0.16, 0.34, 0.72) if (flags.find(m) == 0) != on else Color(0.62, 0.10, 0.09)
 	for n in behind: n.visible = on
 	if roof: roof.set_shader_parameter("tint", RED_TILE if on else BLUE_TILE)
@@ -105,14 +107,21 @@ func _stone(c: Color, gain: float, size: float, vcol := 0.0, moss := 0.5) -> Sha
 	m.set_shader_parameter("tint", c); m.set_shader_parameter("gain", gain); m.set_shader_parameter("scale", size); m.set_shader_parameter("vcol", vcol); m.set_shader_parameter("moss", moss); return m
 const BLUE_TILE := Color(0.22, 0.30, 0.46); const RED_TILE := Color(0.60, 0.27, 0.20)
 func _tiles(c: Color) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/roof.gdshader"); m.set_shader_parameter("noise", noise); m.set_shader_parameter("tint", c); return m
-var lit_walls: Array[ShaderMaterial] = []; var door: StandardMaterial3D
+var lit_walls: Array[ShaderMaterial] = []; var door: StandardMaterial3D; var gatehouse: Array[Node3D] = []; var pennon: StandardMaterial3D
 func _castle() -> void:
 	var ms := meshes("castle"); var st := _stone(Color(1.0, 0.95, 0.90), 1.05, 0.55, 1.0)
 	var rf := _tiles(BLUE_TILE)
 	roof = rf; var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
 	var ir := StandardMaterial3D.new(); ir.albedo_color = Color(0.72, 0.74, 0.78); ir.metallic = 0.8; ir.roughness = 0.38
 	var fl := _stone(Color(1.0, 0.94, 0.85), 1.42, 0.9, 1.0); lit_walls = [st]; door = wd
-	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i); if n.begins_with("floor"): i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # paving inside the walls, whose shadow covers it
+	pennon = StandardMaterial3D.new(); pennon.albedo_color = Color(0.10, 0.20, 0.42); pennon.roughness = 0.9; pennon.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# the attacker's goal. It faces away from the sun, so a little of the field's light is given back by hand
+	var gw := StandardMaterial3D.new(); gw.albedo_texture = tx("dead_tree_trunk_diff"); gw.uv1_triplanar = true; gw.uv1_scale = Vector3(3.0, 0.9, 3.0); gw.albedo_color = Color(0.86, 0.60, 0.42); gw.roughness = 0.85; gw.vertex_color_use_as_albedo = true; gw.emission_enabled = true; gw.emission_texture = gw.albedo_texture; gw.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; gw.emission = Color(0.80, 0.54, 0.36)
+	var gi := StandardMaterial3D.new(); gi.albedo_color = Color(0.20, 0.20, 0.22); gi.metallic = 0.5; gi.roughness = 0.5; gi.emission_enabled = true; gi.emission = Color(0.055, 0.055, 0.062)
+	for n: String in ms.keys():
+		if not n.begins_with("gate"): continue
+		var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = st if n.ends_with("stone") else (gw if n.ends_with("wood") else gi); i.position = Vector3(0, -0.22, 0.62); i.visible = false; add_child(i); gatehouse.append(i); ms.erase(n)
+	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = pennon if n.begins_with("flag") else fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i); if n.begins_with("floor"): i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # paving inside the walls, whose shadow covers it
 func _fort() -> void:
 	## Stone lane between two walls. Left walls are the right ones turned round, so both inner faces look at the lane.
 	var ms := meshes("fort"); var stone := _stone(Color(1.0, 0.92, 0.85), 1.10, 0.55, 0.0, 0.25); var fl := _stone(Color(1.0, 0.92, 0.82), 1.4, 0.9, 0.0, 0.25)
