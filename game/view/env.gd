@@ -81,7 +81,7 @@ func _beyond() -> void: ## what stands behind the enemy wall in attack mode: a w
 var house := {}
 func _sides() -> void:
 	## Only for wide screens: the wall and the forest go on past the phone view. Nothing here touches the battlefield.
-	for c in castle_parts.duplicate(): for sx in [-1.0, 1.0]: var i := MeshInstance3D.new(); i.mesh = c.mesh; i.material_override = c.material_override; i.position = c.position + Vector3(sx * 9.0, 0, 0); add_child(i)
+	for c in castle_parts.duplicate(): for sx in [-1.0, 1.0]: var i := MeshInstance3D.new(); i.mesh = c.mesh; i.material_override = c.material_override; i.position = c.position + Vector3(sx * 9.0, 0, 0); i.cast_shadow = c.cast_shadow; add_child(i)
 	if scene == "fort": return
 	_forest(func(side: float, z: float) -> void: for x in [7.6, 9.6, 11.8, 14.2, 16.8]: _tree(side * (x + rng.randf_range(-0.6, 0.6)), z + rng.randf_range(-0.6, 0.6), rng.randf_range(0.95, 1.35)), 2.1, 2.6)
 	var xf := []
@@ -112,7 +112,7 @@ func _castle() -> void:
 	roof = rf; var wd := StandardMaterial3D.new(); wd.albedo_color = Color(1.0, 0.80, 0.62); wd.albedo_texture = tx("dead_tree_trunk_diff"); wd.uv1_triplanar = true; wd.uv1_scale = Vector3.ONE * 2.2; wd.roughness = 0.85; wd.vertex_color_use_as_albedo = true
 	var ir := StandardMaterial3D.new(); ir.albedo_color = Color(0.72, 0.74, 0.78); ir.metallic = 0.8; ir.roughness = 0.38
 	var fl := _stone(Color(1.0, 0.94, 0.85), 1.42, 0.9, 1.0); lit_walls = [st]; door = wd
-	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i)
+	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i); if n.begins_with("floor"): i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # paving inside the walls, whose shadow covers it
 func _fort() -> void:
 	## Stone lane between two walls. Left walls are the right ones turned round, so both inner faces look at the lane.
 	var ms := meshes("fort"); var stone := _stone(Color(1.0, 0.92, 0.85), 1.10, 0.55, 0.0, 0.25); var fl := _stone(Color(1.0, 0.92, 0.82), 1.4, 0.9, 0.0, 0.25)
@@ -132,7 +132,7 @@ func _fort() -> void:
 	for n: String in ms:
 		var k := n.get_slice("_", 0)
 		if k == "banner": continue
-		multi(ms[n], M[n.get_slice("_", 1)], xf[k], not n.ends_with("dark"))
+		multi(ms[n], M[n.get_slice("_", 1)], xf[k], not n.ends_with("dark") and not n.ends_with("floor"))
 	for c in 2: var bm := StandardMaterial3D.new(); bm.albedo_color = Color(0.16, 0.34, 0.72) if c == 0 else Color(0.62, 0.10, 0.09); flags.append(bm); bm.roughness = 0.9; bm.cull_mode = BaseMaterial3D.CULL_DISABLED; multi(ms["banner"], bm, ban[c])
 	var fire := []; var glow := []
 	for p: Vector3 in flames: fire.append(Transform3D(Basis().scaled(Vector3(0.30, 0.52, 0.30)), p + Vector3(0, 0.17, 0))); glow.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * 2.6), Vector3(p.x - signf(p.x) * 0.35, 0.02, p.z)))

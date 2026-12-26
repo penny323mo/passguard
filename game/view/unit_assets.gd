@@ -27,7 +27,7 @@ func _init(n: String, bones := false) -> void:
 		if l == 3 and not FileAccess.file_exists(p): lods.append(lods[1]); continue # large or rare units keep the fine mesh
 		lods.append(_mesh(p if FileAccess.file_exists(p) else "%s_lod1.mesh.bin" % b, bones) if l != 0 or not Platform.web() else null)
 
-	shade = lods[2] if bones else _joined(lods[2])
+	shade = lods[2] if bones else _joined(_mesh(b + "_shadow.mesh.bin", false))
 
 static func _joined(m: ArrayMesh) -> ArrayMesh: ## a shadow needs positions and bones only, so vertices split for texture or shading become one again
 	var a := m.surface_get_arrays(0); var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var I: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]; var W: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]; var seen := {}; var to := PackedInt32Array(); to.resize(P.size()); var p := PackedVector3Array(); var bi := PackedFloat32Array(); var bw := PackedFloat32Array()

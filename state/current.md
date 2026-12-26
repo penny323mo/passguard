@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.4：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.5：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,11 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.5：士兵減負，外觀不變（EVD-081）
+- `tools/pipeline/lean.gd`：用引擎內置減面法（保護法線及貼圖接縫）。近景兵 2,900 → 約 2,000 三角形，影子 1,100 → 約 550；牆面及樓面鋪石不再投影。兵數、動作及影子數量不變。
+- 160 人同一種子第 11 秒前後，每畫面三角形（不計多重實例的場景物）91.1 萬 → 67.0 萬（-26%）。遠近對照圖肉眼無可見差別。
+- 突擊軍第 3 階起後段城門加厚。
 
 ## v1.3.4：瓦片及主視覺（EVD-080）
 - 瓦片改用模型本身的面向，遠處及塔頂不再有雜點；主畫面以現時的瓦面、石牆及布料重新渲染。
