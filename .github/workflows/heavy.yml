@@ -6,6 +6,7 @@ on:
       runs: { description: 'expeditions per school and tier, 0 to skip', default: '20' }
       stages: { description: 'yes: play every stage on both addresses', default: '' }
       cost: { description: 'releases to compare for drawing cost, separated by spaces, empty to skip', default: '' }
+      parts: { description: 'parts to switch off one at a time in the last release compared, e.g. noshadow nocrowd', default: '' }
 permissions: { contents: read }
 env: { GODOT_VERSION: 4.7.2 }
 jobs:
@@ -43,8 +44,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 24, cache: npm, cache-dependency-path: tests/backend/package-lock.json }
       - run: cd tests/backend && npm ci --ignore-scripts
-      - env: { GH_TOKEN: "${{ github.token }}", TAGS: "${{ inputs.cost }}" }
+      - env: { GH_TOKEN: "${{ github.token }}", TAGS: "${{ inputs.cost }}", PARTS: "${{ inputs.parts }}" }
         run: |
           mkdir srv; L=""; for t in $TAGS; do gh release download "$t" -R "$GITHUB_REPOSITORY" -p PassGuard-web.zip -O "$t.zip"; mkdir "srv/$t"; unzip -q "$t.zip" -d "srv/$t"; f="$t"; done
-          for k in 1 2 3; do for t in $TAGS; do L="$L forest$k@$t=scene=forest&load=1 fort$k@$t=scene=fort&load=1"; done; done
+          for k in 1 2 3; do for t in $TAGS; do L="$L forest$k@$t=scene=forest&load=1 fort$k@$t=scene=fort&load=1"; done; for x in $PARTS; do L="$L forest$k-$x@$f=scene=forest&load=1&x=$x fort$k-$x@$f=scene=fort&load=1&x=$x"; done; done
           (cd srv && python3 -m http.server 8000 >/dev/null 2>&1 &); sleep 2; PROFILE_DIR=$(mktemp -d) node tools/gpu_cost.mjs "http://127.0.0.1:8000/$f/" cost.json 12 $L
