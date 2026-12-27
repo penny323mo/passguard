@@ -8,8 +8,8 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp,
 void fragment() {
 	vec2 uv = q.xy / q.w * vec2(0.5, -0.5) + 0.5; float wood = smoothstep(3.3, 4.6, abs(wp.x)); float t = TIME * 1.1 + wp.x * 1.7 + wp.z * 1.3;
 	uv += vec2(sin(t) + 0.5 * sin(t * 2.3 + wp.z), 0.5 * cos(t * 0.8)) * 0.0007 * wood; // leaves stir, the road does not
-	vec3 c = texture(plate, uv).rgb; vec3 l = c * c * 1.6 * gain; float y = dot(l, vec3(0.3, 0.6, 0.1)); l = mix(vec3(y), l, 0.84) * tone * pow(max(y, 0.004) / 0.42, -0.30); float a = pow(max(texture(dusk, uv).r, 0.02), 0.62);
+	vec3 c = texture(plate, uv).rgb; vec3 l = c * c * 1.6 * gain; float y = dot(l, vec3(0.3, 0.6, 0.1)); l = mix(vec3(y), l, 0.84) * tone * pow(max(y, 0.004) / 0.42, -0.30); float fine = texture(dusk, uv).r, soft = texture(dusk, uv, 2.5).r; float a = pow(max(mix(soft, fine, smoothstep(0.08, 0.25, abs(fine - soft))), 0.02), 0.72); // smooth on open ground, sharp where painted shade begins
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0;
 	EMISSION = l * a * vec3(0.92, 0.98, 1.12); sunlit = l * (1.0 - a);
 }
-void light() { DIFFUSE_LIGHT += sunlit * mix(1.0, ATTENUATION, live) / PI; }
+void light() { DIFFUSE_LIGHT += sunlit * mix(1.0, clamp((ATTENUATION - 0.2) / 0.8, 0.0, 1.0), live) / PI; } // the sun lets a fifth through its shade for the soldiers; painted shade has none, so neither has theirs on the ground

@@ -72,11 +72,39 @@ if KIND=='forest':
 for _ in range(int(area*(9 if TALL else 5))): # loose stones on and beside the road
     x=g.uniform(-min(half,4.5),min(half,4.5)); z=g.uniform(z0,z1); put(stones[g.integers(len(stones))],x,z,.022+.05*g.random()**3+(.05*g.random() if abs(x)>2.6 else 0),tilt=.8)
 # ---- masonry: the game's own models, dressed in scanned stone; roofs are laid tile by tile
-M4=__import__('mathutils').Matrix; stone=surface('wall','rock_wall_08',.62,(1.95,1.76,1.52) if KIND=='forest' else (1.9,1.62,1.36),1.2); pave=surface('pave','rock_wall_08',.95,(1.75,1.55,1.30),1.); oak=surface('oak','brown_leather',.9,(.95,.72,.50),.8); steel=surface('steel','rusty_metal_02',.8,(.5,.5,.55),.4)
+M4=__import__('mathutils').Matrix; stone=surface('wall','rock_wall_08',.62,(1.95,1.76,1.52) if KIND=='forest' else (1.9,1.62,1.36),1.2); pave=surface('pave','rock_wall_08',.95,(1.75,1.55,1.30),1.); steel=surface('steel','rusty_metal_02',.8,(.5,.5,.55),.4)
 def plain(n,c,rough=.9): m,t,b_=new(n); b_.inputs['Base Color'].default_value=(*c,1); b_.inputs['Roughness'].default_value=rough; return m
 dark=plain('dark',(.01,.01,.012)); own,foe=plain('blue',(.035,.09,.30)),plain('red',(.30,.022,.018))
+def timber(n,c): # sawn boards: long grain, a dark gap every hand's width, no two boards alike
+    m,t,b_=new(n); L=t.links.new; N=t.nodes.new; co=N('ShaderNodeTexCoord'); mp=N('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(5,5,60); L(co.outputs['Object'],mp.inputs[0]); gr=N('ShaderNodeTexNoise'); gr.inputs['Scale'].default_value=1.; gr.inputs['Detail'].default_value=9; gr.inputs['Distortion'].default_value=.6; L(mp.outputs[0],gr.inputs[0])
+    sx=N('ShaderNodeSeparateXYZ'); L(co.outputs['Object'],sx.inputs[0]); mu=N('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=11.; L(sx.outputs[2],mu.inputs[0]); fl=N('ShaderNodeMath'); fl.operation='FLOOR'; L(mu.outputs[0],fl.inputs[0]); fr=N('ShaderNodeMath'); fr.operation='FRACT'; L(mu.outputs[0],fr.inputs[0]); wn=N('ShaderNodeTexWhiteNoise'); wn.noise_dimensions='1D'; L(fl.outputs[0],wn.inputs['W'])
+    gp=N('ShaderNodeValToRGB'); e=gp.color_ramp.elements; e[0].position=.0; e[0].color=(.06,.06,.06,1); e[1].position=.12; e[1].color=(1,1,1,1); L(fr.outputs[0],gp.inputs[0]); cr=N('ShaderNodeValToRGB'); e=cr.color_ramp.elements; e[0].position=.30; e[0].color=(*[x*.38 for x in c],1); e[1].position=.72; e[1].color=(*[x*1.35 for x in c],1); L(gr.outputs[0],cr.inputs[0])
+    def mul(a,b,f=1.): q=N('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type='MULTIPLY'; q.inputs[0].default_value=f; L(a,q.inputs[6]); L(b,q.inputs[7]); return q.outputs[2]
+    L(mul(mul(cr.outputs[0],gp.outputs[0]),wn.outputs[0],.45),b_.inputs['Base Color']); b_.inputs['Roughness'].default_value=.78; ad=N('ShaderNodeMath'); ad.operation='MULTIPLY_ADD'; L(gr.outputs[0],ad.inputs[0]); ad.inputs[1].default_value=.35; L(gp.outputs[0],ad.inputs[2]); bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.7; bp.inputs['Distance'].default_value=.012; L(ad.outputs[0],bp.inputs['Height']); L(bp.outputs[0],b_.inputs['Normal']); return m
+oak=timber('oak',(.165,.092,.046)); gable_=timber('gable',(.215,.140,.082)); under_=plain('under',(.085,.034,.020))
+def flagcloth(o,c): # each cloth of the mesh on its own
+    X=np.array([v.co.x for v in o.data.vertices])
+    if X.min()<-1 and X.max()>1:
+        import bmesh
+        halves=[]
+        for s_ in(-1,1): h=o.copy(); h.data=o.data.copy(); b=bmesh.new(); b.from_mesh(h.data); bmesh.ops.delete(b,geom=[v for v in b.verts if v.co.x*s_<0],context='VERTS'); b.to_mesh(h.data); b.free(); halves.append(flagcloth_(h,c))
+        me=halves; V=[];F=[];C=[]
+        for h in me: n0=len(V); V+=[tuple(v.co) for v in h.data.vertices]; F+=[tuple(n0+k for k in f.vertices) for f in h.data.polygons]; C+=[tuple(q.color) for q in h.data.color_attributes['t'].data]
+        r=mesh('flags',V,F,CLOTH_); at=r.data.color_attributes.new('t','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.array(C,'f4').ravel()); r.hide_render=True; return r
+    return flagcloth_(o,c)
+def flagcloth_(o,c): # woven, sun-bleached, hanging in folds, with a worn gold edge and a ring for a device
+    import bmesh
+    b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.triangulate(b,faces=b.faces)
+    for _ in range(7):
+        ed=[e for e in b.edges if e.calc_length()>.03]
+        if not ed: break
+        bmesh.ops.subdivide_edges(b,edges=ed,cuts=1); bmesh.ops.triangulate(b,faces=b.faces)
+    b.to_mesh(o.data); b.free(); me=o.data; P=np.array([v.co for v in me.vertices]); lo,hi=P.min(0),P.max(0); sz=np.maximum(hi-lo,1e-5); thin=int(sz.argmin()); up=2 if thin!=2 else 1; ac=[k for k in range(3) if k not in(thin,up)][0]; u,v=(P[:,ac]-lo[ac])/sz[ac],(P[:,up]-lo[up])/sz[up]; W_=sz[ac]
+    P[:,thin]+=.16*W_*(1-v*.8)*np.sin(u*8.5+v*1.6)*.6+.03*W_*np.sin(u*23+v*5); edge=np.minimum(np.minimum(u,1-u)*W_,v*sz[up]); r=np.hypot((u-.5)*W_,(v-.56)*sz[up])/W_; gold=np.clip((.055*W_-abs(edge-.09*W_))/.02/W_,0,1)+np.clip((.035-abs(r-.23))/.012,0,1)+np.clip((.10-r)/.02,0,1); gold=np.clip(gold,0,1)[:,None]*(.55+.4*g.random((len(P),1))); fade=(.70+.45*v+.16*np.sin(u*31)*np.sin(v*19)+.10*g.normal(size=len(P)))[:,None]; C=np.array(c)*fade*(1-gold)+np.array([.34,.22,.075])*gold
+    me.vertices.foreach_set('co',P.astype('f4').ravel()); at=me.color_attributes.new('t','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.c_[np.clip(C,.002,1),np.ones(len(C))].astype('f4').ravel()); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); base(o,CLOTH_); return o
 def tilemat(n,c):
     m,t,b_=new(n); L=t.links.new; vc=t.nodes.new('ShaderNodeVertexColor'); vc.layer_name='t'; q=t.nodes.new('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type='MULTIPLY'; q.inputs[0].default_value=1; L(vc.outputs[0],q.inputs[6]); q.inputs[7].default_value=(*c,1); L(q.outputs[2],b_.inputs['Base Color']); b_.inputs['Roughness'].default_value=.62; return m
+CLOTH_=tilemat('cloth',(1,1,1)); CLOTH_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.93; OWN_C,FOE_C=(.028,.060,.165),(.175,.026,.020)
 BLUE,RED=tilemat('tb',(.050,.095,.20)),tilemat('tr',(.21,.055,.028)); 
 def tiles(o,size,mat): # rows of slightly uneven, rounded tiles on every slope of a roof
     me=o.data; w_,h_=.105*size,.135*size; V=[];F=[];C=[]
@@ -111,8 +139,9 @@ def many(o,ms):
 K=parts('castle'); shift=[M4.Translation(Vector(G(dx,-.22,.62))) for dx in([0] if TALL else [-9,0,9])]
 for n,o in K.items():
     if n.startswith('gate'): continue # the enemy's gate breaks, so the game draws it
-    if n=='roof': o.hide_render=True; under=base(o,dark); many(under,shift); q=tiles(o,1.,RED if ATT else BLUE); q.hide_render=True; many(q,shift); continue
-    many(base(o,dict(stone=stone,trim=stone,floor=pave,iron=steel,flag=foe if ATT else own).get(n,stone)),shift)
+    if n=='roof': o.hide_render=True; under=base(o,under_); many(under,shift); q=tiles(o,1.,RED if ATT else BLUE); q.hide_render=True; many(q,shift); continue
+    if n=='flag': many(flagcloth(o,FOE_C if ATT else OWN_C),shift); continue
+    many(base(o,dict(stone=stone,trim=stone,floor=pave,iron=steel).get(n,stone)),shift)
 rot=lambda a_: M4.Rotation(a_,4,'Z')
 if KIND=='fort':
     T=parts('fort'); xf=dict(a=[],b=[],h=[]); ban=[[],[]]
@@ -126,8 +155,8 @@ if KIND=='fort':
     if ATT: xf['h']+=[M4.Translation(Vector(G((c-3)*2.7,-.25,5.6+r_*3.1)))@rot(g.uniform(-.15,.15)+(math.pi/2 if (c+r_)%2 else 0)) for r_ in range(4) for c in range(7)]
     for n,o in T.items():
         k,_,part=n.partition('_')
-        if k=='banner': many(base(o,own),ban[0 if not ATT else 1]); q=o.copy(); q.data=o.data.copy(); base(q,foe); many(q,ban[1 if not ATT else 0]); continue
-        if part=='roof': o=mesh('gable',[G(x,y,z) for x,y,z in((1.28,1.50,1.5),(1.28,1.50,-1.5),(0,2.83,-1.5),(0,2.83,1.5),(-1.28,1.50,-1.5),(-1.28,1.50,1.5))],[(0,1,2,3),(4,5,3,2),(0,3,5),(1,4,2)],dark,False); o.hide_render=True; many(o,xf[k]); q=tiles(o,1.5,RED); q.hide_render=True; many(q,xf[k]); continue
+        if k=='banner': q=o.copy(); q.data=o.data.copy(); many(flagcloth(o,OWN_C),ban[0 if not ATT else 1]); many(flagcloth(q,FOE_C),ban[1 if not ATT else 0]); continue
+        if part=='roof': o=mesh('gable',[G(x,y,z) for x,y,z in((1.28,1.50,1.5),(1.28,1.50,-1.5),(0,2.83,-1.5),(0,2.83,1.5),(-1.28,1.50,-1.5),(-1.28,1.50,1.5))],[(0,1,2,3),(4,5,3,2),(0,3,5),(1,4,2)],gable_,False); o.hide_render=True; many(o,xf[k]); q=tiles(o,1.5,RED); q.hide_render=True; many(q,xf[k]); continue
         many(base(o,dict(stone=stone,floor=pave,wood=oak,iron=steel,dark=dark)[part]),xf[k])
 elif ATT:
     for _ in range(150 if TALL else 330): x=g.uniform(-half,half) if not TALL else g.uniform(-5,5); z=g.uniform(4.3,z1); T_=(trees,trees2,sears)[int(g.integers(3))]; put(T_[g.integers(len(T_))],x,z,g.uniform(2.,2.7))

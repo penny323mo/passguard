@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.2：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.3：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -39,6 +39,11 @@ M1_PRODUCTION
 
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
+
+## v1.5.3：影與場景一致（EVD-103）
+- 兵、投石砲的影原本只有八成力度，並帶雜點，在石堡幾乎看不見；現在與預繪的牆影、樹影深淺及顏色一致。
+- **本機測試**：腳本 27、規則及應用 182/0、介面 28/0、觸控 0 失敗、Playwright 20/20。系統音訊紀錄 0 次。iPhone 流暢度未量度。
+- **下一版**：`field.py` 已加木紋、布旗紋章、木板山牆及塔頂底層，低解像度檢查通過；正式場景圖排在 12 月 28 日 06:00 後渲染。
 
 ## v1.5.2：兵影及樹蔭（EVD-102）
 - **全關卡測試**：run 52088545767，兩個網址各 19 關跑到結算，0 失敗。
