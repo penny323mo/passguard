@@ -1,6 +1,6 @@
 // Every page on every shape of screen: nothing to press may be cut off, and an installed app must fill the glass.  node fit.test.mjs <url> [shots dir]
-import { createRequire } from 'node:module'; import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os';
-const pp = createRequire(new URL('../backend/package.json', import.meta.url))('puppeteer-core'); const [url, out] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os';
+import pp from './quiet_browser.mjs'; const [url, out] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
 const prof = mkdtempSync(tmpdir() + '/pg-fit-'), b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
 let fails = 0; const ok = (id, c, note = '') => { fails += !c; console.log((c ? 'PASS ' : 'FAIL ') + id + '  ' + note); }, wait = ms => new Promise(r => setTimeout(r, ms));
 // 669x951 is the Owner's foldable, open, as an installed app; `short` is what iOS leaves out of innerHeight there

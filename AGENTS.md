@@ -32,6 +32,14 @@ Owner 只負責產品方向、玩法、美術方向、正常遊玩及最終驗�
 - 使用或修改其他專案的 Supabase、Vercel、GitHub 資源；更改任何 repo 的公開狀態；升級付費方案。
 - 以 Mac 結果代替 iPhone 驗收。
 
+## 自動化測試必須靜音（Owner 指示，2026-12-27）
+Owner 在家會聽到這部 Mac 的喇叭。所有 session 及 subagent 的測試、截圖、錄影及量度都不可發聲：
+- Godot 只經 `tools/godot.sh` 啟動（已加 `--audio-driver Dummy`），包括臨時腳本。
+- Chrome／puppeteer 只經 `tests/web/quiet_browser.mjs` 啟動（已加 `--mute-audio`）。
+- Playwright 的 `test` 只由 `tests/e2e/quiet.mjs` 匯入（WebKit 沒有靜音參數，頁面載入前令音訊引擎保持暫停）。
+- 新增啟動方式時，須用 `/usr/bin/log show` 查 `com.apple.coreaudio` 的 `setPlayState Started`，確認沒有紀錄。
+- 只可改測試路徑；玩家版照常有聲。不可更改系統音量或停止其他程式。
+
 ## 須先獲 Owner 批准
 - 安裝新依賴或工具。
 - GitHub 或 Supabase 付費、任何破壞性 migration。

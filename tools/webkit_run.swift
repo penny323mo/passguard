@@ -3,7 +3,7 @@ import AppKit
 import WebKit
 let a = CommandLine.arguments, app = NSApplication.shared; app.setActivationPolicy(.accessory)
 let w = NSWindow(contentRect: NSRect(x: 60, y: 60, width: 402, height: 874), styleMask: [.titled], backing: .buffered, defer: false)
-let cf = WKWebViewConfiguration(); cf.websiteDataStore = .nonPersistent(); let v = WKWebView(frame: w.contentView!.bounds, configuration: cf); w.contentView!.addSubview(v); w.title = "PassGuard WebKit test"; w.orderFrontRegardless()
+let cf = WKWebViewConfiguration(); cf.websiteDataStore = .nonPersistent(); cf.userContentController.addUserScript(WKUserScript(source: "for (const n of ['AudioContext', 'webkitAudioContext']) { const A = window[n]; if (A) window[n] = class extends A { constructor(...a) { super(...a); super.suspend().catch(() => {}); } resume() { return Promise.resolve(); } }; }", injectionTime: .atDocumentStart, forMainFrameOnly: false)); /* tests are silent */ let v = WKWebView(frame: w.contentView!.bounds, configuration: cf); w.contentView!.addSubview(v); w.title = "PassGuard WebKit test"; w.orderFrontRegardless()
 v.load(URLRequest(url: URL(string: a[1])!)); let t0 = Date(); var shot = false
 Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
     let t = Date().timeIntervalSince(t0)

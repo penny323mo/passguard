@@ -1,6 +1,6 @@
 // slow_phone.mjs <url> <pixel ratio> <seconds>: overloads this Mac's GPU with a huge canvas and prints how the automatic 3D resolution answers. Not an iPhone measurement.
-import { createRequire } from 'node:module'; import { mkdtempSync, rmSync } from 'node:fs';
-const pp = createRequire(new URL('../tests/backend/package.json', import.meta.url))('puppeteer-core'); const [url, dsf, secs, extra = ''] = process.argv.slice(2);
+import { mkdtempSync, rmSync } from 'node:fs';
+import pp from '../tests/web/quiet_browser.mjs'; const [url, dsf, secs, extra = ''] = process.argv.slice(2);
 const prof = mkdtempSync(process.env.PROFILE_DIR + '/slow-'), b = await pp.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
 const p = await b.newPage(); await p.setViewport({ width: 402, height: 874, deviceScaleFactor: +dsf, isMobile: true, hasTouch: true });
 await p.evaluateOnNewDocument(() => { window.__rows = []; if (location.search.includes('half=1')) { const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(() => r(f)); } let g; Object.defineProperty(window, 'PG', { get: () => g, set: v => { g = v; const t = v.tick; if (t) v.tick = function (r) { window.__rows.push(r); return t.apply(this, arguments); }; }, configurable: true }); });

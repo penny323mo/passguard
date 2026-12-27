@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Rules of the real game, then every stage with three players, split over processes. Not zero when anything fails or a script breaks.
-G=${GODOT:-/Volumes/Ext/GameProjects/PassGuard/tools/godot/Godot.app/Contents/MacOS/Godot}; R=${0:a:h}/..; T=$(mktemp -d)
+G=${0:a:h}/../tools/godot.sh; R=${0:a:h}/..; T=$(mktemp -d)
 run() { $G --headless --path $R/game --script ${R:a}/tests/battle_tests.gd -- $@ > $T/${1:-0} 2>&1; }
 for g in "A01 A02 A03" "A04 A05 A06" "B01 B02 B03" "B04 B05" "B06" "C01 C02 C03" "C04 C05 C06"; do run ${=g} & done; wait
 $G --headless --path $R/game --script ${R:a}/tests/app_tests.gd > $T/app 2>&1 &

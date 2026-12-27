@@ -1,6 +1,6 @@
 // Goes on expeditions with a finger on every page; a scripted ally fights the battles at triple speed.  node run.test.mjs <url> [shots dir] [W] [H]
-import { createRequire } from 'node:module'; import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os';
-const pp = createRequire(new URL('../backend/package.json', import.meta.url))('puppeteer-core'); const [url, out, w_ = 402, h_ = 874] = process.argv.slice(2), W = +w_, H = +h_; if (out) mkdirSync(out, { recursive: true });
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os';
+import pp from './quiet_browser.mjs'; const [url, out, w_ = 402, h_ = 874] = process.argv.slice(2), W = +w_, H = +h_; if (out) mkdirSync(out, { recursive: true });
 const prof = mkdtempSync(tmpdir() + '/pg-run-'), b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
 const p = await b.newPage(), errs = [], cut = []; let fails = 0, n = 0; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const ok = (id, c, note = '') => { fails += !c; console.log((c ? 'PASS ' : 'FAIL ') + id + '  ' + note); }, wait = ms => new Promise(r => setTimeout(r, ms)), st = () => p.evaluate(() => PG.state ? JSON.parse(PG.state) : {}); const seen = new Set();

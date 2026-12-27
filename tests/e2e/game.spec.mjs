@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './quiet.mjs';
 const errors = new WeakMap(); const last = p => p.evaluate(() => PG.diag().rows.at(-1)); const rows = (p, n) => p.waitForFunction(n => PG.diag().rows.length >= n, n, { timeout: 30000 });
 const open = async (page, q = '') => { const e = []; errors.set(page, e); page.on('pageerror', x => e.push(x.message)); page.on('console', m => { if (m.type() === 'error') e.push(m.text()); }); await page.goto(q); await page.waitForFunction(() => window.__ready === true, null, { timeout: 40000 }); };
 test.afterEach(async ({ page }) => { expect(errors.get(page) || []).toEqual([]); });

@@ -1,6 +1,6 @@
 // web_verify.mjs <url> [outdir] [--bench=30,160] [--secs=20] [--fixed] [--quick] : drives the installed Chrome in its own empty profile.
-import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os';
-const puppeteer = createRequire(new URL('../tests/backend/package.json', import.meta.url))('puppeteer-core');
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os';
+import puppeteer from '../tests/web/quiet_browser.mjs';
 const [url, out = '.'] = process.argv.slice(2).filter(a => !a.startsWith('--')), opt = Object.fromEntries(process.argv.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')));
 mkdirSync(out, { recursive: true }); const prof = `${process.env.PROFILE_DIR || tmpdir()}/pg-chrome-${process.pid}`; let bad = 0; const res = {};
 const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, x); res[n] = { ok: !!c, x }; };

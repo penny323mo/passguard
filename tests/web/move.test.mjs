@@ -1,6 +1,6 @@
 // Carries progress from one browser store to another, as between Safari and the home-screen app.  node move.test.mjs <url> [shots dir]
-import { createRequire } from 'node:module'; import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { createHash } from 'node:crypto';
-const pp = createRequire(new URL('../backend/package.json', import.meta.url))('puppeteer-core'); const [url, out] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { createHash } from 'node:crypto';
+import pp from './quiet_browser.mjs'; const [url, out] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
 const prof = mkdtempSync(tmpdir() + '/pg-move-'), b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
 let fails = 0; const ok = (id, c, note = '') => { fails += !c; console.log((c ? 'PASS ' : 'FAIL ') + id + (note ? '  ' + note : '')); }, wait = ms => new Promise(r => setTimeout(r, ms)), errs = [], W = 402, H = 874;
 const open = async () => { const c = await b.createBrowserContext(), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); return p; };

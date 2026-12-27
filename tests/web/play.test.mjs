@@ -1,6 +1,6 @@
 // Plays the published build with real touch input in Chrome at phone size: menus, card drag, squad drag, pause, reload and resume.  node play.test.mjs <url> [shots dir]
-import { createRequire } from 'node:module'; import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os';
-const pp = createRequire(new URL('../backend/package.json', import.meta.url))('puppeteer-core'); const [url, out] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os';
+import pp from './quiet_browser.mjs'; const [url, out] = process.argv.slice(2); if (out) mkdirSync(out, { recursive: true });
 const prof = mkdtempSync(tmpdir() + '/pg-play-'), b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run', '--autoplay-policy=no-user-gesture-required'] });
 const p = await b.newPage(), errs = []; let fails = 0; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
 const W = 402, H = 874, U = H / 2622; await p.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); // U: game units to CSS pixels

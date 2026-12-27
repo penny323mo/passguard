@@ -1,6 +1,6 @@
 // update.test.mjs <dist> : W06 update, broken download, corrupted file and rollback, plus W03 touch drag and W08 background, in the installed Chrome.
-import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, rmSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os';
-const pp = createRequire(new URL('../backend/package.json', import.meta.url))('puppeteer-core'); const dist = process.argv[2]; const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', png: 'image/png' };
+import { createServer } from 'node:http'; import { readFileSync, rmSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os';
+import pp from './quiet_browser.mjs'; const dist = process.argv[2]; const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', json: 'application/json', png: 'image/png' };
 const base = JSON.parse(readFileSync(dist + '/version.json')), sha = b => createHash('sha256').update(b).digest('hex');
 const make = tag => { const css = Buffer.concat([readFileSync(dist + '/app.css'), Buffer.from(`\n:root{--tag:${tag}}\n`)]); return { css, v: { version: 'test-' + tag, files: base.files.map(f => f.path === 'app.css' ? { path: 'app.css', size: css.length, sha256: sha(css) } : f) } }; };
 const V = { one: make('one'), two: make('two') }; let cur = 'one', fault = '';

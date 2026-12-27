@@ -1,6 +1,6 @@
 // web_record.mjs <url> <out.mp4> <secs> <shotdir> : real-time capture of the running web game in Chrome (no offline rendering), plus full-size screenshots
-import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { rmSync } from 'node:fs';
-const pp = createRequire(new URL('../tests/backend/package.json', import.meta.url))('puppeteer-core'); const [url, out, secs, dir] = process.argv.slice(2), prof = `${process.env.PROFILE_DIR}/pg-chrome-r${process.pid}`;
+import { spawn } from 'node:child_process'; import { rmSync } from 'node:fs';
+import pp from '../tests/web/quiet_browser.mjs'; const [url, out, secs, dir] = process.argv.slice(2), prof = `${process.env.PROFILE_DIR}/pg-chrome-r${process.pid}`;
 const b = await pp.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run', '--window-size=804,1748'] });
 const go = async (dpr, q) => { const p = await b.newPage(); await p.setViewport({ width: 402, height: 874, deviceScaleFactor: dpr, isMobile: true, hasTouch: true }); await p.goto(url + q); await p.waitForFunction('window.__ready===true', { timeout: 60000 }); return p; };
 let p = await go(2, '?dense=1&auto=1'); const c = await p.createCDPSession(); let last = null, n = 0, got = 0; const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'h264_videotoolbox', '-b:v', '12M', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });

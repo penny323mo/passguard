@@ -1,5 +1,5 @@
 // Adds up what the page asks WebGL to keep: textures, drawing surfaces and buffers, at iPhone pixel size.  node gpu_memory.mjs <url>
-import { createRequire } from 'node:module'; const pp = createRequire(new URL('../backend/package.json', import.meta.url))('puppeteer-core');
+import pp from './quiet_browser.mjs';
 const b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--no-first-run'] }), p = await b.newPage();
 await p.evaluateOnNewDocument(() => {
   const G = WebGL2RenderingContext.prototype, M = window.__m = { items: new Map(), peak: 0, now: 0 }; let id = 0; const key = o => o.__k || (o.__k = ++id);
