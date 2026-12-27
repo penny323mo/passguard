@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.4：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.5：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,10 +40,12 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一版 v1.5.5（未發佈）
+## v1.5.5：兵與戰場同一種光（EVD-105，PG-REQ-128）
 - 手機變慢時，特效光由八盞減至四盞、兩盞，與解像度一同調整（本機測試通過，未在 iPhone 量度）。
 - 攻城關的守城弓兵不再是粉紅色：灰藍布轉紅時改為完整的深紅羊毛色。
-- 石堡及樹林正式場景圖排在 12 月 28 日 06:00 後渲染，完成後一併發佈。
+- 除去只罩着兵、閘門及投石車的舊遠景霧（地面早已沒有霧），遠處的兵不再灰白；背光面補回天光（PG-REQ-128）。
+- **本機測試**：腳本 27、規則及應用 184/0、介面 28/0、觸控 0 失敗、Playwright 20/20。iPhone 流暢度未量度。
+- **下一版 v1.5.6**：石堡及樹林正式場景圖，12 月 28 日 06:00 後渲染。
 
 ## v1.5.4：特效真正照亮戰場（EVD-104，PG-REQ-127）
 - **全關卡測試**：run 52111404675（第二次執行；首次因 GitHub 沒有可用機而未開始），兩個網址各 19 關跑到結算，0 失敗。

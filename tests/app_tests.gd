@@ -54,6 +54,9 @@ func run() -> void:
 			var deep := (Vector3(0, 0.6, z) - cm.position).dot(look)
 			if deep > fld.sun.directional_shadow_max_distance * fld.sun.directional_shadow_fade_start or deep < cm.near + 1.0: short_.append([vs, z, deep])
 	ok("REQ-126-every-soldier-has-a-shadow", short_.is_empty(), str(short_)); cm.free(); fld.free()
+	var hazy: Array[String] = []
+	for we: WorldEnvironment in app.find_children("*", "WorldEnvironment", true, false): if we.environment.fog_enabled: hazy.append(str(we.name))
+	ok("REQ-128-no-haze-on-soldiers", app.find_children("*", "WorldEnvironment", true, false).size() == 1 and hazy.is_empty(), str(hazy))
 	var fxl := Fx.new(); var fcam := Camera3D.new(); root.add_child(fcam); fxl.cam = fcam; root.add_child(fxl); var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/field.gdshader"); var calm_field := Sim.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))); var most := 0; var dark: Array[String] = []
 	for ev: Array in [[Sim.Ev.ICE, 0.0, 3.0, 1], [Sim.Ev.ZAP, 0.0, 3.0, 0.0, 3.0, 1], [Sim.Ev.FIRE, 0.0, 3.0, 2], [Sim.Ev.ARCANE, 0.0, 3.0, 0], [Sim.Ev.ENCHANT, 0.0, 3.0, 0, 2, 0], [Sim.Ev.MEND, 0.0, 3.0, 0], [Sim.Ev.DREAD, 0.0, 3.0, 0], [Sim.Ev.BOOM, 0.0, 3.0, 0]]:
 		fxl.event(ev); fxl.shine([fm]); if int(fm.get_shader_parameter("lamps")) < 1: dark.append(str(ev[0]))

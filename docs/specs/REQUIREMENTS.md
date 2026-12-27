@@ -79,6 +79,7 @@
 | PG-REQ-125 | tests/check_mesh.py、EVD-101 | 人物卡面、敵軍圖及主將圖用完整人頭模型：皮膚、眼、眉、鬍鬚逐條繪成；兵的頭盔、靴及裙腳無離空、穿插或拉扯 | Mac 畫面及模型檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-126 | REQ-126-every-soldier-has-a-shadow、EVD-102 | 在所有螢幕比例下，由城門至敵軍出場位的每個兵都有投影；兵走入樹蔭或牆影時身上隨之變暗 | Mac 自動化及畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-127 | REQ-127-effects-throw-light、EVD-104 | 火、雷、冰、法術及爆炸會照亮附近的地面、城牆及士兵；同時最多八盞；「減少閃光」會減弱；特效完結後光亦消失 | Mac 自動化及畫面檢查；iPhone 流暢度未量度；Owner 未評審 | UNVERIFIED |
+| PG-REQ-128 | REQ-128-no-haze-on-soldiers、EVD-105 | 遠處及近處的兵、閘門與投石車，對比和色彩與地面一致，不蒙灰霧 | Mac 自動化及畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
