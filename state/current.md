@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 53 |
-| 遊戲程式 | v1.3.17：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.3.18：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,11 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.3.18：敵方城牆光影（EVD-094）
+- 進攻時城牆正面背光，下半截近乎全黑，與地面一刀切。現在按離地高度加入地面反光，減淡雨痕，牆腳積有與地面相近的塵土。只改進攻畫面；速度影響未量度。
+- 防守畫面：新舊版差異（PSNR 30–42 dB）與同一版重跑的差異（32–40 dB）相若，即樹葉及火把的動態。
+- 本機：規則及應用測試 174/0、介面 28/0、觸控 37/37。
 
 ## v1.3.17：血條、升級掣及結算畫面（EVD-093）
 - 敵城門、敵將、遠征城門的血條及練兵等級格，由平面色塊改為金屬槽及有明暗的填充；「升級」改用正式的紅色按鈕框。敵將及遠征血條亦已截圖檢視。
