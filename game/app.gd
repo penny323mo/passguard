@@ -186,7 +186,7 @@ func _process(dt: float) -> void:
 		acc += dt * pace_now()
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
-	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry]); machines.refresh(b.sim, a, vdt)
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
 		fx.chips(DOOR, 26, 1.5); fx.dust(DOOR + Vector3(0, 0, -0.5), 18, 2.2); sfx.play("breach"); jolt = 1.0
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
@@ -216,6 +216,7 @@ func _pace(dt: float) -> void:
 func _input(_e: InputEvent) -> void: awake = 2.0
 var slow := 0; var smooth_ := 0
 var held30 := false ## the system allows 30 a second (low power mode): fewer pixels would only blur the picture
+static func lamps_for(share: float) -> int: return 8 if share > 0.93 else (4 if share > 0.75 else 2) ## a phone that has had to give up pixels carries fewer lamps too
 func _adapt(fps: float, even30 := false) -> void:
 	## fps is the usual frame of the last second, so one hitch changes nothing. After a change the next second is not judged (slow = -1).
 	## A phone that has throttled keeps its frame rate by drawing the 3D view at fewer pixels. The interface stays sharp.
