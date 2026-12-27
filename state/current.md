@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.1：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.2：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,12 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.5.2：兵影及樹蔭（EVD-102）
+- **影**：手機直向時，鏡頭 21 單位以外的兵一直沒有投影（由 M0 起的設定），看似貼在地上。現在按鏡頭位置計算範圍，全場都有影；新增測試，已證實能捉到舊設定。
+- **光**：兵讀取腳下預繪場景的光暗，入樹蔭會變暗，並帶少許路面反光。
+- **本機測試**：腳本 27、規則及應用 182/0、介面 28/0、觸控 0 失敗、Playwright 20/20。iPhone 流暢度未量度。
+- v1.5.1 沒有單獨上線，內容包含在此版。
 
 ## v1.5.1：真人面孔（EVD-101）
 - **人物圖**：十八張卡面、敵軍圖及主將圖改用完整人頭，皮膚、眼、眉、鬍鬚逐條繪成。戰場上的兵仍用輕量模型，面部細節不變。

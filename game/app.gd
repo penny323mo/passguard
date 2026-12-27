@@ -186,7 +186,7 @@ func _process(dt: float) -> void:
 		acc += dt * pace_now()
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
-	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
 		fx.chips(DOOR, 26, 1.5); fx.dust(DOOR + Vector3(0, 0, -0.5), 18, 2.2); sfx.play("breach"); jolt = 1.0
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged

@@ -12,6 +12,8 @@ uniform vec4 cloth : source_color = vec4(0.0); // a = 1 replaces the blue cloth,
 uniform vec3 glow : source_color = vec3(0.0);
 uniform float swap = 0.0; // attack mode: red and blue cloth trade places
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
+uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float in_field = 0.0;
+varying flat vec4 spot; // rgb = light the ground here throws back up, a = 1 in the sun, 0 under the painted trees
 varying flat vec2 flash;
 varying flat vec4 tint; varying flat float who; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying vec2 ring; varying float high; // height above the ground, in cells
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
@@ -35,6 +37,11 @@ void vertex() {
 	high = VERTEX.y;
 	NORMAL = normalize(vec3(dot(A.xyz, NORMAL), dot(C.xyz, NORMAL), dot(D.xyz, NORMAL)));
 	TANGENT = normalize(vec3(dot(A.xyz, TANGENT), dot(C.xyz, TANGENT), dot(D.xyz, TANGENT)));
+	spot = vec4(0.0, 0.0, 0.0, 1.0);
+	if (in_field > 0.0) {
+		vec4 q = lens * vec4(MODEL_MATRIX[3].x, 0.0, MODEL_MATRIX[3].z, 1.0); vec2 g = clamp(q.xy / q.w * vec2(0.5, -0.5) + 0.5, 0.02, 0.98);
+		spot.rgb = textureLod(plate, g, 5.0).rgb; spot.rgb *= spot.rgb; spot.a = 1.0 - smoothstep(0.50, 0.85, textureLod(dusk, g, 3.0).r);
+	}
 	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); who = look; tint = vec4(COLOR.rgb, 1.0);
 }
 void fragment() {
@@ -72,6 +79,7 @@ void fragment() {
 		ALBEDO *= mix(1.0, 0.90 + 0.20 * step(0.5, fract(rest.y * 95.0 + rest.x * 95.0)), wool * 0.5 * (1.0 - smoothstep(0.2, 0.6, threads))); // coarse weave, only where it is large enough to see
 		NORMAL_MAP = texture(t_normal, UV).rgb; NORMAL_MAP_DEPTH = 0.8;
 	}
+	ALBEDO *= mix(vec3(0.50, 0.54, 0.62), vec3(1.0), spot.a); vec3 bounce = al * spot.rgb * (1.0 - sky) * smoothstep(1.7, 0.0, high) * (0.25 + 0.75 * spot.a) * (1.0 - o.b);
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = blood + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
+	EMISSION = blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
 }

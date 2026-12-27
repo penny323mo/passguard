@@ -47,6 +47,13 @@ func run() -> void:
 	ok("REQ-013-every-letter-has-a-shape", gone.is_empty(), "missing: %s" % "".join(gone.keys()))
 	var views := []; for sc: String in ["forest", "fort"]: for sd: String in ["def", "att"]: for vw: String in ["tall", "wide"]: var vn := "%s_%s_%s" % [sc, sd, vw]; if not BattleEnv.VIEWS.data.has(vn) or not FileAccess.file_exists("res://assets/field/%s.webp" % vn) or not FileAccess.file_exists("res://assets/field/%s_s.webp" % vn): views.append(vn)
 	ok("REQ-123-every-battlefield-is-drawn", views.is_empty(), str(views))
+	var fld := BattleEnv.new("forest"); var cm := Camera3D.new(); var short_ := []
+	for vs: Vector2 in [Vector2(402, 874), Vector2(375, 667), Vector2(820, 1180), Vector2(700, 1000), Vector2(1000, 700), Vector2(874, 402)]:
+		fld.place(cm, vs); var look := -cm.transform.basis.z
+		for z in [1.0, -8.0, -18.0]:
+			var deep := (Vector3(0, 0.6, z) - cm.position).dot(look)
+			if deep > fld.sun.directional_shadow_max_distance * fld.sun.directional_shadow_fade_start or deep < cm.near + 1.0: short_.append([vs, z, deep])
+	ok("REQ-126-every-soldier-has-a-shadow", short_.is_empty(), str(short_)); cm.free(); fld.free()
 	var still := BattleEnv.new("forest"); ok("REQ-123-only-one-gate-stands", still.castle_parts.all(func(n: MeshInstance3D) -> bool: return n.position.x != 0.0 or n.get_aabb().size.x > 2.1 or n.get_aabb().position.y > 1.2), "a wall part is as narrow as the gate"); still.free()
 	var fx: Fx = app.fx; var shown := {}; var E := Sim.Ev
 	for e: Array in [[E.ICE, 0.0, 5.0, 7001], [E.ZAP, 0.0, 5.0, 0.0, 5.0, 1], [E.FIRE, 0.0, 5.0, 1], [E.ARCANE, 0.0, 5.0, 0], [E.ENCHANT, 0.0, 5.0, 0, 1, 0], [E.MEND, 0.0, 5.0, 0], [E.DREAD, 0.0, 5.0, 0], [E.BOOM, 0.0, 5.0, 0], [E.DRUM, 0.0, 5.0, 0], [E.SWEEP, 0.0, 5.0, 0.0]]: fx.P.clear(); fx.event(e); shown[e[0]] = fx.P.filter(func(p: Array) -> bool: return p[7] >= Fx.BOOM and maxf(p[4], p[5]) >= 1.2).size()

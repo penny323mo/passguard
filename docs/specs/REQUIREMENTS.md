@@ -77,6 +77,7 @@
 | PG-REQ-123 | 畫面檢查、EVD-099 | 主畫面、地圖、城池、卡面、主將及介面外框全套重做（DEC-022），直向及打橫都完整 | Mac 畫面檢查通過；Owner 未評審 | UNVERIFIED |
 | PG-REQ-124 | REQ-123-*、EVD-100 | 戰場畫面（DEC-022）：地面、草木、石牆、屋頂及其光影由光線追蹤預先繪成，兵、影、火把及敵方城門保持實時；兩個場景、兩個方向、直向及打橫都有 | Mac 自動化及畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-125 | tests/check_mesh.py、EVD-101 | 人物卡面、敵軍圖及主將圖用完整人頭模型：皮膚、眼、眉、鬍鬚逐條繪成；兵的頭盔、靴及裙腳無離空、穿插或拉扯 | Mac 畫面及模型檢查；Owner 未評審 | UNVERIFIED |
+| PG-REQ-126 | REQ-126-every-soldier-has-a-shadow、EVD-102 | 在所有螢幕比例下，由城門至敵軍出場位的每個兵都有投影；兵走入樹蔭或牆影時身上隨之變暗 | Mac 自動化及畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

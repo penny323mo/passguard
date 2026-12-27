@@ -29,6 +29,11 @@ func _patch(j: int, px: float, pz: float, w: float, a: float) -> void:
 	var o := j * 16; ub[o] = w; ub[o+3] = px; ub[o+5] = 1.0; ub[o+7] = 0.016; ub[o+10] = w; ub[o+11] = pz; ub[o+15] = a
 func sides(attack: bool) -> void:
 	for m in mats: m.set_shader_parameter("swap", 1.0 if attack else 0.0)
+var stood := {}
+func stand_on(lit: Dictionary) -> void: ## soldiers darken under the painted trees and take a little warm light back from the road
+	if is_same(lit, stood): return
+	stood = lit
+	for m in mats: for k in lit: m.set_shader_parameter(k, lit[k])
 func calm(on: bool) -> void:
 	for m in mats: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 func refresh(s: Sim, alpha: float, dt: float) -> void:

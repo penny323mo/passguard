@@ -23,7 +23,7 @@ func _init(kind := "forest") -> void:
 	# no SSAO and no glow: in the web renderer they switch off edge smoothing, and SSAO draws a dirty black rim round every body
 	if fort: e.background_color = Color(0.10, 0.09, 0.11); e.ambient_light_color = Color(0.62, 0.66, 0.88); e.ambient_light_energy = 0.32; e.fog_light_color = Color(0.62, 0.50, 0.46); e.fog_density = 0.55; sm.sky_top_color = Color(0.36, 0.42, 0.66); sm.sky_horizon_color = Color(1.0, 0.72, 0.50)
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility": e.fog_density *= 0.5; e.tonemap_exposure *= 0.84 if fort else 0.90 # the web renderer shows the same fog much paler and sunlit stone brighter
-	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 27.0; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
+	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn))
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
@@ -58,15 +58,18 @@ func place(cam: Camera3D, vs: Vector2) -> void:
 			if p.z - ray.z * p.y / ray.y <= far: break
 			d2 += dist * 0.01
 		cam.position = board - (fwd + up * y) * d2
+	# shade has to reach the far end of the field on every screen: seen from high up, a tall phone is twice as far away as a wide one
+	var last := (Vector3(0, 0, -19.0) - cam.position).dot(fwd); cam.near = cam.position.y * 0.5; sun.directional_shadow_max_distance = last + 1.0; sun.directional_shadow_fade_start = 0.97
 	if attack: var turn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -FIELD)); cam.transform = turn * cam.transform
 	set_wide(asp > PHONE_ASPECT); _show()
-var field: ShaderMaterial; var shown := ""
+var field: ShaderMaterial; var shown := ""; var lit := {} ## lit: the picture of the field and the lens it was drawn through, for the soldiers standing on it
 ## The picture of the field that belongs to this side and this shape of screen.
 func _show() -> void:
 	var n := "%s_%s_%s" % [scene, "att" if attack else "def", "wide" if spread else "tall"]
 	if n == shown: return
 	shown = n; var c: Dictionary = VIEWS.data[n]; var at_ := Transform3D(Basis(Vector3.UP, PI if attack else 0.0) * Basis(Vector3.RIGHT, -deg_to_rad(PITCH)), Vector3(c.pos[0], c.pos[1], c.pos[2]))
 	var lens := Projection.create_perspective(c.fov, c.asp, 1.0, 90.0) * Projection(at_.affine_inverse()); var pic := _pic(n); var dusk := _pic(n + "_s")
+	lit = {"lens": lens, "plate": pic, "dusk": dusk, "in_field": 1.0}
 	for m in [field, masonry]: m.set_shader_parameter("lens", lens); m.set_shader_parameter("plate", pic); m.set_shader_parameter("dusk", dusk)
 static func _pic(n: String) -> Texture2D: # kept as drawn: the engine's own packing makes these four times as big to download
 	var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://assets/field/%s.webp" % n)); im.generate_mipmaps(); return ImageTexture.create_from_image(im)
