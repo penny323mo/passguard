@@ -33,8 +33,8 @@ static func frame(ci: CanvasItem, n: String, r: Rect2, tone := Color.WHITE, m :=
 	boxes[k].modulate_color = tone; ci.draw_style_box(boxes[k], r.grow(4.0))
 ## Older pages ask for a plate by its colours: the frame that comes nearest is drawn.
 static func plate(ci: CanvasItem, r: Rect2, top: Color, _low: Color, edge := GOLD, _c := 22.0, _w := 4.0, inner := true) -> void:
-	var big := inner and r.size.y > 130.0; var red := top.r > top.b * 1.25; var lit := clampf(0.75 + top.get_luminance() * 1.6, 0.8, 1.45); var dim := lerpf(0.62, 1.0, clampf(edge.a * 1.4, 0.0, 1.0))
-	frame(ci, "fr_gold" if red and top.g > top.r * 0.62 else ("fr_foe" if not big else "fr_main") if red else ("fr_plain" if big else "fr_small"), r, Color(lit * dim, lit * dim, lit * dim, minf(1.0, top.a + 0.15)), 46.0 if big else 34.0)
+	var big := inner and r.size.y > 130.0; var red := top.r > top.b * 1.25 and top.r > 0.25; var lit := clampf(0.75 + top.get_luminance() * 1.6, 0.8, 1.45); var dim := lerpf(0.62, 1.0, clampf(edge.a * 1.4, 0.0, 1.0))
+	frame(ci, "fr_gold" if red and top.r > 0.4 and top.g > top.r * 0.62 else ("fr_foe" if not big else "fr_main") if red else ("fr_plain" if big else "fr_small"), r, Color(lit * dim, lit * dim, lit * dim, minf(1.0, top.a + 0.15)), 46.0 if big else 34.0)
 static func diamond(ci: CanvasItem, at: Vector2, s: float, c: Color) -> void: # a turned rectangle, which needs no buffer of its own
 	ci.draw_set_transform(at, PI * 0.25); ci.draw_rect(Rect2(-s * 0.7071, -s * 0.7071, s * 1.4142, s * 1.4142), c); ci.draw_set_transform(Vector2.ZERO)
 static var shades := []

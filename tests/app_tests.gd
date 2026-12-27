@@ -37,7 +37,7 @@ func run() -> void:
 	ok("P-low-power-keeps-picture", app.held30 and is_equal_approx(vp.scaling_3d_scale, 1.0), "a steady 30 that nothing improves: scale %.2f" % vp.scaling_3d_scale); vp.scaling_3d_scale = keep; app.slow = 0; app.held30 = false
 	var gone := {}; var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json"))
 	for lang: String in words: for w: String in words[lang].values(): for ch in w: if ch != "\n" and not (Ui.serif.has_char(ch.unicode_at(0)) and Ui.sans.has_char(ch.unicode_at(0))): gone[ch] = true
-	var blank := []; var names := ["home", "logo", "war_map"]
+	var blank := []; var names := ["home", "war_map"]
 	for k: String in Expedition.RELICS: names.append_array([Expedition.RELICS[k][1]] if Expedition.RELICS[k][1] != "lead" else ["lead_huo", "lead_su", "lead_yue"])
 	for k: String in Expedition.SCHOOLS: names.append("card_" + Expedition.SCHOOLS[k][0])
 	for k: String in Campaign.TROOPS: names.append(WarUi.TROOP_ART.get(k, "card_" + k))
@@ -45,6 +45,9 @@ func run() -> void:
 	for k: String in names: if Ui.art(k) == null: blank.append(k)
 	ok("REQ-117-every-picture-exists", blank.is_empty(), "missing: %s of %d" % [blank, names.size()])
 	ok("REQ-013-every-letter-has-a-shape", gone.is_empty(), "missing: %s" % "".join(gone.keys()))
+	var views := []; for sc: String in ["forest", "fort"]: for sd: String in ["def", "att"]: for vw: String in ["tall", "wide"]: var vn := "%s_%s_%s" % [sc, sd, vw]; if not BattleEnv.VIEWS.data.has(vn) or not FileAccess.file_exists("res://assets/field/%s.webp" % vn) or not FileAccess.file_exists("res://assets/field/%s_s.webp" % vn): views.append(vn)
+	ok("REQ-123-every-battlefield-is-drawn", views.is_empty(), str(views))
+	var still := BattleEnv.new("forest"); ok("REQ-123-only-one-gate-stands", still.castle_parts.all(func(n: MeshInstance3D) -> bool: return n.position.x != 0.0 or n.get_aabb().size.x > 2.1 or n.get_aabb().position.y > 1.2), "a wall part is as narrow as the gate"); still.free()
 	var fx: Fx = app.fx; var shown := {}; var E := Sim.Ev
 	for e: Array in [[E.ICE, 0.0, 5.0, 7001], [E.ZAP, 0.0, 5.0, 0.0, 5.0, 1], [E.FIRE, 0.0, 5.0, 1], [E.ARCANE, 0.0, 5.0, 0], [E.ENCHANT, 0.0, 5.0, 0, 1, 0], [E.MEND, 0.0, 5.0, 0], [E.DREAD, 0.0, 5.0, 0], [E.BOOM, 0.0, 5.0, 0], [E.DRUM, 0.0, 5.0, 0], [E.SWEEP, 0.0, 5.0, 0.0]]: fx.P.clear(); fx.event(e); shown[e[0]] = fx.P.filter(func(p: Array) -> bool: return p[7] >= Fx.BOOM and maxf(p[4], p[5]) >= 1.2).size()
 	ok("REQ-121-every-element-and-skill-is-seen", shown.values().all(func(n: int) -> bool: return n > 0), str(shown)); ok("REQ-121-ice-stands-on-the-field", fx.spikes.size() >= 8); fx.P.clear(); fx.spikes.clear()

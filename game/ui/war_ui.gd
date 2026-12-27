@@ -55,3 +55,6 @@ class Boon extends Ui.Btn: ## one of three choices in battle
 	func _draw() -> void:
 		Ui.plate(self, Rect2(Vector2(0, 6 if is_pressed() else 0), size), Color("41557d"), Color("141a28"), Ui.GOLD, 30.0, 6.0); var a := Ui.art(ART[id] if ART[id] != "" else "lead_" + lead); draw_texture_rect(Card.glow_tex, Rect2(5, 20, 340, 340), false, Color(0.6, 0.75, 1.0, 0.5)); var w := 320.0 if ART[id] != "" else 256.0
 		draw_texture_rect(a, Rect2(175 - w * 0.5, 30, w, 320), false); Ui.text(self, Ui.serif, Tx.t("boon_" + id), Vector2(175, 408), 66, Color("f6e4ba"))
+const MAP_SIZE := Vector2i(1500, 2185)
+static func spot(id: String) -> Vector2: ## where a city lies on the picture, 0-1
+	var m: Array = Campaign.MAP[id]; return Vector2(0.5 + (m[0] - 0.5) * 0.62, 0.10 + m[1] * 0.76)

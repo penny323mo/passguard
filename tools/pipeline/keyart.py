@@ -53,7 +53,7 @@ fm,t,b=new('flame'); L=t.links.new; em=t.nodes.new('ShaderNodeEmission'); tr=t.n
 for i in range(17):
     a=rng.random()*6.3; r=.19*rng.random(); h=.14+.34*rng.random()*(1-r*3.4); bpy.ops.mesh.primitive_uv_sphere_add(radius=1,segments=16,ring_count=14,location=(bx+math.cos(a)*r,by+math.sin(a)*r,.86+h*.55)); o=bpy.context.object
     for v in o.data.vertices: z=v.co.z*.5+.5; w=(1-z)**.75*1.5*min(1,z*5+.25); v.co.x=v.co.x*w+.25*math.sin(z*5+i)*z; v.co.y*=w
-    o.scale=(.045+.02*rng.random(),.05,h*.62); o.data.materials.append(fm); bpy.ops.object.shade_smooth()
+    o.scale=(.045+.02*rng.random(),.05,h*.62); o.data.materials.append(fm); bpy.ops.object.shade_smooth(); o.visible_camera=False # the game draws a living flame here; this one only lights the scene
 pt=bpy.data.objects.new('fl',bpy.data.lights.new('fl','POINT')); pt.data.energy=45; pt.data.color=(1,.42,.13); pt.data.shadow_soft_size=.12; pt.location=(bx,by-.05,1.12); col.objects.link(pt)
 sm,t,b=new('spark'); b.inputs['Emission Color'].default_value=(1,.22,.02,1); b.inputs['Emission Strength'].default_value=9
 for i in range(34): u=rng.random()**1.6*.62; bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.002+.0025*rng.random(),location=(bx+rng.normal()*.12+u*.7,by+rng.normal()*.2,1.2+u*2.3)); bpy.context.object.data.materials.append(sm)

@@ -1,7 +1,7 @@
 class_name Card extends Control
 const SIZE := Vector2(268, 376)
 const GROUP := {"hero": 0, "archer": 0, "guard": 0, "catapult": 0, "ice": 1, "thunder": 1, "fire": 1, "arcane": 1, "tornado": 2, "cavalry": 2, "light": 0, "axe": 0, "giant": 0, "general": 0, "drum": 0, "rocks": 0}
-const TINT := {"ice": Color("2b78b8"), "thunder": Color("a9781a"), "fire": Color("a93a1a"), "arcane": Color("6a37ac"), "tornado": Color("23786c"), "cavalry": Color("2a5698"), "drum": Color("8a5a24"), "rocks": Color("5a5f6b")}
+const TINT := {"ice": Color("1f6fc0"), "thunder": Color("3a56d8"), "fire": Color("b8401a"), "arcane": Color("6a2fc0"), "tornado": Color("1f7a70"), "drum": Color("8a5a2a"), "rocks": Color("6b5a48")} ## the glow behind the picture; every card has the same dark glass
 var id := ""; var uid := -1; var dim := false; var cost := 0; var poor := false
 static var glow_tex: GradientTexture2D
 func _init(card: String, uid_ := -1) -> void:
@@ -9,10 +9,10 @@ func _init(card: String, uid_ := -1) -> void:
 	if glow_tex == null: var g := Gradient.new(); g.colors = [Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.0)]; glow_tex = GradientTexture2D.new(); glow_tex.gradient = g; glow_tex.fill = GradientTexture2D.FILL_RADIAL; glow_tex.fill_from = Vector2(0.5, 0.5); glow_tex.fill_to = Vector2(1.0, 0.5)
 func _draw() -> void:
 	var c: Color = TINT.get(id, Color("33568c")); var r := Rect2(Vector2.ZERO, size); var k := size.x / SIZE.x
-	Ui.plate(self, r, c.lightened(0.12), c.darkened(0.66), Ui.GOLD if not dim else Color(0.5, 0.5, 0.5), 24.0 * k, 5.0 * k)
+	Ui.frame(self, "fr_plain", r, Color.WHITE if not dim else Color(0.62, 0.62, 0.66), 34.0 * k)
 	draw_texture_rect(glow_tex, Rect2(size.x * 0.02, size.y * 0.02, size.x * 0.96, size.y * 0.74), false, Color(c.lightened(0.45), 0.55))
 	var a := Ui.art(("card_" if GROUP[id] == 0 or id == "cavalry" else "el_") + id)
-	if a: var s := size.x * (0.96 if GROUP[id] == 0 or id == "cavalry" else 0.80); draw_texture_rect(a, Rect2(Vector2((size.x - s) * 0.5, size.y * 0.385 - s * 0.5), Vector2(s, s)), false)
+	if a: var s := size.x * 0.96; draw_texture_rect(a, Rect2(Vector2((size.x - s) * 0.5, size.y * 0.385 - s * 0.5), Vector2(s, s)), false)
 	Ui.plate(self, Rect2(size.x * 0.06, size.y * 0.775, size.x * 0.88, size.y * 0.175), Color("2b2419"), Color("14110c"), Color(Ui.GOLD, 0.8), 10.0 * k, 2.5 * k, false)
 	Ui.text(self, Ui.serif, Tx.t(id if id != "general" else "own_general"), Vector2(size.x * 0.5, size.y * 0.862), int(46 * k), Ui.PAPER)
 	if cost > 0:

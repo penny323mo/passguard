@@ -11,7 +11,6 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
 	var Stress := load("res://main.gd")
 	if arg.mode in ["bench", "demo", "stress"] or arg.has("dense") or arg.has("auto") or arg.has("skip") or not Stress.again.is_empty(): var m: Node3D = Stress.new(); add_child(m); set_process(false); set_process_unhandled_input(false); return
-	if arg.mode == "portraits": add_child(Portraits.new(arg.out, arg.get("only", ""))); set_process(false); return
 	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true); open_war()
 	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate

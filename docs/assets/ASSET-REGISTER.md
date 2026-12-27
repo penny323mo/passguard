@@ -37,6 +37,8 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 | 馬蹄、火、風、碎石、木裂錄音 | Wikimedia Commons：Six Horses Galloping By（CC0）、Fire Crackle（CC0）、Howling wind（CC0）、Assorted gravel rock and stones、Bones breaking wood fire ice crackling、Dry grass burning in open fireplace（後三項 Public domain） | 見左欄 |
 | 舊音效（v1.3.19 或以前） | `tools/pipeline/audio.py` 自行合成 | 自製 |
 | 特效圖 `fx_sheet.png` | `tools/pipeline/fxart.py` 體積渲染 | 自製 |
+| 戰場圖 `game/assets/field/*.webp`（v1.5.0 起） | `tools/pipeline/field.py`、`fieldpack.py`（Blender Cycles） | 自製；植物、石及材質為上述 Poly Haven（CC0）掃描素材 |
+| 元素、戰鼓、落石、投石砲卡面（v1.5.0 起） | `tools/pipeline/elart.py`、`gemart.py` | 自製；石為 Poly Haven（CC0） |
 | 主畫面、戰役地圖、城池、卡面、主將像 | `tools/pipeline/keyart.py`、`mapart.py`、`castart.py`（Blender Cycles） | 自製；材質為上述 Poly Haven，人物底模同上 |
 | 元素圖示、卡面、選單圖 | `tools/pipeline/icons.py`、`game/view/portraits.gd` 渲染 | 自製；人物底模同上 |
 | 敵將、投石砲 | `tools/pipeline/units.py`、`env.py` | 自製；人物底模同上 |
