@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.6：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.7：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,9 +40,10 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一版 v1.5.7（未發佈）
+## v1.5.7：正式場景及選單背景（EVD-106，PG-REQ-129、130）
 - 戰前情報、軍營、設定及戰鬥紀錄改用鋪滿的主畫面幅畫。以前首次進入戰前情報時下半截全黑（PG-REQ-129）；這些頁面亦不再在背後運行 3D 戰場。
-- 石堡及樹林正式場景圖 12 月 28 日 06:00 後渲染，完成後一併發佈。
+- 石堡及樹林八張正式場景圖於 12 月 28 日重新渲染：木紋、有褶有徽記的旗、逐塊疊起的瓦片（PG-REQ-130）。直屏及內屏橫放、守城及攻城均已在遊戲畫面檢查。
+- 發佈前本機測試：腳本 27、戰鬥及介面 185、換裝 28、Playwright 20／20、觸控測試 0 失敗。未在 iPhone 量度流暢度。
 
 ## v1.5.6：兵與戰場同一種光（EVD-105，PG-REQ-128）
 - **發佈**：`1.5.6.f43a7e9f`；兩個網址 13 個檔案逐一相同，觸控測試各 37 項通過；回復版本 v1.5.4。**Owner 未評審。**
