@@ -71,7 +71,10 @@
 | PG-REQ-117 | REQ-117-*、FIT-* | DEC-021 主畫面、標誌、圖示及框；iPhone Duo 內外屏、打直打橫、開合途中不重開戰鬥 | Mac 自動化通過；真機及美術評審待 Owner | UNVERIFIED |
 | PG-REQ-118 | MOVE-*、`tests/web/move.test.mjs` | Owner 2026-12-26 主畫面圖示回報衍生：進度可在 Safari、主畫面版及兩個網址之間搬移，可還原 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
 | PG-REQ-119 | REQ-119-*、EVD-090 | 進攻回饋（Lead 設計，DEC-020 範圍）：敵城門按剩餘耐久逐塊破裂，歸零時門扇倒下；打中敵門不閃紅；防守時不顯示門樓；下一局城門完好 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
-| PG-REQ-120 | REQ-120-*、EVD-095 | 真機流暢度證據（Lead 設計，配合 QA-GOVERNANCE）：每場戰鬥的平均每秒格數顯示於戰鬥紀錄，只存於裝置 | Mac 自動化通過；iPhone 未測 | UNVERIFIED |
+| PG-REQ-120 | REQ-120-*、EVD-095 | 真機流暢度證據（Lead 設計，配合 QA-GOVERNANCE）：每場戰鬥的平均每秒格數顯示於戰鬥紀錄，只存於裝置 | Mac 自動化通過；Owner 手機截圖見紀錄顯示 59 格／秒（EVD-096） | PASS |
+| PG-REQ-121 | REQ-121-*、EVD-097 | 屬性及技能特效（DEC-022）：四種元素、附魔、振軍、威懾、箭雨、戰鼓、龍捲風、投石及橫掃，每種在手機大小的戰場上都一眼可辨 | Mac 自動化及畫面檢查通過；iPhone 未測 | UNVERIFIED |
+| PG-REQ-122 | REQ-122-*、EVD-098 | 配樂及音效（DEC-022）用真實錄音製作，授權可公開及商用；首尾相接無縫，無爆音 | Mac 量度通過；未經人耳評審 | UNVERIFIED |
+| PG-REQ-123 | 畫面檢查、EVD-099 | 主畫面、地圖、城池、卡面、主將及介面外框全套重做（DEC-022），直向及打橫都完整 | Mac 畫面檢查通過；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

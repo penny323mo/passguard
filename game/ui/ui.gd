@@ -18,21 +18,23 @@ static func cut(r: Rect2, c: float) -> PackedVector2Array:
 	var a := r.position; var b := r.end
 	return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x - c, a.y), Vector2(b.x, a.y + c), Vector2(b.x, b.y - c), Vector2(b.x - c, b.y), Vector2(a.x + c, b.y), Vector2(a.x, b.y - c), Vector2(a.x, a.y + c)])
 static var boxes := {}
-## A frame of modelled metal round enamel or leather. The corners keep their shape at any size.
+## Panels: smooth dark glass with a hairline of light along the top edge, one warm colour for the way forward. Drawn once into a small picture, then stretched.
+const SKIN := {"fr_main": ["c4472f", "8a2418", "ffb48f", 1.0], "fr_gold": ["e9b551", "b9772a", "fff0c4", 1.0], "fr_plain": ["2b3950", "141c2b", "a9c0e6", 0.90], "fr_small": ["243046", "121926", "a9c0e6", 0.86], "fr_panel": ["1c2536", "0e141f", "93a9cc", 0.88], "fr_foe": ["5a2329", "2a1015", "ff9c8c", 0.92]}
+static func _skin(n: String, m: int) -> ImageTexture:
+	var d: Array = SKIN[n]; var w := m * 2 + 8; var h := m * 2 + 24; var im := Image.create(w, h, false, Image.FORMAT_RGBA8); var a := Color(d[0]); var b := Color(d[1]); var l := Color(d[2]); var rad := m * 0.62; var half := Vector2(w, h) * 0.5 - Vector2.ONE * 5.0
+	for y in h: for x in w:
+		var q := (Vector2(x + 0.5, y + 0.5) - Vector2(w, h) * 0.5).abs() - half + Vector2.ONE * rad; var s := Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + minf(maxf(q.x, q.y), 0.0) - rad; var v := clampf((y - 5.0) / (h - 10.0), 0.0, 1.0)
+		var c := a.lerp(b, v); c.a = d[3]; var line := clampf(1.0 - absf(s + 1.6) / 1.5, 0.0, 1.0) * lerpf(0.62, 0.16, minf(1.0, v * 1.7)); c = c.lerp(Color(l, 1.0), line)
+		var cover := clampf(0.5 - s, 0.0, 1.0); var shade := 0.34 * pow(clampf(1.0 - s / 5.0, 0.0, 1.0), 2.0); im.set_pixel(x, y, Color(c.r * cover, c.g * cover, c.b * cover, 1.0) if cover >= 1.0 and c.a >= 1.0 else Color(c.r, c.g, c.b, c.a) if cover >= 1.0 else Color(c.r * cover, c.g * cover, c.b * cover, lerpf(shade, c.a, cover)))
+	return ImageTexture.create_from_image(im)
 static func frame(ci: CanvasItem, n: String, r: Rect2, tone := Color.WHITE, m := 46.0) -> void:
 	m = minf(m, minf(r.size.x, r.size.y) * 0.45); var k := "%s%d" % [n, int(m)]
-	if not boxes.has(k):
-		var tex := art(n); var s := 1.0
-		if m < 45.0:
-			var im := tex.get_image()
-			if im.is_compressed(): im.decompress()
-			s = m / 46.0; im.resize(int(im.get_width() * s), int(im.get_height() * s), Image.INTERPOLATE_LANCZOS); tex = ImageTexture.create_from_image(im)
-		var b := StyleBoxTexture.new(); b.texture = tex; b.set_texture_margin_all(m); boxes[k] = b
-	boxes[k].modulate_color = tone; ci.draw_style_box(boxes[k], r)
+	if not boxes.has(k): var b := StyleBoxTexture.new(); b.texture = _skin(n, maxi(6, int(m))); b.set_texture_margin_all(maxi(6, int(m))); boxes[k] = b
+	boxes[k].modulate_color = tone; ci.draw_style_box(boxes[k], r.grow(4.0))
 ## Older pages ask for a plate by its colours: the frame that comes nearest is drawn.
 static func plate(ci: CanvasItem, r: Rect2, top: Color, _low: Color, edge := GOLD, _c := 22.0, _w := 4.0, inner := true) -> void:
 	var big := inner and r.size.y > 130.0; var red := top.r > top.b * 1.25; var lit := clampf(0.75 + top.get_luminance() * 1.6, 0.8, 1.45); var dim := lerpf(0.62, 1.0, clampf(edge.a * 1.4, 0.0, 1.0))
-	frame(ci, ("fr_foe" if not big else "fr_main") if red else ("fr_plain" if big else "fr_small"), r, Color(lit * dim, lit * dim, lit * dim, minf(1.0, top.a + 0.15)), 46.0 if big else 34.0)
+	frame(ci, "fr_gold" if red and top.g > top.r * 0.62 else ("fr_foe" if not big else "fr_main") if red else ("fr_plain" if big else "fr_small"), r, Color(lit * dim, lit * dim, lit * dim, minf(1.0, top.a + 0.15)), 46.0 if big else 34.0)
 static func diamond(ci: CanvasItem, at: Vector2, s: float, c: Color) -> void: # a turned rectangle, which needs no buffer of its own
 	ci.draw_set_transform(at, PI * 0.25); ci.draw_rect(Rect2(-s * 0.7071, -s * 0.7071, s * 1.4142, s * 1.4142), c); ci.draw_set_transform(Vector2.ZERO)
 static var shades := []
@@ -81,7 +83,7 @@ class Tile extends Btn: ## a way into a part of the game: picture, name, and wha
 		var d := is_pressed(); var o := Vector2(0, 5 if d else 0); var tall := size.x < size.y * 2.2; var c := PAPER if not disabled else Color(MUTED, 0.7); var tone := Color(0.42, 0.43, 0.47) if disabled else (Color(0.72, 0.72, 0.72) if d else Color.WHITE)
 		Ui.frame(self, "fr_main" if kind == "main" else "fr_plain", Rect2(o, size), tone * (1.12 if kind == "main" else 1.0)); var h := size.y * (0.86 if not tall else 0.53); var p := o + (Vector2(size.x * 0.5 - h * 0.5, 14) if tall else Vector2(34, size.y * 0.5 - h * 0.5)); draw_texture_rect(Ui.art(pic), Rect2(p, Vector2(h, h)), false, tone)
 		if tall: Ui.text(self, Ui.serif, t, o + Vector2(size.x * 0.5, size.y * 0.70), 50, c, 8); Ui.text(self, Ui.sans, sub, o + Vector2(size.x * 0.5, size.y * 0.845), 30, GOLD if not disabled else MUTED, 6)
-		else: var x := 34.0 + h + 34.0; draw_string_outline(Ui.serif, o + Vector2(x, size.y * 0.5 + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 74, 12, Color(0, 0, 0, 0.6)); draw_string(Ui.serif, o + Vector2(x, size.y * 0.5 + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 74, c); draw_string(Ui.sans, o + Vector2(x + 4, size.y * 0.5 + 58), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("e5c987") if not disabled else MUTED)
+		else: var x := 34.0 + h + 34.0; draw_string_outline(Ui.serif, o + Vector2(x, size.y * 0.5 + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 74, 12, Color(0, 0, 0, 0.6)); draw_string(Ui.serif, o + Vector2(x, size.y * 0.5 + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 74, c); draw_string(Ui.sans, o + Vector2(x + 4, size.y * 0.5 + 58), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(PAPER, 0.72) if not disabled else MUTED)
 		if mark != "": var w := Ui.sans.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 40.0; draw_rect(Rect2(size.x - w - 26, 22, w, 50), Color("d9ac52")); Ui.text(self, Ui.sans, mark, Vector2(size.x - w * 0.5 - 26, 47), 32, Color("2a1608"))
 class Plate extends Control:
 	var top := Color(IRON, 0.94); var low := Color(INK, 0.96); var edge := Color(GOLD, 0.7); var corner := 28.0

@@ -1,0 +1,153 @@
+"""Music and sound from real recordings: VSCO 2 Community Edition (CC0) and public-domain recordings from Wikimedia Commons.
+$PY orchestra.py <source-assets/audio> <outdir> [music|sfx]      needs numpy and ffmpeg. Takes: see docs/assets/ASSET-REGISTER.md"""
+import sys,os,re,glob,wave,subprocess
+import numpy as np
+SRC,O=sys.argv[1:3]; WHAT=sys.argv[3] if len(sys.argv)>3 else ''; SR=44100; V=SRC+'/vsco2-ce/'; C=SRC+'/commons/'; rng=np.random.default_rng(12); mem={}
+def load(p):
+    if p not in mem:
+        r=subprocess.run(['ffmpeg','-v','error','-i',p,'-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True); assert r.returncode==0,p; a=np.frombuffer(r.stdout,'<f4').reshape(-1,2).astype('f8'); m=np.abs(a).max(1); on=np.argmax(m>m.max()*.02); mem[p]=a[max(0,on-60):]
+    return mem[p]
+def pick(pat): r=sorted(glob.glob(V+pat)); assert r,pat; return r
+def rate(x,k): # play faster (k > 1) or slower
+    n=int(len(x)/k); p=np.arange(n)*k; i=np.minimum(p.astype(int),len(x)-2); f=(p-i)[:,None]; return x[i]*(1-f)+x[i+1]*f
+def band(x,lo,hi):
+    n=len(x); X=np.fft.rfft(x,axis=0); f=np.fft.rfftfreq(n,1/SR); g=(1/(1+(lo/np.maximum(f,1))**4))*(1/(1+(f/hi)**4)); return np.fft.irfft(X*g[:,None],n,axis=0)
+def tilt(x,low,high): # a phone has no bass to give and hides what is dull
+    n=len(x); X=np.fft.rfft(x,axis=0); f=np.fft.rfftfreq(n,1/SR); d=low/(1+(f/170)**3)+high/(1+(900/np.maximum(f,1))**2); return np.fft.irfft(X*(10**(d/20))[:,None],n,axis=0)
+def cut(x,s,rel=.06,at=.0): n=min(int(s*SR),len(x)); x=x[:n].copy(); r=min(int(rel*SR),n); x[n-r:]*=np.linspace(1,0,r)[:,None]**1.5; a=int(at*SR); x[:a]*=np.linspace(0,1,a)[:,None]; return x
+def nz(x,p=1.): return x/np.abs(x).max()*p
+def mix(*xs):
+    n=max(len(x)+int(t*SR) for x,t,_ in xs); o=np.zeros((n,2))
+    for x,t,v in xs: a=int(t*SR); o[a:a+len(x)]+=x*v
+    return o
+def hall(s,seed): # a real room has early walls and a darker tail
+    g=np.random.default_rng(seed); n=int(s*SR); t=np.arange(n)/SR; ir=np.stack([g.normal(size=n) for _ in 'lr'],1)*np.exp(-t*6.9/s)[:,None]; ir=band(ir,150,5200); ir[:int(.018*SR)]=0
+    for k in range(9): ir[int((.012+.011*k*g.random()+.004*k)*SR)]+=g.normal(size=2)*8*.82**k
+    return ir/np.sqrt((ir**2).sum(0))
+def wet(x,s=1.4,w=.25,seed=5): ir=hall(s,seed); n=len(x)+len(ir); F=lambda q:np.fft.rfft(q,n,axis=0); return np.concatenate([x,np.zeros((len(ir),2))])+w*np.fft.irfft(F(x)*F(ir),n,axis=0)
+def save(name,x,peak,mono=True,loop=False):
+    x=x if loop else tilt(x-x.mean(0),-10,7); x=np.asarray(x); x=x.mean(1,keepdims=True) if mono else x; x=x/np.abs(x).max()
+    if not loop: # stop when it can no longer be heard
+        m=np.abs(x).max(1); e=len(m)-np.argmax(m[::-1]>.004); x=x[:e].copy(); f=min(1500,e//6); x[e-f:]*=np.linspace(1,0,f)[:,None]
+    p=(np.clip(x*peak,-1,1)*32767).astype('<i2'); w=wave.open(f'{O}/{name}.wav','wb'); w.setnchannels(p.shape[1]); w.setsampwidth(2); w.setframerate(SR); w.writeframes(p.tobytes()); w.close(); print(name,round(len(p)/SR,2),flush=True)
+# ---------------------------------------------------------------- instruments: the nearest recorded note, bent to pitch
+NOTE=dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)
+def hear(x): # pitch of a recording
+    a=x[int(.08*SR):int(.08*SR)+16384].mean(1)
+    if len(a)<8192: a=x[:8192].mean(1)
+    a=a-a.mean(); X=np.fft.rfft(a,65536); r=np.fft.irfft(np.abs(X)**2)[:3000]; r/=r[0]; lo=20; d=np.argmax(r[lo:]<0)+lo; b=r[d:]; k=d+np.argmax(b>b.max()*.9); 
+    while k+1<len(r) and r[k+1]>r[k]: k+=1
+    return 69+12*np.log2(SR/k/440)
+class Ins:
+    def __init__(s,pat,vol=None):
+        s.z={}
+        for p in pick(pat):
+            m=re.search(r'_([A-G])(#?)(-?\d)(?:_|\.)',os.path.basename(p)); v=re.search(r'_v(\d)',os.path.basename(p)); v=int(v[1]) if v else 1
+            if m: s.z.setdefault(12*(int(m[3])+1)+NOTE[m[1]]+(1 if m[2] else 0),{}).setdefault(v,[]).append(p)
+        off=[hear(load(next(iter(s.z[k].values()))[0]))-k for k in sorted(s.z)[1::max(1,len(s.z)//7)]]; s.off=int(round(np.median(off)/12)*12); s.z={k+s.off:v for k,v in s.z.items()}; print('  ',pat[:42],'notes',min(s.z),max(s.z),'octave',s.off//12,flush=True)
+    def __call__(s,n,d,hard=1.,rel=.18,at=0.):
+        k=min(s.z,key=lambda q:abs(q-n)); vs=sorted(s.z[k]); l=s.z[k][vs[min(len(vs)-1,int(hard*len(vs)))]]; f=l[rng.integers(len(l))]; x=load(f); s.cent=getattr(s,'cent',{}); e=s.cent.setdefault(f,hear(x)-k); x=rate(x,2**((n-k-(e if abs(e)<.6 else 0))/12)); return cut(nz(x),d+rel,rel,at)
+class Track:
+    def __init__(s,sec): s.n=int(sec*SR); s.dry=np.zeros((s.n*2+SR*12,2)); s.send=np.zeros_like(s.dry)
+    def put(s,x,t,v=1.,pan=0.,far=.35): a=int(max(0,t+rng.normal()*.004)*SR); x=x*v*np.array([np.cos((pan+1)*np.pi/4),np.sin((pan+1)*np.pi/4)])*1.41; s.dry[a:a+len(x)]+=x; s.send[a:a+len(x)]+=x*far
+    def out(s,name,peak,drive=1.6):
+        F=lambda q:np.fft.rfft(q,s.n,axis=0); w=lambda b:sum(np.pad(b[i*s.n:(i+1)*s.n],((0,max(0,s.n-len(b[i*s.n:(i+1)*s.n]))),(0,0))) for i in range(3)); ir=hall(2.3,8); y=w(s.dry)+np.fft.irfft(F(w(s.send))*F(ir[:s.n]),s.n,axis=0); y=tilt(band(y,32,17000),-4,8) # tails wrap round: no seam
+        e=np.sqrt(np.convolve((y**2).mean(1),np.ones(4410)/4410,'same')); y=y/(np.maximum(e,np.percentile(e,30))[:,None]/np.percentile(e,80))**.30; y=y/np.percentile(np.abs(y),99.7); y=np.tanh(y*drive*.62)/np.tanh(drive*.62*1.5); save(name,y,peak,False,True)
+D3=50
+def music():
+    vln=Ins('Strings/Violin Section/susVib/*.wav'); vla=Ins('Strings/Viola Section/susvib/*.wav'); vc=Ins('Strings/Cello Section/susvib/*.wav'); cb=Ins('Strings/Solo Contrabass/SusVib/*.wav'); vcs=Ins('Strings/Cello Section/spic/*.wav'); vas=Ins('Strings/Viola Section/spic/*.wav'); vns=Ins('Strings/Violin Section/Spic/*.wav'); cbs=Ins('Strings/Solo Contrabass/Spic/*.wav'); vtr=Ins('Strings/Violin Section/Trem/*.wav')
+    hn=Ins('Brass/F Horn/sus/*.wav'); hns=Ins('Brass/F Horn/stac/*.wav'); tb=Ins('Brass/Tenor Trombone/sus/*.wav'); tbs=Ins('Brass/Tenor Trombone/stac/*.wav'); tp=Ins('Brass/Trumpet/sus/*.wav'); hp=Ins('Strings/Harp/*.wav'); fl=Ins('Woodwinds/Flute/susvib/*.wav')
+    P='VSCO 1 Percussion/drums/'; big=[load(p) for p in pick(P+'bass/bdrum_f*_1.wav')+pick(P+'bass/bdrum3_fff*.wav')]; tai=[load(p) for p in pick(P+'other/ethnic/giant/sticks/*_f_*.wav')+pick(P+'other/ethnic/giant/mallet/*_f*.wav')]; ten=[load(p) for p in pick(P+'tenor/tenor_lower/tenor_f*.wav')+pick(P+'tenor/tenor_higher/tenorH_f*.wav')]; crash=load(pick('Percussion/cymbal-crash1_ff_rr1.wav')[0]); swell=load(pick('Percussion/susCymb1-cresc-Median*.wav')[0]); snr=[load(p) for p in pick(P+'snare/drum3_marching/snare3_[fm]*.wav')]; gong=load(pick('VSCO 1 Percussion/varMetal/Gong/gong_hit_f.wav')[0]); tim=[load(p) for p in pick('Percussion/Timpani/Timpani[23]_Hit_v[34]*.wav')]
+    one=lambda l:nz(l[rng.integers(len(l))])
+    # ---- battle: D minor, 126 beats a minute, 32 bars
+    b=60/126; t=Track(32*4*b); prog=[(0,(0,3,7)),(0,(0,3,7)),(-4,(0,4,7)),(-2,(0,4,7)),(0,(0,3,7)),(3,(0,4,7)),(-2,(0,4,7)),(-5,(0,4,7))]; mel=[(0,0,1.5),(1.5,3,.5),(2,7,2),(4,5,1),(5,3,1),(6,2,1),(7,3,1),(8,8,1.5),(9.5,7,.5),(10,3,2),(12,5,1),(13,7,.5),(13.5,5,.5),(14,2,2),(16,0,1.5),(17.5,3,.5),(18,7,2),(20,10,1.5),(21.5,8,.5),(22,7,2),(24,5,1),(25,7,.5),(25.5,8,.5),(26,10,2),(28,9,1),(29,7,1),(30,4,2)]
+    ost=[0,0,12,0,0,7,0,3]
+    for bar in range(32):
+        root,ch=prog[bar%8]; at=bar*4*b; sec=bar//8; full=sec in(1,3)
+        for i in range(16): # the driving strings
+            if sec==2 and i%2: continue
+            acc=1. if i%4==0 else (.62 if i%2==0 else .42); k=ost[i//2]; k=k if k!=3 else ch[1]; t.put(vcs(D3-12+root+k,.16,acc*.9),at+i*b/4,.50*acc,-.25,.18)
+            if i%2==0: t.put(cbs(D3-24+root,.2,acc*.9),at+i*b/4,.60*acc,.3,.15)
+            if sec!=2: t.put(vas(D3+root+ch[(i*2)%3]+(12 if i%4==2 else 0),.14,acc*.8),at+i*b/4,.30*acc,.15,.25)
+            if full: t.put(vns(D3+12+root+ch[(i+1)%3],.12,acc*.8),at+i*b/4,.22*acc,-.45,.3)
+        for q in ch: t.put(vla(D3+root+q,4*b,.5,.3,.12),at,.17 if sec!=2 else .28,.2,.5)
+        t.put(vc(D3-12+root,4*b,.6,.3,.05),at,.34,-.1,.4); t.put(tb(D3-12+root,3.6*b,.55 if not full else .95),at,.20 if not full else .36,.35,.45); full and t.put(tb(D3-12+root+7,3.6*b,.9),at,.24,.45,.45)
+        pat=((0,1.),(1.5,.62),(2,.8),(3,.55),(3.5,.75)) if sec!=2 else ((0,.9),(2,.55))
+        for q,v in pat: t.put(cut(one(tai),1.3,.4),at+q*b,.95*v,-.12,.4)
+        t.put(cut(one(big),2.,.6),at,.95,.05,.4); full and t.put(cut(one(big),1.6,.6),at+2*b,.6,.05,.4)
+        for i in range(16):
+            v=[.0,.22,.40,.26][i%4] if sec!=2 else 0
+            if v: t.put(cut(one(ten),.5,.2),at+i*b/4,v*.62,.35 if i%2 else -.35,.35)
+        if full or bar%8>5: [t.put(cut(one(snr),.35,.15),at+i*b/4,.16+.12*(i%4==2)+.10*(i in(14,15)),.1,.4) for i in range(16) if i%2==0 or i>11]
+        if bar%4==3: [t.put(cut(one(ten),.6,.2),at+(3+i/6)*b,.32+.07*i,(-1)**i*.3,.4) for i in range(6)]
+        if bar%8==0: t.put(cut(crash,3.5,1.),at,.42 if sec!=2 else .16,-.2,.4)
+        if bar%8==7: s=nz(swell); L=min(len(s),int(4*b*SR)); t.put(cut(s[:L],4*b,.05),at,.34,.2,.3)
+        if full and bar%2==0: [t.put(hns(D3+root+q,.3,.95),at+z*b,.26,-.3,.5) for q in(0,7) for z in(0,1.5)]
+    for sec in range(4):
+        for s0,k,d in mel:
+            at=(sec*32+s0)*b; L=d*b*.96
+            if sec==1: t.put(hn(D3+k,L,.85),at,.62,-.35,.6); t.put(hn(D3+k+(.06),L,.7),at+.01,.34,-.5,.6); t.put(vc(D3+k,L,.8),at,.30,.0,.4)
+            if sec==2: t.put(vc(D3+k,L,.9,.25,.04),at,.75,-.15,.5); t.put(vla(D3+12+k,L,.6,.25,.05),at,.26,.2,.5)
+            if sec==3: t.put(tp(D3+12+k,L,.85),at,.44,.25,.6); t.put(hn(D3+k,L,.95),at,.55,-.35,.6); t.put(vln(D3+24+k,L,.9,.2,.02),at,.42,-.4,.5); t.put(vln(D3+12+k,L,.9,.2,.02),at,.34,-.2,.5)
+        if sec==2:
+            for bar in range(8): r,c=prog[bar]; [t.put(vtr(D3+12+r+q,4*b,.3+.08*bar,.3,.15),(64+bar*4)*b,.15+.025*bar,-.3,.5) for q in c]
+    t.out('music_battle',.84,1.7)
+    # ---- menu: the same tune, slow: harp and strings, a horn far off, then flute
+    b=60/69; t=Track(16*4*b); chords=[(0,(0,3,7)),(-4,(0,4,7)),(3,(0,4,7)),(-2,(0,4,7)),(0,(0,3,7)),(-4,(0,4,7)),(-7,(0,3,7)),(-5,(0,4,7))]; song=[(0,7,3),(3,8,.5),(3.5,7,.5),(4,3,3),(7,5,1),(8,7,2),(10,10,2),(12,9,1.5),(13.5,7,.5),(14,5,2),(16,7,3),(19,10,1),(20,12,2.5),(22.5,10,.5),(23,8,1),(24,7,2),(26,5,1),(27,3,1),(28,4,3.5)]
+    for bar in range(16):
+        r,c=chords[bar%8]; at=bar*4*b; B=bar>=8
+        for i in range(8): q=[0,7,12,12+c[1],19,12+c[1],12,7][i]; t.put(hp(D3-12+r+q,2.4,.7,1.2),at+i*b/2,.50 if i%4==0 else .34,.35,.45)
+        for q in c: t.put(vla(D3+r+q,4*b+.5,.35,.7,.5),at,.24,.15,.5); t.put(vln(D3+12+r+q,4*b+.5,.3,.7,.6),at,.13 if not B else .20,-.35,.6)
+        t.put(vc(D3-12+r,4*b+.4,.45,.6,.3),at,.42,-.1,.45); t.put(cb(D3-24+r,4*b+.4,.4,.6,.3),at,.36,.2,.4)
+        if bar%2==0: t.put(cut(one(tim),2.2,1.),at,.22,.0,.6); t.put(cut(one(big),2.5,1.),at,.26,0,.6)
+        if bar in(7,15): s=nz(swell); t.put(cut(s,4*b,.1),at,.13,.2,.6)
+    for s0,k,d in song:
+        L=d*b*.98; t.put(hn(D3+k,L,.45,.3,.05),s0*b,.60,-.3,.8); t.put(fl(D3+24+k,L,.6,.25,.04),(32+s0)*b,.34,.25,.7); t.put(vln(D3+12+k,L,.6,.3,.08),(32+s0)*b,.42,-.3,.6); t.put(vc(D3+k,L,.7,.3,.08),(32+s0)*b,.40,0,.5)
+    t.out('music_menu',.80,1.2); globals().update(hn=hn,tb=tb,tp=tp,hp=hp,vc=vc,vtr=vtr,tbs=tbs,vns=vns,vcs=vcs)
+# ---------------------------------------------------------------- sounds
+def noise(s,lo,hi): return band(np.repeat(rng.normal(size=(int(s*SR),1)),2,1),lo,hi)
+def bell(n,at): t=np.arange(n)/SR; return (np.minimum(t/at,1)*np.exp(-np.maximum(t-at,0)*0))[:,None]
+def dec(x,a,d): t=np.arange(len(x))/SR; return x*(np.minimum(t/max(a,1e-4),1)*np.exp(-np.maximum(t-a,0)/d))[:,None]
+def loud(p,s,skip=0,floor=1): # the liveliest stretch of a long recording
+    x=load(p); m=(x**2).mean(1); k=int(s*SR); e=np.convolve(m,np.ones(k),'valid')[::2000].copy()
+    for _ in range(skip): i=np.argmax(e); e[max(0,i-k//2000):i+k//2000]=0
+    i=np.argmax(e)*2000; return nz(x[i:i+k].copy())
+def sfx():
+    P='VSCO 1 Percussion/'; g=lambda p,i=0:nz(load(pick(p)[i%len(pick(p))])); DR=P+'drums/'; hand=DR+'other/ethnic/giant/hand/*hit_f*.wav'; mal=DR+'other/ethnic/giant/mallet/*hit_f*.wav'; bd=DR+'bass/bdrum*fff*.wav'; anv='Percussion/Anvil*.wav'; brk=P+'varMetal/various/brake_f*.wav'; tri=P+'varMetal/triangle/1/*mf*.wav'; tree=P+'varMetal/various/bell_tree_scrape*.wav'; cab=P+'varMetal/various/cabasa_[1-6].wav'; slap=P+'varWood/slapstick[23].wav'; gongs=P+'varMetal/Gong/gong_hit_f.wav'; crash='Percussion/cymbal-crash1_ff*.wav'; rev=lambda x:x[::-1]
+    rocks=C+'Assorted_gravel_rock_and_stones.ogg'; snap=C+'Bones_breaking_wood_fire_ice_crackling.ogg'; blaze=C+'Dry_grass_burning_in_open_fireplace.ogg'; crackle=C+'Fire_Crackle.wav'
+    i_=dict(hn=Ins('Brass/F Horn/sus/*.wav'),tb=Ins('Brass/Tenor Trombone/sus/*.wav'),tp=Ins('Brass/Trumpet/sus/*.wav'),hp=Ins('Strings/Harp/*.wav'),vc=Ins('Strings/Cello Section/susvib/*.wav'),vt=Ins('Strings/Violin Section/Trem/*.wav'),vs=Ins('Strings/Violin Section/Spic/*.wav'),ts=Ins('Brass/Trumpet/stac/*.wav')); hn,tb,tp,hp,vc,vt,vs,ts=i_.values()
+    for i in range(3):
+        k=1+.09*(i-1); save(f'bow{i}',mix((dec(rate(g(slap,i),1.7*k),.001,.022),0,.55),(dec(band(vs(62+2*i,.25,.9),250,6000),.001,.05),.004,.8),(dec(noise(.24,900*k,5200),.05,.05),.012,.75)),.6)
+        save(f'hit{i}',mix((dec(rate(g(hand,i),1.25*k),.001,.07),0,1),(dec(rate(g(slap,i+1),.8*k),.001,.03),.002,.5),(dec(g(cab,i),.001,.05),.01,.25)),.65)
+        a=[g(anv),g(brk),g(anv)][i]; save(f'clang{i}',wet(mix((dec(rate(a,[1.55,1.9,1.25][i]),.0005,.13),0,.8),(dec(rate(g(tri,i),1.3+.3*i),.0005,.11),.004,.45),(dec(rate(g(crash,i),1.5),.0005,.05),0,.45)),.5,.16),.6)
+        save(f'fall{i}',mix((dec(rate(g(hand,i+2),.75*k),.002,.10),.05,1),(dec(g(cab,i+2),.01,.09),.02,.35),(dec(rate(loud(rocks,.4,i),1.1),.01,.09),.06,.6),(dec(rate(g(tri,1),2.2),.001,.03),.09,.10)),.6)
+        save(f'ram{i}',wet(mix((dec(rate(g(bd,i),1.25*k),.001,.16),0,.9),(dec(rate(g(P+'varWood/log_drum/*ff*.wav',i),.55*k),.001,.14),0,1.),(dec(rate(loud(snap,.5,i+1),.8),.001,.13),.015,.8)),.6,.18),.9)
+    save('slam',wet(mix((dec(rate(g(bd),1.05),.001,.30),0,1),(dec(rate(g(mal),.8),.001,.2),0,.8),(dec(rate(loud(rocks,.8,2),.85),.004,.18),.02,.9)),.9,.22),.9)
+    save('sweep',mix((dec(band(noise(.5,350,3200),350,3200),.16,.09),0,1),(dec(rate(g(anv),1.35),.001,.16),.20,.5),(dec(rate(g(crash),1.2),.001,.12),.20,.35)),.75)
+    save('boom',wet(mix((dec(rate(g(bd,1),.85),.001,.55),0,1),(dec(g(gongs),.001,.35),0,.35),(dec(noise(.9,60,2600),.001,.16),0,.9),(dec(loud(rocks,1.4,0),.01,.45),.10,.8),(dec(loud(crackle,1.2),.05,.4),.12,.4)),1.3,.25),.95)
+    save('throw',mix((dec(rate(g('Percussion/Ratchet1-Fast*.wav'),.8),.002,.10),0,.35),(dec(rate(g(P+'varWood/log_drum/*ff*.wav',3),.6),.001,.12),.10,1),(dec(rate(g(bd),1.4),.001,.14),.10,.7),(dec(noise(.6,250,1800),.18,.14),.12,.55)),.8)
+    save('breach',wet(mix((dec(rate(g(bd),1.),.001,.4),0,1),(loud(snap,1.4,0),.0,1.),(dec(rate(g(P+'varWood/log_drum/*ff*.wav',1),.45),.001,.3),0,.9),(dec(rate(g(bd,1),.8),.001,.5),.62,1.),(dec(loud(rocks,1.6,1),.01,.5),.62,1.),(dec(g(gongs),.001,.4),.62,.25)),1.4,.28),.95)
+    h=nz(band(load(C+'Six_Horses_Galloping_By.ogg'),70,7000)); e=np.convolve((h**2).mean(1),np.ones(SR),'same'); i=int(np.argmax(e)); a=max(0,i-int(1.3*SR)); save('hoof',mix((cut(h[a:a+int(2.6*SR)],2.6,1.,.15),0,1),(cut(rate(h[a:a+int(2.6*SR)],.8),2.6,1.,.15),.07,.6)),.9)
+    save('horn',wet(mix((hn(50,1.5,.95,.4),0,1),(hn(57,1.3,.95,.4),.16,.8),(tb(38,1.4,.8,.4),0,.5)),1.8,.35),.8)
+    save('gate',wet(mix((dec(rate(g(bd),.9),.001,.45),0,1),(dec(rate(g(P+'varWood/log_drum/*ff*.wav'),.5),.001,.2),0,.8),(dec(rate(g(gongs),1.6),.001,.8),.02,.55),(dec(loud(snap,.6,2),.002,.2),.02,.6)),1.4,.3),.95)
+    save('ice',wet(mix(*[(dec(rate(g(tri,k),r),.001,.22),t,v) for k,(r,t,v) in enumerate(((1.5,0,.8),(2.0,.035,.6),(2.6,.07,.5),(1.8,.12,.35)))],(dec(rate(loud(snap,.6,4),1.9),.001,.11),0,1.),(dec(band(g(tree),2500,16000),.01,.25),.05,.4)),1.,.28),.65)
+    z=noise(.5,700,11000)*(np.convolve(rng.random(int(.5*SR))>.997,np.ones(60),'same')[:,None]); save('zap',wet(mix((dec(nz(z),.0005,.09),0,1),(dec(noise(.4,300,9000),.0005,.03),0,1.),(dec(rate(g(DR+'bass/bdrum_roll_short*.wav'),1.1),.02,.5),.05,.65),(dec(rate(g(bd),1.3),.001,.2),0,.8)),1.1,.25),.85)
+    save('fire',mix((dec(noise(.8,90,1500),.05,.20),0,1),(cut(loud(blaze,1.3),1.3,.7,.02),0,.75),(cut(loud(crackle,1.3,1),1.3,.7,.02),.05,.6),(dec(rate(g(bd),1.2),.001,.15),0,.6)),.8)
+    save('arcane',wet(mix((cut(rev(dec(rate(g(crash),1.8),.001,.12)[:int(.22*SR)]),.22,.01),0,.45),(dec(rate(g(tree,1),1.1),.001,.3),.18,.6),(hp(74,.6,.8,.4),.18,.7),(hp(81,.6,.8,.4),.21,.6),(dec(rate(g(mal),1.6),.001,.1),.18,.6)),1.4,.4),.65)
+    w=load(C+'Howling_wind.ogg'); w=loud(C+'Howling_wind.ogg',2.4); save('wind',mix((cut(rate(w,1.15),2.0,.7,.35),0,1),(cut(noise(2.,120,1300),2.,.8,.4)*(.6+.4*np.sin(np.arange(int(2.*SR))/SR*2*np.pi*3.2))[:,None],0,.9),(cut(loud(rocks,1.6,3),1.6,.6,.3),.2,.25)),.85)
+    gl=[50,53,57,60,62,65,69,72,74,77,81,84]; save('enchant',wet(mix(*[(hp(n+12,.9,.8,.6),.035*k,.45+.03*k) for k,n in enumerate(gl)],(g(tree,2)[:int(2*SR)],.12,.35),(hn(62,.9,.6,.5,.1),.30,.35),(dec(rate(g(mal),1.1),.001,.2),.40,.6)),1.9,.4),.75)
+    save('mend',wet(mix(*[(hp(n+7,1.,.6,.8),.075*k,.6) for k,n in enumerate([55,59,62,67,71,74])],(vc(55,1.3,.5,.6,.25),0,.45),(vc(62,1.3,.5,.6,.25),0,.35)),2.,.45),.7)
+    save('dread',wet(mix((g(gongs)[:int(3*SR)],0,.8),(tb(38,1.5,1.,.6,.03),0,.8),(tb(39,1.5,1.,.6,.03),.02,.6),(vt(62,1.4,.8,.5,.2),0,.25),(dec(rate(g(bd),.8),.001,.5),0,.8)),2.2,.35),.85)
+    save('drum',wet(mix(*[(dec(rate(g(mal,k),.95),.001,.35),t,v) for k,(t,v) in enumerate(((0,1),(.22,.7),(.33,.8),(.44,1.)))],(hn(57,.7,.9,.4),.44,.5)),1.2,.28),.85)
+    save('volley',mix(*[(dec(noise(.35,700+90*k,4800),.07+.01*k,.07),.028*k+.02*rng.random(),.5) for k in range(12)],*[(dec(rate(g(hand,k),1.5),.001,.04),.30+.05*k*rng.random()+.03*k,.45) for k in range(8)]),.8)
+    # interface
+    wc=P+'varWood/wood_click_*.wav'; save('tap',mix((dec(g(wc),.0005,.03),0,1),(dec(rate(g(hand),1.8),.001,.03),0,.4)),.45); save('pick',mix((dec(rate(g(cab,3),1.1),.004,.04),0,.6),(dec(rate(g(wc,1),.8),.0005,.03),.01,.7)),.45)
+    save('place',wet(mix((dec(rate(g(mal),1.15),.001,.16),0,1),(dec(rate(loud(rocks,.4,1),1.),.002,.07),.01,.45),(dec(rate(g(anv),1.8),.001,.05),.005,.12)),.5,.15),.75); save('deny',mix((dec(rate(g(DR+'other/ethnic/congo/muted/*.wav'),.8),.001,.08),0,1),(dec(rate(g(DR+'other/ethnic/congo/muted/*.wav'),.68),.001,.09),.12,1)),.55)
+    save('card',wet(mix((dec(noise(.18,1800,8000),.05,.04),0,.25),(hp(74,.7,.7,.5),.04,.8),(hp(81,.7,.7,.5),.11,.7)),1.,.25),.6); save('merge',wet(mix((dec(g(mal),.001,.3),0,1),(hn(57,.6,.9,.4),.03,.6),(hn(62,.6,.9,.4),.03,.6),(tp(69,.5,.8,.3),.05,.35),*[(hp(n,.8,.8,.5),.04*k+.05,.4) for k,n in enumerate((62,69,74,81))]),1.4,.3),.8)
+    save('count',wet(dec(rate(g(mal),.9),.001,.35),1.,.25),.8); save('start',wet(mix((g(gongs)[:int(3.5*SR)],0,.75),(dec(rate(g(bd),.9),.001,.6),0,1),(hn(50,1.6,1.,.7),.05,.7),(hn(57,1.6,1.,.7),.05,.6),(tb(38,1.6,1.,.7),.05,.6)),2.,.3),.9)
+    fan=[(50,57,62,0,.20),(50,57,62,.24,.10),(50,57,62,.38,.22),(48,55,64,.64,.22),(50,57,66,.90,1.7)]; pal=[]
+    for a,m,c,t,d in fan: pal+=[(tp(c+12,d,1.,.25),t,.55),(tp(c+7 if c!=66 else 74,d,1.,.25),t,.3),(hn(c,d,1.,.3),t,.6),(hn(m,d,1.,.3),t,.5),(tb(a-12,d,1.,.3),t,.55),(tb(a-5,d,1.,.3),t,.4)]
+    save('win',wet(mix(*pal,(dec(rate(g(bd),1.),.001,.4),0,.8),(dec(rate(g(bd),1.),.001,.4),.38,.7),(dec(g(bd),.001,.7),.90,1.2),(g(crash)[:int(3*SR)],.90,.45),(cut(g('Percussion/Timpani/Rolls/*v[35]*.wav'),1.7,.8),.90,.5)),2.2,.33),.92,False)
+    save('lose',wet(mix(*[(hn(n,d,.6,.4,.04),t,.6) for n,t,d in((57,0,.8),(56,.8,.8),(53,1.6,.8),(50,2.4,2.0))],*[(vc(n-12,d,.7,.5,.08),t,.7) for n,t,d in((50,0,1.6),(46,1.6,.8),(38,2.4,2.2))],(tb(38,2.,.6,.8,.05),2.4,.5),(dec(rate(g(bd),.8),.001,.8),2.4,1.),(g(gongs)[:int(3*SR)],2.4,.3)),2.4,.4),.85,False)
+if WHAT in('','music'): music()
+if WHAT in('','sfx'): sfx()

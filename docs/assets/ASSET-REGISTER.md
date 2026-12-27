@@ -33,7 +33,11 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 ## M1 新增
 | 素材 | 來源 | 授權 |
 |---|---|---|
-| 音樂及全部音效 | `tools/pipeline/audio.py` 自行合成 | 自製 |
+| 音樂及全部音效（v1.4.0 起） | `tools/pipeline/orchestra.py` 用真實錄音編曲及混音；樂曲自行創作 | 樂器取樣：VSCO 2 Community Edition（github.com/sgossner/VSCO-2-CE，CC0 1.0） |
+| 馬蹄、火、風、碎石、木裂錄音 | Wikimedia Commons：Six Horses Galloping By（CC0）、Fire Crackle（CC0）、Howling wind（CC0）、Assorted gravel rock and stones、Bones breaking wood fire ice crackling、Dry grass burning in open fireplace（後三項 Public domain） | 見左欄 |
+| 舊音效（v1.3.19 或以前） | `tools/pipeline/audio.py` 自行合成 | 自製 |
+| 特效圖 `fx_sheet.png` | `tools/pipeline/fxart.py` 體積渲染 | 自製 |
+| 主畫面、戰役地圖、城池、卡面、主將像 | `tools/pipeline/keyart.py`、`mapart.py`、`castart.py`（Blender Cycles） | 自製；材質為上述 Poly Haven，人物底模同上 |
 | 元素圖示、卡面、選單圖 | `tools/pipeline/icons.py`、`game/view/portraits.gd` 渲染 | 自製；人物底模同上 |
 | 敵將、投石砲 | `tools/pipeline/units.py`、`env.py` | 自製；人物底模同上 |
 | `title.ttf` | Noto Serif TC（google/fonts），SHA-256 `0077e18f…3d1b09c6`，取 wght 900 子集 | SIL OFL 1.1 |

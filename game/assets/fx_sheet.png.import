@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1yom6wdb8c0"
-path.s3tc="res://.godot/imported/fr_foe.png-b6ec28117b9903eaa54f5a37dc663bea.s3tc.ctex"
-path.etc2="res://.godot/imported/fr_foe.png-b6ec28117b9903eaa54f5a37dc663bea.etc2.ctex"
+uid="uid://c8bdua5m8gqn1"
+path.s3tc="res://.godot/imported/fx_sheet.png-265106f53e9b07bb00bf3e7d46d8a0ea.s3tc.ctex"
+path.etc2="res://.godot/imported/fx_sheet.png-265106f53e9b07bb00bf3e7d46d8a0ea.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/ui/fr_foe.png"
-dest_files=["res://.godot/imported/fr_foe.png-b6ec28117b9903eaa54f5a37dc663bea.s3tc.ctex", "res://.godot/imported/fr_foe.png-b6ec28117b9903eaa54f5a37dc663bea.etc2.ctex"]
+source_file="res://assets/fx_sheet.png"
+dest_files=["res://.godot/imported/fx_sheet.png-265106f53e9b07bb00bf3e7d46d8a0ea.s3tc.ctex", "res://.godot/imported/fx_sheet.png-265106f53e9b07bb00bf3e7d46d8a0ea.etc2.ctex"]
 
 [params]
 

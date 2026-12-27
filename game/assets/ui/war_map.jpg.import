@@ -2,20 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnk4rpn08sope"
-path="res://.godot/imported/mode_C.png-cf661ff18710bf277fd2604dd897008a.ctex"
+uid="uid://bvegfe15egd71"
+path.s3tc="res://.godot/imported/war_map.jpg-6b866ed4b6351d2f51d0aba5f67f8248.s3tc.ctex"
+path.etc2="res://.godot/imported/war_map.jpg-6b866ed4b6351d2f51d0aba5f67f8248.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/ui/mode_C.png"
-dest_files=["res://.godot/imported/mode_C.png-cf661ff18710bf277fd2604dd897008a.ctex"]
+source_file="res://assets/ui/war_map.jpg"
+dest_files=["res://.godot/imported/war_map.jpg-6b866ed4b6351d2f51d0aba5f67f8248.s3tc.ctex", "res://.godot/imported/war_map.jpg-6b866ed4b6351d2f51d0aba5f67f8248.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

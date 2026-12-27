@@ -49,18 +49,31 @@ func _put(l: Control, at: Vector2, p: Control) -> void: l.position = at; p.add_c
 func _backdrop(shade := 0.0) -> void: # the key picture fills the screen whatever its shape, and breathes a little
 	var f := Backdrop.new(shade); f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
 class Backdrop extends Control:
+	static var fade: GradientTexture2D
+	static func _fade() -> GradientTexture2D: # the lower half darkens under the buttons
+		if fade == null: var g := Gradient.new(); g.colors = [Color(0.03, 0.04, 0.07, 0.0), Color(0.03, 0.04, 0.07, 0.82)]; fade = GradientTexture2D.new(); fade.gradient = g; fade.fill_from = Vector2.ZERO; fade.fill_to = Vector2(0, 1); fade.width = 4
+		return fade
 	var shade: float; var t := 0.0; var sparks: Array = []
 	func _init(s: float) -> void: shade = s; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true; for i in 34: sparks.append(Vector3(randf(), randf(), randf()))
 	func _process(d: float) -> void: t += d; queue_redraw()
 	func _draw() -> void:
 		var a := Ui.art("home"); var r := a.get_size(); var k := maxf(size.x / r.x, size.y / r.y) * (1.035 + 0.02 * sin(t * 0.22)); var z := r * k; draw_texture_rect(a, Rect2(Vector2((size.x - z.x) * 0.5 + sin(t * 0.17) * 8.0, (size.y - z.y) * clampf(remap(size.x / size.y, 0.75, 1.3, 1.0, 0.62), 0.62, 1.0)), z), false, Color(1, 1, 1).darkened(shade))
+		draw_texture_rect(_fade(), Rect2(0, size.y * 0.42, size.x, size.y * 0.58), false)
 		for p in sparks: var y := fposmod(p.y - t * (0.02 + 0.05 * p.z), 1.0); Ui.disc(self, Vector2(fposmod(p.x + 0.03 * sin(t * 0.7 + p.z * 9.0), 1.0) * size.x, y * size.y), 3.0 + 4.0 * p.z, Color(1.0, 0.62, 0.25, 0.55 * sin(y * PI) * (0.6 + 0.4 * sin(t * 5.0 + p.x * 30.0)) * (1.0 - shade)))
+class Title extends Control: ## the name of the game, in light on the morning sky
+	func _init() -> void: custom_minimum_size = Vector2(1000, 430); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var f := Ui.serif; var fs := 300; var m := size.x * 0.5
+		for i in 2: var s := "守隘"[i]; var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var at := Vector2(m + (i - 0.5) * 350.0 - w * 0.5, 300); draw_string_outline(f, at + Vector2(0, 8), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 26, Color(0.10, 0.07, 0.10, 0.20)); draw_string(f, at + Vector2(0, 7), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.16, 0.09, 0.08, 0.55)); draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff6e6"))
+		var t := "PASSGUARD"; var x := m - 4.0 * 62.0
+		for i in 9: Ui.text(self, Ui.sans, t[i], Vector2(x + i * 62.0, 386), 44, Color("fff1d8"), 6)
+		for sx: float in [-1.0, 1.0]: draw_rect(Rect2(m + sx * 400.0 - 70.0, 385, 140, 3), Color("fff1d8", 0.65))
 func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("tap"); fn.call(), kind, sz)
 func title(can_resume: bool) -> void:
 	_new(0.0, 22, BoxContainer.ALIGNMENT_BEGIN); _backdrop(); between = 900; split = 3; var w: Campaign = app.war; var R: Dictionary = app.save.body.runs; var top := HBoxContainer.new(); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_theme_constant_override("separation", 20); box.add_child(top)
 	var p := Ui.Plate.new(Vector2(330, 112), Color(Ui.GOLD, 0.6)); top.add_child(p); var g := Purse.new(int(w.s.gold)); g.size = Vector2(320, 112); p.add_child(g); var sp := Control.new(); sp.custom_minimum_size.x = 260; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(sp)
 	top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
-	var lg := TextureRect.new(); lg.texture = Ui.art("logo"); lg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; lg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; lg.custom_minimum_size = Vector2(1000, 786); lg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; lg.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(lg); gap(0, true)
+	box.add_child(Title.new()); gap(640, true)
 	if can_resume: box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.resume_saved, "main"))
 	box.add_child(_tile(Tx.t("play"), Tx.t("play_sub", [w.s.held.size(), Campaign.MAP.size()]) if w.s.raid == "" else Tx.t("map_raid", Tx.t("at_" + w.s.raid)), "ic_war", app.go_map, "plain" if can_resume else "main"))
 	box.add_child(_tile(Tx.t("run"), Tx.t("run_sub", int(R.tier)) if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_run))
@@ -116,8 +129,8 @@ class Purse extends Control:
 	func _draw() -> void: WarUi.coin(self, Vector2(60, 56), 30); draw_string(Ui.sans, Vector2(106, 74), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Ui.PAPER)
 func map() -> void:
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; again = map; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
-	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.png"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var sz := Vector2(vs.y * Portraits.MAP_SIZE.x / Portraits.MAP_SIZE.y, vs.y); var o := Vector2((vs.x - sz.x) * 0.5, 0)
-	var t := TextureRect.new(); t.texture = load("res://assets/ui/war_map.png"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = o; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(t)
+	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.jpg"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var sz := Vector2(vs.y * Portraits.MAP_SIZE.x / Portraits.MAP_SIZE.y, vs.y); var o := Vector2((vs.x - sz.x) * 0.5, 0)
+	var t := TextureRect.new(); t.texture = load("res://assets/ui/war_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = o; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(t)
 	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), func() -> void: app.sfx.play("tap"); app.go_preview(id)); f.add_child(c); c.position = o + Portraits.spot(id) * sz - Vector2(123, 110)
 	_bar(Tx.t("back"), app.go_title); gap(0, true); var note := Tx.t("map_raid", Tx.t("at_" + w.s.raid)) if w.s.raid != "" else (Tx.t("all_clear") if w.s.held.size() == Campaign.MAP.size() else "")
 	if note != "": var p := Ui.Plate.new(Vector2(1000, 96), Color("ff7a4a", 0.8) if w.s.raid != "" else Ui.GOLD); box.add_child(p); var l := Ui.label(note, 42, Color("ffd9a0")); l.size = Vector2(1000, 96); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; p.add_child(l)

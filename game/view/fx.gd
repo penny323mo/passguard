@@ -1,9 +1,12 @@
 class_name Fx extends Node3D
 ## Pooled effects in two MultiMeshes: billboard puffs and sparks, and arrows with trails.
-const N := 700
+const N := 1100
+const BOOM := 10.0; const FLAME := 11.0; const SMOKE := 12.0 ## moving pictures
+enum { GLOW = 20, FLARE, SHOCK, SIGN, FROST, SCORCH, CRACK, SHAFT, BOLT, MOTE = 32, SLASH, STREAK, WHIRL } ## stills; BOLT has four
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
 func _init() -> void:
-	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader")
+	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader"); for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("sheet", load("res://assets/fx_sheet.png"))
+	_solids()
 	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c: Array in [[Vector3(0, 0, -0.20), Vector3(0.008, 0.008, 0.40), Color(0.45, 0.31, 0.18)], [Vector3(0, 0, -0.41), Vector3(0.024, 0.010, 0.06), Color(0.8, 0.82, 0.85)], [Vector3(0, 0, -0.03), Vector3(0.035, 0.004, 0.07), Color(0.95, 0.93, 0.88)], [Vector3(0, 0, -0.03), Vector3(0.004, 0.035, 0.07), Color(0.95, 0.93, 0.88)]]:
@@ -13,13 +16,36 @@ func _init() -> void:
 var mt := ShaderMaterial.new(); var mt_add := ShaderMaterial.new(); var lit := MultiMesh.new(); var buf_lit := PackedFloat32Array() ## dust covers, light adds: drawn apart
 func calm(on: bool) -> void: for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 func add(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, shape := 0.0, addv := 0.0, grav := 0.0, flat := false) -> void:
-	if P.size() < N: P.append([p, v, 0.0, life, s0, s1, c, shape, addv, grav, flat, rng.randf() * TAU])
+	if P.size() < N: P.append([p, v, 0.0, life, s0, s1, c, shape, addv, grav, flat, rng.randf() * TAU, 1.0, 0.0])
+## A picture of the sheet standing on the ground at p, `tall` high. Light adds up; the rest covers.
+func stand(p: Vector3, life: float, wide: float, tall: float, c: Color, shape: float, addv := 0.2) -> void:
+	add(p, Vector3.ZERO, life, tall, tall, c, shape, addv)
+	if not P.is_empty(): P[-1][12] = wide / tall; P[-1][13] = 1.0
+## A picture lying on the ground; turn < 0 leaves it at any angle.
+func lay(p: Vector3, life: float, s0: float, s1: float, c: Color, shape: float, addv := 0.0, turn := -1.0) -> void:
+	add(Vector3(p.x, 0.035, p.z), Vector3.ZERO, life, s0, s1, c, shape, addv, 0.0, true)
+	if turn >= 0.0 and not P.is_empty(): P[-1][11] = turn
+var spikes: Array = []; var ice := MultiMesh.new(); var funnels: Array = []; var iced := {}
+func _solids() -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(-1) # a six-sided crystal with an off-centre point
+	for i in 6:
+		var a := i * TAU / 6.0; var b := (i + 1) * TAU / 6.0; var A := Vector3(cos(a), 0, sin(a)) * 0.13; var B := Vector3(cos(b), 0, sin(b)) * 0.13; var up := Vector3(0, 0.70, 0); var t := Vector3(0.03, 1.0, 0.02)
+		for v: Vector3 in [A, A * 0.80 + up, B, B, A * 0.80 + up, B * 0.80 + up, A * 0.80 + up, t, B * 0.80 + up]: st.add_vertex(v)
+	st.generate_normals(); ice.transform_format = MultiMesh.TRANSFORM_3D; ice.use_custom_data = true; ice.mesh = st.commit(); ice.instance_count = 160; ice.visible_instance_count = 0; ice.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/crystal.gdshader"); var n := MultiMeshInstance3D.new(); n.multimesh = ice; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y in 12: for x in 28: for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]: var u := (x + q.x) / 28.0; var h := (y + q.y) / 12.0; st.set_uv(Vector2(u, h)); st.add_vertex(Vector3(u * TAU, h, 0))
+	var fm := st.commit()
+	for i in 6: var f := MeshInstance3D.new(); f.mesh = fm; f.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4)); var w := ShaderMaterial.new(); w.shader = load("res://shaders/twister.gdshader"); w.set_shader_parameter("layer", float(i % 2)); f.material_override = w; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visible = false; add_child(f); funnels.append(f)
+func freeze(p: Vector3, n: int, s: float) -> void:
+	for i in n:
+		if spikes.size() >= 160: return
+		var a := i * TAU / n + rng.randf() * 0.7; var o := Vector3(cos(a), 0, sin(a)); var b := Basis(o.cross(Vector3.UP).normalized(), -rng.randf_range(0.25, 0.65)).rotated(Vector3.UP, 0.0) * Basis(Vector3.UP, rng.randf() * TAU); var k := s * rng.randf_range(0.55, 1.1); spikes.append([Transform3D(b.scaled(Vector3.ONE * k), Vector3(p.x, -0.03, p.z) + o * s * rng.randf_range(0.20, 0.42)), 0.0, rng.randf_range(1.0, 1.5)])
 func dust(p: Vector3, n: int, s := 1.0) -> void:
-	for i in n: var a := rng.randf() * TAU; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.10 * s, Vector3(cos(a) * 0.45, 0.25 + rng.randf() * 0.3, sin(a) * 0.45) * s, 0.5 + rng.randf() * 0.4, 0.16 * s, 0.50 * s, Color(0.66, 0.57, 0.45, 0.34))
+	for i in n: var a := rng.randf() * TAU; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.10 * s, Vector3(cos(a) * 0.5, 0.25 + rng.randf() * 0.3, sin(a) * 0.5) * s, 0.6 + rng.randf() * 0.5, 0.28 * s, 0.80 * s, Color(0.74, 0.64, 0.50, 0.42), SMOKE)
 func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:
-	add(p, Vector3.ZERO, 0.11, 0.42, 0.20, Color(c, 0.95), 1.0, 1.0)
+	add(p, Vector3.ZERO, 0.12, 0.60, 0.30, Color(c, 0.95), FLARE, 1.0)
 	for i in n: add(p, dir * rng.randf_range(0.6, 2.2) + Vector3(rng.randfn(0, 0.8), rng.randf_range(0.4, 1.9), rng.randfn(0, 0.8)), 0.16 + rng.randf() * 0.16, 0.075, 0.02, Color(c, 1.0), 1.0, 1.0, 6.0)
-const EL := [Color(0.50, 0.85, 1.0), Color(1.0, 0.86, 0.35), Color(1.0, 0.45, 0.12), Color(0.72, 0.38, 1.0)]
+const EL := [Color(0.08, 0.50, 1.0), Color(1.0, 0.62, 0.06), Color(1.0, 0.24, 0.03), Color(0.48, 0.12, 1.0)]
 var segs: Array = []                         # short bright lines: [a, b, width, colour, age, life]
 func seg(a: Vector3, b: Vector3, w: float, c: Color, life: float) -> void:
 	if segs.size() < 180: segs.append([a, b, w, c, 0.0, life])
@@ -27,8 +53,8 @@ func lightning(a: Vector3, b: Vector3) -> void:
 	for k in 2:
 		var p := a
 		for i in 6:
-			var u := (i + 1) / 6.0; var q := a.lerp(b, u) + Vector3(rng.randfn(0, 0.09), rng.randfn(0, 0.09), rng.randfn(0, 0.09)) * (0.0 if i == 5 else 1.0); seg(p, q, 0.10 if k == 0 else 0.05, Color(1.0, 0.92, 0.55, 0.95), 0.16 + 0.05 * k); p = q
-func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1, c, 2.0, 0.15, 0.0, true)
+			var u := (i + 1) / 6.0; var q := a.lerp(b, u) + Vector3(rng.randfn(0, 0.09), rng.randfn(0, 0.09), rng.randfn(0, 0.09)) * (0.0 if i == 5 else 1.0); seg(p, q, 0.26 if k == 0 else 0.12, Color(0.35, 0.55, 1.0, 1.0), 0.20 + 0.06 * k); p = q
+func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1 * 1.15, c, SHOCK, 0.2, 0.0, true)
 func chips(p: Vector3, n: int, s := 1.0) -> void: # splinters of a wooden gate, thrown at the attacker
 	for i in n: add(p + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.1, 0.7), 0.05), Vector3(rng.randfn(0, 0.9), rng.randf_range(1.0, 2.8), -rng.randf_range(0.4, 1.8)) * s, rng.randf_range(0.4, 0.8), 0.09 * s, 0.05, Color(0.42, 0.27, 0.15, 1.0), 0.0, 0.0, 7.0)
 func event(e: Array) -> void:
@@ -36,35 +62,47 @@ func event(e: Array) -> void:
 	match e[0]:
 		Sim.Ev.SHOT:
 			var el: int = e[4] if e.size() > 4 else -1; add(p + Vector3(0, 0.75, -0.3), Vector3.ZERO, 0.07 if el < 0 else 0.14, 0.20 if el < 0 else 0.45, 0.08, Color(0.8, 0.9, 1.0, 0.45) if el < 0 else Color(EL[el], 0.8), 0.0, 1.0)
-		Sim.Ev.ICE:
-			ring(p, Color(0.22, 0.62, 1.0, 0.85), 0.9)
-			for i in 5: add(p + Vector3(0, 0.45, 0), Vector3(rng.randfn(0, 0.9), rng.randf_range(0.5, 1.7), rng.randfn(0, 0.9)), 0.35, 0.10, 0.03, Color(0.75, 0.95, 1.0, 1.0), 1.0, 1.0, 5.0)
-		Sim.Ev.ZAP:
-			var q := Vector3(e[3], 0.55, -float(e[4]))
-			lightning(q + Vector3(0.15, 2.4, 0.1) if e[5] == 1 else p + Vector3(0, 0.55, 0), q); add(q, Vector3.ZERO, 0.16, 0.75, 0.25, Color(1.0, 0.9, 0.5, 0.9), 1.0, 1.0)
-		Sim.Ev.FIRE:
-			ring(p, Color(1.0, 0.32, 0.05, 0.9), 1.0 if e[3] == 1 else 1.7)
-			for i in 9: add(p + Vector3(rng.randfn(0, 0.12), 0.3, rng.randfn(0, 0.12)), Vector3(rng.randfn(0, 0.5), rng.randf_range(0.8, 1.9), rng.randfn(0, 0.5)), rng.randf_range(0.25, 0.5), 0.34, 0.06, Color(1.0, rng.randf_range(0.30, 0.62), 0.10, 0.85), 0.0, 0.9)
-		Sim.Ev.ARCANE:
-			add(p + Vector3(0, 0.55, 0), Vector3.ZERO, 0.2, 0.7, 0.15, Color(0.75, 0.45, 1.0, 0.95), 1.0, 1.0)
-			for i in 4: add(p + Vector3(0, 0.55, 0), Vector3(rng.randfn(0, 1.2), rng.randfn(0.6, 0.8), rng.randfn(0, 1.2)), 0.28, 0.12, 0.02, Color(0.80, 0.5, 1.0, 1.0), 1.0, 1.0)
-		Sim.Ev.ENCHANT:
-			var c: Color = EL[e[3]]; ring(p, c, 2.0, 0.6); ring(p, c, 1.2, 0.4)
-			for i in 22: var a := i / 22.0 * TAU; add(p + Vector3(cos(a) * 0.45, 0.05, sin(a) * 0.45), Vector3(-cos(a) * 0.3, rng.randf_range(1.2, 2.8), -sin(a) * 0.3), rng.randf_range(0.4, 0.8), 0.16, 0.03, c, 1.0, 1.0)
+		Sim.Ev.ICE: # frost runs over the ground and spikes break out of it
+			if float(iced.get(e[3], -9.0)) > clock - 0.45: add(p + Vector3(0, 0.5, 0), Vector3.ZERO, 0.18, 0.8, 0.4, Color(0.55, 0.88, 1.0, 0.9), FLARE, 1.0); return
+			iced[e[3]] = clock; lay(p, 1.8, 1.4, 2.5, Color(1, 1, 1, 0.95), FROST); lay(p, 0.35, 0.8, 2.6, Color(0.30, 0.72, 1.0, 0.8), GLOW, 1.0); freeze(p, 8, 0.85); add(p + Vector3(0, 0.45, 0), Vector3(0, 0.3, 0), 0.9, 0.6, 1.5, Color(0.80, 0.94, 1.0, 0.40), SMOKE)
+			for i in 9: add(p + Vector3(0, 0.4, 0), Vector3(rng.randfn(0, 1.1), rng.randf_range(0.9, 2.4), rng.randfn(0, 1.1)), rng.randf_range(0.35, 0.6), 0.16, 0.05, Color(0.75, 0.95, 1.0, 1.0), MOTE, 1.0, 6.0)
+		Sim.Ev.ZAP: # the first strike falls from the sky, the rest leap from man to man
+			var q := Vector3(e[3], 0.0, -float(e[4])); var mid := q + Vector3(0, 0.55, 0)
+			if e[5] == 1:
+				for k in 2: stand(q, 0.16 + 0.12 * k, 2.6, 4.6, Color(0.20, 0.42, 1.0, 1.0) if k == 0 else Color(1.0, 0.66, 0.10, 0.9), BOLT + rng.randi() % 4)
+				lay(q, 0.30, 3.4, 2.0, Color(0.35, 0.50, 1.0, 0.55), GLOW, 1.0); lay(q, 2.2, 0.9, 1.0, Color(1, 1, 1, 0.9), SCORCH); add(mid, Vector3(0, 0.4, 0), 0.8, 0.4, 1.0, Color(0.55, 0.55, 0.60, 0.4), SMOKE)
+			else: lightning(p + Vector3(0, 0.55, 0), mid)
+			add(mid, Vector3.ZERO, 0.22, 1.7, 0.7, Color(1.0, 0.93, 0.62, 1.0), FLARE, 1.0)
+			for i in 7: add(mid, Vector3(rng.randfn(0, 1.8), rng.randf_range(0.6, 2.8), rng.randfn(0, 1.8)), rng.randf_range(0.2, 0.45), 0.13, 0.04, Color(1.0, 0.92, 0.55, 1.0), MOTE, 1.0, 8.0)
+		Sim.Ev.FIRE: # a rolling fireball, scorched ground that burns on
+			var k := 1.0 if e[3] == 1 else 1.45; stand(p, 0.95, 2.6 * k, 2.6 * k, Color(1, 1, 1, 1), BOOM, 0.0); lay(p, 0.45, 1.2, 3.4 * k, Color(1.0, 0.42, 0.10, 0.85), GLOW, 1.0); lay(p, 2.8, 1.2 * k, 1.35 * k, Color(1, 1, 1, 0.95), SCORCH)
+			for i in 3: var a := rng.randf() * TAU; stand(p + Vector3(cos(a), 0, sin(a)) * 0.34 * k, rng.randf_range(0.9, 1.5), 0.42, 0.62 * k, Color(1, 1, 1, 0.95), FLAME, 0.0)
+			for i in 10: add(p + Vector3(0, 0.3, 0), Vector3(rng.randfn(0, 1.2), rng.randf_range(1.2, 3.2), rng.randfn(0, 1.2)), rng.randf_range(0.5, 0.9), 0.11, 0.03, Color(1.0, 0.55, 0.15, 1.0), MOTE, 1.0, 3.0)
+		Sim.Ev.ARCANE: # a sign flares under each man the bolt passes through
+			lay(p, 0.7, 0.9, 2.3, Color(0.46, 0.10, 1.0, 1.0), SIGN, 0.2); stand(p, 0.45, 1.0, 2.8, Color(0.46, 0.12, 1.0, 0.95), SHAFT); add(p + Vector3(0, 0.55, 0), Vector3.ZERO, 0.24, 1.3, 0.5, Color(0.86, 0.62, 1.0, 1.0), FLARE, 1.0)
+			for i in 5: add(p + Vector3(0, 0.55, 0), Vector3(rng.randfn(0, 1.4), rng.randfn(0.8, 0.9), rng.randfn(0, 1.4)), 0.42, 0.15, 0.03, Color(0.80, 0.5, 1.0, 1.0), MOTE, 1.0)
+		Sim.Ev.ENCHANT: # the archer takes the element: a turning sign, a shaft of light, rising motes
+			var c: Color = EL[e[3]]; lay(p, 1.3, 1.0, 2.5, c, SIGN, 0.2); lay(p, 0.7, 1.0, 3.4, Color(c, 0.45), GLOW, 1.0); stand(p, 1.0, 1.5, 4.2, Color(c, 0.95), SHAFT); stand(p, 0.5, 0.7, 4.6, Color(1, 1, 1, 0.7), SHAFT); ring(p, c, 2.6, 0.55)
+			for i in 26: var a := i / 26.0 * TAU; add(p + Vector3(cos(a) * 0.6, 0.05, sin(a) * 0.6), Vector3(-cos(a) * 0.3, rng.randf_range(1.4, 3.6), -sin(a) * 0.3), rng.randf_range(0.6, 1.1), 0.20, 0.04, c, MOTE, 1.0)
+			if e[3] == 0: freeze(p, 9, 0.9)
+			elif e[3] == 1: stand(p, 0.25, 2.8, 5.0, Color(0.95, 0.60, 0.08, 1.0), BOLT + rng.randi() % 4)
+			elif e[3] == 2: for i in 6: var a := i / 6.0 * TAU; stand(p + Vector3(cos(a), 0, sin(a)) * 0.6, 0.9, 0.5, 0.95, Color(1, 1, 1, 1), FLAME, 0.0)
 		Sim.Ev.DRUM:
-			for q in 4: ring(Vector3(p.x, 0.02, -2.0 - q * 2.2), Color(1.0, 0.78, 0.35, 0.8), 1.5, 0.5)
+			for q in 5: var o := Vector3(p.x, 0.02, -1.5 - q * 2.0); ring(o, Color(1.0, 0.74, 0.30, 0.9), 2.0, 0.55 + 0.08 * q); lay(o, 0.6, 1.0, 2.4, Color(1.0, 0.66, 0.22, 0.6), GLOW, 1.0)
 		Sim.Ev.MEND:
-			ring(p, Color(0.45, 1.0, 0.55, 0.8), 0.9, 0.5)
-			for i in 3: add(p + Vector3(rng.randfn(0, 0.12), 0.2, rng.randfn(0, 0.12)), Vector3(0, rng.randf_range(0.7, 1.4), 0), rng.randf_range(0.5, 0.8), 0.13, 0.04, Color(0.6, 1.0, 0.65, 0.95), 1.0, 1.0)
-		Sim.Ev.RAIN:
-			for i in 16: var q := Vector3(p.x + rng.randf_range(-0.55, 0.55), 0.05, -rng.randf_range(0.2, 13.0)); seg(q + Vector3(0.35, 3.4, 0.5), q, 0.035, Color(0.92, 0.88, 0.78, 0.9), rng.randf_range(0.10, 0.20)); if i % 3 == 0: dust(q, 1, 0.7)
-		Sim.Ev.DREAD: ring(p, Color(1.0, 0.25, 0.12, 0.85), 1.0, 0.6); add(p + Vector3(0, 1.0, 0), Vector3(0, 0.25, 0), 0.7, 0.34, 0.10, Color(1.0, 0.35, 0.2, 0.9), 1.0, 0.8)
+			lay(p, 0.9, 0.5, 1.3, Color(0.06, 0.72, 0.20, 1.0), SIGN, 0.2); stand(p, 0.8, 0.7, 2.2, Color(0.12, 0.80, 0.28, 0.85), SHAFT)
+			for i in 4: add(p + Vector3(rng.randfn(0, 0.2), 0.2, rng.randfn(0, 0.2)), Vector3(0, rng.randf_range(0.8, 1.9), 0), rng.randf_range(0.6, 1.1), 0.19, 0.05, Color(0.62, 1.0, 0.62, 1.0), MOTE, 1.0)
+		Sim.Ev.RAIN: # a sheet of arrows, and the ground jumps where they land
+			for i in 22: var q := Vector3(p.x + rng.randf_range(-0.6, 0.6), 0.05, -rng.randf_range(0.2, 13.0)); seg(q + Vector3(0.45, 4.2, 0.6), q, 0.07, Color(1.0, 0.92, 0.72, 1.0), rng.randf_range(0.14, 0.26)); if i % 3 == 0: dust(q, 2, 0.9); add(q + Vector3(0, 0.1, 0), Vector3.ZERO, 0.14, 0.7, 0.3, Color(1.0, 0.85, 0.5, 0.9), FLARE, 1.0)
+		Sim.Ev.DREAD: # dread: a dark breath and a red wave under every man it holds
+			lay(p, 0.7, 0.6, 1.8, Color(0.85, 0.05, 0.02, 1.0), SHOCK, 0.2); stand(p, 0.6, 0.7, 1.9, Color(0.80, 0.05, 0.03, 0.85), SHAFT); add(p + Vector3(0, 0.9, 0), Vector3(0, 0.5, 0), 1.0, 0.5, 1.2, Color(0.16, 0.05, 0.06, 0.6), SMOKE)
 		Sim.Ev.THROW: dust(p, 6, 0.9)
 		Sim.Ev.BOOM:
-			dust(p, 16, 2.0); ring(p, Color(1.0, 0.75, 0.4, 0.9), 2.3, 0.45); add(p + Vector3(0, 0.3, 0), Vector3.ZERO, 0.14, 1.3, 0.5, Color(1.0, 0.8, 0.45, 0.9), 0.0, 0.9)
+			stand(p, 1.05, 4.0, 4.0, Color(1, 1, 1, 1), BOOM, 0.0); lay(p, 3.2, 1.9, 2.1, Color(1, 1, 1, 0.95), CRACK); lay(p, 0.4, 2.0, 4.6, Color(1.0, 0.62, 0.25, 0.9), GLOW, 1.0); ring(p, Color(1.0, 0.78, 0.45, 0.95), 3.2, 0.5); dust(p, 9, 2.0)
 			for i in 12: add(p + Vector3(0, 0.2, 0), Vector3(rng.randfn(0, 1.4), rng.randf_range(1.5, 3.6), rng.randfn(0, 1.4)), rng.randf_range(0.4, 0.7), 0.11, 0.07, Color(0.32, 0.27, 0.22, 1.0), 0.0, 0.0, 7.0)
 		Sim.Ev.SWEEP:
-			for i in 9: var a := float(e[3]) + deg_to_rad(-55.0 + i * 13.75); var v := Vector3(sin(a), 0, cos(a)); add(p + v * 1.15 + Vector3(0, 0.35, 0), v * 0.8, 0.26, 0.55, 0.9, Color(1.0, 0.72, 0.4, 0.55), 0.0, 0.7); dust(p + v * 1.1, 1, 1.0)
+			var f := float(e[3]); lay(p, 0.34, 2.5, 3.2, Color(1.0, 0.66, 0.32, 1.0), SLASH, 0.2, fposmod(PI * 0.5 - f, TAU)); lay(p, 0.24, 2.2, 3.0, Color(1.0, 0.95, 0.8, 0.8), SLASH, 0.2, fposmod(PI * 0.5 - f, TAU))
+			for i in 7: var a := f + deg_to_rad(-55.0 + i * 18.0); var v := Vector3(sin(a), 0, cos(a)); dust(p + v * 1.2, 1, 1.3)
 		Sim.Ev.HIT:
 			var h := 1.05 if e.size() > 6 and e[6] == Sim.Kind.GIANT else 0.6; var dir := Vector3(e[4], 0.2, -float(e[5])) if e.size() > 5 else Vector3.UP
 			if e[3] == -1: dust(p, 2, 0.6)
@@ -72,40 +110,55 @@ func event(e: Array) -> void:
 			if e[3] == Sim.Kind.LANCER: dust(p, 3, 1.1)
 		Sim.Ev.STEEL: var dir := Vector3(-float(e[4]), 0.0, float(e[5])); spark(p + Vector3(0, 0.55, 0) + dir * 0.22, dir, 6, Color(1.0, 0.86, 0.5))
 		Sim.Ev.DEATH: dust(p, 4 if e[3] != Sim.Kind.GIANT else 10, 1.0 if e[3] != Sim.Kind.GIANT else 1.8)
-		Sim.Ev.SLAM: dust(p, 12, 1.6); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.38, 0.4, 2.1, Color(0.95, 0.80, 0.55, 0.7), 2.0, 0.4, 0.0, true)
-		Sim.Ev.MERGE: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.50, 0.5, 1.9, Color(0.40, 0.75, 1.0, 0.9), 2.0, 0.7, 0.0, true); dust(p, 9, 1.0)
-		Sim.Ev.DROP: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.32, 0.4, 1.5, Color(0.75, 0.88, 1.0, 0.7), 2.0, 0.5, 0.0, true); dust(p, 8, 0.9)
+		Sim.Ev.SLAM: dust(p, 8, 1.7); lay(p, 2.6, 1.5, 1.7, Color(1, 1, 1, 0.9), CRACK); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.38, 0.4, 2.1, Color(0.95, 0.80, 0.55, 0.7), SHOCK, 0.2, 0.0, true)
+		Sim.Ev.MERGE: stand(p, 0.7, 1.3, 3.0, Color(0.12, 0.42, 1.0, 0.85), SHAFT); lay(p, 0.8, 0.9, 1.9, Color(0.95, 0.56, 0.06, 1.0), SIGN, 0.2); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.50, 0.5, 1.9, Color(0.40, 0.75, 1.0, 0.9), SHOCK, 0.2, 0.0, true); dust(p, 9, 1.0)
+		Sim.Ev.DROP: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.32, 0.4, 1.5, Color(0.75, 0.88, 1.0, 0.7), SHOCK, 0.2, 0.0, true); dust(p, 8, 0.9)
 		Sim.Ev.CHARGE:
 			for q in 3: dust(p + Vector3((q - 1) * 0.5, 0, 0.2), 7, 1.2)
-			add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.4, 0.6, 2.4, Color(0.45, 0.72, 1.0, 0.9), 2.0, 0.7, 0.0, true)
+			add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.4, 0.6, 2.4, Color(0.45, 0.72, 1.0, 0.9), SHOCK, 0.2, 0.0, true)
 		Sim.Ev.GATE: spark(p + Vector3(0, 0.5, 0), Vector3.UP, 14, Color(1.0, 0.3, 0.2))
 var fallen := PackedInt32Array()
 func _death(s: Sim, i: int) -> void: # the element that weakened a soldier shows in how it falls
 	var p := Vector3(s.x[i], 0.0, -s.d[i]); var big := 1.8 if s.kind[i] == Sim.Kind.GIANT or s.kind[i] == Sim.Kind.GENERAL else 1.0
 	if s.slow_t[i] > 0.0:
 		for q in 9: var a := rng.randf() * TAU; spark(p + Vector3(0, rng.randf_range(0.2, 0.8) * big, 0), Vector3(cos(a), 0.7, sin(a)), 1, Color(0.70, 0.92, 1.0))
-		add(p + Vector3(0, 0.4 * big, 0), Vector3(0, 0.2, 0), 0.5, 0.3 * big, 0.9 * big, Color(0.75, 0.92, 1.0, 0.45))
+		add(p + Vector3(0, 0.4 * big, 0), Vector3(0, 0.2, 0), 0.5, 0.3 * big, 0.9 * big, Color(0.80, 0.94, 1.0, 0.5), SMOKE); freeze(p, 3, 0.5 * big)
 	elif s.burn_n[i] > 0:
-		for q in 5: add(p + Vector3(rng.randfn(0, 0.12), rng.randf_range(0.2, 0.7) * big, rng.randfn(0, 0.12)), Vector3(0, 0.8, 0), rng.randf_range(0.6, 1.1), 0.22 * big, 0.6 * big, Color(0.10, 0.09, 0.09, 0.42))
+		for q in 5: add(p + Vector3(rng.randfn(0, 0.12), rng.randf_range(0.2, 0.7) * big, rng.randfn(0, 0.12)), Vector3(0, 0.8, 0), rng.randf_range(0.6, 1.1), 0.34 * big, 0.9 * big, Color(0.13, 0.11, 0.10, 0.6), SMOKE)
+var clock := 0.0; var lick := {}
 func refresh(s: Sim, alpha: float, dt: float) -> void:
+	clock += dt
 	if fallen.size() < Sim.MAXU: fallen.resize(Sim.MAXU); fallen.fill(-1)
 	for i in s.n:
 		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] < 0.1 and fallen[i] != s.gen[i]: fallen[i] = s.gen[i]; _death(s, i)
 	for i in s.n:
-		if s.alive[i] and s.burn_n[i] > 0 and rng.randf() < dt * 22.0: add(Vector3(s.x[i] + rng.randfn(0, 0.09), rng.randf_range(0.2, 0.8), -s.d[i]), Vector3(0, 0.9, 0), 0.38, 0.26, 0.05, Color(1.0, rng.randf_range(0.35, 0.6), 0.1, 0.8), 0.0, 0.9)
+		if s.alive[i] and s.burn_n[i] > 0 and dt > 0.0: # a man on fire carries one flame, and embers leave him
+			var bp := Vector3(s.x[i], 0.08, -s.d[i]); if float(lick.get(i, -9.0)) < clock - 0.22: lick[i] = clock; stand(bp + Vector3(rng.randfn(0, 0.05), 0, 0.10), 0.42, 0.62, 1.05 if s.kind[i] != Sim.Kind.GIANT else 1.7, Color(1, 1, 1, 0.92), FLAME, 0.0)
+			if rng.randf() < dt * 7.0: add(bp + Vector3(0, 0.6, 0), Vector3(rng.randfn(0, 0.3), 1.2, 0), 0.7, 0.10, 0.03, Color(1.0, 0.55, 0.15, 1.0), MOTE, 1.0)
 		if s.alive[i] and s.kind[i] == Sim.Kind.HERO and s.squad[i] >= 0:
 			var q: Dictionary = s.squads[s.squad[i]]
 			if q.el >= 0 and q.etier == 2 and dt > 0.0: # second tier: three lights circle the archer over a pulsing ring
 				var tm := s.tick * Sim.DT; var hp := Vector3(s.x[i], 0, -s.d[i]) if s.st[i] != Sim.St.LIFT else Vector3(s.x[i], 0.38, -s.d[i])
-				for m in 3: var oa := tm * 3.2 + m * TAU / 3.0; add(hp + Vector3(cos(oa) * 0.40, 0.55 + 0.12 * sin(tm * 2.0 + m), sin(oa) * 0.40), Vector3.ZERO, 0.16, 0.17, 0.03, EL[q.el], 1.0, 1.0)
-				if fmod(tm, 0.9) < dt: add(hp + Vector3(0, 0.03, 0), Vector3.ZERO, 0.9, 0.55, 1.15, Color(EL[q.el], 0.55), 2.0, 0.8, 0.0, true)
-			if q.el >= 0 and rng.randf() < dt * (4.0 if q.etier == 1 else 12.0): var a := rng.randf() * TAU; add(Vector3(s.x[i] + cos(a) * 0.3, 0.1, -s.d[i] + sin(a) * 0.3), Vector3(0, 0.9, 0), 0.8, 0.10, 0.02, EL[q.el], 1.0, 1.0)
+				for m in 3: var oa := tm * 3.2 + m * TAU / 3.0; add(hp + Vector3(cos(oa) * 0.40, 0.55 + 0.12 * sin(tm * 2.0 + m), sin(oa) * 0.40), Vector3.ZERO, 0.18, 0.30, 0.06, EL[q.el], MOTE, 1.0)
+				if fmod(tm, 0.9) < dt: add(hp + Vector3(0, 0.03, 0), Vector3.ZERO, 0.9, 0.55, 1.15, Color(EL[q.el], 0.75), SIGN, 0.2, 0.0, true)
+			if q.el >= 0 and rng.randf() < dt * (4.0 if q.etier == 1 else 12.0): var a := rng.randf() * TAU; add(Vector3(s.x[i] + cos(a) * 0.3, 0.1, -s.d[i] + sin(a) * 0.3), Vector3(0, 0.9, 0), 0.8, 0.17, 0.03, EL[q.el], MOTE, 1.0)
 	for z: Dictionary in s.stones:
-		if rng.randf() < dt * 40.0: add(Machines.path(z, minf(z.t, z.dur)), Vector3(0, 0.1, 0), 0.45, 0.16, 0.34, Color(0.72, 0.66, 0.56, 0.34))
-	for v: Dictionary in s.vortex: # a leaning funnel of dust that walks up the column
-		var c := Vector3(float(v.col) - 2.0, 0, -maxf(0.0, (v.t - 0.4) / 1.1 * 10.0))
-		for i in 7: var h := rng.randf(); var a: float = rng.randf() * TAU; var r := 0.14 + h * 0.62; add(c + Vector3(cos(a) * r + sin(h * 4.0 + v.t * 6.0) * 0.12, h * 2.3, sin(a) * r), Vector3(-sin(a), 0.35, cos(a)) * 3.2, 0.24, 0.42 + 0.3 * h, 0.30, Color(0.74, 0.80, 0.74, 0.30), 0.0, 0.25)
-		if rng.randf() < 0.6: dust(c, 2, 1.3)
+		if rng.randf() < dt * 40.0: add(Machines.path(z, minf(z.t, z.dur)), Vector3(0, 0.1, 0), 0.45, 0.16, 0.34, Color(0.72, 0.66, 0.56, 0.45), SMOKE)
+	for k in 3: # the tornado walks up the column with dust and leaves round its foot
+		var on: bool = k < s.vortex.size(); for q in 2: funnels[k * 2 + q].visible = on
+		if not on: continue
+		var v: Dictionary = s.vortex[k]; var c := Vector3(float(v.col) - 2.0, 0, -maxf(0.0, (v.t - 0.4) / 1.1 * 10.0))
+		for q in 2: funnels[k * 2 + q].position = c; funnels[k * 2 + q].material_override.set_shader_parameter("age", float(v.t) + alpha * Sim.DT)
+		if rng.randf() < dt * 20.0: dust(c + Vector3(rng.randfn(0, 0.2), 0, 0), 1, 1.7)
+		if rng.randf() < dt * 14.0: lay(c, 0.45, 1.8, 2.4, Color(0.85, 0.80, 0.66, 0.6), WHIRL)
+		for q in 2: var a := rng.randf() * TAU; add(c + Vector3(cos(a) * 0.5, rng.randf() * 2.0, sin(a) * 0.5), Vector3(-sin(a) * 4.0, 1.6, cos(a) * 4.0), 0.5, 0.10, 0.07, Color(0.26, 0.24, 0.14, 1.0), 0.0)
+	var ni := 0; var wi := 0
+	for z: Array in spikes:
+		z[1] += dt / z[2]
+		if z[1] >= 1.0: continue
+		if ni < 160: ice.set_instance_transform(ni, z[0]); ice.set_instance_custom_data(ni, Color(z[1], 0, 0, 0)); ni += 1
+		spikes[wi] = z; wi += 1
+	spikes.resize(wi); ice.visible_instance_count = ni
 	for i in s.n: # gallop dust follows the hooves
 		if s.st[i] == Sim.St.CHARGE and s.alive[i] and rng.randf() < dt * 34.0: dust(Vector3(s.x[i] + rng.randfn(0, 0.08), 0.02, -s.d[i] + 0.4), 1, 1.0)
 	var b := cam.global_basis; var w := 0; var no := 0; var nl := 0
@@ -114,11 +167,14 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if p[2] >= p[3]: continue
 		p[0] += p[1] * dt; p[1] *= 1.0 - minf(1.0, 2.6 * dt); p[1].y -= p[9] * dt; var u: float = p[2] / p[3]; var sz := lerpf(p[4], p[5], sqrt(u)); var ca := cos(p[11]) * sz; var sa := sin(p[11]) * sz; var X := b.x; var Y := b.y
 		if p[10]: X = Vector3.RIGHT; Y = Vector3.FORWARD
-		elif p[7] > 0.5: ca = sz; sa = 0.0
-		var A: Vector3 = X * ca + Y * sa; var B: Vector3 = Y * ca - X * sa; var q: Vector3 = p[0]; var c: Color = p[6]; var light: bool = p[8] >= 0.4; var o := (nl if light else no) * 20; var B_ := buf_lit if light else buf
+		elif p[7] > 0.5 and p[7] != SMOKE: ca = sz; sa = 0.0
+		if p[7] == SIGN: ca = cos(p[11] + p[2] * 1.4) * sz; sa = sin(p[11] + p[2] * 1.4) * sz
+		var A: Vector3 = X * ca + Y * sa; var B: Vector3 = Y * ca - X * sa; var q: Vector3 = p[0]
+		if p[13] > 0.0: A *= p[12]; q += B * (0.46 if p[7] != BOOM else 0.24) + b.z * (0.25 if p[7] != BOOM else 1.1)
+		var sh: float = p[7]; var film := fposmod(p[2] * 1.15 + p[11], 1.0) if sh == FLAME else u; var a1: float = 1.0 if sh == BOOM or sh == SMOKE else (minf(1.0, minf(u, 1.0 - u) * 6.0) if sh == FLAME else (1.0 - pow(u, 5.0) if p[10] and p[8] < 0.4 else 1.0 - u * u)); var c: Color = p[6]; var light: bool = p[8] >= 0.4; var o := (nl if light else no) * 20; var B_ := buf_lit if light else buf
 		B_[o] = A.x; B_[o+1] = B.x; B_[o+2] = b.z.x; B_[o+3] = q.x; B_[o+4] = A.y; B_[o+5] = B.y; B_[o+6] = b.z.y; B_[o+7] = q.y; B_[o+8] = A.z; B_[o+9] = B.z; B_[o+10] = b.z.z; B_[o+11] = q.z
 		nl += int(light); no += int(not light)
-		B_[o+12] = c.r; B_[o+13] = c.g; B_[o+14] = c.b; B_[o+15] = c.a * (1.0 - u * u); B_[o+16] = p[7]; B_[o+17] = p[8]; B_[o+18] = p[11]; B_[o+19] = 0.0; P[w] = p; w += 1
+		B_[o+12] = c.r; B_[o+13] = c.g; B_[o+14] = c.b; B_[o+15] = c.a * a1; B_[o+16] = p[7]; B_[o+17] = p[8]; B_[o+18] = p[11]; B_[o+19] = film; P[w] = p; w += 1
 	P.resize(w); mm.visible_instance_count = no; lit.visible_instance_count = nl
 	if no > 0: mm.buffer = buf
 	if nl > 0: lit.buffer = buf_lit
@@ -126,12 +182,12 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	for i in k:
 		var p: Dictionary = s.proj[i]; var u := clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var f := func(t: float) -> Vector3: var L := Vector2(p.x1 - p.x0, p.d1 - p.d0).length(); return Vector3(lerpf(p.x0, p.x1, t), lerpf(0.78, p.h1, t) + 4.0 * t * (1.0 - t) * L * 0.10, -lerpf(p.d0, p.d1, t))
 		var a: Vector3 = f.call(u); var v: Vector3 = (f.call(u + 0.02) - f.call(u - 0.02)).normalized(); var bs := Basis.looking_at(v); ar.set_instance_transform(i, Transform3D(bs, a)); var side := v.cross(cam.global_position - a).normalized(); var ln := minf(1.3, u * p.dur * 13.0)
-		var el: int = p.get("el", -1); tr.set_instance_transform(i, Transform3D(Basis(side * (0.042 if el < 0 else 0.10), v * ln, side.cross(v)), a - v * ln * 0.5)); tr.set_instance_color(i, Color(0.72, 0.86, 1.0, 0.42) if el < 0 else Color(EL[el], 0.9)); tr.set_instance_custom_data(i, Color(3.0, 0.6, 0, 0))
+		var el: int = p.get("el", -1); tr.set_instance_transform(i, Transform3D(Basis(side * (0.05 if el < 0 else 0.20), v * ln, side.cross(v)), a - v * ln * 0.5)); tr.set_instance_color(i, Color(0.72, 0.86, 1.0, 0.42) if el < 0 else Color(EL[el], 0.9)); tr.set_instance_custom_data(i, Color(3.0, 0.6, 0, 0))
 	var n := k; var na := k
 	for z: Dictionary in s.bolts:
 		if na >= 128: break
 		var a := Vector3(z.x + z.vx * alpha * Sim.DT, 0.55, -(z.d + z.vd * alpha * Sim.DT)); var v := Vector3(z.vx, 0, -z.vd).normalized(); ar.set_instance_transform(na, Transform3D(Basis.looking_at(v), a)); na += 1
-		_line(n, a - v * minf(1.5, z.t * 13.0), a, 0.13, Color(EL[3], 0.95)); n += 1
+		_line(n, a - v * minf(1.5, z.t * 13.0), a, 0.32, Color(EL[3], 1.0)); n += 1
 	ar.visible_instance_count = na; w = 0
 	for g: Array in segs:
 		g[4] += dt

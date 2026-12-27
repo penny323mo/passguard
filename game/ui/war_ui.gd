@@ -13,8 +13,8 @@ class City extends Ui.Btn: ## a city on the map: whose it is, what kind of battl
 	func _draw() -> void:
 		var mine := war.held(id); var raid: bool = war.s.raid == id; var mid := Vector2(size.x * 0.5, 84); var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
 		if not disabled and not mine or raid: var c := Color("ff6a3c") if raid else Ui.GOLD; for k in 3: Ui.disc(self, mid + Vector2(0, 26), 104.0 - k * 22.0 + beat * 10.0, Color(c, 0.10 + 0.05 * beat))
-		var a := Ui.art("city_%s%s" % ["blue" if mine else "red", "_keep" if Campaign.depth(id) >= 4 or id[0] == "C" else ""]); var w := 236.0 if not is_pressed() else 222.0
-		draw_texture_rect(a, Rect2(mid.x - w * 0.5, mid.y - w * 0.444, w, w * 0.889), false, Color(0.42, 0.42, 0.46) if disabled else Color.WHITE)
+		var a := Ui.art("city_%s%s" % ["blue" if mine else "red", "_keep" if Campaign.depth(id) >= 4 or id[0] == "C" else ""]); var w := 262.0 if not is_pressed() else 248.0
+		draw_texture_rect(a, Rect2(mid.x - w * 0.5, mid.y - w * 0.444, w, w * 0.889), false, Color(0.66, 0.66, 0.70) if disabled else Color.WHITE)
 		var tw := Ui.serif.get_string_size(Tx.t("at_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 34.0; draw_rect(Rect2(mid.x - tw * 0.5, 160, tw, 48), Color(0.04, 0.05, 0.07, 0.80)); draw_rect(Rect2(mid.x - tw * 0.5, 160, tw, 3), Color("ff7a4a") if raid else (Color("6fa8ea") if mine else Color("d2553f"))); Ui.text(self, Ui.serif, Tx.t("at_" + id), Vector2(mid.x, 184), 36, Ui.PAPER if not disabled else Ui.MUTED)
 		Ui.disc(self, Vector2(34, 42), 29, Ui.GOLD if not disabled else Color(0.4, 0.4, 0.4)); Ui.disc(self, Vector2(34, 42), 25, Color("20396a") if id[0] != "C" else Color("7a2320")); Ui.text(self, Ui.serif, Tx.t("kind_" + ("c" if id[0] == "C" else "d")), Vector2(34, 42), 32, Ui.PAPER)
 		if raid: draw_rect(Rect2(mid.x - 100, 212, 200, 40), Color("7a1c10")); Ui.text(self, Ui.sans, Tx.t("raid_left", int(war.s.raid_left)), Vector2(mid.x, 232), 28, Color("ffd9a0"))
