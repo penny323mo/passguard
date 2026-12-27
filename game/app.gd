@@ -97,7 +97,7 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
-	get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
+	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
@@ -145,8 +145,12 @@ func _finish() -> void:
 	if not arg.has("tour"): _store()
 func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
 const RULES := "2" ## raise when battle code changes in a way that would alter an old replay
+var paces := PackedFloat32Array(); var fine := 1.0 ## drawn frames in each second of this battle, and the fewest pixels it fell back to
+func mean_pace() -> float:
+	var sum := 0.0; for v in paces: sum += v
+	return snappedf(sum / maxi(1, paces.size()), 0.1)
 func _keep_replay() -> void: # the last ten finished battles: rules, seed (in the stage), commands and the final state
-	var l: Array = save.body.get("replays", []); l.push_front({"id": b.id, "won": b.out == Battle.Out.WIN, "stars": b.stars(), "secs": int(b.clock()), "kills": b.sim.kills, "sum": rules_sum(b.id), "army": b.army.duplicate(true), "end": str(b.state_hash()), "log": Marshalls.raw_to_base64(var_to_bytes(b.log).compress(FileAccess.COMPRESSION_DEFLATE))}); save.body.replays = l.slice(0, 10)
+	var l: Array = save.body.get("replays", []); l.push_front({"id": b.id, "won": b.out == Battle.Out.WIN, "stars": b.stars(), "secs": int(b.clock()), "kills": b.sim.kills, "fps": mean_pace(), "px": snappedf(fine, 0.01), "sum": rules_sum(b.id), "army": b.army.duplicate(true), "end": str(b.state_hash()), "log": Marshalls.raw_to_base64(var_to_bytes(b.log).compress(FileAccess.COMPRESSION_DEFLATE))}); save.body.replays = l.slice(0, 10)
 func can_replay(r: Dictionary) -> bool: return stages.has(r.id) and r.sum == rules_sum(r.id)
 func watch(r: Dictionary) -> void:
 	var l: Variant = bytes_to_var(Marshalls.base64_to_raw(r.log).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE))
@@ -199,7 +203,7 @@ func _process(dt: float) -> void:
 		if over_t <= 0.0: _results()
 	if at == At.BATTLE:
 		var row := tele.frame(step_us, n, crowd.us_anim, crowd.us_write, get_viewport()); step_us = 0.0
-		if not row.is_empty(): row.live = b.sim.live_foe + b.sim.live_friend; row.clock = snappedf(b.clock(), 0.1); _adapt(1000.0 / maxf(1.0, row.p50) if row.fps > 5.0 else 60.0, absf(row.p50 - 33.3) < 0.9 and row.p95 < 37.0); Platform.tick(JSON.stringify(row))
+		if not row.is_empty(): row.live = b.sim.live_foe + b.sim.live_friend; row.clock = snappedf(b.clock(), 0.1); paces.append(row.fps); fine = minf(fine, row.scale); _adapt(1000.0 / maxf(1.0, row.p50) if row.fps > 5.0 else 60.0, absf(row.p50 - 33.3) < 0.9 and row.p95 < 37.0); Platform.tick(JSON.stringify(row))
 	elif tele.last > 0: tele.last = 0; tele.ms.clear()
 
 ## Still screens draw less often, so the phone is cool when the battle starts. A touch brings back full speed at once. Battles are never slowed.

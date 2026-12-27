@@ -25,6 +25,9 @@ func _ready() -> void:
 	var ui := CanvasLayer.new(); add_child(ui); var tr_ := TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = [Color(0.05, 0.055, 0.07, 0.0), Color(0.05, 0.055, 0.07, 0.92)]; gt.gradient = gr; gt.fill_to = Vector2(0, 1); tr_.texture = gt; tr_.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); tr_.offset_top = -330; tr_.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(tr_); hud = Label.new(); hud.position = Vector2(48, 150); hud.add_theme_font_size_override("font_size", 40); hud.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); hud.add_theme_constant_override("outline_size", 12); ui.add_child(hud); hand = _hand(); ui.add_child(hand)
 	for s in String(arg.shots).split(",", false): shots.append(float(s))
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	if "attack" in String(arg.x): # the field as the attacker sees it, to measure what the gatehouse and the lit wall cost
+		env.sides(true)
+		if "nogate" in String(arg.x): for g in env.gatehouse: g.visible = false
 	if arg.mode == "bench": sim.gate_infinite = true; Engine.max_fps = 0; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); _bench_setup()
 	elif arg.mode == "demo": sim.gate_infinite = true; _demo_setup()
 	else: _play_setup(); _buttons(ui)

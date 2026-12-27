@@ -185,7 +185,7 @@ func replays() -> void:
 	for r: Dictionary in app.save.body.get("replays", []):
 		var fit: bool = app.can_replay(r); var b := _btn("", app.watch.bind(r), "plain", Vector2(1080, 150)); b.disabled = not fit; box.add_child(b); var s := int(r.secs)
 		_put(Ui.label(Tx.t("won" if r.won else "lost"), 54, Ui.GOLD if r.won else Color("e08a78"), true), Vector2(40, 36), b); _put(Ui.label(Tx.t(r.id), 50, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(190, 14), b)
-		_put(Ui.label((Tx.t("record_line", [Tx.t("mode_" + String(r.id)[0]), s / 60, s % 60, int(r.kills)])) if fit else Tx.t("record_old"), 34, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(192, 88), b)
+		_put(Ui.label((Tx.t("record_line", [Tx.t("mode_" + String(r.id)[0]), s / 60, s % 60, int(r.kills)]) + (Tx.t("record_pace", roundi(float(r.fps))) if float(r.get("fps", 0.0)) > 0.0 else "")) if fit else Tx.t("record_old"), 34, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(192, 88), b)
 		if r.won: var st := Stars.new(int(r.stars), 24.0); _put(st, Vector2(810, 36), b); st.size = Vector2(230, 70)
 	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 116), 50))
 func result(b: Battle, fresh: bool, can_replay: bool, gain: Dictionary) -> void:

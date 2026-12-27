@@ -123,6 +123,7 @@
   "won": "勝",
   "lost": "敗",
   "record_line": "%s　%d:%02d　擊破 %d 人",
+  "record_pace": "　%d 格/秒",
   "record_old": "規則已更新，不能重看",
   "mode_C": "破關",
   "C01": "初叩關門",

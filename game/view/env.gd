@@ -134,7 +134,8 @@ func _castle() -> void:
 	var dk := StandardMaterial3D.new(); dk.albedo_color = Color(0.012, 0.010, 0.010); dk.roughness = 1.0; dk.metallic_specular = 0.0 # what a broken plank shows
 	for n: String in ms.keys():
 		if not n.begins_with("gate"): continue
-		var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = {"stone": st, "wood": gw, "iron": gi, "dark": dk}[n.get_slice("_", 1)]; i.position = Vector3(0, -0.22, 0.62); i.visible = false; add_child(i); gatehouse.append(i); ms.erase(n)
+		var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = {"stone": st, "wood": gw, "iron": gi, "dark": dk}[n.get_slice("_", 1)]; i.position = Vector3(0, -0.22, 0.62); i.visible = false; add_child(i); gatehouse.append(i); if n.ends_with("dark") or n.ends_with("iron"): i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # behind or on the planks, whose shadow covers theirs
+		; ms.erase(n)
 	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = pennon if n.begins_with("flag") else fl if n.begins_with("floor") else st if n.begins_with("stone") else (rf if n.begins_with("roof") else (ir if n.begins_with("iron") else wd)); i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i); if n.begins_with("floor"): i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # paving inside the walls, whose shadow covers it
 func _fort() -> void:
 	## Stone lane between two walls. Left walls are the right ones turned round, so both inner faces look at the lane.
