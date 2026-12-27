@@ -54,6 +54,13 @@ func run() -> void:
 			var deep := (Vector3(0, 0.6, z) - cm.position).dot(look)
 			if deep > fld.sun.directional_shadow_max_distance * fld.sun.directional_shadow_fade_start or deep < cm.near + 1.0: short_.append([vs, z, deep])
 	ok("REQ-126-every-soldier-has-a-shadow", short_.is_empty(), str(short_)); cm.free(); fld.free()
+	var fxl := Fx.new(); var fcam := Camera3D.new(); root.add_child(fcam); fxl.cam = fcam; root.add_child(fxl); var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/field.gdshader"); var calm_field := Sim.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))); var most := 0; var dark: Array[String] = []
+	for ev: Array in [[Sim.Ev.ICE, 0.0, 3.0, 1], [Sim.Ev.ZAP, 0.0, 3.0, 0.0, 3.0, 1], [Sim.Ev.FIRE, 0.0, 3.0, 2], [Sim.Ev.ARCANE, 0.0, 3.0, 0], [Sim.Ev.ENCHANT, 0.0, 3.0, 0, 2, 0], [Sim.Ev.MEND, 0.0, 3.0, 0], [Sim.Ev.DREAD, 0.0, 3.0, 0], [Sim.Ev.BOOM, 0.0, 3.0, 0]]:
+		fxl.event(ev); fxl.shine([fm]); if int(fm.get_shader_parameter("lamps")) < 1: dark.append(str(ev[0]))
+	for _r in 20: fxl.event([Sim.Ev.FIRE, 0.0, 3.0, 1])
+	fxl.shine([fm]); most = int(fm.get_shader_parameter("lamps")); var full: Vector4 = fm.get_shader_parameter("lamp_col")[0]; fxl.calm(true); fxl.shine([fm]); var soft: Vector4 = fm.get_shader_parameter("lamp_col")[0]
+	for _r in 200: fxl.refresh(calm_field, 0.0, 1.0 / 60.0)
+	fxl.shine([fm]); ok("REQ-127-effects-throw-light", dark.is_empty() and most == 8 and soft.length() < full.length() * 0.5 and int(fm.get_shader_parameter("lamps")) == 0, "dark %s, at most %d, less flashing %.2f of %.2f" % [dark, most, soft.length(), full.length()]); fxl.free(); fcam.free()
 	var still := BattleEnv.new("forest"); ok("REQ-123-only-one-gate-stands", still.castle_parts.all(func(n: MeshInstance3D) -> bool: return n.position.x != 0.0 or n.get_aabb().size.x > 2.1 or n.get_aabb().position.y > 1.2), "a wall part is as narrow as the gate"); still.free()
 	var fx: Fx = app.fx; var shown := {}; var E := Sim.Ev
 	for e: Array in [[E.ICE, 0.0, 5.0, 7001], [E.ZAP, 0.0, 5.0, 0.0, 5.0, 1], [E.FIRE, 0.0, 5.0, 1], [E.ARCANE, 0.0, 5.0, 0], [E.ENCHANT, 0.0, 5.0, 0, 1, 0], [E.MEND, 0.0, 5.0, 0], [E.DREAD, 0.0, 5.0, 0], [E.BOOM, 0.0, 5.0, 0], [E.DRUM, 0.0, 5.0, 0], [E.SWEEP, 0.0, 5.0, 0.0]]: fx.P.clear(); fx.event(e); shown[e[0]] = fx.P.filter(func(p: Array) -> bool: return p[7] >= Fx.BOOM and maxf(p[4], p[5]) >= 1.2).size()

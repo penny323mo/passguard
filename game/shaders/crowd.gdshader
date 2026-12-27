@@ -3,6 +3,8 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Crowd skinning from a bone matrix texture. Row = frame, 3 texels per bone.
 // INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B + 2 x look (0 to 7), w = flash code (integer part = colour id, fraction = strength).
 // COLOR: rgb = tint, a = fraction of row A. Whole and fraction travel apart because the Compatibility renderer stores instance data as 16-bit floats.
+#include "res://shaders/lamps.gdshaderinc"
+varying vec3 lamp_l;
 uniform sampler2D bones : filter_nearest, repeat_disable;
 uniform sampler2D t_albedo : source_color, filter_linear_mipmap;
 uniform sampler2D t_orm : hint_default_white, filter_linear_mipmap;
@@ -37,6 +39,7 @@ void vertex() {
 	high = VERTEX.y;
 	NORMAL = normalize(vec3(dot(A.xyz, NORMAL), dot(C.xyz, NORMAL), dot(D.xyz, NORMAL)));
 	TANGENT = normalize(vec3(dot(A.xyz, TANGENT), dot(C.xyz, TANGENT), dot(D.xyz, TANGENT)));
+	lamp_l = lamps > 0 ? lamp_light((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize(mat3(MODEL_MATRIX) * NORMAL), 0.25) : vec3(0.0);
 	spot = vec4(0.0, 0.0, 0.0, 1.0);
 	if (in_field > 0.0) {
 		vec4 q = lens * vec4(MODEL_MATRIX[3].x, 0.0, MODEL_MATRIX[3].z, 1.0); vec2 g = clamp(q.xy / q.w * vec2(0.5, -0.5) + 0.5, 0.02, 0.98);
@@ -81,5 +84,5 @@ void fragment() {
 	}
 	ALBEDO *= mix(vec3(0.50, 0.54, 0.62), vec3(1.0), spot.a); vec3 bounce = al * spot.rgb * (1.0 - sky) * smoothstep(1.7, 0.0, high) * (0.25 + 0.75 * spot.a) * (1.0 - o.b);
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
+	EMISSION = (al + 0.02) * lamp_l * 1.6 + blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
 }

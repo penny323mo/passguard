@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.3：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.4：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -39,6 +39,12 @@ M1_PRODUCTION
 
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
+
+## v1.5.4：特效真正照亮戰場（EVD-104，PG-REQ-127）
+- 火、雷、冰、法術及爆炸各帶一盞光，照亮地面、城牆及士兵；取代以前畫在地上的假光斑。
+- 閃電由畫面上方落下，不再有平口；火球先滾起，餘火後燃；黑煙很快變薄，不遮戰場；圓環改為薄浪，不再是實色圓碟。
+- **本機測試**：腳本 27、規則及應用 183/0、介面 28/0、觸控 0 失敗、Playwright 20/20。iPhone 流暢度未量度。
+- **靜音核對**：本專案的瀏覽器測試發聲 0 次（逐個核對程序來源）；同時段的發聲來自另一專案的測試，未有觸碰。
 
 ## v1.5.3：影與場景一致（EVD-103）
 - **全關卡測試**：run 52098513919，兩個網址各 19 關跑到結算，0 失敗。
