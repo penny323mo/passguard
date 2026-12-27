@@ -54,6 +54,10 @@ func run() -> void:
 			var deep := (Vector3(0, 0.6, z) - cm.position).dot(look)
 			if deep > fld.sun.directional_shadow_max_distance * fld.sun.directional_shadow_fade_start or deep < cm.near + 1.0: short_.append([vs, z, deep])
 	ok("REQ-126-every-soldier-has-a-shadow", short_.is_empty(), str(short_)); cm.free(); fld.free()
+	var bare: Array[String] = []
+	for pg: Array in [["title", app.go_title], ["preview", app.go_preview.bind("A02")], ["camp", app.go_camp], ["settings", app.go_settings], ["replays", app.go_replays], ["run", app.go_run]]: # no page may show the unlit end of the field
+		pg[1].call(); if not root.disable_3d or not app.menus.get_children().any(func(c: Node) -> bool: return c is Menus.Backdrop): bare.append(pg[0])
+	app.go_title(); ok("REQ-129-pages-have-a-picture", bare.is_empty(), str(bare))
 	var hazy: Array[String] = []
 	for we: WorldEnvironment in app.find_children("*", "WorldEnvironment", true, false): if we.environment.fog_enabled: hazy.append(str(we.name))
 	ok("REQ-128-no-haze-on-soldiers", app.find_children("*", "WorldEnvironment", true, false).size() == 1 and hazy.is_empty(), str(hazy))

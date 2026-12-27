@@ -85,8 +85,8 @@ func close_run() -> void: # paid once, when the page of the finished run is left
 	run = null; keep_run(); go_title()
 func go_title() -> void: _drop_stale(); _menu(); get_viewport().disable_3d = true; low = 1.0; _frame(); menus.title(_saved_battle() != "")
 func go_map() -> void: _menu(); get_viewport().disable_3d = true; menus.map() # the picture covers everything, so the field behind it rests
-func go_camp(from := "") -> void: _menu(); menus.camp(from)
-func go_preview(id: String) -> void: _menu(); menus.preview(id)
+func go_camp(from := "") -> void: _menu(); get_viewport().disable_3d = true; menus.camp(from)
+func go_preview(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.preview(id)
 func go_settings(from_pause := false) -> void: menus.settings(from_pause)
 func toggle(k: String) -> void:
 	opt[k] = not opt[k]; save.body.settings = opt.duplicate(); _store(); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate; _calm()
@@ -154,7 +154,7 @@ func can_replay(r: Dictionary) -> bool: return stages.has(r.id) and r.sum == rul
 func watch(r: Dictionary) -> void:
 	var l: Variant = bytes_to_var(Marshalls.base64_to_raw(r.log).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE))
 	if l is Array: play_log(r.id, l, r.get("army", {}))
-func go_replays() -> void: _menu(); menus.replays()
+func go_replays() -> void: _menu(); get_viewport().disable_3d = true; menus.replays()
 func _results() -> void:
 	if replay_i >= 0 and replay_from == At.MENU: go_replays(); return
 	if b.id == Expedition.ID: go_run(); return

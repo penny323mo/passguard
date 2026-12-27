@@ -138,7 +138,7 @@ func map() -> void:
 	if note != "": var p := Ui.Plate.new(Vector2(1000, 96), Color("ff7a4a", 0.8) if w.s.raid != "" else Ui.GOLD); box.add_child(p); var l := Ui.label(note, 42, Color("ffd9a0")); l.size = Vector2(1000, 96); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; p.add_child(l)
 	var can: bool = Campaign.TROOPS.any(func(k: String) -> bool: return w.price(k) > 0 and int(w.s.gold) >= w.price(k)); var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 24); box.add_child(hb); hb.add_child(_btn(Tx.t("camp"), app.go_camp, "main" if can else "plain", Vector2(520, 148), 68)); var st := _btn(Tx.t("stand"), app.go_preview.bind("E01"), "plain", Vector2(420, 148), 60); st.disabled = not app.may_enter("E01"); hb.add_child(st)
 func camp(from := "") -> void:
-	_new(0.80, 20, BoxContainer.ALIGNMENT_BEGIN); var out: Callable = app.go_map if from == "" else app.go_preview.bind(from); back = out; var w: Campaign = app.war; _bar(Tx.t("back"), out); box.add_child(Ui.label(Tx.t("leads"), 56, Ui.GOLD, true)); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 22); box.add_child(r)
+	_new(0.80, 20, BoxContainer.ALIGNMENT_BEGIN); _backdrop(0.62); var out: Callable = app.go_map if from == "" else app.go_preview.bind(from); back = out; var w: Campaign = app.war; _bar(Tx.t("back"), out); box.add_child(Ui.label(Tx.t("leads"), 56, Ui.GOLD, true)); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 22); box.add_child(r)
 	for l: String in Campaign.LEADS: r.add_child(WarUi.Lead.new(l, w.s.lead == l, w.has_lead(l), Campaign.LEADS[l], Vector2(350, 500), func() -> void: app.sfx.play("place"); w.choose(l); app.keep_war(); camp(from)))
 	var d := Ui.label(Tx.t("lead_%s_d" % w.s.lead), 38, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size.x = 1080; d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(d); box.add_child(Ui.label(Tx.t("troops"), 56, Ui.GOLD, true)); box.add_child(Ui.label(Tx.t("troops_sub"), 34, Ui.MUTED))
 	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 20); g.add_theme_constant_override("v_separation", 16); g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(g)
@@ -158,7 +158,7 @@ class Stars extends Control:
 			for k in 10: var a := -PI * 0.5 + k * PI / 5.0; p.append(c + Vector2(cos(a), sin(a)) * (r * 1.12 if k % 2 == 0 else r * 0.48))
 			draw_colored_polygon(p, Color("f2c04a") if i < n else Color(0.10, 0.11, 0.14, 0.9)); p.append(p[0]); draw_polyline(p, Color(Ui.GOLD, 0.95 if i < n else 0.4), 3.0, true)
 func preview(id: String) -> void:
-	var st: Dictionary = app.stages[id]; _new(0.70, 22); back = app.go_map; var cw: Campaign = app.war; box.add_child(Ui.label(Tx.t("preview_raid" if cw.s.raid == id else (("preview_boss_c" if st.mode == "C" else "preview_boss") if st.has("boss") else "preview")), 46, Ui.GOLD, true)); _head(Tx.t("at_" + id)); box.add_child(Ui.label(Tx.t(id) + "  " + Tx.t(id + "_sub"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("goal" if not st.has("endless") else "goal_stand") if st.mode != "C" else Tx.t("goal_c", [int(st.time) / 60, int(st.time) % 60, int(st.time * 0.6)]), 40, Ui.MUTED)); var cnt := {}; var order := []
+	var st: Dictionary = app.stages[id]; _new(0.70, 22); _backdrop(0.66); back = app.go_map; var cw: Campaign = app.war; box.add_child(Ui.label(Tx.t("preview_raid" if cw.s.raid == id else (("preview_boss_c" if st.mode == "C" else "preview_boss") if st.has("boss") else "preview")), 46, Ui.GOLD, true)); _head(Tx.t("at_" + id)); box.add_child(Ui.label(Tx.t(id) + "  " + Tx.t(id + "_sub"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("goal" if not st.has("endless") else "goal_stand") if st.mode != "C" else Tx.t("goal_c", [int(st.time) / 60, int(st.time) % 60, int(st.time * 0.6)]), 40, Ui.MUTED)); var cnt := {}; var order := []
 	for w: Dictionary in st.waves:
 		for f: Array in w.get("foes", []):
 			if not cnt.has(f[0]): order.append(f[0]); cnt[f[0]] = 0
@@ -186,7 +186,9 @@ func paused() -> void:
 	_new(0.66); back = app.unpause; _head(Tx.t("paused")); gap(20)
 	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 func settings(from_pause: bool) -> void:
-	_new(0.74, 26); var done: Callable = app.paused_menu if from_pause else app.go_title; back = done; _head(Tx.t("settings")); gap(10); var o: Dictionary = app.opt
+	_new(0.74, 26)
+	if not from_pause: _backdrop(0.66)
+	var done: Callable = app.paused_menu if from_pause else app.go_title; back = done; _head(Tx.t("settings")); gap(10); var o: Dictionary = app.opt
 	for k: String in ["sound", "music", "flash", "shake", "vibrate", "hand"]:
 		if k == "vibrate" and not Platform.can_vibrate(): continue
 		var p := Ui.Plate.new(Vector2(1000, 150), Color(Ui.GOLD, 0.4)); box.add_child(p); _put(Ui.label(Tx.t(k), 54, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(56, 36), p); var on: bool = o[k]; var b := _btn(Tx.t(("left" if on else "right") if k == "hand" else ("on" if on else "off")), func() -> void: app.toggle(k); settings(from_pause), "main" if on and k != "hand" else "plain", Vector2(220, 106), 48); _put(b, Vector2(750, 22), p); b.size = b.custom_minimum_size
@@ -196,7 +198,7 @@ func settings(from_pause: bool) -> void:
 	if app.save.status == "newer": box.add_child(Ui.label(Tx.t("newer_save"), 36, Color("f0a08a")))
 	box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 126), 54))
 func replays() -> void:
-	_new(0.70, 16); back = app.go_title; _head(Tx.t("records")); box.add_child(Ui.label(Tx.t("records_sub"), 38, Ui.MUTED))
+	_new(0.70, 16); _backdrop(0.66); back = app.go_title; _head(Tx.t("records")); box.add_child(Ui.label(Tx.t("records_sub"), 38, Ui.MUTED))
 	for r: Dictionary in app.save.body.get("replays", []):
 		var fit: bool = app.can_replay(r); var b := _btn("", app.watch.bind(r), "plain", Vector2(1080, 150)); b.disabled = not fit; box.add_child(b); var s := int(r.secs)
 		_put(Ui.label(Tx.t("won" if r.won else "lost"), 54, Ui.GOLD if r.won else Color("e08a78"), true), Vector2(40, 36), b); _put(Ui.label(Tx.t(r.id), 50, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(190, 14), b)
