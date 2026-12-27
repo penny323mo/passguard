@@ -11,7 +11,7 @@ for f in sorted(glob.glob(D + '/*_anim.bin')):
     for lod in ('lod0', 'lod1', 'lod2', 'lod3', 'shadow'):
         p = f'{D}/{n}_{lod}.mesh.bin'
         if not os.path.exists(p): continue
-        P, I, W, T = mesh(p); H = np.c_[P, np.ones(len(P))]; E = np.unique(np.sort(np.r_[T[:, :2], T[:, 1:], T[:, ::2]], 1), axis=0); L0 = np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1); w = 0.0
+        P, I, W, T = mesh(p); assert I.min() >= 0 and I.max() < nb, (n, lod, 'names a bone that does not exist'); H = np.c_[P, np.ones(len(P))]; E = np.unique(np.sort(np.r_[T[:, :2], T[:, 1:], T[:, ::2]], 1), axis=0); L0 = np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1); w = 0.0
         for r in range(0, rows, 4):
             Q = np.einsum('vk,vkij,vj->vi', W, A[r][I], H); w = max(w, float((np.linalg.norm(Q[E[:, 0]] - Q[E[:, 1]], axis=1) - L0).max()))
         worst[lod] = w

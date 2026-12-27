@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.0：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.1：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -36,6 +36,12 @@ M1_PRODUCTION
 | C 效能及 QA | iPhone 約 18 秒後變慢（160 人 20.5 fps，FAIL）；自動化回歸 |
 
 未驗收：iPhone 160 人效能、PWA、20 分鐘真機耐久。
+
+## v1.5.1：真人面孔（EVD-101）
+- **人物圖**：十八張卡面、敵軍圖及主將圖改用完整人頭，皮膚、眼、眉、鬍鬚逐條繪成。戰場上的兵仍用輕量模型，面部細節不變。
+- **模型修正**：輕步兵頭盔與帽檐離空、靴面見到腳趾、弓兵的箭在中距離變形。
+- **工具修正**：中距離模型有無用欄位指向不存在的骨骼；安裝程式的面數預設由 2,900 改回正式版的 2,100。`check_mesh.py` 會攔截前者。
+- **本機測試**：腳本 27、規則及應用 181/0、介面 28/0、模型 7/7、觸控 0 失敗、Playwright 20/20。
 
 ## v1.5.0：戰場光線追蹤（DEC-022，EVD-100）
 - **發佈**：`1.5.0.e6bfe3c3`；兩個網址 13 個檔案逐一相同，觸控測試各 37 項通過；回復版本 v1.4.0。**Owner 未評審，iPhone 流暢度未量度。**

@@ -29,7 +29,8 @@ def eyes(bd): # set back into the head, half covered by a lid, under a brow: bar
             ell(c+[sx*.002,-.0070,.0205],(.0190,.0060,.0044),'brow',7,4)]
     return [x.bone('head') for x in r]
 def boots(bd,mat,top=.36,n=300):
-    o=[bd.shell(leg(-.1,top),lambda V:np.where(V[:,2]<.10,.010,.014),mat,n,6)]
+    a=bd.shell(leg(-.1,top),lambda V:np.where(V[:,2]<.10,.010,.014),mat); q=mod(a,('SMOOTH',dict(factor=.5,iterations=60))); t=np.clip((.125-a.V[:,2])/.04,0,1)*np.clip((-.005-a.V[:,1])/.04,0,1); a.V=a.V+(q.V-a.V)*t[:,None]; a.V[:,2]=np.maximum(a.V[:,2],.002) # a boot shows no toes
+    o=[decim(a,n)]
     for s in 'rl':
         x=SIDE[s][0]; c=ell((0,0,0),(.052,.098,.043),mat,10,7); c.mv(rz(math.radians(-x*14))); c.V+=[x*.196,-.082,.036]; c.V[:,2]=np.maximum(c.V[:,2],.002); o.append(c.bone('ft_'+s))
         o.append(band(s,.18,.27,.071,.074,mat,'sh'))
@@ -110,7 +111,7 @@ def light():
     seat(.04,.056); bd=Body(); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.47,0),arm(-.3,.80)),.015,'red',800,5,0,.002),skirt(.97,.50,.186,.305,'red',8,.022,30,6,split=(0,)),bd.shell(leg(.32,.92),tuck(.006),'trou',380,4),*boots(bd,'dleath'),*belt(bd,.965,.186,'dleath','steel'),
       bd.shell(lambda V,W:torso(1.10,1.40,.28)(V,W),.026,'leath',360,8)]
     for s in 'rl': P+=[band(s,.55,.96,.050,.042,'dleath'),*fist(s,'skin'),*pauldron(s,'dsteel',None,.084,1)]
-    P+=[dome('steel',-.05,1.03),helm([(1.12,-.05),(1.30,-.055),(1.32,-.035),(1.14,-.022)],'steel'),helm([(1.13,.0),(1.17,.008),(1.17,.026),(1.12,.032)],'red')]
+    P+=[dome('steel',-.47,1.03),helm([(1.12,-.05),(1.30,-.055),(1.32,-.035),(1.14,-.022)],'steel'),helm([(1.13,.0),(1.17,.008),(1.17,.026),(1.12,.032)],'red')]
     tp=rev([(.02,0),(.022,.03),(.010,.06),(.002,.085)],'steel',8); tp.V+=HC+[0,0,.128]; P.append(tp.bone('head'))
     sp=[tube([(0,0,-.72),(0,0,1.10)],[.014,.013],'wood',7),plate([(-.030,1.16),(-.012,1.10),(.012,1.10),(.030,1.16),(.0,1.40)],.018,'steel',.6),tube([(0,0,1.06),(0,0,1.13)],[.019,.015],'dsteel',7)]
     for i in range(5): a=i*1.257; sp.append(tube([(.012*math.cos(a),.012*math.sin(a),1.08),(.040*math.cos(a),.040*math.sin(a),1.02),(.030*math.cos(a),.030*math.sin(a),.93)],[.012,.016,.004],'red',5))

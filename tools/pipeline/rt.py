@@ -51,7 +51,7 @@ def dye(name,blue):
     p=f'{U}/{name}_albedo.png'
     if (name in('archer','guard','lancer'))==bool(blue): return p
     q=f'{U}/{name}_swap.png'
-    if os.path.exists(q): return q
+    if os.path.exists(q) and os.path.getmtime(q)>os.path.getmtime(p): return q
     im=bpy.data.images.load(p); w,h=im.size; a=np.empty(w*h*4,'f4'); im.pixels.foreach_get(a); a=a.reshape(-1,4); om=bpy.data.images.load(f'{U}/{name}_orm.png'); o=np.empty(om.size[0]*om.size[1]*4,'f4'); om.pixels.foreach_get(o); o=o.reshape(om.size[1],om.size[0],4)[(np.arange(h)*om.size[1]//h)[:,None],np.arange(w)*om.size[0]//w].reshape(-1,4)
     c=np.where(a[:,:3]<=.04045,a[:,:3]/12.92,((a[:,:3]+.055)/1.055)**2.4); r,g,b=c.T; mx=c.max(1); sat=(mx-c.min(1))/(mx+.001); gr=g/(mx+.001); bg=b/(g+.001); cl=lambda x:np.clip(x,0,1); sm=lambda e,f,x:(lambda t:t*t*(3-2*t))(cl((x-e)/(f-e)))
     pink=cl((bg-.8)*9); skin=cl((r-.18)*9)*cl((gr-.30)*10)*cl((bg-.28)*7.5)*(1-pink)*(1-o[:,2])*(g<=r*.85); red=r>b; L=lambda x,y:x+(y-x)*pink
