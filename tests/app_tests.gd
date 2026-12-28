@@ -132,6 +132,9 @@ func _commander(app: Node) -> void:
 func _uproar(app: Node) -> void: # REQ-139: the field is heard as a whole
 	app.start_stage("C01"); var siege: String = app.sfx.tune; app.start_stage("A01"); var guard: String = app.sfx.tune; app.expected = 0.0; app.b.sim.lord = 0; var hunt: String = app._air(); app.sfx.song(hunt); var heard_: String = app.sfx.music.stream.resource_path
 	ok("REQ-149-each-battle-has-its-music", siege == "siege" and guard == "battle" and hunt == "boss" and heard_.ends_with("music_boss.wav") and app.sfx.music.stream.loop_mode != AudioStreamWAV.LOOP_DISABLED, "%s %s %s" % [siege, guard, hunt])
+	var twice := 0; var had := -1
+	for k in 60: app.sfx.last.clear(); app.sfx.play("clang"); twice += int(app.sfx.before.clang == had); had = app.sfx.before.clang
+	ok("REQ-151-blows-vary", twice == 0 and ["bow", "hit", "clang", "fall"].all(func(k: String) -> bool: return app.sfx.bank[k].size() == 7), "%d repeats" % twice)
 	app.sfx.options(true, false); var hush: bool = not app.sfx.music.playing and not app.sfx.leaving.playing; app.sfx.options(true, true); ok("REQ-149-music-off-is-silent", hush and app.sfx.music.playing); app.b.sim.lord = -1
 	var s: Sfx = app.sfx; s.muted = false; var on := s.sound_on; s.sound_on = true; s.swell = 0.0
 	ok("REQ-139-more-men-more-noise", Sfx.heat(0) == 0.0 and Sfx.heat(6) > 0.0 and Sfx.heat(30) > Sfx.heat(6) and Sfx.heat(500) == 1.0)

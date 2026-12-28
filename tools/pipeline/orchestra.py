@@ -219,7 +219,21 @@ def crowd():
     s=1.9; n=int(s*SR); t=np.arange(n)/SR; w=2*np.pi*np.cumsum(118*(1+.35*np.exp(-t*3))*(1-.22*np.minimum(t/s,1)))/SR; rg=np.random.default_rng(8); jit=np.interp(t*34,np.arange(80),rg.normal(size=80))
     throat=sum(np.sin(w*k+.12*jit*k**.5)/k**.55 for k in range(1,26))*(1+.75*np.sign(np.sin(w*.5))*.5+.15*jit); y=np.repeat(throat[:,None],2,1); y=1.6*band(y,380,950)+1.1*band(y,1100,2100)+.4*band(y,90,300); y=y/np.abs(y).max()+.18*nz(shout(seg(fest,20,4),.45,1.2)[:n])+.03*noise(s,500,3800)[:n]*(1+.6*jit[:,None])
     save('roar',wet(mix((np.tanh(y*1.1)*(np.minimum(t/.09,1)*np.exp(-np.maximum(t-.75,0)/.36))[:,None],0,1.),(dec(rate(g('Percussion/Gong*.wav') if glob.glob(V+'Percussion/Gong*.wav') else g(P+'drums/bass/bdrum*fff*.wav'),.8),.002,.5),0,.4)),1.5,.16),.9)
+def variety():
+    """Four more of each blow that is heard all the time: other drums, other metal, other distances, and a voice in some of the falls."""
+    P='VSCO 1 Percussion/'; g=lambda p,i=0:nz(load(pick(p)[i%len(pick(p))])); DR=P+'drums/'; hand=DR+'other/ethnic/giant/hand/*hit_f*.wav'; mal=DR+'other/ethnic/giant/mallet/*hit_f*.wav'; anv='Percussion/Anvil*.wav'; brk=P+'varMetal/various/brake_f*.wav'; tri=P+'varMetal/triangle/1/*mf*.wav'; cab=P+'varMetal/various/cabasa_[1-6].wav'; slap=P+'varWood/slapstick[23].wav'; crash='Percussion/cymbal-crash1_ff*.wav'
+    rocks=C+'Assorted_gravel_rock_and_stones.ogg'; snap=C+'Bones_breaking_wood_fire_ice_crackling.ogg'; vs=Ins('Strings/Violin Section/Spic/*.wav'); few=load(C+'211146_unfa_another-crowd.flac'); few=few[:60*SR]; e=np.convolve((band(few,300,3000)**2).mean(1),np.ones(int(.35*SR)),'valid'); at=[]
+    while len(at)<4: k=int(np.argmax(e)); at.append(k); e[max(0,k-SR):k+SR]=0 # the four loudest moments, a second or more apart
+    for i in range(3,7):
+        k=(.84,.95,1.07,1.2)[i-3]
+        save(f'bow{i}',mix((dec(rate(g(slap,i),1.6*k),.001,.02),0,.5),(dec(band(vs(60+3*(i-3),.25,.9),220,6500),.001,.045+.01*(i%2)),.003,.8),(dec(noise(.3,700*k,4600),.04+.02*(i%2),.06),.014,.7),(dec(g(cab,i),.001,.02),.0,.2)),.6)
+        save(f'hit{i}',mix((dec(rate(g(hand,i+1),1.1*k),.001,.08),0,1),(dec(rate(loud(snap,.3,i),1.2*k),.001,.05),.004,.45),(dec(rate(g(slap,i),.9*k),.001,.03),.0,.4),(dec(noise(.2,300,2400),.001,.03),0,.35))[:int(.3*SR)],.65)
+        a=[g(brk,1),g(anv,1),g(brk,2),g(anv,2)][i-3]; scrape=dec(band(rate(g(crash,i),1.9*k),1800,9000),.03,.09)
+        save(f'clang{i}',wet(mix((dec(rate(a,(1.35,1.75,2.2,1.45)[i-3]),.0005,(.09,.16,.07,.20)[i-3]),0,.85),(dec(rate(g(tri,i),1.1+.25*(i-3)),.0005,.08),.006,.3),(scrape,.02,.30 if i%2 else .55)),.45,.15),.6)
+        v=few[at[i-3]:at[i-3]+int(1.6*SR)]; voice=dec(shout(v,(.80,.88,.94,.74)[i-3],1.3)[:int(.5*SR)],.03,.13)
+        save(f'fall{i}',mix((nz(voice),0,.55),(dec(rate(g(hand,i),.7*k),.002,.11),.12,1),(dec(rate(loud(rocks,.4,i),1.),.01,.10),.13,.55),(dec(rate(g(anv,i),2.),.001,.04),.16,.10 if i%2 else .2)),.36)
 if WHAT in('','music'): music()
 if WHAT in('','more'): more()
 if WHAT in('','crowd'): crowd()
 if WHAT in('','sfx'): sfx()
+if WHAT in('','variety'): variety()
