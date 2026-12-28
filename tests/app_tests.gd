@@ -108,7 +108,7 @@ func run() -> void:
 	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
 	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
 	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
-	_endings(app.conf); _commander(app)
+	_endings(app.conf); _commander(app); _uproar(app)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
 func _endings(conf: Dictionary) -> void:
 	for fell: bool in [true, false]:
@@ -129,3 +129,12 @@ func _commander(app: Node) -> void:
 		app.hud.say(Tx.t(key)); var box := Rect2(app.hud.banner.position.x + app.hud.size.x * 0.5 - app.hud.wide() * 0.5, app.hud.banner.position.y - 4, app.hud.wide(), 96)
 		if box.intersects(app.hud.boss_box()): bad += key + " "
 	ok("REQ-138-banner-leaves-the-commander-s-strength-in-sight", app.hud.boss_box().has_area() and bad == "", bad)
+func _uproar(app: Node) -> void: # REQ-139: the field is heard as a whole
+	var s: Sfx = app.sfx; s.muted = false; var on := s.sound_on; s.sound_on = true; s.swell = 0.0
+	ok("REQ-139-more-men-more-noise", Sfx.heat(0) == 0.0 and Sfx.heat(6) > 0.0 and Sfx.heat(30) > Sfx.heat(6) and Sfx.heat(500) == 1.0)
+	for i in 90: s.rumble(1.0, 1.0 / 60)
+	var full := s.swell; var loudest: float = s.din.volume_db
+	for i in 180: s.rumble(0.0, 1.0 / 60)
+	var hushed := s.swell; s.rumble(1.0, 1.0); s.sound_on = false; s.rumble(1.0, 0.1); ok("REQ-139-the-din-swells-and-dies", full == 1.0 and hushed == 0.0 and s.swell < 0.1 and loudest <= -10.0, "%.2f %.2f %.2f" % [full, hushed, s.swell])
+	ok("REQ-139-the-din-is-a-loop", (s.din.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and absf(s.din.stream.get_length() - 12.0) < 0.1)
+	s.sound_on = on; s.swell = 0.0; s.din.stop()

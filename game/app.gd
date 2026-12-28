@@ -23,7 +23,7 @@ func _ready() -> void:
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
 const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
-var herald: Herald; var expected := 0.0; var heard := 0.0; var falls := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
+var herald: Herald; var expected := 0.0; var heard := 0.0; var falls := 0.0; var stir := 0.0; var uproar := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
 var replay_from := At.OVER; var jolt := 0.0; var over_age := 0.0 ## seconds since the battle was decided
 var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
@@ -50,7 +50,7 @@ func _gaze(aim: Vector3, turn: float, narrow: float) -> void:
 ## While the enemy commander is announced the eye turns to him, and comes back.
 func _watch() -> void:
 	if expected > 0.0 and at == At.BATTLE and b.sim.lord >= 0: # on a wide screen he is announced when he has walked into the picture
-		var head := cam.unproject_position(Vector3(b.sim.x[b.sim.lord], 1.9, -b.sim.d[b.sim.lord])); if head.y > get_viewport().get_visible_rect().size.y * 0.02: expected = 0.0; herald.announce(b.id); fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
+		var head := cam.unproject_position(Vector3(b.sim.x[b.sim.lord], 1.9, -b.sim.d[b.sim.lord])); if head.y > get_viewport().get_visible_rect().size.y * 0.02: expected = 0.0; herald.announce(b.id); sfx.play("roar"); fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
 	var k := herald.shown() if at == At.BATTLE and herald.live() and b.sim.lord >= 0 and held < 0 and hud.sel < 0 else 0.0
 	if k == heard: return
 	heard = k; _frame(); hud.modulate.a = 1.0 - k
@@ -151,7 +151,7 @@ func _snapshot() -> void:
 	if replay_i >= 0 or b.out != Battle.Out.RUN or arg.has("tour"): return
 	snap = 0.0; save.body.battle = b.freeze(); _store()
 func _finish() -> void:
-	at = At.OVER; over_age = 0.0; over_t = 3.2 if b.sim.gate_hp <= 0 else 2.4; _let_go(); hud.banner_t = 0.0; hud.hint_t = 0.0; sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
+	at = At.OVER; over_age = 0.0; over_t = 3.2 if b.sim.gate_hp <= 0 else 2.4; _let_go(); hud.banner_t = 0.0; hud.hint_t = 0.0; sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); sfx.play("cheer" if b.out == Battle.Out.WIN else "fall"); fresh = false
 	if replay_i >= 0: return
 	save.body.erase("battle")
 	if b.id == Expedition.ID: run.settle(b.out == Battle.Out.WIN, b.sim.gate_hp, b.sim.kills); if run.s.fight: stages[Expedition.ID] = run.stage()
@@ -201,6 +201,12 @@ func _process(dt: float) -> void:
 		if c != counted and c > 0 and counted != 0: sfx.play("count"); hud.say(str(c), 1.0)
 		if counted != 0 or c <= 0: counted = c
 		if count <= 0.0: at = At.BATTLE; sfx.play("start"); hud.say(Tx.t("countdown_go"), 1.1)
+	stir -= dt
+	if stir <= 0.0: # a few times a second is enough
+		stir = 0.2; var men := 0
+		if at == At.BATTLE: for i in b.sim.n: if b.sim.alive[i] and (b.sim.st[i] == Sim.St.ATTACK or b.sim.st[i] == Sim.St.HIT or b.sim.st[i] == Sim.St.BLOCK or b.sim.st[i] == Sim.St.CHARGE): men += 1
+		uproar = Sfx.heat(men)
+	sfx.rumble(uproar, dt)
 	var rate := pace_now() * (0.35 if at == At.OVER and b.sim.gate_hp <= 0 and over_age < 0.9 or herald.live() and at == At.BATTLE else 1.0) * (0.4 if falls > 0.0 and at == At.BATTLE else 1.0) # the blow that decides it is seen slowly
 	if run:
 		acc += dt * rate
@@ -273,7 +279,7 @@ func _step() -> void:
 				sfx.play("horn", 3.0, 0.7); jolt = 1.0
 				if b.sim.lord >= 0:
 					if b.boss.phase == 0: expected = 1.0
-					else: fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
+					else: sfx.play("roar", -2.0); fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
 			elif e.type == "say" and e.key == "boss_down": falls = 0.9; jolt = 1.0; sfx.play("slam", 2.0, 0.6)
 			elif e.type == "danger": sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)

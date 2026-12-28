@@ -149,5 +149,24 @@ def sfx():
     for a,m,c,t,d in fan: pal+=[(tp(c+12,d,1.,.25),t,.55),(tp(c+7 if c!=66 else 74,d,1.,.25),t,.3),(hn(c,d,1.,.3),t,.6),(hn(m,d,1.,.3),t,.5),(tb(a-12,d,1.,.3),t,.55),(tb(a-5,d,1.,.3),t,.4)]
     save('win',wet(mix(*pal,(dec(rate(g(bd),1.),.001,.4),0,.8),(dec(rate(g(bd),1.),.001,.4),.38,.7),(dec(g(bd),.001,.7),.90,1.2),(g(crash)[:int(3*SR)],.90,.45),(cut(g('Percussion/Timpani/Rolls/*v[35]*.wav'),1.7,.8),.90,.5)),2.2,.33),.92,False)
     save('lose',wet(mix(*[(hn(n,d,.6,.4,.04),t,.6) for n,t,d in((57,0,.8),(56,.8,.8),(53,1.6,.8),(50,2.4,2.0))],*[(vc(n-12,d,.7,.5,.08),t,.7) for n,t,d in((50,0,1.6),(46,1.6,.8),(38,2.4,2.2))],(tb(38,2.,.6,.8,.05),2.4,.5),(dec(rate(g(bd),.8),.001,.8),2.4,1.),(g(gongs)[:int(3*SR)],2.4,.3)),2.4,.4),.85,False)
+def shout(x,k=1.,drive=1.1): # people talking become people shouting: pitch bent, the mouth wide open (600 to 2800 Hz), pressed hard
+    y=band(rate(x,k),230,5200); y=y+2.2*band(y,650,2900); e=np.sqrt(np.convolve((y**2).mean(1),np.ones(35280)/35280,'same'))[:,None]; return np.tanh(y/(np.maximum(e,np.percentile(e,20))*3.4)*drive)/np.tanh(drive)
+def surge(n,seed,rate_=2.2,deep=.6): # voices rise and fall together, never evenly
+    g=np.random.default_rng(seed); k=int(n/SR*rate_)+4; v=1-deep*g.random(k); return np.interp(np.arange(n)/SR*rate_,np.arange(k),v)[:,None]
+def crowd():
+    big=C+'360703_eguobyte_large-crowd-medium-distance-stereo.wav'; fest=C+'Festival_concert_people_crowd.ogg'; few=C+'211146_unfa_another-crowd.flac'; P='VSCO 1 Percussion/'; g=lambda p,i=0:nz(load(pick(p)[i%len(pick(p))])); anv='Percussion/Anvil*.wav'; brk=P+'varMetal/various/brake_f*.wav'; hand=P+'drums/other/ethnic/giant/hand/*hit_f*.wav'; seg=lambda p,a,l:load(p)[int(a*SR):int((a+l)*SR)]
+    s=12.; f=1.5; n=int((s+f)*SR); lay=[]
+    for q,(src,a,k,v) in enumerate(((big,3,.86,.55),(fest,8,.90,1.),(fest,30,1.02,.9))): y=shout(seg(src,a,17),k)[:n]; lay.append((y*surge(len(y),q+1,1.6,.8),0,v))
+    far=[]; rg=np.random.default_rng(4)
+    for q in range(46): x=g(anv if q%3 else brk,q); far.append((dec(band(rate(x,rg.uniform(1.1,2.1)),500,7000),.001,rg.uniform(.04,.12)),rg.uniform(0,s),rg.uniform(.3,1.)**2))
+    for q in range(30): far.append((dec(rate(g(hand,q),rg.uniform(.8,1.4)),.002,.08),rg.uniform(0,s),rg.uniform(.2,.6)))
+    x=mix(*lay); x=x/np.percentile(np.abs(x),99)*.8; m=wet(mix(*far),1.1,.7)[:n]; x[:len(m)]+=m*1.1; x=tilt(wet(x,1.2,.25)[:n],-10,4); a=int(f*SR); r=np.linspace(0,1,a)[:,None]; x[:a]=x[:a]*np.sqrt(r)+x[n-a:n]*np.sqrt(1-r); x=x[:n-a]; save('din',np.tanh(x/np.percentile(np.abs(x),99.9)*1.1),.8,True,True)
+    s=3.6; n=int(s*SR); t=np.arange(n)/SR; lay=[]
+    for q,(src,a,k) in enumerate(((fest,14,1.1),(fest,40,.94),(fest,27,1.2))): y=shout(seg(src,a,5),k,1.5)[:n]; rise=.10+.05*q; lay.append((y*(np.minimum(t/rise,1)**1.4*np.exp(-np.maximum(t-1.3,0)/.75)*(1+.35*np.sin(2*np.pi*(1.9+.07*q)*t+q)*np.minimum(t,1)))[:,None],.03*q,1.))
+    save('cheer',wet(mix(*lay,*[(dec(band(rate(g(anv,q),1.4+.1*q),500,6000),.001,.07),.45+.31*q,.5) for q in range(7)]),1.3,.18),.85)
+    s=1.9; n=int(s*SR); t=np.arange(n)/SR; w=2*np.pi*np.cumsum(118*(1+.35*np.exp(-t*3))*(1-.22*np.minimum(t/s,1)))/SR; rg=np.random.default_rng(8); jit=np.interp(t*34,np.arange(80),rg.normal(size=80))
+    throat=sum(np.sin(w*k+.12*jit*k**.5)/k**.55 for k in range(1,26))*(1+.75*np.sign(np.sin(w*.5))*.5+.15*jit); y=np.repeat(throat[:,None],2,1); y=1.6*band(y,380,950)+1.1*band(y,1100,2100)+.4*band(y,90,300); y=y/np.abs(y).max()+.18*nz(shout(seg(fest,20,4),.45,1.2)[:n])+.03*noise(s,500,3800)[:n]*(1+.6*jit[:,None])
+    save('roar',wet(mix((np.tanh(y*1.1)*(np.minimum(t/.09,1)*np.exp(-np.maximum(t-.75,0)/.36))[:,None],0,1.),(dec(rate(g('Percussion/Gong*.wav') if glob.glob(V+'Percussion/Gong*.wav') else g(P+'drums/bass/bdrum*fff*.wav'),.8),.002,.5),0,.4)),1.5,.16),.9)
 if WHAT in('','music'): music()
+if WHAT in('','crowd'): crowd()
 if WHAT in('','sfx'): sfx()

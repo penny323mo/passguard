@@ -35,6 +35,7 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 |---|---|---|
 | 音樂及全部音效（v1.4.0 起） | `tools/pipeline/orchestra.py` 用真實錄音編曲及混音；樂曲自行創作 | 樂器取樣：VSCO 2 Community Edition（github.com/sgossner/VSCO-2-CE，CC0 1.0） |
 | 馬蹄、火、風、碎石、木裂錄音 | Wikimedia Commons：Six Horses Galloping By（CC0）、Fire Crackle（CC0）、Howling wind（CC0）、Assorted gravel rock and stones、Bones breaking wood fire ice crackling、Dry grass burning in open fireplace（後三項 Public domain） | 見左欄 |
+| 群眾錄音（v1.5.14 起的廝殺底聲、歡呼、首領低吼） | Wikimedia Commons：360703 eguobyte large-crowd-medium-distance-stereo（CC0）、211146 unfa another-crowd（CC0）、Festival concert people crowd（Public domain）；由 `orchestra.py crowd` 混音，低吼的喉音為合成 | 見左欄 |
 | 舊音效（v1.3.19 或以前） | `tools/pipeline/audio.py` 自行合成 | 自製 |
 | 遠征事件圖 `ev_*.jpg`（v1.5.10 起） | `tools/pipeline/eventart.py`（Blender Cycles） | 自製；植物、石及材質為上述 Poly Haven（CC0），人物底模同上 |
 | 特效圖 `fx_sheet.png` | `tools/pipeline/fluidart.py`（Blender 流體模擬：爆炸、煙塵）、`fxart.py`（火焰及靜態圖）、`fxpack.sh` 拼合 | 自製 |
