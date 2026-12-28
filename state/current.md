@@ -6,13 +6,13 @@ M1_PRODUCTION
 
 | 項目 | 值 |
 |---|---|
-| 更新 | 2026-12-27 |
+| 更新 | 2026-12-28 |
 | Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
 | Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.10：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.11：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,7 +40,8 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一版 v1.5.11（未發佈，PG-REQ-135）
+## v1.5.11：戰鬥特效及士兵分別（EVD-110，PG-REQ-135）
+- **發佈**：`1.5.11.6acb179d`；兩個網址 13 個檔案逐一相同，觸控測試各 37 項通過；回復版本 v1.5.10。**Owner 未評審。**
 - 爆炸及煙塵改用真流體模擬，每格 256 像素（之前 128 像素雜訊圖）；特效圖由 2048×1536 增至 2048×2560，顯示記憶體約多 8 MB，出版前須再比較繪圖開支。
 - 提示橫額移到「×1」按鈕旁，不再遮蓋剛入場的敵將。
 - 連環閃電改為連續、會分叉的電弧（之前是斷開的白色尖塊）；冰柱有內部裂紋及霜邊（之前近乎純白）。
