@@ -106,6 +106,7 @@
 | PG-REQ-152 | EVD-120（卡面全套圖） | 卡牌、敵軍及主將圖與戰場上的士兵用同一套材質；城樓屋頂為石瓦色 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-153 | EVD-121（地圖及事件圖） | 戰役地圖有雲影、薄霧及混合林色，屋頂與河水不鮮艷；遠征遇敵圖用新材質，面部看得清 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-154 | EVD-122（攻城畫面） | 城門、城牆及屋頂屬同一座舊城：有水漬、苔痕及褪色；攻城關我方藍布不呈粉藍 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
+| PG-REQ-155 | TST：`tests/battle_tests.gd` REQ-155；EVD-123 | 攻城關同一路連續出兵時，後隊排在前隊後面入場，不重疊；軍力不足的卡仍看得清兵種 | 自動測試；Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
