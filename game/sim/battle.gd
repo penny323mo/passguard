@@ -154,6 +154,12 @@ func build(k: int, p: int) -> String:
 	var r := why_not_build(p)
 	if r != "": return r
 	labour -= 1.0; sim.cmd_build(k, p); log.append([sim.tick, "build", k, p]); return ""
+func promote(q: int, second: bool) -> bool: # a squad of nine takes up one of two trades, once
+	if out != Out.RUN or q < 0 or q >= sim.squads.size() or not sim.can_promote(q): return false
+	sim.cmd_promote(q, second); log.append([sim.tick, "way", q, second]); return true
+func ripe() -> int: # the squad whose turn it is to choose
+	for q: int in sim.mine: if sim.can_promote(q): return q
+	return -1
 func discard(uid: int) -> bool:
 	var i := find(uid)
 	if i < 0 or out != Out.RUN: return false
@@ -172,6 +178,7 @@ func apply(c: Array) -> void:
 		"drop": drop(c[2], c[3], c[4])
 		"cast": cast(c[2])
 		"build": build(c[2], c[3])
+		"way": promote(int(c[2]), bool(c[3]))
 		"pick": pick(c[2])
 
 # ---------------------------------------------------------------- expedition relics that act during the battle

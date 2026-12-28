@@ -224,6 +224,15 @@ func _ground() -> void: # PG-REQ-142, 143: where a squad stands, and beside whom
 	var i: int = at.call(1).m[0]; var h0: float = b.sim.hp[i]; b.sim.hurt(i, 20.0, b.sim.x[i], b.sim.d[i] - 1.0, 0); ok("REQ-143-the-wall-takes-less", is_equal_approx(h0 - b.sim.hp[i], 15.0), "%.1f" % (h0 - b.sim.hp[i]))
 	b.sim.cmd_lift(b.sim.squad_at(2)); run(b, 0.1); ok("REQ-143-broken-when-one-leaves", at.call(1).ward == 1.0)
 	b = on({}, [["hero", "R2"], ["hero", "R3"], ["hero", "R4"]], "A"); b.sim.cmd_enchant(b.sim.squad_at(6), 0); b.sim.cmd_enchant(b.sim.squad_at(7), 0); b.sim.cmd_enchant(b.sim.squad_at(8), 2); run(b, 1.2); at = func(c: int) -> Dictionary: return b.sim.squads[b.sim.squad_at(c)]; ok("REQ-143-two-elements-ring", at.call(6).force == 1.0 and at.call(7).force == 1.25 and at.call(8).force == 1.25)
+	b = on({}, [["archer", "R3"]]); var q := b.sim.squad_at(7); ok("REQ-144-three-men-cannot", not b.promote(q, false) and b.ripe() == -1); b.sim.squads[q].tier = 2; b.sim.cmd_reinforce(q); ok("REQ-144-nine-may-choose", b.ripe() == q and b.promote(q, false) and not b.promote(q, true) and b.ripe() == -1)
+	b.sim.cmd_build(Sim.OIL, 12); var g := foe(b, K.GIANT, 0.0, 5.5); b.sim.spd[g] = 0.0; ev = run(b, 4.0); ok("REQ-144-fire-arrows-burn-and-light-oil", b.sim.burn_n[g] > 0 and ev.any(func(e: Array) -> bool: return e[0] == Sim.Ev.KINDLE))
+	for z in 2:
+		b = on({}, [["archer", "R3"]]); q = b.sim.squad_at(7); b.sim.squads[q].tier = 2; b.sim.cmd_reinforce(q); if z == 1: b.promote(q, true)
+		g = foe(b, K.GIANT, 0.0, 5.0); b.sim.spd[g] = 0.0; b.sim.hp[g] = 9999.0; run(b, 8.0); hit[z] = 9999.0 - b.sim.hp[g]
+	ok("REQ-144-swift-shoots-more", hit[1] > hit[0] * 1.3, str(hit))
+	b = on({}, [["guard", "F1"], ["guard", "F5"]]); for c: int in [0, 4]: q = b.sim.squad_at(c); b.sim.squads[q].tier = 2; b.sim.cmd_reinforce(q); b.promote(q, c == 4)
+	run(b, 1.5); ok("REQ-144-guards-strike-or-hold", b.sim.squads[b.sim.squad_at(0)].force == 2.0 and is_equal_approx(b.sim.squads[b.sim.squad_at(4)].ward, 0.6))
+	var o := Battle.thaw(b.freeze(), conf, {"A01": b.stage}); ok("REQ-144-kept-in-the-save", o != null and o.sim.state_hash() == b.sim.state_hash() and int(o.sim.squads[o.sim.squad_at(4)].way) == Sim.Way.WALL)
 	ok("REQ-142-attackers-face-none", not Siege.make(conf, "C01", stages.C01.duplicate(true)).sim.bonded)
 func late(id: String) -> Dictionary: return {} if id[2] != "6" else {"lead": "su", "lv": {"archer": 3, "guard": 3, "lancer": 3, "hero": 3, "catapult": 3, "light": 3, "axe": 3, "giant": 3, "general": 3}, "raid": false, "foe": 140}
 func _stages() -> void: # every stage: doing nothing loses, two different plans win

@@ -27,15 +27,38 @@ func _span() -> float: return minf(size.x - 72.0, 1134.0) if not turned else 960
 func slot(i: int) -> Vector2: # centre of a hand slot
 	if turned: return Vector2(_side(true, Card.SIZE.x * cs * 0.5 + 60.0), size.y - low_y - Card.SIZE.y * cs * 0.5 - (2 - i) * (Card.SIZE.y * cs + 30.0))
 	return Vector2(size.x * 0.5 + (i - 1) * (Card.SIZE.x + 34.0), size.y - low_y - Card.SIZE.y * 0.5 + absf(i - 1) * 10.0)
+## Where a card is thrown away: beside the hand, across from the commander, below the wall. It never lies over the board (PG-REQ-145).
 func bin() -> Rect2:
 	if turned: return Rect2(_side(false, 170.0) - 150, size.y * 0.42, 300, 300)
-	var x := size.x * 0.5 + (_span() * 0.5 - 150.0) * (-1.0 if left_hand else 1.0); return Rect2(x - 105, slot(0).y - Card.SIZE.y * 0.5 - 330, 210, 210)
+	var s := skill_box(); return Rect2(size.x - s.end.x, s.position.y, s.size.x, s.size.y)
+var over := 0.0 ## how long the finger has rested on it
+func tossing(p: Vector2) -> bool: return war == null and over > 0.2 and bin().has_point(p) and not on_board(p)
+func on_board(p: Vector2) -> bool: # the cell under the carried card
+	for c in 10:
+		var x := b.sim.cell_x(c); var d := b.sim.cell_d(c); if Geometry2D.is_point_in_polygon(p + Vector2(0, -40), PackedVector2Array([to_screen(x - 0.5, d - 0.5), to_screen(x + 0.5, d - 0.5), to_screen(x + 0.5, d + 0.5), to_screen(x - 0.5, d + 0.5)])): return true
+	return false
 func skill_box() -> Rect2:
 	if turned: return Rect2(_side(false, 170.0) - 152, size.y - 40.0 - Platform.safe().y * size.y - 470, 304, 384)
 	var x := size.x * 0.5 + (Card.SIZE.x * 1.5 + 34.0 + 84.0) * (1.0 if left_hand else -1.0); return Rect2(x - 76, slot(1).y - 96, 152, 192)
 ## The engineers' medal, above the commander's: a touch changes what they build, a drag to the road builds it.
 func works_box() -> Rect2:
 	var s := skill_box(); return Rect2(s.position.x, s.position.y - s.size.y - 14.0, s.size.x, s.size.y) if b.builds() else Rect2()
+## Two medals on the side across from the commander while a squad of nine has yet to choose its trade.
+var trades: Array[ColorRect] = []; var ripe := -1; const WAYS := ["fire", "swift", "blade", "wall"]
+func way_box(i: int) -> Rect2:
+	var s := skill_box() if i == 1 else works_box()
+	if turned: return Rect2(s.position + Vector2((s.size.x + 24.0) * (-1.0 if left_hand else 1.0), 0), s.size)
+	return Rect2(Vector2(size.x - s.end.x, s.position.y), s.size)
+func way_at(p: Vector2) -> int:
+	if ripe >= 0 and sel < 0: for i in 2: if way_box(i).has_point(p): return i
+	return -1
+func _ways() -> void:
+	ripe = b.ripe() if b.out == Battle.Out.RUN else -1; var on := ripe >= 0 and sel < 0
+	for i in 2:
+		trades[i].visible = on; if not on: continue
+		var r := way_box(i); var q: Dictionary = b.sim.squads[ripe]; var w := (0 if q.kind == Sim.Kind.ARCHER else 2) + i; var k := r.size.x / 152.0; var m: ShaderMaterial = trades[i].material; m.set_shader_parameter("face", Ui.art("way_" + WAYS[w])); m.set_shader_parameter("part", Vector4(0.0, 0.0, 1.0, 1.0)); m.set_shader_parameter("charge", 1.0); m.set_shader_parameter("beat", 0.5 + 0.5 * sin(t * 4.0))
+		trades[i].size = Vector2(r.size.x, r.size.x); trades[i].position = Vector2(r.position.x, r.position.y + 14.0); Ui.text(self, Ui.serif, Tx.t("way_" + WAYS[w]), Vector2(r.get_center().x, r.position.y + r.size.x + 14.0 + 28.0 * k), int(38 * k * (1.0 if not turned else 0.85)), Ui.GOLD, 10)
+	if on: var q: Dictionary = b.sim.squads[ripe]; if not q.lift: _corners(q.cell, Color(1.0, 0.82, 0.40, 0.65 + 0.35 * sin(t * 4.0)))
 func to_screen(x: float, d: float, h := 0.0) -> Vector2: return cam.unproject_position(Vector3(x, h, -d))
 
 func _make(h: Dictionary, from: Vector2, delay: float) -> void:
@@ -63,6 +86,7 @@ func _process(dt: float) -> void:
 	t += dt; shake = maxf(0.0, shake - dt * 3.0); red = maxf(0.0, red - dt * 1.4)
 	if b.sim.gate_hp != gate_seen: shake = 1.0; red = 0.0 if war else 1.0; gate_seen = b.sim.gate_hp
 	banner_t -= dt; banner.modulate.a = clampf(banner_t * 3.0, 0.0, 1.0); hint_t -= dt; hint.modulate.a = clampf(hint_t * 4.0, 0.0, 1.0)
+	over = over + dt if sel >= 0 and bin().has_point(sel_at) else 0.0
 	if sel >= 0: hold += dt
 	for i in b.hand.size():
 		if not cards.has(b.hand[i].uid): _make(b.hand[i], Vector2.INF, 0.0)
@@ -112,15 +136,15 @@ func _draw() -> void:
 	if not b.boss.is_empty() and not b.boss.dead: _boss()
 	if war: _power()
 	if not b.army.is_empty(): _skill()
-	if yard: _works()
+	if yard: _works(); _ways()
 	# possible places for the held card
 	if sel >= 0 and b.find(sel) >= 0:
 		var card: String = b.hand[b.find(sel)].card; var pulse := 0.65 + 0.35 * sin(t * 7.0)
 		if not card in Battle.LANE:
 			for c in 10: if b.why_not(card, c, -1) in ["", "power"]: _cell_poly(c, Color(0.45, 0.85, 1.0, 1.0) if c != hover else Color(1.0, 0.9, 0.5) * pulse)
 			if hover >= 0 and bad != "": _cell_poly(hover, Color(1.0, 0.3, 0.2))
-		if hold > 0.5 and war == null:
-			var r := bin(); var on := r.has_point(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54, Ui.PAPER)
+		if hold > 0.15 and war == null:
+			var r := bin(); var on := tossing(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54 if turned else 46, Ui.PAPER if on else Color(Ui.PAPER, 0.7))
 func _boss() -> void:
 	var beat := 0.55 + 0.45 * sin(t * 12.0)
 	if war: return
@@ -140,6 +164,7 @@ func _skill() -> void: # the commander: a ring that fills while the skill gather
 var yard: ColorRect; var work := 0
 func _workshop() -> void:
 	yard = ColorRect.new(); yard.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/medal.gdshader"); yard.material = m; add_child(yard); choose(0)
+	for i in 2: var c := ColorRect.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.material = m.duplicate(); c.visible = false; add_child(c); trades.append(c)
 func choose(k: int) -> void: work = k % Battle.WORKS.size(); (yard.material as ShaderMaterial).set_shader_parameter("face", Ui.art("work_" + Battle.WORKS[work])); (yard.material as ShaderMaterial).set_shader_parameter("part", [Vector4(0.06, 0.10, 0.88, 0.88), Vector4(0.12, 0.10, 0.84, 0.84), Vector4(0.0, 0.06, 1.0, 1.0)][work])
 func _works() -> void:
 	var r := works_box(); var k := r.size.x / 152.0; var have := int(b.labour + 0.001); var beat := 0.5 + 0.5 * sin(t * 4.0); var m: ShaderMaterial = yard.material; m.set_shader_parameter("charge", 1.0 if have >= int(b.sim.cfg.works.most) else maxf(fposmod(b.labour, 1.0), 0.0)); m.set_shader_parameter("beat", beat * 0.5 if have > 0 else 0.0)

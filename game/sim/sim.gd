@@ -3,7 +3,7 @@ class_name Sim extends RefCounted
 
 enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND }
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND, PROMOTE }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
@@ -229,6 +229,10 @@ func cmd_tornado(col: int) -> void: vortex.append({"col": col, "t": 0.0, "hit": 
 # ---------------------------------------------------------------- the ground of each cell, and squads that stand well together (PG-REQ-142, 143)
 enum Soil { PLAIN, HILL, WELL, RUBBLE }
 enum Bond { NONE = 0, WALL = 1, COVER = 2, CHORD = 4 }
+enum Way { NONE, FIRE, SWIFT, BLADE, WALL } ## what a squad of nine became (PG-REQ-144)
+func can_promote(id: int) -> bool: var s: Dictionary = squads[id]; return bonded and not s.dead and not s.foe and s.cell >= 0 and s.tier == 2 and int(s.get("way", 0)) == 0 and s.kind in [Kind.ARCHER, Kind.GUARD]
+func cmd_promote(id: int, second: bool) -> void:
+	var s: Dictionary = squads[id]; s.way = (Way.FIRE if s.kind == Kind.ARCHER else Way.BLADE) + int(second); events.append([Ev.PROMOTE, cell_x(s.cell), cell_d(s.cell), s.way])
 var soil := PackedInt32Array(); var bonded := false ## the defender's cells only
 func _bonds() -> void:
 	var G: Dictionary = cfg.ground; var at := PackedInt32Array(); at.resize(10); at.fill(-1)
@@ -246,6 +250,11 @@ func _bonds() -> void:
 		s.bond = b; s.far = float(G.hill_far) if g == Soil.HILL and shoots else 0.0
 		s.force = (float(G.hill_force) if g == Soil.HILL and shoots else 1.0) * (float(G.chord) if b & Bond.CHORD else 1.0)
 		s.haste = (float(G.rubble) if g == Soil.RUBBLE else 1.0) * (float(G.cover) if b & Bond.COVER else 1.0); s.ward = float(G.wall) if b & Bond.WALL else 1.0
+		match int(s.get("way", 0)):
+			Way.FIRE: s.force *= float(G.fire_force)
+			Way.SWIFT: s.force *= float(G.swift) # each man looses two arrows at a time
+			Way.BLADE: s.force *= float(G.blade); s.haste *= float(G.blade_time)
+			Way.WALL: s.ward *= float(G.bulwark)
 		if g == Soil.WELL and tick % 60 == 0:
 			for i: int in s.m: if alive[i]: hp[i] = maxf(hp[i], minf(hp[i] + K[s.kind].hp * float(G.well), K[s.kind].hp))
 
@@ -405,13 +414,13 @@ func _walk_to(i: int, l: float, dx: float, dd: float, form: float) -> bool:
 func _archer(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 	if st[i] == St.ATTACK:
 		if tgt[i] >= 0 and st_t[i] < 0.45: _face(i, tgt[i], 12.0)
-		if not fired[i] and st_t[i] >= 0.45:
-			fired[i] = 1; var t := tgt[i]
+		if not fired[i] and st_t[i] >= 0.45 or fired[i] == 1 and st_t[i] >= 0.68 and int(s.get("way", 0)) == Way.SWIFT:
+			fired[i] += 1; var t := tgt[i]
 			if t >= 0:
 				var dist := Vector2(x[t] - x[i], d[t] - d[i]).length(); var dur := clampf(dist / 13.0, 0.18, 0.55); var P: Dictionary = K[s.kind]
 				if s.el == El.ARCANE: _arcane(i, t, s)
-				else: proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(P.dmg if s.tier < 2 else P.dmg9) * float(s.get("force", 1.0)), "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.9, "el": s.el, "et": s.etier})
-				events.append([Ev.SHOT, x[i], d[i], s.tier, s.el])
+				else: proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(P.dmg if s.tier < 2 else P.dmg9) * float(s.get("force", 1.0)), "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.9, "el": s.el if int(s.get("way", 0)) != Way.FIRE else El.FIRE, "et": maxi(s.etier, int(s.get("way", 0) == Way.FIRE))})
+				events.append([Ev.SHOT, x[i], d[i], s.tier, s.el if int(s.get("way", 0)) != Way.FIRE else El.FIRE])
 		if st_t[i] >= 1.0: _state(i, St.IDLE); tgt[i] = -1
 		return
 	if _walk_to(i, l, dx, dd, s.form): return
@@ -436,7 +445,7 @@ func _guard(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 		if tgt[i] >= 0: _face(i, tgt[i])
 		if not fired[i] and st_t[i] >= 0.30:
 			fired[i] = 1; var t := tgt[i]
-			if t >= 0 and alive[t] and Vector2(x[t] - x[i], d[t] - d[i]).length() < 0.95 + float(K[kind[t]].radius): hurt(t, K[1].dmg, x[i], d[i], Kind.GUARD, 0.35)
+			if t >= 0 and alive[t] and Vector2(x[t] - x[i], d[t] - d[i]).length() < 0.95 + float(K[kind[t]].radius): hurt(t, K[1].dmg * float(s.get("force", 1.0)), x[i], d[i], Kind.GUARD, 0.35)
 		if st_t[i] >= 0.8: _state(i, St.BRACE)
 		return
 	if s.form > 0.0 or l > 0.22:

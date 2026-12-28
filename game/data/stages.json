@@ -107,7 +107,7 @@
    {"say": "tip_soil", "t": 6.0, "foes": [["light", 4.0, 3, 3]], "card": "archer"}, 
    {"t": 13.0, "foes": [["light", 1.5, 3, 3], ["light", 3.0, 3, 3], ["light", 4.5, 3, 3]], "card": "catapult"}, 
    {"t": 21.0, "foes": [["axe", 2.0, 3, 3]], "card": "guard"}, 
-   {"t": 25.0, "foes": [["axe", 4.0, 3, 4]], "card": "archer"}, 
+   {"say": "tip_way", "t": 25.0, "foes": [["axe", 4.0, 3, 4]], "card": "archer"}, 
    {"t": 32.0, "foes": [["light", 3.0, 3, 4], ["light", 1.5, 3, 4]], "card": "cavalry"}, 
    {"t": 39.0, "foes": [["giant", 2.0, 1, 1], ["axe", 4.0, 3, 3]], "card": "guard"}, 
    {"t": 46.0, "foes": [["light", 1.5, 3, 4], ["light", 4.5, 3, 4]], "card": "archer"}, 

@@ -331,6 +331,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				if at != At.BATTLE: return
 				if b.charge < 1.0: sfx.play("deny"); hud.complain(Tx.t("skill_wait")); return
 				casting = true; sfx.play("pick"); return
+			var way := hud.way_at(e.position)
+			if way >= 0 and at == At.BATTLE: hud.complain(Tx.t("way_" + hud.WAYS[(0 if b.sim.squads[hud.ripe].kind == Sim.Kind.ARCHER else 2) + way] + "_d")); b.promote(hud.ripe, way == 1); hud.ripe = -1; Platform.vibrate(15); return
 			if hud.works_box().has_point(e.position): laying = true; grab = e.position; sfx.play("pick"); return
 			var u := hud.card_at(e.position)
 			if u >= 0: hud.sel = u; hud.hold = 0.0; hud.sel_at = e.position; grab = e.position; sfx.play("pick"); return
@@ -368,7 +370,7 @@ func _hover_card(p: Vector2) -> void:
 	var i := b.find(hud.sel); if i < 0: return
 	var card: String = b.hand[i].card; var t := _target(p); var wide := card in Battle.LANE; hud.hover = -1 if wide else t.x; hud.bad = b.why_not(card, t.x, t.y); _tell(-1 if wide else t.x); machines.aim(t.y if wide else -1)
 func _play_card(p: Vector2) -> void:
-	var u := hud.sel; var t := _target(p); var i := b.find(u); var toss := hud.hold > 0.5 and hud.bin().has_point(p); hud.sel = -1; hud.hover = -1; hud.hold = 0.0; machines.aim(-1)
+	var u := hud.sel; var t := _target(p); var i := b.find(u); var toss := hud.tossing(p); hud.sel = -1; hud.hover = -1; hud.hold = 0.0; machines.aim(-1)
 	if i < 0: return
 	if toss: b.discard(u); sfx.play("tap")
 	elif p.distance_to(grab) < 40.0 or hud.card_at(p) >= 0: hud.complain(Tx.t(("own_" if b is Siege else "") + b.hand[i].card + "_d")); return # a tap explains the card

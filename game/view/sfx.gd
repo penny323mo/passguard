@@ -69,5 +69,6 @@ func event(e: Array) -> void:
 		Sim.Ev.BREAK: play("ram", -7.0, 1.3); if e[3] == 1: play("breach", -9.0, 1.4)
 		Sim.Ev.KINDLE: play("fire", 4.0, 0.8)
 		Sim.Ev.BOND: play("merge", -7.0, 1.25)
+		Sim.Ev.PROMOTE: play("merge", 2.0, 0.85); play("horn", -8.0, 1.2)
 		Sim.Ev.FALLIN: play("fall", 3.0, 0.8); play("place", -5.0, 0.7)
 		Sim.Ev.BOOM: play("boom")

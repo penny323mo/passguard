@@ -4,6 +4,7 @@ var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; v
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1)]
 const SLOTS := 12 ## kinds 0 to 6, then the element archer without and with each element
 const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.24, 0.47, 0.60), Color(0.58, 0.40, 0.10), Color(0.50, 0.10, 0.04), Color(0.29, 0.13, 0.46)]
+const WAYS := [Color(1, 1, 1), Color(1.75, 0.80, 0.55), Color(0.85, 1.45, 1.05), Color(1.45, 1.05, 0.62), Color(1.25, 1.35, 1.60)] ## the cloth of a promoted squad
 const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Color(0.85, 0.22, 0.04), Color(0.42, 0.12, 0.85)]
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
 static var cheap := true ## simpler skinning for shadows and far soldiers
@@ -46,7 +47,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT: continue
 		var k := s.kind[i]
 		if k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
-		var tc: Color = tint[k]
+		var tc: Color = tint[k]; if s.squad[i] >= 0 and not s.foe[i]: tc *= WAYS[int(s.squads[s.squad[i]].get("way", 0))]
 		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.35, 1.22, 0.85) # the war drum
 		elif s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
 		elif s.burn_n[i] > 0: tc = Color(1.30, 0.80, 0.55)
