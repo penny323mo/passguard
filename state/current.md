@@ -42,6 +42,7 @@ M1_PRODUCTION
 
 ## v1.5.19：戰役地圖及遠征遇敵圖（EVD-121，PG-REQ-153）
 - 地圖經 `tools/pipeline/mapgrade.py` 加入雲影、薄霧、轉黃的樹林，收斂屋頂、草地及河水顏色；原圖存於 `../source-assets/ui_raw/`。
+- 建置 `185df43f`；發佈結果以 GitHub Release 為準。
 - 四張遇敵圖（逃兵、遭遇、精銳、首領）用新材質重畫並提亮。可回復版本 v1.5.18。
 
 ## v1.5.18：卡面及打擊音效（EVD-120，PG-REQ-151、152）
