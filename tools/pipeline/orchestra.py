@@ -104,6 +104,58 @@ def music():
     for s0,k,d in song:
         L=d*b*.98; t.put(hn(D3+k,L,.45,.3,.05),s0*b,.60,-.3,.8); t.put(fl(D3+24+k,L,.6,.25,.04),(32+s0)*b,.34,.25,.7); t.put(vln(D3+12+k,L,.6,.3,.08),(32+s0)*b,.42,-.3,.6); t.put(vc(D3+k,L,.7,.3,.08),(32+s0)*b,.40,0,.5)
     t.out('music_menu',.80,1.2); globals().update(hn=hn,tb=tb,tp=tp,hp=hp,vc=vc,vtr=vtr,tbs=tbs,vns=vns,vcs=vcs)
+def more():
+    """Two more battle pieces: a march in six-eight for the attack, and a hunt for the enemy general."""
+    I=Ins; vcs=I('Strings/Cello Section/spic/*.wav'); vas=I('Strings/Viola Section/spic/*.wav'); vns=I('Strings/Violin Section/Spic/*.wav'); cbs=I('Strings/Solo Contrabass/Spic/*.wav'); vtr=I('Strings/Violin Section/Trem/*.wav'); vln=I('Strings/Violin Section/susVib/*.wav'); vla=I('Strings/Viola Section/susvib/*.wav'); vc=I('Strings/Cello Section/susvib/*.wav')
+    hn=I('Brass/F Horn/sus/*.wav'); hns=I('Brass/F Horn/stac/*.wav'); tb=I('Brass/Tenor Trombone/sus/*.wav'); tbs=I('Brass/Tenor Trombone/stac/*.wav'); tp=I('Brass/Trumpet/sus/*.wav')
+    P='VSCO 1 Percussion/drums/'; big=[load(p) for p in pick(P+'bass/bdrum_f*_1.wav')+pick(P+'bass/bdrum3_fff*.wav')]; tai=[load(p) for p in pick(P+'other/ethnic/giant/sticks/*_f_*.wav')+pick(P+'other/ethnic/giant/mallet/*_f*.wav')]; ten=[load(p) for p in pick(P+'tenor/tenor_lower/tenor_f*.wav')+pick(P+'tenor/tenor_higher/tenorH_f*.wav')]; snr=[load(p) for p in pick(P+'snare/drum3_marching/snare3_[fm]*.wav')]; crash=load(pick('Percussion/cymbal-crash1_ff_rr1.wav')[0]); one=lambda l:nz(l[rng.integers(len(l))])
+    # ---- siege: G minor, two swinging beats to the bar, 48 bars. Drums and low brass first, then horns, then everyone
+    e=60/100/3; R=43; t=Track(48*6*e); prog=[(0,(0,3,7)),(0,(0,3,7)),(-2,(0,4,7)),(-2,(0,4,7)),(-4,(0,4,7)),(-4,(0,4,7)),(-5,(0,3,7)),(-5,(0,4,7))]
+    tune=[(0,7,3),(3,7,2),(5,8,1),(6,7,3),(9,3,3),(12,5,3),(15,5,2),(17,7,1),(18,5,3),(21,2,3),(24,3,3),(27,3,2),(29,5,1),(30,8,3),(33,7,3),(36,5,2),(38,3,1),(39,2,3),(42,2,6),(48,7,3),(51,10,2),(53,8,1),(54,7,3),(57,12,3),(60,10,3),(63,10,2),(65,12,1),(66,14,3),(69,10,3),(72,12,3),(75,8,2),(77,7,1),(78,8,3),(81,3,3),(84,5,3),(87,6,3),(90,7,6)]
+    for bar in range(48):
+        r,c=prog[bar%8]; at=bar*6*e; sec=bar//16; last=bar%8==7
+        for i in range(6):
+            a=(1.,.35,.6,.85,.35,.65)[i]
+            if i not in(1,4): t.put(vcs(R+r+(7 if i==5 else 0),.2,a),at+i*e,.52*a,-.25,.2); t.put(cbs(R-12+r,.22,a),at+i*e,.55*a,.3,.15)
+            if sec: t.put(vas(R+12+r+c[i%3],.15,a*.8),at+i*e,.30*a,.2,.25)
+            if sec==2: t.put(vns(R+24+r+c[(i*2)%3],.13,a*.8),at+i*e,.24*a,-.45,.3)
+        for i,v in((0,1.),(2,.45),(3,.8),(5,.6)): t.put(cut(one(tai),1.4,.4),at+i*e,.95*v,-.12,.45)
+        t.put(cut(one(big),2.,.6),at,.95,.05,.4); sec==2 and t.put(cut(one(big),1.4,.5),at+3*e,.6,.05,.4)
+        for i in range(6): t.put(cut(one(snr),.3,.12),at+i*e,(.26,.08,.14,.22,.08,.18)[i]*(1 if sec else .7),.12,.4)
+        if last: [t.put(cut(one(ten),.6,.2),at+(3+i*.5)*e,.34+.08*i,(-1)**i*.35,.4) for i in range(6)]
+        if bar%16==0: t.put(cut(crash,3.5,1.),at,.40,-.2,.4)
+        t.put(tb(R+r,5.4*e,.6+.17*sec),at,.30+.06*sec,.35,.45); t.put(tb(R+r+7,5.4*e,.6+.15*sec),at,.20+.05*sec,.45,.45)
+        if sec==0 and bar%2==0: [t.put(hns(R+12+r+q,.3,.9),at+z*e,.24,-.3,.5) for q in(0,7) for z in(0,3,5)]
+        if sec: [t.put(vla(R+12+r+q,5.8*e,.55,.3,.08),at,.18,.15,.5) for q in c]
+    for sec in(1,2):
+        for s0,k,d in tune:
+            at=(sec*96+s0)*e; L=d*e*.95
+            t.put(hn(R+12+k,L,.9),at,.60,-.35,.6); t.put(hn(R+12+k+.06,L,.75),at+.01,.32,-.5,.6); t.put(vc(R+12+k,L,.85),at,.30,0,.4)
+            if sec==2: t.put(tp(R+24+k,L,.85),at,.42,.25,.6); t.put(vln(R+24+k,L,.9,.2,.02),at,.40,-.4,.5); t.put(vln(R+36+k,L,.8,.2,.02),at,.22,-.2,.5)
+    t.out('music_siege',.84,1.7)
+    # ---- the general: C minor with the flat second leaning on it, 148 beats a minute, 32 bars
+    b=60/148; R=48; t=Track(128*b); prog=[0,0,1,0,0,-4,1,-1]; cry=[(0,0,1.5),(1.5,1,.5),(2,3,1),(3,1,1),(4,0,4),(8,3,1.5),(9.5,5,.5),(10,6,1),(11,5,1),(12,3,4),(16,7,1.5),(17.5,8,.5),(18,10,1),(19,8,1),(20,7,2),(22,8,2),(24,6,1.5),(25.5,5,.5),(26,3,1),(27,1,1),(28,-1,4)]
+    for bar in range(32):
+        r=prog[bar%8]; at=bar*4*b; sec=bar//8; hot=sec in(1,3); c=(0,3,7) if r in(0,-4) else (0,4,7)
+        for i in range(16):
+            a=1. if i in(0,3,6,8,11,14) else .40
+            if sec==2 and a<1: continue
+            t.put(vcs(R-12+r+(1 if i==14 else 0),.14,a),at+i*b/4,.52*a,-.25,.18); i%2==0 and t.put(cbs(R-24+r,.18,a),at+i*b/4,.55*a,.3,.15)
+            t.put(vas(R+r+c[i%3],.12,a*.8),at+i*b/4,.28*a,.2,.25); hot and t.put(vns(R+12+r+c[(i*2)%3],.11,a*.85),at+i*b/4,.25*a,-.45,.3)
+        for q in((0,1.),(.75,.7),(1.5,.85),(2,.6),(2.75,.75),(3.5,.9)): t.put(cut(one(tai),1.2,.4),at+q[0]*b,.92*q[1],-.12,.4)
+        t.put(cut(one(big),1.8,.6),at,1.,.05,.45); t.put(cut(one(big),1.4,.5),at+2.75*b,.55,.05,.4)
+        for z in(0,1.5,2.75): [t.put(tbs(R-12+r+q,.3,1.),at+z*b,.34 if hot else .22,.38,.5) for q in(0,7)]; hot and t.put(hns(R+r+c[1],.3,.95),at+z*b,.26,-.35,.5)
+        for q in c: t.put(vtr(R+12+r+q,4*b,.45+.1*hot,.25,.05),at,.15+.05*hot,-.3,.5)
+        if hot or sec==2: [t.put(cut(one(ten),.4,.15),at+i*b/4,(.34,.12,.18,.30)[i%4],.35 if i%2 else -.35,.35) for i in range(16)]
+        if bar%4==3: [t.put(cut(one(snr),.4,.15),at+(2+i/4)*b,.12+.04*i,.1,.4) for i in range(8)]
+        if bar%8==0: t.put(cut(crash,3.,1.),at,.44,-.2,.4)
+        t.put(tb(R-12+r,3.7*b,.95),at,.34,.4,.5)
+    for sec in(1,2,3):
+        for s0,k,d in cry:
+            at=(sec*32+s0)*b; L=d*b*.95; t.put(hn(R+k,L,.95),at,.60,-.35,.6); t.put(tb(R-12+k,L,.95),at,.36,.3,.5)
+            if sec!=1: t.put(vln(R+12+k,L,.9,.2,.02),at,.40,-.4,.5)
+            if sec==3: t.put(tp(R+12+k,L,.95),at,.46,.25,.6); t.put(vln(R+24+k,L,.9,.2,.02),at,.32,-.2,.5)
+    t.out('music_boss',.84,1.8)
 # ---------------------------------------------------------------- sounds
 def noise(s,lo,hi): return band(np.repeat(rng.normal(size=(int(s*SR),1)),2,1),lo,hi)
 def bell(n,at): t=np.arange(n)/SR; return (np.minimum(t/at,1)*np.exp(-np.maximum(t-at,0)*0))[:,None]
@@ -168,5 +220,6 @@ def crowd():
     throat=sum(np.sin(w*k+.12*jit*k**.5)/k**.55 for k in range(1,26))*(1+.75*np.sign(np.sin(w*.5))*.5+.15*jit); y=np.repeat(throat[:,None],2,1); y=1.6*band(y,380,950)+1.1*band(y,1100,2100)+.4*band(y,90,300); y=y/np.abs(y).max()+.18*nz(shout(seg(fest,20,4),.45,1.2)[:n])+.03*noise(s,500,3800)[:n]*(1+.6*jit[:,None])
     save('roar',wet(mix((np.tanh(y*1.1)*(np.minimum(t/.09,1)*np.exp(-np.maximum(t-.75,0)/.36))[:,None],0,1.),(dec(rate(g('Percussion/Gong*.wav') if glob.glob(V+'Percussion/Gong*.wav') else g(P+'drums/bass/bdrum*fff*.wav'),.8),.002,.5),0,.4)),1.5,.16),.9)
 if WHAT in('','music'): music()
+if WHAT in('','more'): more()
 if WHAT in('','crowd'): crowd()
 if WHAT in('','sfx'): sfx()

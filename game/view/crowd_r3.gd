@@ -48,7 +48,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		var k := s.kind[i]
 		if k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
 		var tc: Color = tint[k]; var way := int(s.squads[s.squad[i]].get("way", 0)) if s.squad[i] >= 0 and not s.foe[i] else 0
-		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.35, 1.22, 0.85) # the war drum
+		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.14, 1.05, 0.84) # the war drum
 		elif s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
 		elif s.burn_n[i] > 0: tc = Color(1.30, 0.80, 0.55)
 		var away := s.d[i] > far_from and s.kind[i] < Sim.Kind.GIANT; var b: PackedFloat32Array = far[k] if away else buf[k]; var o: int = (fcnt[k] if away else cnt[k]) * 20

@@ -30,12 +30,21 @@ func rumble(want: float, dt: float) -> void:
 	if not din.playing: din.play(randf() * 11.0)
 ## How loud a fight of this many men is: the first dozen count most.
 static func heat(men: int) -> float: return minf(sqrt(men / 30.0), 1.0) if men > 2 else 0.0
+var coming: AudioStream ## the warlord's piece, read before the battle so that his entrance does not stutter
+var leaving := AudioStreamPlayer.new(); var turnover: Tween ## the piece that is dying away under the new one
 func song(n: String) -> void:
+	if n == tune and music.playing and music_on: return
 	tune = n
-	if not music_on or n == "": music.stop(); return
+	if not music_on or n == "": music.stop(); leaving.stop(); return
 	var s: AudioStreamWAV = load("res://assets/audio/music_%s.wav" % n)
 	if music.stream == s and music.playing: return
-	music.stream = s; music.volume_db = -11.0 if n == "battle" else -8.0; music.play()
+	var loud := -8.0 if n == "menu" else -11.0
+	if turnover: turnover.kill()
+	if music.playing: # one piece gives way to the other, with no hole between them
+		if leaving.get_parent() == null: add_child(leaving)
+		var old := music; music = leaving; leaving = old; turnover = create_tween().set_parallel(); music.volume_db = -30.0; turnover.tween_property(music, "volume_db", loud, 0.5); turnover.tween_property(leaving, "volume_db", -50.0, 1.4); turnover.chain().tween_callback(leaving.stop)
+	else: music.volume_db = loud
+	music.stream = s; music.play()
 func options(sound: bool, mus: bool) -> void:
 	sound_on = sound; var was := music_on; music_on = mus
 	if was != mus or not mus: song(tune)

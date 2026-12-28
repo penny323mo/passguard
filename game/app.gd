@@ -117,7 +117,7 @@ func _store() -> void: Platform.store_save(save.pack())
 func _open(nb: Battle, counting: bool) -> void:
 	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
-	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
+	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song(_air()); sfx.coming = load("res://assets/audio/music_boss.wav") if b.stage.has("boss") else null; at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
 	if arg.has("ally"): bot = Bot.new(({"E": "control", "B": "siege", "C": "plan"}[run.s.school]) if id == Expedition.ID else "siege", 0.6) # ?ally=1 is for tests
 	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id) if id != Expedition.ID else run.loadout()), true)
@@ -138,6 +138,8 @@ func paused_menu() -> void: menus.paused()
 func unpause() -> void: menus.close(); at = At.COUNT if replay_i < 0 else At.BATTLE; count = 1.6; counted = 0
 func faster() -> void: # 1, 2, 3 and round again; kept for the next battle
 	speed = speed % 3 + 1; opt.speed = speed; save.body.settings = opt.duplicate(); _store(); hud.show_speed(speed); sfx.play("tap")
+## The music of the moment: a march for the attack, another piece while a warlord stands on the field.
+func _air() -> String: return "boss" if b.sim.lord >= 0 and expected <= 0.0 else ("siege" if b.attack() else "battle")
 ## The chosen speed, but never while a finger is aiming or a warlord's blow is on its way: those need a person's reaction time.
 func pace_now() -> int:
 	if at != At.BATTLE: return 1
@@ -207,6 +209,7 @@ func _process(dt: float) -> void:
 		if at == At.BATTLE: for i in b.sim.n: if b.sim.alive[i] and (b.sim.st[i] == Sim.St.ATTACK or b.sim.st[i] == Sim.St.HIT or b.sim.st[i] == Sim.St.BLOCK or b.sim.st[i] == Sim.St.CHARGE): men += 1
 		uproar = Sfx.heat(men)
 	sfx.rumble(uproar, dt)
+	if at == At.BATTLE and b.out == Battle.Out.RUN: sfx.song(_air())
 	var rate := pace_now() * (0.35 if at == At.OVER and b.sim.gate_hp <= 0 and over_age < 0.9 or herald.live() and at == At.BATTLE else 1.0) * (0.4 if falls > 0.0 and at == At.BATTLE else 1.0) # the blow that decides it is seen slowly
 	if run:
 		acc += dt * rate
