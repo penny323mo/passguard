@@ -1,6 +1,7 @@
 class_name Fx extends Node3D
 ## Pooled effects in two MultiMeshes: billboard puffs and sparks, and arrows with trails.
 const N := 1100
+const BLADES := [Sim.Kind.LIGHT, Sim.Kind.AXE, Sim.Kind.GUARD, Sim.Kind.GIANT, Sim.Kind.GENERAL]
 const FLAME_ROW := 1536 ## where the looping flame starts in the sheet: the torches and the brazier of the home page read it there too
 const BOOM := 10.0; const FLAME := 11.0; const SMOKE := 12.0 ## moving pictures
 enum { GLOW = 20, FLARE, SHOCK, SIGN, FROST, SCORCH, CRACK, SHAFT, BOLT, MOTE = 32, SLASH, STREAK, WHIRL } ## stills; BOLT has four
@@ -117,6 +118,19 @@ func lightning(a: Vector3, b: Vector3) -> void:
 	for fork in 3:
 		var p := line[rng.randi_range(2, line.size() - 4)]; var way := (b - a) * 0.16 + Vector3(rng.randfn(0, 0.22), rng.randf_range(-0.10, 0.30), rng.randfn(0, 0.22))
 		for i in 4: var q := p + way * 0.5 + Vector3(rng.randfn(0, 0.05), rng.randfn(0, 0.05), rng.randfn(0, 0.05)); seg(p, q, 0.20 - 0.04 * i, blue, 0.17, 4.0); p = q
+## The path of a blade: a pale crescent drawn across the man it strikes, k = size of the weapon.
+func swing(p: Vector3, dir: Vector3, k: float) -> void:
+	if segs.size() > 200: return
+	var over := Vector3(-dir.z, 0.0, dir.x) * (1.0 if rng.randf() < 0.5 else -1.0); var tilt := rng.randf_range(0.10, 0.42); var last := Vector3.ZERO; p += (cam.global_position - p).normalized() * 0.7 * k # in front of the bodies: a blade is seen, not hidden by the man it strikes
+	for i in 6:
+		var a := lerpf(-1.15, 1.15, i / 5.0); var q := p + (over * sin(a) * 0.46 + dir * (cos(a) * 0.30 - 0.34) + Vector3(0, -sin(a) * tilt, 0)) * k
+		if i > 0: seg(last, q, (0.06 + 0.045 * i) * k, Color(1.0, 0.74, 0.44, 0.20 + 0.16 * i), 0.13 + 0.018 * i, 4.0)
+		last = q
+## Iron on iron: hot splinters that fly off as short bright lines.
+func splinters(p: Vector3, dir: Vector3, n: int) -> void:
+	if segs.size() > 220: return
+	p += (cam.global_position - p).normalized() * 0.5
+	for i in n: var v := (dir * rng.randf_range(0.3, 1.0) + Vector3(rng.randfn(0, 0.55), rng.randf_range(0.1, 1.0), rng.randfn(0, 0.55))).normalized(); var far := pow(rng.randf(), 2.0) * 0.42 + 0.10; seg(p + v * far * 0.45, p + v * far, 0.055, Color(1.0, rng.randf_range(0.55, 0.85), 0.30, 1.0), rng.randf_range(0.08, 0.20))
 func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1 * 1.15, c, SHOCK, 0.2, 0.0, true)
 func chips(p: Vector3, n: int, s := 1.0) -> void: # splinters of a wooden gate, thrown at the attacker
 	for i in n: add(p + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.1, 0.7), 0.05), Vector3(rng.randfn(0, 0.9), rng.randf_range(1.0, 2.8), -rng.randf_range(0.4, 1.8)) * s, rng.randf_range(0.4, 0.8), 0.09 * s, 0.05, Color(0.42, 0.27, 0.15, 1.0), 0.0, 0.0, 7.0)
@@ -173,8 +187,9 @@ func event(e: Array) -> void:
 			var h := 1.05 if e.size() > 6 and e[6] == Sim.Kind.GIANT else 0.6; var dir := Vector3(e[4], 0.2, -float(e[5])) if e.size() > 5 else Vector3.UP
 			if e[3] == -1: dust(p, 2, 0.6)
 			else: spark(p + Vector3(0, h, 0) - dir * 0.10, dir, 4 if e[3] != Sim.Kind.LANCER else 8, Color(1.0, 0.62, 0.25))
+			if e[3] in BLADES: swing(p + Vector3(0, h, 0), dir, 1.9 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 1.0)
 			if e[3] == Sim.Kind.LANCER: dust(p, 3, 1.1)
-		Sim.Ev.STEEL: var dir := Vector3(-float(e[4]), 0.0, float(e[5])); spark(p + Vector3(0, 0.55, 0) + dir * 0.22, dir, 6, Color(1.0, 0.86, 0.5))
+		Sim.Ev.STEEL: var dir := Vector3(-float(e[4]), 0.0, float(e[5])); spark(p + Vector3(0, 0.55, 0) + dir * 0.22, dir, 4, Color(1.0, 0.86, 0.5)); splinters(p + Vector3(0, 0.55, 0) + dir * 0.24, dir, 6)
 		Sim.Ev.DEATH: dust(p, 4 if e[3] != Sim.Kind.GIANT else 10, 1.0 if e[3] != Sim.Kind.GIANT else 1.8)
 		Sim.Ev.SLAM: dust(p, 8, 1.7); lay(p, 2.6, 1.5, 1.7, Color(1, 1, 1, 0.9), CRACK); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.38, 0.4, 2.1, Color(0.95, 0.80, 0.55, 0.7), SHOCK, 0.2, 0.0, true)
 		Sim.Ev.MERGE: lamp(p + Vector3(0, 0.7, 0), Color(0.45, 0.65, 1.0), 2.8, 1.8, 0.6); stand(p, 0.7, 1.3, 3.0, Color(0.12, 0.42, 1.0, 0.85), SHAFT); lay(p, 0.8, 0.9, 1.9, Color(0.95, 0.56, 0.06, 1.0), SIGN, 0.2); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.50, 0.5, 1.9, Color(0.40, 0.75, 1.0, 0.9), SHOCK, 0.2, 0.0, true); dust(p, 9, 1.0)

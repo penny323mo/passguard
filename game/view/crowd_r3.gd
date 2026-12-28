@@ -62,6 +62,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		elif st == Sim.St.DEAD: # hard blows throw the body: a short arc in the direction of the blow
 			if s.st_t[i] < 0.034: thrown[i] = clampf(Vector2(s.kx[i], s.kd[i]).length() * 0.16 - 0.10, 0.0, 0.75)
 			var u := clampf(s.st_t[i] / 0.46, 0.0, 1.0); py = thrown[i] * 4.0 * u * (1.0 - u); pitch = -thrown[i] * 1.1 * sin(u * PI)
+		if st != Sim.St.DEAD and s.burn_n[i] <= 0 and s.flash[i] > 0.0: pitch -= s.flash[i] * s.flash[i] * (0.30 if kd < Sim.Kind.GIANT else 0.10); y += h2 * s.flash[i] * 0.5 # a blow rocks him back
 		var c := cos(y) * sc; var n := sin(y) * sc; var cp := cos(pitch); var sp := sin(pitch)
 		if s.st[i] == Sim.St.LIFT: py = 0.38 * minf(1.0, s.st_t[i] * 9.0)
 		elif s.st[i] == Sim.St.DEAD and s.st_t[i] > Sim.CORPSE: var u := clampf((s.st_t[i] - Sim.CORPSE) / 0.6, 0.0, 1.0); low = lerpf(1.0, 0.06, smoothstep(0.0, 0.75, u)); py = -0.07 * u * u # the body settles flat before it goes under: no cloth is left standing out of the ground
