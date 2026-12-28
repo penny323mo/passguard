@@ -16,6 +16,6 @@ func _draw() -> void:
 	Ui.plate(self, Rect2(size.x * 0.06, size.y * 0.775, size.x * 0.88, size.y * 0.175), Color("2b2419"), Color("14110c"), Color(Ui.GOLD, 0.8), 10.0 * k, 2.5 * k, false)
 	Ui.text(self, Ui.serif, Tx.t(id if id != "general" else "own_general"), Vector2(size.x * 0.5, size.y * 0.862), int(46 * k), Ui.PAPER)
 	if cost > 0:
-		if poor: draw_colored_polygon(Ui.cut(r, 24.0 * k), Color(0.02, 0.03, 0.05, 0.58))
+		if poor: draw_colored_polygon(Ui.cut(r, 24.0 * k), Color(0.02, 0.03, 0.05, 0.30))
 		var at := Vector2(40, 40) * k; Ui.disc(self, at, 38 * k, Ui.GOLD if not poor else Color(0.45, 0.42, 0.36)); Ui.disc(self, at, 33 * k, Color("1d2c48")); Ui.text(self, Ui.sans, str(cost), at, int(48 * k), Color.WHITE if not poor else Color(0.75, 0.72, 0.68))
 	if dim: draw_colored_polygon(Ui.cut(r, 24.0 * k), Color(0, 0, 0, 0.45))

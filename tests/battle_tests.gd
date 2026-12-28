@@ -80,6 +80,7 @@ func _init() -> void:
 	b.play(b.hand[1].uid, 6, -1); run(b, 1.5); var up := 0; for i: int in b.sim.squads[q2].m: up += b.sim.alive[i]
 	ok("REQ-101-losses-made-good", down == 5 and up == 9 and b.why_not("archer", 6, -1) == "full", "%d then %d" % [down, up])
 	# attack mode (REQ-100)
+	_ranks(conf, stages)
 	var w := Siege.make(conf, "C03", stages.C03) as Siege; ok("REQ-100-opening", w.hand.size() == 3 and w.power == 4.0 and w.sim.live_foe == 0)
 	w.power = 1.0; ok("REQ-100-orders-needed", w.play(w.hand[0].uid, -1, 2) == "power" and w.hand.size() == 3); w.power = 10.0
 	var before := w.power; w.hand[0].card = "light"; ok("REQ-100-march", w.play(w.hand[0].uid, -1, 1) == "" and is_equal_approx(w.power, before - 2.0) and w.hand.size() == 3); run(w, 0.1); ok("REQ-100-six-men", w.sim.live_foe == 6)
@@ -251,3 +252,10 @@ func _stages() -> void: # every stage: doing nothing loses, two different plans 
 				ok("REQ-053-ten-%s-%s" % [id, p], same == 9, "%d of 9 repeats identical" % same)
 			ok("T14-%s-%s" % [id, p], (b.out == Battle.Out.LOSE) if p == "idle" or p == "rush" and id != "C01" else (b.out == Battle.Out.WIN), "gate %d at %d s, peak %d" % [b.sim.gate_hp, b.clock(), b.peak])
 	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+func _ranks(conf: Dictionary, stages: Dictionary) -> void: # REQ-155: squads sent down one road at once stand behind each other
+	var w := Siege.make(conf, "C03", stages.C03) as Siege; var low := []; var high := []
+	for k: String in ["giant", "light", "axe"]:
+		var had := w.sim.n; w.power = 10.0; w.hand[0].card = k; w.play(w.hand[0].uid, -1, 2); var a := 99.0; var b := -99.0
+		for i in range(had, w.sim.n): a = minf(a, w.sim.d[i]); b = maxf(b, w.sim.d[i])
+		low.append(a); high.append(b)
+	ok("REQ-155-ranks", low[1] > high[0] and low[2] > high[1], "%s %s" % [low, high]); w.power = 10.0; w.hand[0].card = "light"; var n0 := w.sim.n; w.play(w.hand[0].uid, -1, 4); ok("REQ-155-free-road", absf(w.sim.d[n0] - Siege.START) < 0.1)

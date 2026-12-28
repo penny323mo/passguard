@@ -93,8 +93,12 @@ func play(uid: int, c: int, col: int) -> String:
 	power -= float(cost(card))
 	if card == "rocks": sim.cmd_rocks(c)
 	elif card == "drum": sim.cmd_drum(col)
-	else: var q: Array = SQUAD[card]; sent += sim.add_wave(FOES[card], float(col) - 2.0, START, q[0], q[1] + int(card == "light" and has("vanguard"))).size(); sim.events.append([Sim.Ev.DROP, float(col) - 2.0, START, 0])
+	else: var q: Array = SQUAD[card]; var from := rear(float(col) - 2.0, float(sim.K[FOES[card]].radius)); sent += sim.add_wave(FOES[card], float(col) - 2.0, from, q[0], q[1] + int(card == "light" and has("vanguard"))).size(); sim.events.append([Sim.Ev.DROP, float(col) - 2.0, from, 0])
 	played += 1; hand.remove_at(i); log.append([sim.tick, "play", uid, c, col]); _draw(); return ""
+func rear(cx: float, r: float) -> float: # a new squad falls in behind the one that still stands at the edge, not inside it
+	var at := START
+	for i in sim.n: if sim.foe[i] and sim.alive[i] and absf(sim.x[i] - cx) < 0.62: at = maxf(at, minf(START + 1.7, sim.d[i] + float(sim.K[sim.kind[i]].radius) + r + 0.12))
+	return at
 func discard(_uid: int) -> bool: return false # cards come round again
 func lift(_q: int) -> bool: return false
 func stars() -> int: return 0 if out != Out.WIN else (3 if clock() <= float(stage.time) * 0.6 else (2 if clock() <= float(stage.time) * 0.8 else 1))
