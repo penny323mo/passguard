@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.21：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.22：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -39,6 +39,11 @@ M1_PRODUCTION
 
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
+
+## v1.5.22：要塞地面及火光（EVD-124，PG-REQ-156）
+- 要塞石地改為灰石，加入大片冷暖變化、濕痕及路痕；火把光改為照亮石面本身。
+- 出圖時間（Mac，2412×5244，即四倍手機像素，中位數）：要塞 4.0 → 4.5 ms；森林攻城關 3.80 → 3.83 ms（城牆風化效果）。這不是 iPhone 結果。
+- 可回復版本 v1.5.21。
 
 ## v1.5.21：攻城隊形（EVD-123，PG-REQ-155）
 - 建置 `105f9ea7`；發佈結果以 GitHub Release 為準。

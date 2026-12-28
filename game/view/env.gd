@@ -12,7 +12,7 @@ func multi(mesh: Mesh, mat: Material, xf: Array, shadow := true) -> void:
 	for i in xf.size(): m.set_instance_transform(i, xf[i])
 	var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 func at(x: float, z: float, s: float, y := 0.0, tilt := 0.0) -> Transform3D: return Transform3D(Basis.from_euler(Vector3(rng.randf_range(-tilt, tilt), rng.randf() * TAU, rng.randf_range(-tilt, tilt))).scaled(Vector3.ONE * s), Vector3(x, y, z))
-var scene := "forest"; var flames: Array = []
+var scene := "forest"; var flames: Array = []; var pools: ShaderMaterial ## pools: torchlight on the ground
 func _init(kind := "forest") -> void:
 	scene = kind; var fort := kind == "fort"
 	rng.seed = 20261225
@@ -26,7 +26,7 @@ func _init(kind := "forest") -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn))
-	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", 1.0 if fort else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 	g.add_to_group("ground"); ground_plane = g; _grid()
 	for part: Array in ([["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
 		var n0 := get_child_count(); part[1].call()
@@ -70,6 +70,7 @@ func _show() -> void:
 	shown = n; var c: Dictionary = VIEWS.data[n]; var at_ := Transform3D(Basis(Vector3.UP, PI if attack else 0.0) * Basis(Vector3.RIGHT, -deg_to_rad(PITCH)), Vector3(c.pos[0], c.pos[1], c.pos[2]))
 	var lens := Projection.create_perspective(c.fov, c.asp, 1.0, 90.0) * Projection(at_.affine_inverse()); var pic := _pic(n); var dusk := _pic(n + "_s")
 	lit = {"lens": lens, "plate": pic, "dusk": dusk, "in_field": 1.0}
+	if pools: pools.set_shader_parameter("lens", lens); pools.set_shader_parameter("plate", pic)
 	for m in [field, masonry]: m.set_shader_parameter("lens", lens); m.set_shader_parameter("plate", pic); m.set_shader_parameter("dusk", dusk)
 static func _pic(n: String) -> Texture2D: # kept as drawn: the engine's own packing makes these four times as big to download
 	var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://assets/field/%s.webp" % n)); im.generate_mipmaps(); return ImageTexture.create_from_image(im)
@@ -117,5 +118,5 @@ func _fort() -> void: ## the walls are in the picture; only their torches burn
 	for q in 6:
 		for side in [-1.0, 1.0]: var kind := "b" if (q + int(side > 0.0)) % 3 == 1 else "a"; flames.append(Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(side * 3.22, 0, -1.75 - q * 4.0)) * Vector3(-0.36, 0.90, 0.0 if kind == "a" else 1.98))
 	var fire := []; var glow := []
-	for p: Vector3 in flames: fire.append(Transform3D(Basis().scaled(Vector3(0.62, 0.62, 0.62)), p + Vector3(0, 0.24, 0))); glow.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * 2.6), Vector3(p.x - signf(p.x) * 0.35, 0.02, p.z)))
-	for v: Array in [[fire, 0], [glow, 1]]: var qm := QuadMesh.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/%s.gdshader" % ("flame" if v[1] else "torch")); sm.set_shader_parameter("glow", 1) if v[1] else sm.set_shader_parameter("sheet", load("res://assets/fx_sheet.png")); multi(qm, sm, v[0], false)
+	for p: Vector3 in flames: fire.append(Transform3D(Basis().scaled(Vector3(0.62, 0.62, 0.62)), p + Vector3(0, 0.24, 0))); glow.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * 3.2), Vector3(p.x - signf(p.x) * 0.35, 0.02, p.z)))
+	for v: Array in [[fire, 0], [glow, 1]]: var qm := QuadMesh.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/%s.gdshader" % ("flame" if v[1] else "torch")); sm.set_shader_parameter("glow", 1) if v[1] else sm.set_shader_parameter("sheet", load("res://assets/fx_sheet.png")); multi(qm, sm, v[0], false); pools = sm if v[1] else pools

@@ -3,7 +3,7 @@ render_mode fog_disabled, specular_disabled, ambient_light_disabled;
 // The field was drawn beforehand by a path tracer from the game's own viewpoint. Here it is thrown back on the ground from that viewpoint;
 // only the shade of moving things is worked out live. The second picture says how much of the light is left where the sun does not reach.
 #include "res://shaders/lamps.gdshaderinc"
-uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
+uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform float paved = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
 varying vec4 q; varying vec3 wp; varying vec3 sunlit; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp, 1.0); wn = mat3(MODEL_MATRIX) * NORMAL; }
 void fragment() {
@@ -17,6 +17,13 @@ void fragment() {
 		float g = dot(l, vec3(0.3, 0.6, 0.1)); vec3 s = l * mix(vec3(0.80, 0.84, 0.90), vec3(1.16, 1.09, 0.98), smoothstep(0.32, 0.68, big));
 		s *= 1.0 - 0.30 * side * smoothstep(0.50, 0.72, run) * smoothstep(0.35, 0.60, big); float foot = side * (1.0 - smoothstep(0.05, 0.60, wp.y + (mid - 0.5) * 0.7)); s = mix(s, g * vec3(0.78, 0.78, 0.56), foot * 0.55);
 		float li = smoothstep(0.50, 0.66, mid * 0.65 + big * 0.35 + up * 0.05) * (0.30 + 0.50 * up); s = mix(s, g * vec3(1.08, 1.08, 0.84), li * 0.8); l = mix(l, s, aged * (1.0 - 0.7 * roof) * (1.0 - leaf));
+	}
+	if (paved > 0.0) { // a castle yard: greyer stone, a worn track in the middle, puddle stains and moss between the slabs, so that no slab is seen twice
+		float big = texture(noise, wp.xz * vec2(0.075, 0.052) + 0.31).r, mid = texture(noise, wp.xz * 0.23).r, small = texture(noise, wp.zx * 0.71).r; float yard = paved * (1.0 - smoothstep(2.7, 3.1, abs(wp.x)));
+		float g = dot(l, vec3(0.3, 0.6, 0.1)); vec3 s = mix(vec3(g) * vec3(1.03, 1.0, 0.95), l, 0.55) * mix(vec3(0.90, 0.92, 0.93), vec3(1.10, 1.06, 0.98), smoothstep(0.15, 0.85, big));
+		s *= mix(0.92, 1.06, smoothstep(0.25, 0.75, small)); s = mix(s, vec3(0.30) * (0.5 + 0.5 * s / 0.30), 0.35 * smoothstep(0.34, 0.60, g)); // the palest slabs are held back
+		float wet = smoothstep(0.50, 0.78, mid * 0.7 + big * 0.3); s *= 1.0 - 0.15 * wet; float track = exp(-pow((abs(wp.x + (big - 0.5) * 0.8) - 0.75) * 2.6, 2.0)); s *= 1.0 + 0.10 * track;
+		float gap = (1.0 - smoothstep(0.05, 0.20, g)) * smoothstep(0.42, 0.62, 1.0 - mid) * smoothstep(0.8, 2.4, abs(wp.x)); s = mix(s, g * vec3(0.85, 1.12, 0.55), gap * 0.45); l = mix(l, s, yard * (1.0 - clay));
 	}
 	 float fine = texture(dusk, uv).r, soft = texture(dusk, uv, 2.5).r; float a = pow(max(mix(soft, fine, smoothstep(0.08, 0.25, abs(fine - soft))), 0.02), 0.62); // smooth on open ground, sharp where painted shade begins
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0;
