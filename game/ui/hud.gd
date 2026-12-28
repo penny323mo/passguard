@@ -12,14 +12,14 @@ func _init(battle: Battle, cam_: Camera3D) -> void:
 	if not b.army.is_empty(): _medal()
 	if war: orders = ColorRect.new(); orders.mouse_filter = Control.MOUSE_FILTER_IGNORE; var om := ShaderMaterial.new(); om.shader = load("res://shaders/orders.gdshader"); orders.material = om; add_child(orders)
 	btn = Ui.Btn.new("", func() -> void: pause.emit(), "pause", Vector2(112, 112)); add_child(btn); quick = Ui.Btn.new("×1", func() -> void: faster.emit(), "small", Vector2(112, 96), 50); add_child(quick)
-	banner = Ui.label("", 60, Ui.PAPER, true); hint = Ui.label("", 46, Color("ffd9a0")); hint.add_theme_constant_override("outline_size", 14); hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); add_child(hint); add_child(banner)
+	banner = Ui.label("", 50, Ui.PAPER, true); hint = Ui.label("", 46, Color("ffd9a0")); hint.add_theme_constant_override("outline_size", 14); hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); add_child(hint); add_child(banner)
 	for h: Dictionary in b.hand: _make(h, Vector2.INF, 0.0)
 	resized.connect(_place); _place.call_deferred()
 func _place() -> void:
 	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112); quick.position = btn.position + Vector2(0, 126); quick.size = Vector2(112, 96); turned = BattleEnv.turned(size); cs = 1.0; edge = Platform.sides() * size.x + Vector2(48, 48); btn.scale = Vector2.ONE; quick.scale = Vector2.ONE
 	if turned: cs = clampf(((size.y - low_y - top_y - 230.0) / 3.0 - 30.0) / Card.SIZE.y, 1.0, 1.6); btn.scale = Vector2.ONE * 1.5; quick.scale = btn.scale; quick.size = Vector2(112, 112); btn.position = Vector2(slot(0).x + 14.0, top_y); quick.position = Vector2(slot(0).x - 14.0 - 168.0, top_y)
-	# upright, the banner hangs below the speed button: a long line must not cover it
-	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if turned and (war or not b.stage.has("boss")) else 262)); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118 if not turned else size.y * 0.72)
+	# upright, the banner sits beside the speed button, level with it: it covers neither the button nor the men who are just marching in
+	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if turned and (war or not b.stage.has("boss")) else (262 if turned else 126))); _seat(); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118 if not turned else size.y * 0.72)
 var turned := false; var cs := 1.0; var edge := Vector2.ZERO ## a screen on its side: hand in a column at one side, gate and commander at the other
 func _side(hand: bool, half: float) -> float: return size.x - edge.y - half if hand != left_hand else edge.x + half
 func _span() -> float: return minf(size.x - 72.0, 1134.0) if not turned else 960.0
@@ -42,7 +42,9 @@ func event(e: Dictionary) -> void:
 		"card":
 			var at: Vector2 = Vector2.INF if e.at == Vector2.INF else to_screen(e.at.x, e.at.y, 0.6); var h := {"uid": e.uid, "card": e.card}; _make(h, at, 0.0)
 		"say": say(Tx.t(e.key))
-func say(s: String, secs := 4.2) -> void: banner.text = s; banner_t = secs
+func say(s: String, secs := 4.2) -> void: banner.text = s; banner_t = secs; _seat()
+func wide() -> float: return banner.get_theme_font("font").get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x + 100.0
+func _seat() -> void: banner.position.x = 0.0 if turned else minf(0.0, quick.position.x - 18.0 - wide() * 0.5 - size.x * 0.5)
 func complain(s: String) -> void: hint.text = s; hint_t = 1.6
 func card_at(p: Vector2) -> int:
 	for i in b.hand.size(): if Rect2(slot(i) - Card.SIZE * cs * 0.5, Card.SIZE * cs).grow(14).has_point(p): return b.hand[i].uid
@@ -138,7 +140,7 @@ func draw_frame(ci: CanvasItem) -> void:
 	else: _bar_frame(ci)
 	ci.draw_set_transform(Vector2.ZERO)
 	for i in 3: if i >= b.hand.size(): var r := Rect2(slot(i) - Card.SIZE * cs * 0.5, Card.SIZE * cs); var p := Ui.cut(r, 24); ci.draw_colored_polygon(p, Color(0, 0, 0, 0.28)); p.append(p[0]); ci.draw_polyline(p, Color(Ui.GOLD, 0.28), 3.0, true)
-	if banner_t > 0.0: var bw := banner.get_theme_font("font").get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 130.0; var a := clampf(banner_t * 3.0, 0.0, 1.0); Ui.plate(ci, Rect2(size.x * 0.5 - bw * 0.5, banner.position.y - 14, bw, 118), Color(Ui.IRON, 0.86 * a), Color(Ui.INK, 0.9 * a), Color(Ui.GOLD, 0.7 * a), 22.0, 3.0, false)
+	if banner_t > 0.0: var bw := wide(); var a := clampf(banner_t * 3.0, 0.0, 1.0); Ui.plate(ci, Rect2(banner.position.x + size.x * 0.5 - bw * 0.5, banner.position.y - 4, bw, 96), Color(Ui.IRON, 0.86 * a), Color(Ui.INK, 0.9 * a), Color(Ui.GOLD, 0.7 * a), 22.0, 3.0, false)
 	if not b.queue.is_empty(): var p := Vector2(size.x * 0.5 + w * 0.5 - 60, slot(0).y - Card.SIZE.y * 0.5 - 40) if not turned else Vector2(slot(0).x, slot(0).y - Card.SIZE.y * cs * 0.5 - 36); Ui.text(ci, Ui.sans, Tx.t("queued", b.queue.size()), p, 40, Ui.GOLD, 10)
 func _bar_frame(ci: CanvasItem) -> void:
 	var s := b.sim; var w := _span(); var x0 := size.x * 0.5 - w * 0.5

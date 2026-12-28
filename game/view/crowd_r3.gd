@@ -54,9 +54,9 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if away: fcnt[k] += 1
 		else: cnt[k] += 1
 		var h := float((i * 73 + s.gen[i] * 37) % 97) / 97.0
-		var sc: float = s.K[s.kind[i]].scale * (0.955 + 0.09 * h) * (1.32 if i == s.lord else 1.0); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var low := 1.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
+		var sc: float = s.K[s.kind[i]].scale * (0.925 + 0.15 * h) * (1.32 if i == s.lord else 1.0); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var low := 1.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
 		# looks only, the rules never see it: nobody stands exactly on the drill grid or faces exactly the same way
-		var h2 := fmod(h * 11.3, 1.0) - 0.5; var h3 := fmod(h * 23.9, 1.0) - 0.5; var loose := 0.0 if kd == Sim.Kind.LANCER or kd == Sim.Kind.HERO else (0.035 if kd == Sim.Kind.GUARD else (0.10 if s.foe[i] else 0.07))
+		var h2 := fmod(h * 11.3, 1.0) - 0.5; var h3 := fmod(h * 23.9, 1.0) - 0.5; var loose := 0.0 if kd == Sim.Kind.LANCER or kd == Sim.Kind.HERO else (0.035 if kd == Sim.Kind.GUARD else (0.17 if s.foe[i] else 0.08))
 		var time := s.tick * Sim.DT; y += h2 * loose * 2.2 + sin(time * (0.7 + h) + h * 40.0) * loose * 0.45
 		if st == Sim.St.MOVE: pitch = (0.05 + 0.07 * h) * minf(1.0, s.st_t[i] * 4.0)
 		elif st == Sim.St.DEAD: # hard blows throw the body: a short arc in the direction of the blow
@@ -69,7 +69,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o+4] = 0.0; b[o+5] = sc * cp * low; b[o+6] = sc * sp * low; b[o+7] = py
 		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
-		var v := 0.90 + 0.18 * h; b[o+12] = v * tc.r; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
+		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
 		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * floorf(fmod(h * 5.7, 1.0) * 8.0); b[o+19] = minf(0.99, s.flash[i])
 	under.visible_instance_count = bodies
 	if bodies > 0: under.buffer = ub

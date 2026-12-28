@@ -37,7 +37,7 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 | 馬蹄、火、風、碎石、木裂錄音 | Wikimedia Commons：Six Horses Galloping By（CC0）、Fire Crackle（CC0）、Howling wind（CC0）、Assorted gravel rock and stones、Bones breaking wood fire ice crackling、Dry grass burning in open fireplace（後三項 Public domain） | 見左欄 |
 | 舊音效（v1.3.19 或以前） | `tools/pipeline/audio.py` 自行合成 | 自製 |
 | 遠征事件圖 `ev_*.jpg`（v1.5.10 起） | `tools/pipeline/eventart.py`（Blender Cycles） | 自製；植物、石及材質為上述 Poly Haven（CC0），人物底模同上 |
-| 特效圖 `fx_sheet.png` | `tools/pipeline/fxart.py` 體積渲染 | 自製 |
+| 特效圖 `fx_sheet.png` | `tools/pipeline/fluidart.py`（Blender 流體模擬：爆炸、煙塵）、`fxart.py`（火焰及靜態圖）、`fxpack.sh` 拼合 | 自製 |
 | 戰場圖 `game/assets/field/*.webp`（v1.5.0 起） | `tools/pipeline/field.py`、`fieldpack.py`（Blender Cycles） | 自製；植物、石及材質為上述 Poly Haven（CC0）掃描素材 |
 | 人物卡面的面部（v1.5.1 起） | `tools/pipeline/heads.py` | 頭形取自上述 human base meshes；皮膚、眼及毛髮自製 |
 | 元素、戰鼓、落石、投石砲卡面（v1.5.0 起） | `tools/pipeline/elart.py`、`gemart.py`、`storeart.py`（糧草） | 自製；石為 Poly Haven（CC0） |

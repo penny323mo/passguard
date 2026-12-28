@@ -1,6 +1,7 @@
 class_name Fx extends Node3D
 ## Pooled effects in two MultiMeshes: billboard puffs and sparks, and arrows with trails.
 const N := 1100
+const FLAME_ROW := 1536 ## where the looping flame starts in the sheet: the torches and the brazier of the home page read it there too
 const BOOM := 10.0; const FLAME := 11.0; const SMOKE := 12.0 ## moving pictures
 enum { GLOW = 20, FLARE, SHOCK, SIGN, FROST, SCORCH, CRACK, SHAFT, BOLT, MOTE = 32, SLASH, STREAK, WHIRL } ## stills; BOLT has four
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
@@ -132,7 +133,7 @@ func event(e: Array) -> void:
 			add(mid, Vector3.ZERO, 0.22, 1.7, 0.7, Color(1.0, 0.93, 0.62, 1.0), FLARE, 1.0)
 			for i in 7: add(mid, Vector3(rng.randfn(0, 1.8), rng.randf_range(0.6, 2.8), rng.randfn(0, 1.8)), rng.randf_range(0.2, 0.45), 0.13, 0.04, Color(1.0, 0.92, 0.55, 1.0), MOTE, 1.0, 8.0)
 		Sim.Ev.FIRE: # a rolling fireball, scorched ground that burns on
-			var k := 1.0 if e[3] == 1 else 1.45; lamp(p + Vector3(0, 0.9, 0), Color(1.0, 0.47, 0.06), 4.0 * k, 4.2, 0.8, 0.25); lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.42, 0.05), 2.2 * k, 1.6, 1.9, 0.5); stand(p, 0.95, 2.6 * k, 2.6 * k, Color(1, 1, 1, 1), BOOM, 0.0); lay(p, 2.8, 1.2 * k, 1.35 * k, Color(1, 1, 1, 0.95), SCORCH)
+			var k := 1.0 if e[3] == 1 else 1.45; lamp(p + Vector3(0, 0.9, 0), Color(1.0, 0.47, 0.06), 4.0 * k, 4.2, 0.8, 0.25); lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.42, 0.05), 2.2 * k, 1.6, 1.9, 0.5); stand(p, 1.05, 2.8 * k, 2.8 * k, Color(1, 1, 1, 1), BOOM, 0.0); lay(p, 2.8, 1.2 * k, 1.35 * k, Color(1, 1, 1, 0.95), SCORCH)
 			for i in 3: var a := rng.randf() * TAU; stand(p + Vector3(cos(a), 0, sin(a)) * 0.34 * k, rng.randf_range(0.9, 1.5), 0.42, 0.62 * k, Color(1, 1, 1, 0.95), FLAME, 0.0); if not P.is_empty(): P[-1][2] = -0.42 # left burning once the ball has rolled up
 			for i in 10: add(p + Vector3(0, 0.3, 0), Vector3(rng.randfn(0, 1.2), rng.randf_range(1.2, 3.2), rng.randfn(0, 1.2)), rng.randf_range(0.5, 0.9), 0.11, 0.03, Color(1.0, 0.55, 0.15, 1.0), MOTE, 1.0, 3.0)
 		Sim.Ev.ARCANE: # a sign flares under each man the bolt passes through
@@ -240,7 +241,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		elif p[7] > 0.5 and p[7] != SMOKE: ca = sz; sa = 0.0
 		if p[7] == SIGN: ca = cos(p[11] + p[2] * 1.4) * sz; sa = sin(p[11] + p[2] * 1.4) * sz
 		var A: Vector3 = X * ca + Y * sa; var B: Vector3 = Y * ca - X * sa; var q: Vector3 = p[0]
-		if p[13] > 0.0: A *= p[12]; q += B * (0.46 if p[7] != BOOM else 0.24) + b.z * (0.25 if p[7] != BOOM else 1.9)
+		if p[13] > 0.0: A *= p[12]; q += B * (0.46 if p[7] != BOOM else 0.31) + b.z * (0.25 if p[7] != BOOM else 1.9)
 		var sh: float = p[7]; var film := fposmod(p[2] * 1.15 + p[11], 1.0) if sh == FLAME else u; var a1: float = 1.0 if sh == BOOM or sh == SMOKE else (minf(1.0, minf(u, 1.0 - u) * 6.0) if sh == FLAME else (pow(1.0 - u, 1.6) * 0.85 if sh == SHOCK else 1.0 - pow(u, 5.0) if p[10] and p[8] < 0.4 else 1.0 - u * u)); var c: Color = p[6]; var light: bool = p[8] >= 0.4; var o := (nl if light else no) * 20; var B_ := buf_lit if light else buf
 		B_[o] = A.x; B_[o+1] = B.x; B_[o+2] = b.z.x; B_[o+3] = q.x; B_[o+4] = A.y; B_[o+5] = B.y; B_[o+6] = b.z.y; B_[o+7] = q.y; B_[o+8] = A.z; B_[o+9] = B.z; B_[o+10] = b.z.z; B_[o+11] = q.z
 		nl += int(light); no += int(not light)

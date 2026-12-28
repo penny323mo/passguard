@@ -59,7 +59,7 @@ class Backdrop extends Control:
 	func _draw() -> void:
 		var a := Ui.art("home"); var r := a.get_size(); var k := maxf(size.x / r.x, size.y / r.y) * (1.035 + 0.02 * sin(t * 0.22)); var z := r * k; var o := Vector2((size.x - z.x) * 0.5 + sin(t * 0.17) * 8.0, (size.y - z.y) * clampf(remap(size.x / size.y, 0.75, 1.3, 1.0, 0.62), 0.62, 1.0)); draw_texture_rect(a, Rect2(o, z), false, Color(1, 1, 1).darkened(shade))
 		var fire: Texture2D = load("res://assets/fx_sheet.png"); var u := fmod(t * 20.0, 32.0); var w := Vector2(400, 400) * k # the flame in the brazier: two pictures of the loop, melting into each other
-		for q in 2: var c := (int(u) + q) % 32; draw_texture_rect_region(fire, Rect2(o + Vector2(503, 1578) * k - Vector2(w.x * 0.5, w.y), w), Rect2(1025 + c % 8 * 128, 1 + c / 8 * 128, 126, 126), Color(1, 1, 1, 1.0 if q == 0 else fmod(u, 1.0)).darkened(shade))
+		for q in 2: var c := (int(u) + q) % 32; draw_texture_rect_region(fire, Rect2(o + Vector2(503, 1578) * k - Vector2(w.x * 0.5, w.y), w), Rect2(1 + c % 8 * 128, Fx.FLAME_ROW + 1 + c / 8 * 128, 126, 126), Color(1, 1, 1, 1.0 if q == 0 else fmod(u, 1.0)).darkened(shade))
 		draw_texture_rect(_fade(), Rect2(0, size.y * 0.42, size.x, size.y * 0.58), false)
 		for p in sparks: var y := fposmod(p.y - t * (0.02 + 0.05 * p.z), 1.0); Ui.disc(self, Vector2(fposmod(p.x + 0.03 * sin(t * 0.7 + p.z * 9.0), 1.0) * size.x, y * size.y), 3.0 + 4.0 * p.z, Color(1.0, 0.62, 0.25, 0.55 * sin(y * PI) * (0.6 + 0.4 * sin(t * 5.0 + p.x * 30.0)) * (1.0 - shade)))
 class Title extends Control: ## the name of the game, in light on the morning sky

@@ -98,11 +98,14 @@ func run() -> void:
 		app.start_stage(sid); app.hud._place()
 		for key: String in Tx.table[Tx.lang].keys():
 			if not key.begins_with("tip_"): continue
-			var bw: float = app.hud.banner.get_theme_font("font").get_string_size(Tx.t(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 130.0; var br := Rect2(app.hud.size.x * 0.5 - bw * 0.5, app.hud.banner.position.y - 14, bw, 118); under += " "
+			app.hud.say(Tx.t(key)); var bw: float = app.hud.wide(); var br := Rect2(app.hud.banner.position.x + app.hud.size.x * 0.5 - bw * 0.5, app.hud.banner.position.y - 4, bw, 96); under += " "
 			if br.intersects(Rect2(app.hud.quick.position, app.hud.quick.size * app.hud.quick.scale)) or br.intersects(Rect2(app.hud.btn.position, app.hud.btn.size * app.hud.btn.scale)): roof = false; under += key
 	ok("REQ-133-banner-leaves-the-buttons-free", roof and under.length() > 2, under.strip_edges())
 	app.start_stage("C01"); app.hud.say("x"); app.b.out = Battle.Out.WIN; app._finish(); var hush: bool = app.hud.banner_t <= 0.0; var clinks := [0]; var row := Menus.Stars.new(2, 78.0); root.add_child(row); row.arrive(func() -> void: clinks[0] += 1)
 	for k in 60: row._process(0.05)
 	ok("REQ-133-stars-land-one-by-one", hush and clinks[0] == 2 and row.t == 9.0, "%d" % clinks[0]); row.queue_free(); ok("REQ-133-provisions-are-provisions", WarUi.Boon.ART.stock == "card_stores" and Ui.art("card_stores") != null)
 	ok("REQ-134-every-event-has-its-scene", (Expedition.EVENTS.keys() + ["camp", "fight", "elite", "boss"]).all(func(k: String) -> bool: return ResourceLoader.exists("res://assets/ui/ev_%s.jpg" % k)))
+	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
+	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
+	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
