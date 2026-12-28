@@ -83,6 +83,7 @@
 | PG-REQ-129 | REQ-129-pages-have-a-picture、EVD-106 | 主頁、戰前情報、軍營、設定、戰鬥紀錄及遠征的背景鋪滿全螢幕，不出現全黑半截；這些頁面不在背後運行 3D 戰場 | Mac 自動化及畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-130 | 八張場景圖（樹林／石堡 × 守／攻 × 直／橫）、EVD-106 | 木材有木紋、旗有褶及徽記、瓦片逐塊疊起，瓦片之間不露空洞；直屏及內屏橫放均無缺圖 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-131 | REQ-131-the-fallen-leave-no-shards、REQ-131-arrows-are-arrows、EVD-107 | 陣亡的兵貼平後隨塵土消失，地面不留豎起的碎片；飛箭有箭桿、箭頭及羽毛；兵的背光面保留層次，不全黑 | Mac 自動化及畫面檢查；Owner 未評審 | UNVERIFIED |
+| PG-REQ-132 | REQ-132-a-stone-lands-without-fire、REQ-132-broken-stone-clears-away、EVD-108 | 投石落地以塵柱、向外滾動的塵及會彈跳的實體碎石表現，不出現火球；碎石其後消失，新一局不留上一局的碎石 | Mac 自動化及畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

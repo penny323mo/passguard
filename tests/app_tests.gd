@@ -80,7 +80,9 @@ func run() -> void:
 	for e: Array in [[E.ICE, 0.0, 5.0, 7001], [E.ZAP, 0.0, 5.0, 0.0, 5.0, 1], [E.FIRE, 0.0, 5.0, 1], [E.ARCANE, 0.0, 5.0, 0], [E.ENCHANT, 0.0, 5.0, 0, 1, 0], [E.MEND, 0.0, 5.0, 0], [E.DREAD, 0.0, 5.0, 0], [E.BOOM, 0.0, 5.0, 0], [E.DRUM, 0.0, 5.0, 0], [E.SWEEP, 0.0, 5.0, 0.0]]: fx.P.clear(); fx.event(e); shown[e[0]] = fx.P.filter(func(p: Array) -> bool: return p[7] >= Fx.BOOM and maxf(p[4], p[5]) >= 1.2).size()
 	ok("REQ-121-every-element-and-skill-is-seen", shown.values().all(func(n: int) -> bool: return n > 0), str(shown)); ok("REQ-121-ice-stands-on-the-field", fx.spikes.size() >= 8); fx.P.clear(); fx.spikes.clear()
 	for k in 400: fx.event([E.BOOM, 0.0, 5.0, 0]); fx.event([E.ICE, 0.0, 5.0, 8000 + k])
-	ok("REQ-121-effects-never-overflow", fx.P.size() <= Fx.N and fx.spikes.size() <= 160, "%d %d" % [fx.P.size(), fx.spikes.size()]); fx.P.clear(); fx.spikes.clear()
+	ok("REQ-121-effects-never-overflow", fx.P.size() <= Fx.N and fx.spikes.size() <= 160, "%d %d" % [fx.P.size(), fx.spikes.size()]); ok("REQ-132-a-stone-lands-without-fire", fx.shards.size() == 96 and not fx.P.any(func(q: Array) -> bool: return q[7] == Fx.BOOM or q[7] == Fx.FLAME), "%d pieces" % fx.shards.size())
+	for k in 180: fx._tumble(1.0 / 60.0)
+	ok("REQ-132-broken-stone-clears-away", fx.shards.is_empty() and fx.rubble.visible_instance_count == 0); fx.P.clear(); fx.spikes.clear()
 	ok("REQ-122-every-sound-has-a-recording", Sfx.VOL.keys().all(func(k: String) -> bool: return not app.sfx.bank[k].is_empty()) and Sfx.VOL.has("mend") and Sfx.VOL.has("dread"))
 	app.start_stage("C01"); var ev: BattleEnv = app.env; var whole: bool = ev.gate_worn == 0.0 and ev.gate_fall == 0.0 and ev.gatehouse.size() == 4 and ev.gatehouse.all(func(n: Node3D) -> bool: return n.visible); var falls := 0
 	for part: float in [0.7, 0.7, 0.3, 0.0, 0.0]: for beat in 60: falls += int(ev.gate_tick(part, 1.0 / 60.0))

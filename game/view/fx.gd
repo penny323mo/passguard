@@ -6,7 +6,7 @@ enum { GLOW = 20, FLARE, SHOCK, SIGN, FROST, SCORCH, CRACK, SHAFT, BOLT, MOTE = 
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
 func _init() -> void:
 	rng.seed = 9; settled.resize(Sim.MAXU); var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader"); for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("sheet", load("res://assets/fx_sheet.png"))
-	_solids()
+	_solids(); _rock()
 	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_arrow(st)
@@ -73,6 +73,29 @@ func freeze(p: Vector3, n: int, s: float) -> void:
 	for i in n:
 		if spikes.size() >= 160: return
 		var a := i * TAU / n + rng.randf() * 0.7; var o := Vector3(cos(a), 0, sin(a)); var b := Basis(o.cross(Vector3.UP).normalized(), -rng.randf_range(0.25, 0.65)).rotated(Vector3.UP, 0.0) * Basis(Vector3.UP, rng.randf() * TAU); var k := s * rng.randf_range(0.55, 1.1); spikes.append([Transform3D(b.scaled(Vector3.ONE * k), Vector3(p.x, -0.03, p.z) + o * s * rng.randf_range(0.20, 0.42)), 0.0, rng.randf_range(1.0, 1.5)])
+## Broken stone: solid pieces that tumble, bounce once or twice and lie still before they go.
+var shards: Array = []; var rubble := MultiMesh.new()
+func shatter(p: Vector3, n: int) -> void:
+	for i in n:
+		if shards.size() >= 96: return
+		var a := rng.randf() * TAU; var far := rng.randf_range(0.8, 2.8); shards.append([p + Vector3(cos(a), 0.6, sin(a)) * 0.18, Vector3(cos(a) * far, rng.randf_range(1.8, 4.6), sin(a) * far), Vector3(rng.randfn(), rng.randfn(), rng.randfn() + 0.01).normalized(), rng.randf_range(6.0, 15.0), 0.0, rng.randf_range(1.5, 2.3), rng.randf_range(0.045, 0.125), rng.randf() * TAU])
+func _tumble(dt: float) -> void:
+	var w := 0
+	for z: Array in shards:
+		z[4] += dt
+		if z[4] >= z[5]: continue
+		z[1].y -= 11.0 * dt; z[0] += z[1] * dt; z[7] += z[3] * dt
+		if z[0].y < z[6] * 0.45: # what it keeps after a bounce
+			z[0].y = z[6] * 0.45; z[1] = Vector3(z[1].x * 0.45, absf(z[1].y) * 0.30, z[1].z * 0.45) if absf(z[1].y) > 0.5 else Vector3.ZERO; z[3] *= 0.4 if z[1] != Vector3.ZERO else 0.0
+		var k: float = z[6] * clampf((z[5] - z[4]) * 4.0, 0.0, 1.0); rubble.set_instance_transform(w, Transform3D(Basis(z[2], z[7]).scaled(Vector3(k, k * 0.8, k * 1.15)), z[0])); shards[w] = z; w += 1
+	shards.resize(w); rubble.visible_instance_count = w
+func _rock() -> void: # a block with its corners knocked off
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(-1); var v: Array[Vector3] = [Vector3(1, 0.1, 0.1), Vector3(-0.9, 0.2, -0.1), Vector3(0.1, 0.95, -0.1), Vector3(-0.1, -0.8, 0.2), Vector3(0.2, 0.1, 1.05), Vector3(-0.2, -0.1, -0.9)]
+	for f: Array in [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]:
+		var a := v[f[0]]; var b := v[f[1]]; var c := v[f[2]]; var m := (a + b + c) * 0.42 # each side bulges to a blunt point
+		for q: Vector3 in [a, m, b, b, m, c, c, m, a]: st.add_vertex(q)
+	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34))
+	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.23, 0.19, 0.165); mat.roughness = 0.95; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; var n := MultiMeshInstance3D.new(); n.multimesh = rubble; n.material_override = mat; add_child(n)
 func dust(p: Vector3, n: int, s := 1.0) -> void:
 	for i in n: var a := rng.randf() * TAU; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.10 * s, Vector3(cos(a) * 0.5, 0.25 + rng.randf() * 0.3, sin(a) * 0.5) * s, 0.6 + rng.randf() * 0.5, 0.28 * s, 0.80 * s, Color(0.74, 0.64, 0.50, 0.42), SMOKE)
 func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:
@@ -131,9 +154,11 @@ func event(e: Array) -> void:
 		Sim.Ev.DREAD: # dread: a dark breath and a red wave under every man it holds
 			lamp(p + Vector3(0, 0.5, 0), Color(1.0, 0.06, 0.03), 2.0, 2.0, 0.7); lay(p, 0.7, 0.6, 1.8, Color(0.85, 0.05, 0.02, 1.0), SHOCK, 0.2); stand(p, 0.6, 0.7, 1.9, Color(0.80, 0.05, 0.03, 0.85), SHAFT); add(p + Vector3(0, 0.9, 0), Vector3(0, 0.5, 0), 1.0, 0.5, 1.2, Color(0.16, 0.05, 0.06, 0.6), SMOKE)
 		Sim.Ev.THROW: dust(p, 6, 0.9)
-		Sim.Ev.BOOM:
-			lamp(p + Vector3(0, 1.0, 0), Color(1.0, 0.56, 0.12), 6.0, 6.0, 0.6, 0.2); stand(p, 1.05, 4.0, 4.0, Color(1, 1, 1, 1), BOOM, 0.0); lay(p, 3.2, 1.9, 2.1, Color(1, 1, 1, 0.95), CRACK); ring(p, Color(1.0, 0.78, 0.45, 0.95), 3.2, 0.5); dust(p, 9, 2.0)
-			for i in 12: add(p + Vector3(0, 0.2, 0), Vector3(rng.randfn(0, 1.4), rng.randf_range(1.5, 3.6), rng.randfn(0, 1.4)), rng.randf_range(0.4, 0.7), 0.11, 0.07, Color(0.32, 0.27, 0.22, 1.0), 0.0, 0.0, 7.0)
+		Sim.Ev.BOOM: # a stone lands: no fire, only its weight. Dust leaps up and rolls outwards, broken pieces fly and bounce
+			lamp(p + Vector3(0, 0.3, 0), Color(1.0, 0.70, 0.40), 1.8, 1.4, 0.16); lay(p, 3.6, 2.2, 2.4, Color(1, 1, 1, 0.95), CRACK); ring(p, Color(0.95, 0.84, 0.66, 0.55), 3.0, 0.34); shatter(p, 16)
+			for i in 6: add(p + Vector3(rng.randfn(0, 0.14), 0.20 + 0.16 * i, 0), Vector3(rng.randfn(0, 0.35), 3.4 - 0.35 * i, 0.2), rng.randf_range(0.7, 1.1), 0.45, 1.55, Color(0.84, 0.67, 0.50, 0.56), SMOKE)
+			for i in 12: var a := (i + rng.randf()) * TAU / 12.0; add(p + Vector3(cos(a), 0.25, sin(a)) * 0.35, Vector3(cos(a) * 3.0, 0.35, sin(a) * 3.0), rng.randf_range(0.7, 1.2), 0.40, 1.30, Color(0.80, 0.63, 0.47, 0.50), SMOKE)
+			for i in 8: var a := rng.randf() * TAU; add(p + Vector3(0, 0.12, 0), Vector3(cos(a) * 2.6, rng.randf_range(0.6, 2.2), sin(a) * 2.6), rng.randf_range(0.14, 0.28), 0.10, 0.03, Color(1.0, 0.72, 0.36, 1.0), MOTE, 1.0, 8.0) # stone on stone strikes sparks
 		Sim.Ev.SWEEP:
 			var f := float(e[3]); lay(p, 0.34, 2.5, 3.2, Color(1.0, 0.66, 0.32, 1.0), SLASH, 0.2, fposmod(PI * 0.5 - f, TAU)); lay(p, 0.24, 2.2, 3.0, Color(1.0, 0.95, 0.8, 0.8), SLASH, 0.2, fposmod(PI * 0.5 - f, TAU))
 			for i in 7: var a := f + deg_to_rad(-55.0 + i * 18.0); var v := Vector3(sin(a), 0, cos(a)); dust(p + v * 1.2, 1, 1.3)
@@ -193,6 +218,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if ni < 160: ice.set_instance_transform(ni, z[0]); ice.set_instance_custom_data(ni, Color(z[1], 0, 0, 0)); ni += 1
 		spikes[wi] = z; wi += 1
 	spikes.resize(wi); ice.visible_instance_count = ni
+	_tumble(dt)
 	for i in s.n: # gallop dust follows the hooves
 		if s.st[i] == Sim.St.CHARGE and s.alive[i] and rng.randf() < dt * 34.0: dust(Vector3(s.x[i] + rng.randfn(0, 0.08), 0.02, -s.d[i] + 0.4), 1, 1.0)
 	for i in s.n: # a little dust hides the moment a fallen soldier leaves the field
