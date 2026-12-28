@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.14：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.15：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -39,6 +39,11 @@ M1_PRODUCTION
 
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
+
+## v1.5.15：火焰及兵法（EVD-117，PG-REQ-146、147）
+- 建置 `86a0c939`；發佈結果以 GitHub Release 為準（Latest 表示兩個網址版本一致並通過觸控檢查）。可回復版本 v1.5.14。
+- 修正 v1.5.14 的問題：火箭隊齊射時九個火球的紅黑濃煙遮住戰場。火焰底部不再平切；陣法光帶改為幼線；碎木板縮小。
+- 加入「兵法」頁。未做重度測試（Owner 指示）；iPhone 及繪圖開支未確認。
 
 ## v1.5.14：令擺位有意義（EVD-113 至 116，PG-REQ-139 至 146）
 - **已發佈**：`1.5.14.bfe6d9e3`，GitHub Pages 及 Vercel 13 個檔案一致，兩邊各通過 37 項觸控檢查。可回復版本 v1.5.13。
