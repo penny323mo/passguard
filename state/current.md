@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.16：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.17：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -44,6 +44,7 @@ M1_PRODUCTION
 - 新增兩首戰鬥音樂：攻城（57.6 秒循環）、大將登場（51.9 秒循環），用 VSCO 2 CE（CC0）真樂器錄音編成；轉換時交叉淡入淡出。以往所有關卡共用一首。
 - 盔甲加入凹痕、刮痕、銹漬；戰鼓加速的提亮幅度由 35% 減至 14%。
 - 移走三張只供製作用的 `_swap` 貼圖，不再隨遊戲下載。
+- 建置 `a6af0e09`；發佈結果以 GitHub Release 為準。可回復版本 v1.5.16。
 - 沒有人試聽過新音樂；只核對過響度、爆音及循環接口。
 
 ## v1.5.16：士兵及光影（EVD-118，PG-REQ-148）
