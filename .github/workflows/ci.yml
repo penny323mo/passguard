@@ -1,6 +1,6 @@
 name: ci
 on:
-  push: { branches: [main, 'm0-*'], tags: ['v*'] }
+  push: { tags: ['v*'] } # small changes are checked on the Mac and pushed; only a release runs here
   pull_request:
   workflow_dispatch:
 permissions: { contents: read }

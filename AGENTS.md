@@ -40,6 +40,11 @@ Owner 在家會聽到這部 Mac 的喇叭。所有 session 及 subagent 的測�
 - 新增啟動方式時，須用 `/usr/bin/log show` 查 `com.apple.coreaudio` 的 `setPlayState Started`，確認沒有紀錄。
 - 只可改測試路徑；玩家版照常有聲。不可更改系統音量或停止其他程式。
 
+## 開發節奏（Owner 指示，2026-12-28）
+- 直接開發、在本機驗證、commit 及 push。不可為每個細改動開 CI。
+- push 到 `main` 不會觸發 CI；只有 `v*` 正式版會自動建置及部署。細改動儲成一批才出版本。
+- `heavy.yml` 及 `ios-sim.yml` 只在本機做不到時才人手啟動；全關卡測試及繪圖開支優先在本機跑（避開共用 Mac 的限制時段）。
+
 ## 須先獲 Owner 批准
 - 安裝新依賴或工具。
 - GitHub 或 Supabase 付費、任何破壞性 migration。
