@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.13：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.14：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,7 +40,10 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一版 v1.5.14（未發佈，EVD-113 至 116，PG-REQ-139 至 146）
+## v1.5.14：令擺位有意義（EVD-113 至 116，PG-REQ-139 至 146）
+- **已發佈**：`1.5.14.bfe6d9e3`，GitHub Pages 及 Vercel 13 個檔案一致，兩邊各通過 37 項觸控檢查。可回復版本 v1.5.13。
+- **已測**：快速測試 250 項、外殼 28 項、本機瀏覽器試玩；Playwright 20 項是在較早的候選版 `9d9f1893` 通過，其後只改了進化隊衣色及加入「兵法」頁。
+- **未測**：十九關瀏覽器試玩按 Owner「記得不要重度測」中止；中止前候選版 `da9b20f5` 的 A01 至 A06 通過，B、C 及 E01 未在瀏覽器跑（規則模擬已覆蓋）。繪圖開支未量度。iPhone 未確認。
 - **新玩法：戰場工事**。守方可在城外敵路擺放拒馬、火油、陷坑，獨立按鈕，不佔手牌。起因、研究數據及之後次序見 `docs/specs/GAMEPLAY-EXPANSION.md`。敵軍按關加體力以保持難度。**用心擺放與亂擺的差距仍小。**
 - **新玩法：地形格及陣法**。高台、泉水、碎石；盾牆、掩護、共鳴。對擺位的實際影響未證明，見規格。
 - **九人隊進化**：弓隊選火箭或連弩，盾隊選陷陣或鐵壁。
