@@ -1,6 +1,7 @@
 class_name AnimState extends RefCounted
 ## Maps simulation states to clips and cross-fades. Shared by both crowd renderers.
 const FADE := 0.12
+var cheer := false ## the gate held: the defenders shake their weapons
 var clip: Array[String] = []; var t := PackedFloat32Array(); var last := PackedInt32Array(); var g := PackedInt32Array(); var st_prev := PackedFloat32Array()
 var prev_row := PackedFloat32Array(); var fade := PackedFloat32Array(); var row := PackedFloat32Array(); var assets: Array
 const CYC := {"archer": 1.0, "guard": 0.9, "light": 0.9, "axe": 0.95, "giant": 0.75, "lancer": 1.7}
@@ -9,7 +10,9 @@ func _init(a: Array) -> void:
 	for p in [t, prev_row, fade, row, st_prev]: p.resize(Sim.MAXU)
 	last.resize(Sim.MAXU); last.fill(-1); g.resize(Sim.MAXU)
 
+func glad(s: Sim, i: int) -> bool: return cheer and not s.foe[i] and s.alive[i] == 1 and s.st[i] == Sim.St.IDLE
 func want(s: Sim, i: int) -> String:
+	if glad(s, i): return "attack"
 	match s.st[i]:
 		Sim.St.MOVE: return "walk"
 		Sim.St.ATTACK: return "attack"
@@ -33,5 +36,6 @@ func update(s: Sim, i: int, dt: float) -> void:
 	if w == "walk": rate = s.spd[i] / (float(c.events.speed) * float(s.K[s.kind[i]].scale))        # feet match ground speed
 	t[i] += dt * rate; var tt := t[i]
 	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i] - (0.07 * (s.var_a[i] / 3) if s.st[i] == Sim.St.DEAD else 0.0))   # hit frames stay locked to the simulation
+	if glad(s, i): tt = float(c.dur) * 0.32 * (0.5 - 0.5 * cos(t[i] * (6.0 + i % 3) + i))
 	var fr: float = tt * float(c.fps); var last_f: float = c.frames - 1
 	row[i] = float(c.start) + (fmod(fr, last_f) if c.loop else minf(fr, last_f))

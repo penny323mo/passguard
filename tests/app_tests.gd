@@ -108,4 +108,10 @@ func run() -> void:
 	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
 	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
 	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
+	for fell: bool in [true, false]:
+		var after := Sim.new(app.conf, 5); after.add_friend(Sim.Kind.GUARD, 1); after.add_friend(Sim.Kind.ARCHER, 6); for man in 6: after.spawn(Sim.Kind.LIGHT, true, -1.0 + 0.4 * man, 4.0, -1, 0)
+		after.gate_hp = 0 if fell else 5; var slain := after.kills; var held_by := 0; var left := 0
+		for man in 200: Ending.step(after, man * Sim.DT, fell)
+		for man in after.n: if after.used[man] and after.alive[man]: left += int(after.foe[man] == 1 and after.d[man] < 5.0); held_by += int(after.foe[man] == 0)
+		ok("REQ-137-the-field-shows-who-won-%s" % ("gate-fell" if fell else "gate-held"), left == 0 and (held_by == 0) == fell and after.kills == slain and after.gate_hp == (0 if fell else 5))
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

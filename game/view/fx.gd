@@ -76,21 +76,32 @@ func freeze(p: Vector3, n: int, s: float) -> void:
 		if spikes.size() >= 160: return
 		var a := i * TAU / n + rng.randf() * 0.7; var o := Vector3(cos(a), 0, sin(a)); var b := Basis(o.cross(Vector3.UP).normalized(), -rng.randf_range(0.25, 0.65)).rotated(Vector3.UP, 0.0) * Basis(Vector3.UP, rng.randf() * TAU); var k := s * rng.randf_range(0.55, 1.1); spikes.append([Transform3D(b.scaled(Vector3.ONE * k), Vector3(p.x, -0.03, p.z) + o * s * rng.randf_range(0.20, 0.42)), 0.0, rng.randf_range(1.0, 1.5)])
 ## Broken stone: solid pieces that tumble, bounce once or twice and lie still before they go.
-var shards: Array = []; var rubble := MultiMesh.new()
+var shards: Array = []; var rubble := MultiMesh.new(); var planks := MultiMesh.new()
 func shatter(p: Vector3, n: int) -> void:
 	for i in n:
 		if shards.size() >= 96: return
 		var a := rng.randf() * TAU; var far := rng.randf_range(0.8, 2.8); shards.append([p + Vector3(cos(a), 0.6, sin(a)) * 0.18, Vector3(cos(a) * far, rng.randf_range(1.8, 4.6), sin(a) * far), Vector3(rng.randfn(), rng.randfn(), rng.randfn() + 0.01).normalized(), rng.randf_range(6.0, 15.0), 0.0, rng.randf_range(1.5, 2.3), rng.randf_range(0.045, 0.125), rng.randf() * TAU])
+## A gate bursts: planks and splinters thrown at the attackers, a rolling cloud out of the arch, light from the yard behind.
+func breach(p: Vector3) -> void:
+	for i in 28:
+		if shards.size() >= 96: break
+		var a := rng.randf_range(-1.1, 1.1); var far := rng.randf_range(1.2, 4.4); shards.append([p + Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(0.2, 1.1), -0.15), Vector3(sin(a) * far, rng.randf_range(1.6, 5.2), -cos(a) * far), Vector3(rng.randfn(), rng.randfn(), rng.randfn() + 0.01).normalized(), rng.randf_range(5.0, 14.0), 0.0, rng.randf_range(2.8, 4.0), rng.randf_range(0.045, 0.095), rng.randf() * TAU, true])
+	lamp(p + Vector3(0, 0.6, -0.7), Color(1.0, 0.62, 0.28), 4.5, 3.4, 1.1); lay(p + Vector3(0, 0, -0.9), 3.4, 1.8, 2.4, Color(1, 1, 1, 0.9), CRACK); add(p + Vector3(0, 0.05, -0.8), Vector3.ZERO, 0.55, 0.6, 4.2, Color(0.95, 0.80, 0.55, 0.9), SHOCK, 0.2, 0.0, true)
+	for i in 16: var a := rng.randf_range(-1.35, 1.35); add(p + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.1, 0.8), -0.3), Vector3(sin(a) * 2.6, rng.randf_range(0.2, 1.3), -cos(a) * rng.randf_range(1.0, 3.2)), rng.randf_range(0.9, 1.7), 0.7, 2.3, Color(0.78, 0.64, 0.49, 0.55), SMOKE)
+	for i in 14: add(p + Vector3(rng.randf_range(-0.6, 0.6), 0.6, -0.3), Vector3(rng.randfn(0, 1.8), rng.randf_range(0.8, 3.4), -rng.randf_range(0.6, 3.0)), rng.randf_range(0.5, 1.1), 0.12, 0.03, Color(1.0, 0.62, 0.24, 1.0), MOTE, 1.0, 5.0)
+	chips(p, 26, 1.5)
 func _tumble(dt: float) -> void:
-	var w := 0
+	var w := 0; var wood := 0
 	for z: Array in shards:
 		z[4] += dt
 		if z[4] >= z[5]: continue
 		z[1].y -= 11.0 * dt; z[0] += z[1] * dt; z[7] += z[3] * dt
 		if z[0].y < z[6] * 0.45: # what it keeps after a bounce
 			z[0].y = z[6] * 0.45; z[1] = Vector3(z[1].x * 0.45, absf(z[1].y) * 0.30, z[1].z * 0.45) if absf(z[1].y) > 0.5 else Vector3.ZERO; z[3] *= 0.4 if z[1] != Vector3.ZERO else 0.0
-		var k: float = z[6] * clampf((z[5] - z[4]) * 4.0, 0.0, 1.0); rubble.set_instance_transform(w, Transform3D(Basis(z[2], z[7]).scaled(Vector3(k, k * 0.8, k * 1.15)), z[0])); shards[w] = z; w += 1
-	shards.resize(w); rubble.visible_instance_count = w
+		var k: float = z[6] * clampf((z[5] - z[4]) * 4.0, 0.0, 1.0); shards[w] = z; w += 1
+		if z.size() > 8: planks.set_instance_transform(wood, Transform3D(Basis(z[2], z[7]) * Basis.from_scale(Vector3(k * 1.5, k * 0.45, k * 6.0)), z[0])); wood += 1
+		else: rubble.set_instance_transform(w - 1 - wood, Transform3D(Basis(z[2], z[7]).scaled(Vector3(k, k * 0.8, k * 1.15)), z[0]))
+	shards.resize(w); rubble.visible_instance_count = w - wood; planks.visible_instance_count = wood
 func _rock() -> void: # a block with its corners knocked off
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(-1); var v: Array[Vector3] = [Vector3(1, 0.1, 0.1), Vector3(-0.9, 0.2, -0.1), Vector3(0.1, 0.95, -0.1), Vector3(-0.1, -0.8, 0.2), Vector3(0.2, 0.1, 1.05), Vector3(-0.2, -0.1, -0.9)]
 	for f: Array in [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]:
@@ -98,6 +109,8 @@ func _rock() -> void: # a block with its corners knocked off
 		for q: Vector3 in [a, m, b, b, m, c, c, m, a]: st.add_vertex(q)
 	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34))
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.23, 0.19, 0.165); mat.roughness = 0.95; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; var n := MultiMeshInstance3D.new(); n.multimesh = rubble; n.material_override = mat; add_child(n)
+	var board := BoxMesh.new(); board.size = Vector3.ONE; planks.transform_format = MultiMesh.TRANSFORM_3D; planks.mesh = board; planks.instance_count = 32; planks.visible_instance_count = 0; planks.custom_aabb = rubble.custom_aabb
+	var bark := StandardMaterial3D.new(); bark.albedo_texture = load("res://assets/env/dead_tree_trunk_diff.jpg"); bark.albedo_color = Color(0.62, 0.45, 0.32); bark.roughness = 0.95; var bn := MultiMeshInstance3D.new(); bn.multimesh = planks; bn.material_override = bark; add_child(bn)
 func dust(p: Vector3, n: int, s := 1.0) -> void:
 	for i in n: var a := rng.randf() * TAU; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.10 * s, Vector3(cos(a) * 0.5, 0.25 + rng.randf() * 0.3, sin(a) * 0.5) * s, 0.6 + rng.randf() * 0.5, 0.28 * s, 0.80 * s, Color(0.74, 0.64, 0.50, 0.42), SMOKE)
 func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:

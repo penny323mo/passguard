@@ -23,7 +23,8 @@ func _ready() -> void:
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
 const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
-var replay_from := At.OVER; var jolt := 0.0; var scenes := {}; var hides := 0
+var replay_from := At.OVER; var jolt := 0.0; var over_age := 0.0 ## seconds since the battle was decided
+var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
 	if env and env.scene == kind: return
 	if env: remove_child(env)
@@ -36,6 +37,11 @@ func _frame() -> void:
 	if low > 0.0: # the title looks at the same field from lower down
 		var f := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-33.0), deg_to_rad(8.0), 0)), Vector3(1.0, 4.7, 5.6)); cam.transform = cam.transform.interpolate_with(f, smoothstep(0.0, 1.0, low))
 
+## The eye closes in on the place where it was decided. It only turns and narrows, never moves: the painted field is right from this one point.
+func _close_in() -> void:
+	_frame(); var broke := b.sim.gate_hp <= 0; var k := smoothstep(0.0, 1.7 if broke else 2.2, over_age); if hud: hud.modulate.a = clampf(1.0 - over_age * 3.0, 0.0, 1.0)
+	var aim := DOOR + Vector3(0, 0.3, 0) if env.attack else Vector3(0, 0.4, 0.2 if broke else -1.4); var there := Quaternion(cam.global_transform.looking_at(aim).basis.orthonormalized())
+	cam.quaternion = cam.quaternion.slerp(there, k * (0.72 if broke else 0.45)); cam.fov = lerpf(cam.fov, cam.fov * (0.62 if broke else 0.80), k)
 # ------------------------------------------------------------ screens
 func open_war() -> void: # a save from before the campaign keeps every city its stages had won
 	if not save.body.get("campaign") is Dictionary: save.body.campaign = Campaign.from_best(save.body.progress.best)
@@ -132,7 +138,7 @@ func _snapshot() -> void:
 	if replay_i >= 0 or b.out != Battle.Out.RUN or arg.has("tour"): return
 	snap = 0.0; save.body.battle = b.freeze(); _store()
 func _finish() -> void:
-	at = At.OVER; over_t = 1.5; _let_go(); hud.banner_t = 0.0; hud.hint_t = 0.0; sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
+	at = At.OVER; over_age = 0.0; over_t = 3.2 if b.sim.gate_hp <= 0 else 2.4; _let_go(); hud.banner_t = 0.0; hud.hint_t = 0.0; sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
 	if replay_i >= 0: return
 	save.body.erase("battle")
 	if b.id == Expedition.ID: run.settle(b.out == Battle.Out.WIN, b.sim.gate_hp, b.sim.kills); if run.s.fight: stages[Expedition.ID] = run.stage()
@@ -182,13 +188,14 @@ func _process(dt: float) -> void:
 		if c != counted and c > 0 and counted != 0: sfx.play("count"); hud.say(str(c), 1.0)
 		if counted != 0 or c <= 0: counted = c
 		if count <= 0.0: at = At.BATTLE; sfx.play("start"); hud.say(Tx.t("countdown_go"), 1.1)
+	var rate := pace_now() * (0.35 if at == At.OVER and b.sim.gate_hp <= 0 and over_age < 0.9 else 1.0) # the blow that decides it is seen slowly
 	if run:
-		acc += dt * pace_now()
+		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
-	var a := acc / Sim.DT if run else 1.0; var vdt := dt * pace_now() if run else 0.0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.refresh(b.sim, a, vdt)
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
-		fx.chips(DOOR, 26, 1.5); fx.dust(DOOR + Vector3(0, 0, -0.5), 18, 2.2); sfx.play("breach"); jolt = 1.0
+		fx.breach(DOOR); sfx.play("breach"); jolt = 1.0
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	var want := 1.0 if held >= 0 or hud and hud.sel >= 0 else 0.0
@@ -198,7 +205,7 @@ func _process(dt: float) -> void:
 		snap += dt
 		if snap > 5.0: _snapshot()
 	elif at == At.OVER and over_t > 0.0:
-		over_t -= dt
+		over_t -= dt; over_age += dt; _close_in()
 		if over_t <= 0.0: _results()
 	if at == At.BATTLE:
 		var row := tele.frame(step_us, n, crowd.us_anim, crowd.us_write, get_viewport()); step_us = 0.0
@@ -237,7 +244,7 @@ func _step() -> void:
 	if replay_i >= 0: while replay_i < replay.size() and int(replay[replay_i][0]) <= b.sim.tick: b.apply(replay[replay_i]); replay_i += 1
 	var t0 := Time.get_ticks_usec(); var out := b.out
 	if out == Battle.Out.RUN: b.step()
-	else: b.sim.step()
+	else: Ending.step(b.sim, over_age, env.attack)
 	step_us += Time.get_ticks_usec() - t0
 	for e: Array in b.sim.events:
 		fx.event(e); machines.event(e); sfx.event(e)
@@ -274,6 +281,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.index != finger: return
 		elif not e.pressed: finger = -1
 	elif e is InputEventScreenDrag and e.index != finger: return
+	if at == At.OVER and over_t > 0.0 and over_age > 0.9 and e is InputEventScreenTouch and e.pressed: over_t = 0.001 # a touch goes straight to the result
 	if hud == null or replay_i >= 0 and at == At.BATTLE or not (at == At.BATTLE or at == At.COUNT): return
 	if e is InputEventScreenTouch:
 		if e.pressed:

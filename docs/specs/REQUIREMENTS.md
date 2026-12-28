@@ -87,7 +87,8 @@
 | PG-REQ-133 | REQ-133-banner-leaves-the-buttons-free、REQ-133-stars-land-one-by-one、REQ-133-provisions-are-provisions、EVD-109 | 戰鬥提示橫額在直屏不遮蓋暫停及加速按鈕；勝負已分即收起提示；勝利畫面有金光、立體金星逐粒落下及戰利逐步累計；糧草以糧袋表示；攻城時我軍突破的路不以紅色表示 | Mac 自動化及畫面檢查（直屏、橫屏、內屏）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-134 | REQ-134-every-event-has-its-scene、EVD-109 | 遠征地圖有地形及道路，已走、可走及其他路線可分辨；每種途中事件及敵軍有自己的場景圖；凱旋畫面有金光及戰利累計 | Mac 自動化及畫面檢查（直屏、內屏）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-135 | REQ-135-every-fire-reads-the-right-picture、REQ-133-banner-leaves-the-buttons-free、EVD-110 | 爆炸及煙塵以流體模擬逐格渲染；火把及主畫面火盆讀取正確的圖；提示橫額在直屏不遮蓋剛入場的敵將；同隊士兵的身高、企位、布色及金屬色有分別，不影響戰鬥規則；連環閃電為連續分叉的電弧，冰柱有內部裂紋 | Mac 自動化及畫面檢查（直屏）；Owner 未評審；iPhone 開支未量度 | UNVERIFIED |
-| PG-REQ-136 | 畫面檢查 | 近身打鬥可看出誰在出手及誰中招：揮刀弧光、盾牌擋格火花、中招後仰；不影響戰鬥規則 | Mac 畫面檢查（直屏），未有專屬自動測試；Owner 未評審 | UNVERIFIED |
+| PG-REQ-136 | 畫面檢查、EVD-111 | 近身打鬥可看出誰在出手及誰中招：揮刀弧光、盾牌擋格火花、中招後仰；不影響戰鬥規則 | Mac 畫面檢查（直屏），未有專屬自動測試；Owner 未評審 | UNVERIFIED |
+| PG-REQ-137 | REQ-137-the-field-shows-who-won-gate-fell、REQ-137-the-field-shows-who-won-gate-held、EVD-111 | 勝負一刻在戰場上看得出：破門、湧入、守軍倒下，或守軍歡呼、敵軍撤走；鏡頭推近；不改擊倒數、城門數值及結果；輕觸可跳過 | Mac 自動化及畫面檢查（直屏）；輕觸跳過未有專屬自動測試；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
