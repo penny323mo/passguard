@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.11：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.12：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,7 +40,8 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一版 v1.5.12（未發佈，PG-REQ-136、137）
+## v1.5.12：近身打鬥及勝負一刻（EVD-111，PG-REQ-136、137）
+- **發佈**：`1.5.12.5c4a5af7`；兩個網址 13 個檔案逐一相同，觸控測試各 37 項通過；回復版本 v1.5.11。**Owner 未評審。**
 - 近身打鬥：揮刀有弧光，盾牌擋格濺出火花，中招者向後一仰。只改畫面，不影響規則。
 - 勝負一刻：城門炸開，木板飛散，慢動作並推近鏡頭；攻方湧入城門，守方倒下。守住時守軍舉起武器歡呼，殘敵撤走。約 2.4 至 3.2 秒後顯示結算，輕觸可跳過。只是畫面，不計擊倒、不改結果及重播。
 - 出版前發現並修正：自動試玩腳本在結算音效未播完時關閉遊戲，令三關報錯（只影響測試，玩家版不會自行關閉）。腳本現等收場片段完結。
