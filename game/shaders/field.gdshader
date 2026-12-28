@@ -3,13 +3,21 @@ render_mode fog_disabled, specular_disabled, ambient_light_disabled;
 // The field was drawn beforehand by a path tracer from the game's own viewpoint. Here it is thrown back on the ground from that viewpoint;
 // only the shade of moving things is worked out live. The second picture says how much of the light is left where the sun does not reach.
 #include "res://shaders/lamps.gdshaderinc"
-uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform vec3 tone = vec3(1.0);
-varying vec4 q; varying vec3 wp; varying vec3 sunlit;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp, 1.0); }
+uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
+varying vec4 q; varying vec3 wp; varying vec3 sunlit; varying vec3 wn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp, 1.0); wn = mat3(MODEL_MATRIX) * NORMAL; }
 void fragment() {
 	vec2 uv = q.xy / q.w * vec2(0.5, -0.5) + 0.5; float wood = smoothstep(3.3, 4.6, abs(wp.x)); float t = TIME * 1.1 + wp.x * 1.7 + wp.z * 1.3;
 	uv += vec2(sin(t) + 0.5 * sin(t * 2.3 + wp.z), 0.5 * cos(t * 0.8)) * 0.0007 * wood; // leaves stir, the road does not
 	vec3 c = texture(plate, uv).rgb; vec3 l = c * c * 1.6 * gain; float y = dot(l, vec3(0.3, 0.6, 0.1)); l = mix(vec3(y), l, 0.84) * tone * pow(max(y, 0.004) / 0.42, -0.30); l *= mix(vec3(1.0), vec3(1.95, 2.10, 2.40), exp(-y * 22.0)); l += vec3(0.0035, 0.0045, 0.0060); float slate = smoothstep(1.5, 2.6, l.b / (l.r + 0.004)) * smoothstep(0.010, 0.035, l.b); l = mix(l, vec3(0.60, 0.70, 0.88) * dot(l, vec3(0.30, 0.45, 0.30)) * 1.05, slate * 0.90); // blue roofs and banners: weathered slate and faded cloth // open shade is lit by the sky: cool and dim, never black
+	float clay = smoothstep(1.9, 2.9, l.r / (l.g + 0.004)) * smoothstep(0.02, 0.07, l.r); l = mix(l, vec3(0.92, 0.50, 0.36) * dot(l, vec3(0.42, 0.40, 0.18)) * 1.25, clay * 0.80); // red roofs: old fired clay
+	if (aged > 0.0) { // our stone has stood in the rain: damp and moss at the foot, streaks under the battlements, lichen on what faces the sky
+		vec3 n = normalize(wn); float up = clamp(n.y, 0.0, 1.0), side = 1.0 - up; float along = wp.x + wp.z * 0.7; float roof = max(clay, slate); float leaf = smoothstep(1.02, 1.18, l.g / (l.r + 0.002)); // twigs hanging before the wall stay as they are
+		float mid = texture(noise, vec2(along, wp.y + wp.z * up) * 0.45).r, big = texture(noise, wp.xz * 0.11 + wp.y * 0.07).r, run = texture(noise, vec2(along * 0.9, wp.y * 0.16)).r;
+		float g = dot(l, vec3(0.3, 0.6, 0.1)); vec3 s = l * mix(vec3(0.80, 0.84, 0.90), vec3(1.16, 1.09, 0.98), smoothstep(0.32, 0.68, big));
+		s *= 1.0 - 0.30 * side * smoothstep(0.50, 0.72, run) * smoothstep(0.35, 0.60, big); float foot = side * (1.0 - smoothstep(0.05, 0.60, wp.y + (mid - 0.5) * 0.7)); s = mix(s, g * vec3(0.78, 0.78, 0.56), foot * 0.55);
+		float li = smoothstep(0.50, 0.66, mid * 0.65 + big * 0.35 + up * 0.05) * (0.30 + 0.50 * up); s = mix(s, g * vec3(1.08, 1.08, 0.84), li * 0.8); l = mix(l, s, aged * (1.0 - 0.7 * roof) * (1.0 - leaf));
+	}
 	 float fine = texture(dusk, uv).r, soft = texture(dusk, uv, 2.5).r; float a = pow(max(mix(soft, fine, smoothstep(0.08, 0.25, abs(fine - soft))), 0.02), 0.62); // smooth on open ground, sharp where painted shade begins
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0;
 	EMISSION = l * a * vec3(0.92, 0.98, 1.12) + (l * 0.8 + 0.03) * lamp_light(wp, vec3(0.0, 1.0, 0.0), 0.45); sunlit = l * (1.0 - a);

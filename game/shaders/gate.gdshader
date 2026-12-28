@@ -19,6 +19,7 @@ void fragment() {
 		char_ = 1.0 - smoothstep(0.0, 0.05, e);
 	}
 	vec3 c = iron > 0.5 ? tint : texture(tex, vec2(at.x * 3.0 + id * 0.37, at.y * 0.9 + id * 0.21)).rgb * tint;
+	if (iron < 0.5) { float g = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(g) * vec3(1.06, 1.0, 0.92), c, 0.42) * (0.80 + 0.35 * rnd(id + 9.0)) * mix(0.55, 1.0, smoothstep(SILL, SILL + 0.30, at.y)); } // oak gone grey, no two planks alike, damp at the foot
 	c = mix(c, vec3(dot(c, vec3(0.333))) * vec3(1.9, 1.5, 1.1) + vec3(0.03, 0.024, 0.016), char_); // fresh wood along the break
 	c *= mix(1.0, 0.72, worn * (1.0 - char_)); float shade = mix(1.0, COLOR.r, 0.35 * (1.0 - fall)); ALBEDO = c * shade; EMISSION = c * own * shade * (1.0 - 0.7 * fall); // lying in the open it is lit by the sun itself
 	 ROUGHNESS = mix(0.85, 0.5, iron); METALLIC = iron * 0.5; SPECULAR = 0.3;
