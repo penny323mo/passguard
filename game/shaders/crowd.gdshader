@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Crowd skinning from a bone matrix texture. Row = frame, 3 texels per bone.
 // INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B + 2 x look (0 to 7), w = flash code (integer part = colour id, fraction = strength).
-// COLOR: rgb = tint, a = fraction of row A. Whole and fraction travel apart because the Compatibility renderer stores instance data as 16-bit floats.
+// COLOR: rgb = tint (red + 4 x the trade of a promoted squad), a = fraction of row A. Whole and fraction travel apart because the Compatibility renderer stores instance data as 16-bit floats.
 #include "res://shaders/lamps.gdshaderinc"
 varying vec3 lamp_l;
 uniform sampler2D bones : filter_nearest, repeat_disable;
@@ -16,6 +16,7 @@ uniform float swap = 0.0; // attack mode: red and blue cloth trade places
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float in_field = 0.0;
 varying flat vec4 spot; // rgb = light the ground here throws back up, a = 1 in the sun, 0 under the painted trees
+const vec3 TRADES[5] = { vec3(0.0), vec3(0.46, 0.20, 0.045), vec3(0.09, 0.28, 0.16), vec3(0.075, 0.080, 0.105), vec3(0.52, 0.60, 0.72) }; varying flat float trade; // fire, repeating bows, shock troops, bulwark: only the cloth and the shields are dyed
 varying flat vec2 flash;
 varying flat vec4 tint; varying flat float who; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying vec2 ring; varying float high; // height above the ground, in cells
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
@@ -45,7 +46,7 @@ void vertex() {
 		vec4 q = lens * vec4(MODEL_MATRIX[3].x, 0.0, MODEL_MATRIX[3].z, 1.0); vec2 g = clamp(q.xy / q.w * vec2(0.5, -0.5) + 0.5, 0.02, 0.98);
 		spot.rgb = textureLod(plate, g, 5.0).rgb; spot.rgb *= spot.rgb; spot.a = 1.0 - smoothstep(0.50, 0.85, textureLod(dusk, g, 3.0).r);
 	}
-	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); who = look; tint = vec4(COLOR.rgb, 1.0);
+	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); who = look; trade = floor(COLOR.r * 0.25); tint = vec4(COLOR.r - trade * 4.0, COLOR.gb, 1.0);
 }
 void fragment() {
 	vec3 al = texture(t_albedo, UV).rgb * tint.rgb;
@@ -62,7 +63,7 @@ void fragment() {
 	}
 	al *= mix(1.0, 0.50, smoothstep(0.40, 0.75, mx) * (1.0 - smoothstep(0.15, 0.40, sat)) * (1.0 - skin) * (1.0 - o.b)); // goose feathers and linen: never paper white
 	al *= mix(vec3(1.0), mix(vec3(0.50, 0.50, 0.58), vec3(1.42, 1.34, 1.20), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
-	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl);
+	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * (trade > 0.5 ? 1.0 : cloth.a); al = mix(al, (trade > 0.5 ? TRADES[int(trade + 0.5)] : cloth.rgb) * (al.b * 1.55 + 0.01), bl);
 	al = mix(al, vec3(dot(al, vec3(0.3, 0.59, 0.11))), 0.16 * skin); al *= mix(vec3(1.0), mix(vec3(0.60, 0.57, 0.55), vec3(0.84, 0.81, 0.78), w2), skin); // weathered, each man his own tone
 	if (!light) al *= mix(vec3(1.0), vec3(0.62, 0.62, 0.66), skin * w1 * smoothstep(1.50, 1.53, rest.y) * (1.0 - smoothstep(1.565, 1.60, rest.y))); // some have not shaved
 	// dyed wool and worn steel: deep colour, no pure red or blue, darker in folds and towards the feet

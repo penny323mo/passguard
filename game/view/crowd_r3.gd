@@ -4,7 +4,6 @@ var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; v
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1)]
 const SLOTS := 12 ## kinds 0 to 6, then the element archer without and with each element
 const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.24, 0.47, 0.60), Color(0.58, 0.40, 0.10), Color(0.50, 0.10, 0.04), Color(0.29, 0.13, 0.46)]
-const WAYS := [Color(1, 1, 1), Color(1.75, 0.80, 0.55), Color(0.85, 1.45, 1.05), Color(1.45, 1.05, 0.62), Color(1.25, 1.35, 1.60)] ## the cloth of a promoted squad
 const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Color(0.85, 0.22, 0.04), Color(0.42, 0.12, 0.85)]
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
 static var cheap := true ## simpler skinning for shadows and far soldiers
@@ -47,7 +46,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT: continue
 		var k := s.kind[i]
 		if k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
-		var tc: Color = tint[k]; if s.squad[i] >= 0 and not s.foe[i]: tc *= WAYS[int(s.squads[s.squad[i]].get("way", 0))]
+		var tc: Color = tint[k]; var way := int(s.squads[s.squad[i]].get("way", 0)) if s.squad[i] >= 0 and not s.foe[i] else 0
 		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.35, 1.22, 0.85) # the war drum
 		elif s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
 		elif s.burn_n[i] > 0: tc = Color(1.30, 0.80, 0.55)
@@ -72,7 +71,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o+4] = 0.0; b[o+5] = sc * cp * low; b[o+6] = sc * sp * low; b[o+7] = py
 		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
-		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
+		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r + 4.0 * way; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
 		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * floorf(fmod(h * 5.7, 1.0) * 8.0); b[o+19] = minf(0.99, s.flash[i])
 	under.visible_instance_count = bodies
 	if bodies > 0: under.buffer = ub
