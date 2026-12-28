@@ -21,12 +21,15 @@ var labour := 1.0                            # works that can be built now; grow
 var charge := 0.35                           # the commander's skill is ready at 1
 var offer: Array = []; var offers := 0; var boons: Array = [] # three choices; the battle waits until one is taken
 var boss := {}                              # the warlord of a last city: {i, gen, max, phase, next, cells, t, thrown, dead}
+const SOIL := ["", "hill", "well", "rubble"] ## the number is the kind in sim.gd
 const SKILL_TIME := 38.0
 const WORKS := ["stakes", "oil", "pit"]      ## what can be built on the road; the number is the kind in sim.gd
 const BOONS := ["sharp", "tough", "swift", "zeal", "stock"]
 
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
 	id = stage_id; stage = st; sim = Sim.new(conf, int(st.seed)); sim.gate_hp = int(st.gate)
+	sim.bonded = st.mode != "C"; sim.soil.resize(10)
+	if sim.bonded: for z: String in st.get("ground", {}): sim.soil[cell(z)] = SOIL.find(st.ground[z])
 	if st.has("grit"): for k: int in [Sim.Kind.AXE, Sim.Kind.GIANT, Sim.Kind.GENERAL]: sim.K[k] = sim.K[k].duplicate(); sim.K[k].hp = roundf(sim.K[k].hp * float(st.grit)) # tougher men, since the road can be fortified; the light ones still fall to one good arrow
 	if st.mode == "C": return # the garrison and the deck: siege.gd
 	for u: Array in st.start: sim.add_friend(UNIT[u[0]], cell(u[1]))

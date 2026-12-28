@@ -3,7 +3,7 @@ class_name Sim extends RefCounted
 
 enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN }
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
@@ -226,6 +226,29 @@ func _rain() -> void:
 
 func cmd_tornado(col: int) -> void: vortex.append({"col": col, "t": 0.0, "hit": {}}); events.append([Ev.VORTEX, float(col) - 2.0, 0.0, 0])
 
+# ---------------------------------------------------------------- the ground of each cell, and squads that stand well together (PG-REQ-142, 143)
+enum Soil { PLAIN, HILL, WELL, RUBBLE }
+enum Bond { NONE = 0, WALL = 1, COVER = 2, CHORD = 4 }
+var soil := PackedInt32Array(); var bonded := false ## the defender's cells only
+func _bonds() -> void:
+	var G: Dictionary = cfg.ground; var at := PackedInt32Array(); at.resize(10); at.fill(-1)
+	for id in mine: var s: Dictionary = squads[id]; if not s.dead and not s.lift and s.cell >= 0 and s.form <= 0.0: at[s.cell] = id
+	for c in 10:
+		if at[c] < 0: continue
+		var s: Dictionary = squads[at[c]]; var g := soil[c] if soil.size() == 10 else 0; var shoots: bool = s.kind != Kind.GUARD; var b := 0
+		for o: int in [-1, 1, 5, -5]:
+			var q := c + o; if q < 0 or q > 9 or absi(o) == 1 and q / 5 != c / 5 or at[q] < 0: continue
+			var z: Dictionary = squads[at[q]]
+			if s.kind == Kind.GUARD and z.kind == Kind.GUARD and absi(o) == 1: b |= Bond.WALL
+			elif s.kind in [Kind.ARCHER, Kind.CATAPULT] and z.kind == Kind.GUARD and o == -5: b |= Bond.COVER
+			elif s.kind == Kind.HERO and z.kind == Kind.HERO and s.el >= 0 and z.el >= 0 and s.el != z.el: b |= Bond.CHORD
+		if b & ~int(s.get("bond", 0)): events.append([Ev.BOND, cell_x(c), cell_d(c), b & ~int(s.get("bond", 0))])
+		s.bond = b; s.far = float(G.hill_far) if g == Soil.HILL and shoots else 0.0
+		s.force = (float(G.hill_force) if g == Soil.HILL and shoots else 1.0) * (float(G.chord) if b & Bond.CHORD else 1.0)
+		s.haste = (float(G.rubble) if g == Soil.RUBBLE else 1.0) * (float(G.cover) if b & Bond.COVER else 1.0); s.ward = float(G.wall) if b & Bond.WALL else 1.0
+		if g == Soil.WELL and tick % 60 == 0:
+			for i: int in s.m: if alive[i]: hp[i] = maxf(hp[i], minf(hp[i] + K[s.kind].hp * float(G.well), K[s.kind].hp))
+
 # ---------------------------------------------------------------- works on the road (PG-REQ-141)
 const STAKES := 0; const OIL := 1; const PIT := 2
 const ROAD := 3.5                            ## depth of the nearest place to build; five rows, one cell apart
@@ -284,6 +307,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	if k == Kind.GUARD:                          # 120 degree frontal shield
 		var a := absf(angle_difference(yaw[i], atan2(fx - x[i], -(fd - d[i]))))
 		if a < deg_to_rad(60): dmg *= 0.6; front = true
+	if bonded and not foe[i] and squad[i] >= 0: dmg *= float(squads[squad[i]].get("ward", 1.0))
 	if frail > 1.0 and foe[i] and slow_t[i] > 0.0: dmg *= frail
 	hp[i] -= maxf(1.0, roundf(dmg)); flash[i] = 1.0
 	var dx := x[i] - fx; var dd := d[i] - fd; var l := maxf(sqrt(dx * dx + dd * dd), 0.01); push *= 0.25 if k == Kind.GIANT or k == Kind.GENERAL else 1.0
@@ -328,7 +352,8 @@ func _nearest(i: int, r: float, want_foe: int, half_w: float) -> int:
 func step() -> void:
 	var t0 := Time.get_ticks_usec(); tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
-	_grid(); _friends(); _foes(); _charge(); _separate(); _projectiles(); _magic(); _rain(); _works(); _finish()
+	_grid(); if bonded: _bonds()
+	_friends(); _foes(); _charge(); _separate(); _projectiles(); _magic(); _rain(); _works(); _finish()
 	us_last = Time.get_ticks_usec() - t0
 
 func _turn(i: int, a: float, rate := 9.0) -> void: yaw[i] = lerp_angle(yaw[i], a, minf(1.0, rate * DT))
@@ -359,7 +384,7 @@ func _friends() -> void:
 					if t < 0: break
 					tgt[i] = t; volley = true
 			if volley:
-				s.cd = K[s.kind].period
+				s.cd = K[s.kind].period * float(s.get("haste", 1.0))
 				for i: int in s.m:
 					if alive[i] and tgt[i] >= 0: delay[i] = (slot[i] / 3) * 0.05 * (1 if s.tier == 2 else 0) + rnd() * 0.03; _state(i, St.ATTACK); st_t[i] = -delay[i]
 			else: s.cd = 0.1
@@ -385,7 +410,7 @@ func _archer(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 			if t >= 0:
 				var dist := Vector2(x[t] - x[i], d[t] - d[i]).length(); var dur := clampf(dist / 13.0, 0.18, 0.55); var P: Dictionary = K[s.kind]
 				if s.el == El.ARCANE: _arcane(i, t, s)
-				else: proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(P.dmg if s.tier < 2 else P.dmg9), "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.9, "el": s.el, "et": s.etier})
+				else: proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(P.dmg if s.tier < 2 else P.dmg9) * float(s.get("force", 1.0)), "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.9, "el": s.el, "et": s.etier})
 				events.append([Ev.SHOT, x[i], d[i], s.tier, s.el])
 		if st_t[i] >= 1.0: _state(i, St.IDLE); tgt[i] = -1
 		return
@@ -395,7 +420,7 @@ func _archer(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 
 func _aim(i: int, s: Dictionary, _v: bool) -> int:
 	## nearest to the gate inside range and 1.25 columns; members spread over the leading targets
-	var best := -1; var bv := 1e9; var cx := cell_x(s.cell); var r2: float = K[s.kind].range * K[s.kind].range; var lat: float = K[s.kind].lateral
+	var best := -1; var bv := 1e9; var cx := cell_x(s.cell); var r2: float = (K[s.kind].range + float(s.get("far", 0.0))) ** 2; var lat: float = K[s.kind].lateral
 	for j in n:
 		if not foe[j] or not alive[j]: continue
 		var dx := x[j] - cx
@@ -424,7 +449,7 @@ func _guard(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 		_face(i, t, 7.0)
 		if st[i] != St.BRACE: _state(i, St.BRACE)
 		var reach := 0.62 + float(K[kind[t]].radius)
-		if cd[i] <= 0.0 and Vector2(x[t] - x[i], d[t] - d[i]).length() < reach: _state(i, St.ATTACK); cd[i] = K[1].period
+		if cd[i] <= 0.0 and Vector2(x[t] - x[i], d[t] - d[i]).length() < reach: _state(i, St.ATTACK); cd[i] = K[1].period * float(s.get("haste", 1.0))
 	else:
 		if st[i] != St.IDLE: _state(i, St.IDLE)
 		_turn(i, PI, 5.0)
@@ -520,7 +545,10 @@ func _charge() -> void:
 		for i: int in s.m.duplicate():
 			if not alive[i]: continue
 			any = true; st_t[i] += DT; var t := st_t[i] - float(P.warn)
-			if t < 0: continue
+			if t < 0:
+				for j in n: # whoever is at the wall is shouldered aside while the riders form up
+					var big := kind[j] == Kind.GIANT or kind[j] == Kind.GENERAL; var room := 0.74 if big else 0.42; if foe[j] and alive[j] and absf(d[j] - d[i]) < room and absf(x[j] - x[i]) < room: d[j] += 4.0 * DT
+				continue
 			var v := float(P.distance) / float(P.time) * 1.08 * clampf(t / 0.30, 0.15, 1.0); d[i] += v * DT; spd[i] = v
 			if t > float(P.time) + 0.15: # leaves at a gallop up the road edge; removed when out of the fight
 				_release(i); continue
@@ -529,7 +557,7 @@ func _charge() -> void:
 					var gx := x[i] - x[j]; var gd := d[j] - d[i]
 					if gd > -0.75 and gd < 2.4 and absf(gx) < 0.74:
 						var side := signf(gx) if absf(gx) > 0.03 else 1.0; var need := 0.74 - absf(gx); var near := clampf(2.2 - gd, 0.2, 1.0)
-						x[i] = clampf(x[i] + side * minf(need, 3.0 * near * DT), -3.2, 3.2); x[j] = clampf(x[j] - side * minf(need, 3.0 * near * DT), -2.9, 2.9)
+						x[i] = clampf(x[i] + side * minf(need, 5.0 * near * DT), -3.2, 3.2); x[j] = clampf(x[j] - side * minf(need, 5.0 * near * DT), -2.9, 2.9)
 			for j: int in s.m:
 				if j != i and alive[j] and absf(d[j] - d[i]) < 1.1 and absf(x[i] - x[j]) < 0.5: x[i] = clampf(x[i] + (1.0 if x[i] > x[j] or x[i] == x[j] and i > j else -1.0) * minf(0.25, 0.5 - absf(x[i] - x[j])) * 0.5, -3.2, 3.2)
 			for j in n:
@@ -551,9 +579,11 @@ func _separate() -> void:
 			for b in range(maxi(0, gx - 1), mini(GX, gx + 2)):
 				var j := head[a * GX + b]
 				while j >= 0:
-					if j != i and alive[j] and st[j] != St.CHARGE and st[j] != St.LIFT and (foe[i] or foe[j]):
+					if j != i and alive[j] and st[j] != St.CHARGE and st[j] != St.LIFT:
 						var dx := x[i] - x[j]; var dd := d[i] - d[j]; var m: float = ri + float(K[kind[j]].radius); var l2 := dx * dx + dd * dd
-						if l2 < m * m and l2 > 1e-7:
+						if not foe[i] and not foe[j]: # comrades close up, but never into one another
+							if l2 < m * m * 0.36: var o := m * 0.6 - sqrt(l2); ox += (1.0 if dx > 0.0 or dx == 0.0 and i > j else -1.0) * o * 0.4; od += signf(dd) * o * 0.2
+						elif l2 < m * m and l2 > 1e-7:
 							var l := sqrt(l2); var w := 0.5 if foe[i] == foe[j] else (0.9 if foe[i] else 0.06)
 							if kind[i] == Kind.GIANT and kind[j] != Kind.GIANT: w *= 0.3
 							elif kind[j] == Kind.GIANT and kind[i] != Kind.GIANT: w = minf(1.0, w * 1.7)
@@ -604,7 +634,7 @@ func _arcane(i: int, t: int, s: Dictionary) -> void:
 	## Straight arrows. One volley hurts an enemy once, with the highest value that reaches him.
 	var a := atan2(x[t] - x[i], d[t] - d[i]); var vol := {}; var fan := [[0.0, [1.0, 0.7]]]
 	if s.etier == 2: fan += [[0.21, [0.5]], [-0.21, [0.5]]]
-	for f: Array in fan: bolts.append({"x": x[i], "d": d[i], "vx": sin(a + f[0]) * 13.0, "vd": cos(a + f[0]) * 13.0, "t": 0.0, "mult": f[1].duplicate(), "vol": vol, "own": {}, "dmg": float(K[s.kind].dmg)})
+	for f: Array in fan: bolts.append({"x": x[i], "d": d[i], "vx": sin(a + f[0]) * 13.0, "vd": cos(a + f[0]) * 13.0, "t": 0.0, "mult": f[1].duplicate(), "vol": vol, "own": {}, "dmg": float(K[s.kind].dmg) * float(s.get("force", 1.0))})
 
 func _magic() -> void:
 	var w := 0
@@ -637,7 +667,7 @@ func _magic() -> void:
 			if p.has("own"): # the player's stones fall on the garrison
 				for j in n: if not foe[j] and alive[j] and (x[j] - p.x1) ** 2 + (d[j] - p.d1) ** 2 < 0.42: hurt(j, 34.0, p.x1, p.d1 + 0.05, Kind.CATAPULT, 0.8)
 				continue
-			for j: int in _around(p.x1, p.d1, K[Kind.CATAPULT].splash, 8, {}): hurt(j, K[Kind.CATAPULT].dmg, p.x1, p.d1 - 0.3, Kind.CATAPULT, 1.6)
+			for j: int in _around(p.x1, p.d1, K[Kind.CATAPULT].splash, 8, {}): hurt(j, K[Kind.CATAPULT].dmg * float(p.get("force", 1.0)), p.x1, p.d1 - 0.3, Kind.CATAPULT, 1.6)
 			continue
 		stones[w] = p; w += 1
 	stones.resize(w); w = 0
@@ -664,7 +694,7 @@ func _catapult(_id: int, s: Dictionary) -> void:
 	st_t[i] += DT; x[i] = cell_x(s.cell); d[i] = cell_d(s.cell)
 	if st[i] == St.ATTACK:
 		if not fired[i] and st_t[i] >= 0.65:
-			fired[i] = 1; var o: Vector2 = s.aim; stones.append({"x0": x[i] - sin(yaw[i]) * 0.53, "d0": d[i] + cos(yaw[i]) * 0.53, "x1": o.x, "d1": o.y, "t": 0.0, "dur": clampf(o.distance_to(Vector2(x[i], d[i])) / 8.0, 0.55, 0.95)}); events.append([Ev.THROW, x[i], d[i], 0])
+			fired[i] = 1; var o: Vector2 = s.aim; stones.append({"x0": x[i] - sin(yaw[i]) * 0.53, "d0": d[i] + cos(yaw[i]) * 0.53, "x1": o.x, "d1": o.y, "t": 0.0, "dur": clampf(o.distance_to(Vector2(x[i], d[i])) / 8.0, 0.55, 0.95), "force": float(s.get("force", 1.0))}); events.append([Ev.THROW, x[i], d[i], 0])
 		if st_t[i] >= 1.3: _state(i, St.IDLE)
 		_turn(i, atan2(s.aim.x - x[i], d[i] - s.aim.y), 6.0); return
 	if st[i] != St.IDLE and st_t[i] > 0.2: _state(i, St.IDLE)
@@ -681,8 +711,8 @@ func _catapult(_id: int, s: Dictionary) -> void:
 					j = nxt[j]
 			if c == 0: continue
 			var q := Vector2(sx / c, sd / c); var l := q.distance_to(Vector2(x[i], d[i])); var v := c - q.y * 0.05
-			if l >= float(P.min) and l <= float(P.range) and v > bv: bv = v; best = q
-	if bv > 0.0: s.aim = best; s.cd = P.period; _state(i, St.ATTACK)
+			if l >= float(P.min) and l <= float(P.range) + float(s.get("far", 0.0)) and v > bv: bv = v; best = q
+	if bv > 0.0: s.aim = best; s.cd = P.period * float(s.get("haste", 1.0)); _state(i, St.ATTACK)
 	else: s.cd = 0.15
 
 func _finish() -> void:

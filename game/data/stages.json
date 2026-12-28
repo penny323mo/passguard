@@ -10,9 +10,9 @@
    {"t": 46.0, "foes": [["general", 2.0, 1, 1]], "card": "tornado", "say": "tip_general"}, 
    {"t": 54.0, "foes": [["general", 4.0, 1, 1]], "card": "hero"}, 
    {"t": 61.0, "foes": [["light", 3.0, 3, 2]]}]},
- "A02": {"grit": 1.2, "mode": "A", "scene": "forest", "gate": 5, "seed": 102, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": [], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
+ "A02": {"ground": {"R2": "hill"}, "grit": 1.2, "mode": "A", "scene": "forest", "gate": 5, "seed": 102, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": [], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
    {"t": 0.0, "foes": [["light", 1.6, 3, 1, -5.0], ["light", 4.4, 3, 1, -5.0]], "card": "thunder"}, 
-   {"t": 7.0, "foes": [["light", 3.0, 3, 2]], "card": "fire"}, 
+   {"say": "tip_soil", "t": 7.0, "foes": [["light", 3.0, 3, 2]], "card": "fire"}, 
    {"t": 13.0, "foes": [["axe", 1.6, 3, 2]], "card": "hero"}, 
    {"t": 17.0, "foes": [["axe", 4.4, 3, 2]], "card": "ice"}, 
    {"t": 23.0, "foes": [["light", 3.0, 3, 4]], "card": "arcane"}, 
@@ -24,10 +24,10 @@
    {"t": 60.0, "foes": [["general", 3.0, 1, 1]], "card": "ice", "say": "tip_general"}, 
    {"t": 66.0, "foes": [["light", 1.6, 3, 3], ["light", 4.4, 3, 3]], "card": "hero"}, 
    {"t": 74.0, "foes": [["axe", 3.0, 3, 3]]}]},
- "A03": {"grit": 1.4, "mode": "A", "scene": "forest", "gate": 5, "seed": 103, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": ["ice"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
+ "A03": {"ground": {"F3": "hill", "R5": "rubble"}, "grit": 1.4, "mode": "A", "scene": "forest", "gate": 5, "seed": 103, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": ["ice"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
    {"t": 0.0, "foes": [["light", 3.0, 3, 2, -5.0]], "card": "arcane"}, 
    {"t": 7.0, "foes": [["giant", 2.0, 1, 1]], "card": "hero"}, 
-   {"t": 13.0, "foes": [["giant", 4.0, 1, 1]], "card": "thunder"}, 
+   {"say": "tip_chord", "t": 13.0, "foes": [["giant", 4.0, 1, 1]], "card": "thunder"}, 
    {"t": 19.0, "foes": [["light", 1.6, 3, 3], ["light", 4.4, 3, 3]], "card": "fire"}, 
    {"t": 26.0, "foes": [["giant", 3.0, 2, 1]], "card": "hero"}, 
    {"t": 33.0, "foes": [["axe", 3.0, 3, 3]], "card": "ice"}, 
@@ -39,7 +39,7 @@
    {"t": 70.0, "foes": [["general", 2.0, 1, 1]], "card": "hero", "say": "tip_general"}, 
    {"t": 75.0, "foes": [["light", 4.0, 3, 4]], "card": "ice"}, 
    {"t": 82.0, "foes": [["giant", 4.0, 1, 1], ["axe", 2.0, 3, 2]]}]},
- "A04": {"grit": 1.1, "mode": "A", "scene": "fort", "gate": 5, "seed": 104, "due": 20, "start": [["hero", "R3"], ["hero", "R4"]], "hand": ["thunder"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
+ "A04": {"ground": {"F2": "hill", "R3": "well", "R4": "rubble"}, "grit": 1.1, "mode": "A", "scene": "fort", "gate": 5, "seed": 104, "due": 20, "start": [["hero", "R3"], ["hero", "R4"]], "hand": ["thunder"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
    {"t": 0.0, "foes": [["light", 3.0, 3, 2, -5.0]], "card": "fire"}, 
    {"t": 6.0, "foes": [["axe", 3.0, 3, 1]], "card": "hero"}, 
    {"t": 12.0, "foes": [["light", 3.0, 3, 4]], "card": "ice"}, 
@@ -54,7 +54,7 @@
    {"t": 70.0, "foes": [["light", 3.0, 3, 4], ["light", 3.0, 3, 4, 2.0]], "card": "hero"}, 
    {"t": 78.0, "foes": [["general", 2.5, 1, 1], ["axe", 4.0, 3, 2]], "card": "tornado"}, 
    {"t": 85.0, "foes": [["axe", 3.0, 3, 3]]}]},
- "A05": {"grit": 1.5, "mode": "A", "scene": "fort", "gate": 5, "seed": 105, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": ["fire"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
+ "A05": {"ground": {"F4": "hill", "F2": "well", "R3": "rubble"}, "grit": 1.5, "mode": "A", "scene": "fort", "gate": 5, "seed": 105, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": ["fire"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
    {"t": 0.0, "foes": [["light", 1.5, 3, 2, -5.0]], "card": "ice"}, 
    {"t": 5.0, "foes": [["light", 4.5, 3, 2]], "card": "thunder"}, 
    {"t": 11.0, "foes": [["axe", 1.5, 3, 2]], "card": "hero"}, 
@@ -72,7 +72,7 @@
    {"t": 76.0, "foes": [["light", 1.5, 3, 4]], "card": "tornado"}, 
    {"t": 83.0, "foes": [["axe", 1.5, 3, 3], ["axe", 4.5, 3, 3]], "card": "hero"}, 
    {"t": 91.0, "foes": [["giant", 3.0, 2, 1]]}]},
- "A06": {"grit": 1.1, "mode": "A", "scene": "fort", "gate": 5, "seed": 106, "due": 20, "start": [["hero", "R2"], ["hero", "R3"], ["hero", "R4"]], "hand": ["ice"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
+ "A06": {"ground": {"F1": "hill", "F5": "hill", "R3": "well", "F3": "rubble"}, "grit": 1.1, "mode": "A", "scene": "fort", "gate": 5, "seed": 106, "due": 20, "start": [["hero", "R2"], ["hero", "R3"], ["hero", "R4"]], "hand": ["ice"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
    {"t": 0.0, "foes": [["light", 1.6, 3, 2, -5.0], ["light", 4.4, 3, 2, -5.0]], "card": "thunder"}, 
    {"t": 7.0, "foes": [["axe", 3.0, 3, 2]], "card": "arcane"}, 
    {"t": 13.0, "foes": [["light", 3.0, 3, 4]], "card": "hero"}, 
@@ -94,7 +94,7 @@
    {"say": "tip_works", "t": 8.0, "foes": [["light", 4.0, 3, 2]], "card": "catapult"}, 
    {"t": 16.0, "foes": [["axe", 2.0, 3, 2]], "card": "guard", "say": "tip_merge"}, 
    {"t": 17.0, "foes": [["axe", 4.0, 3, 2]], "card": "guard"}, 
-   {"t": 23.0, "foes": [["light", 3.0, 3, 3]], "card": "cavalry"}, 
+   {"say": "tip_bond", "t": 23.0, "foes": [["light", 3.0, 3, 3]], "card": "cavalry"}, 
    {"t": 30.0, "foes": [["giant", 4.0, 1, 1]], "card": "archer"}, 
    {"t": 36.0, "foes": [["light", 1.6, 3, 2], ["light", 4.4, 3, 2]], "card": "archer"}, 
    {"t": 42.0, "foes": [["axe", 3.0, 3, 2]], "card": "catapult"}, 
@@ -102,9 +102,9 @@
    {"t": 57.0, "foes": [["light", 1.8, 3, 3]], "card": "guard"}, 
    {"t": 61.0, "foes": [["axe", 4.0, 3, 2]]}, 
    {"t": 66.0, "foes": [["giant", 2.0, 1, 1]]}]},
- "B02": {"mode": "B", "scene": "forest", "gate": 5, "seed": 202, "due": 20, "start": [["archer", "R2"], ["archer", "R4"]], "hand": ["guard"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
+ "B02": {"ground": {"R4": "hill"}, "mode": "B", "scene": "forest", "gate": 5, "seed": 202, "due": 20, "start": [["archer", "R2"], ["archer", "R4"]], "hand": ["guard"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
    {"t": 0.0, "foes": [["light", 2.0, 3, 2, -5.0]], "card": "guard"}, 
-   {"t": 6.0, "foes": [["light", 4.0, 3, 3]], "card": "archer"}, 
+   {"say": "tip_soil", "t": 6.0, "foes": [["light", 4.0, 3, 3]], "card": "archer"}, 
    {"t": 13.0, "foes": [["light", 1.5, 3, 3], ["light", 3.0, 3, 3], ["light", 4.5, 3, 3]], "card": "catapult"}, 
    {"t": 21.0, "foes": [["axe", 2.0, 3, 3]], "card": "guard"}, 
    {"t": 25.0, "foes": [["axe", 4.0, 3, 4]], "card": "archer"}, 
@@ -116,7 +116,7 @@
    {"t": 65.0, "foes": [["general", 2.0, 1, 1]], "card": "guard", "say": "tip_general"}, 
    {"t": 70.0, "foes": [["light", 3.0, 3, 4], ["light", 4.5, 3, 4]], "card": "archer"}, 
    {"t": 78.0, "foes": [["axe", 1.6, 3, 3], ["axe", 4.4, 3, 3]]}]},
- "B03": {"grit": 1.15, "mode": "B", "scene": "forest", "gate": 5, "seed": 203, "due": 20, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": ["catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
+ "B03": {"ground": {"R3": "hill", "F3": "well"}, "mode": "B", "scene": "forest", "gate": 5, "seed": 203, "due": 20, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": ["catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
    {"t": 0.0, "foes": [["light", 3.0, 3, 3, -5.0]], "card": "guard"}, 
    {"t": 7.0, "foes": [["giant", 2.0, 1, 1]], "card": "archer"}, 
    {"t": 12.0, "foes": [["light", 4.0, 3, 4]], "card": "catapult"}, 
@@ -132,7 +132,7 @@
    {"t": 75.0, "foes": [["general", 3.0, 1, 1]], "card": "guard", "say": "tip_general"}, 
    {"t": 80.0, "foes": [["light", 1.5, 3, 4], ["light", 4.5, 3, 4]], "card": "archer"}, 
    {"t": 88.0, "foes": [["giant", 3.0, 2, 1], ["axe", 1.5, 3, 3]]}]},
- "B04": {"grit": 1.05, "mode": "B", "scene": "fort", "gate": 5, "seed": 204, "due": 20, "start": [["archer", "R2"], ["archer", "R3"], ["guard", "F3"]], "hand": ["guard", "catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
+ "B04": {"ground": {"R1": "hill", "F3": "well", "R3": "rubble"}, "grit": 1.05, "mode": "B", "scene": "fort", "gate": 5, "seed": 204, "due": 20, "start": [["archer", "R2"], ["archer", "R3"], ["guard", "F3"]], "hand": ["guard", "catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
    {"t": 0.0, "foes": [["light", 3.0, 3, 3, -5.0]], "card": "archer"}, 
    {"t": 6.0, "foes": [["axe", 3.0, 3, 2]], "card": "guard"}, 
    {"t": 12.0, "foes": [["light", 2.3, 3, 4], ["light", 3.7, 3, 4]], "card": "guard"}, 
@@ -147,7 +147,7 @@
    {"t": 77.0, "foes": [["general", 2.0, 1, 1]], "card": "catapult"}, 
    {"t": 82.0, "foes": [["light", 2.0, 3, 4], ["light", 3.0, 3, 4], ["light", 4.0, 3, 4]], "card": "cavalry"}, 
    {"t": 90.0, "foes": [["giant", 2.0, 1, 1], ["giant", 4.0, 1, 1], ["axe", 3.0, 3, 3]]}]},
- "B05": {"grit": 1.15, "mode": "B", "scene": "fort", "gate": 5, "seed": 205, "due": 20, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"]], "hand": ["guard"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
+ "B05": {"ground": {"F2": "hill", "F4": "well", "R4": "rubble"}, "mode": "B", "scene": "fort", "gate": 5, "seed": 205, "due": 20, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"]], "hand": ["guard"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
    {"t": 0.0, "foes": [["light", 1.5, 3, 3, -5.0]], "card": "archer"}, 
    {"t": 5.0, "foes": [["light", 4.5, 3, 3]], "card": "guard"}, 
    {"t": 11.0, "foes": [["axe", 1.5, 3, 3]], "card": "catapult"}, 
@@ -164,7 +164,7 @@
    {"t": 74.0, "foes": [["light", 1.5, 3, 4], ["light", 1.5, 3, 4, 1.5]], "card": "guard"}, 
    {"t": 80.0, "foes": [["light", 4.5, 3, 4], ["light", 4.5, 3, 4, 1.5]], "card": "cavalry"}, 
    {"t": 88.0, "foes": [["axe", 1.5, 3, 3], ["giant", 3.0, 2, 1], ["axe", 4.5, 3, 3]]}]},
- "B06": {"mode": "B", "scene": "fort", "gate": 5, "seed": 206, "due": 20, "start": [["archer", "R2"], ["archer", "R3"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"]], "hand": ["guard", "catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
+ "B06": {"ground": {"R2": "hill", "F3": "well", "F5": "rubble", "R4": "rubble"}, "mode": "B", "scene": "fort", "gate": 5, "seed": 206, "due": 20, "start": [["archer", "R2"], ["archer", "R3"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"]], "hand": ["guard", "catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
    {"t": 0.0, "foes": [["light", 2.0, 3, 3, -5.0], ["light", 4.0, 3, 3, -5.0]], "card": "guard"}, 
    {"t": 7.0, "foes": [["axe", 3.0, 3, 3]], "card": "archer"}, 
    {"t": 13.0, "foes": [["light", 1.5, 3, 3], ["light", 4.5, 3, 3]], "card": "guard"}, 
@@ -217,7 +217,7 @@
    {"t": 80.0, "ride": 0}, 
    {"t": 98.0, "units": [["archer", "R2"], ["guard", "F3"]]}, 
    {"t": 118.0, "ride": 0}], "boss": {"col": 0, "hp": 0, "t": 16}},
- "E01": {"grit": 1.1, "mode": "B", "endless": true, "scene": "fort", "gate": 5, "seed": 901, "due": 9.0, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": ["guard", "archer"], "waves": [
+ "E01": {"ground": {"R3": "hill", "F2": "well", "F4": "rubble"}, "grit": 1.1, "mode": "B", "endless": true, "scene": "fort", "gate": 5, "seed": 901, "due": 9.0, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": ["guard", "archer"], "waves": [
    {"t": 4.0, "foes": [["light", 2.0, 3, 1]], "hp": 1.0, "card": "archer", "due": 9.0}, 
    {"t": 12.0, "foes": [["light", 2.0, 3, 1]], "hp": 1.099, "card": "guard", "due": 9.0}, 
    {"t": 20.0, "foes": [["light", 1.4, 3, 1]], "hp": 1.214, "card": "catapult", "due": 9.0}, 

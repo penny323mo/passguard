@@ -54,6 +54,11 @@ func step(b: Battle) -> void:
 			for i in s.n: if s.foe[i] and s.alive[i] and s.d[i] < 2.5: b.play(h.uid, -1, clampi(int(floor(s.x[i] + 2.5)), 0, 4)); return
 		elif Battle.UNIT.has(card):
 			var base := 0 if card == "guard" else 5; var order := [hot, 2, 1, 3, 0, 4]
+			if works: # an eye for the ground: the best free cell for this kind
+				var best := -1; var bv := -99.0
+				for c in 10:
+					var v := _worth(b, Battle.UNIT[card], c, hot, w); if s.squad_at(c) < 0 and v > bv and b.why_not(card, c, -1) == "": bv = v; best = c
+				if best >= 0 and b.play(h.uid, best, -1) == "": return
 			for c: int in order: if s.squad_at(base + c) < 0 and b.play(h.uid, base + c, -1) == "": return
 			if card != "catapult":
 				for c: int in order: if s.squad_at(5 - base + c) < 0 and b.play(h.uid, 5 - base + c, -1) == "": return
@@ -78,6 +83,16 @@ func step(b: Battle) -> void:
 		var c := (0 if k == Sim.Kind.GUARD else 5) + to
 		if worst >= 0 and w[to] > wv * 1.5 + 1.0 and s.squad_at(c) < 0: _move(b, worst, c); return
 
+func _worth(b: Battle, kind: int, c: int, hot: int, w: Array) -> float:
+	var s := b.sim; var shield := kind == Sim.Kind.GUARD; var g: int = s.soil[c]; var v: float = -0.6 * [hot, 2, 1, 3, 0, 4].find(c % 5) + (4.0 if (c < 5) == shield else 0.0)
+	if g == Sim.Soil.HILL and not shield: v += 1.5
+	elif g == Sim.Soil.WELL: v += 0.5 if shield else 0.2
+	elif g == Sim.Soil.RUBBLE: v -= 1.2 if not shield else 0.6
+	for o in [-1, 1]:
+		var q: int = s.squad_at(c + o) if c + o >= 0 and c + o < 10 and (c + o) / 5 == c / 5 else -1
+		if q >= 0 and shield and s.squads[q].kind == Sim.Kind.GUARD: v += 0.8
+	if c >= 5 and not shield: var q := s.squad_at(c - 5); if q >= 0 and s.squads[q].kind == Sim.Kind.GUARD: v += 0.8
+	return v
 ## Attack mode. A push needs enough orders saved to send two squads together.
 var pushing := 0; var lane := 2
 func _attack(b: Siege) -> void:

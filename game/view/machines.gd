@@ -38,6 +38,15 @@ func _stand(l: Array) -> void:
 		r.position = Vector3(w.x, (grow - 1.0) * 0.45 if k == Sim.STAKES else 0.0, -w.d); r.rotation = Vector3(-0.16 * hit * sin(hit * 24.0), 0, 0); r.scale = Vector3(1.08, 1.35, 1.25) if k == Sim.STAKES else Vector3.ONE * (0.4 + 0.6 * grow)
 		if k != Sim.STAKES: r.get_child(0).material_override.albedo_color = Color(0.82, 0.80, 0.78).lerp(Color(0.25, 0.2, 0.18), clampf(float(w.lit) * 0.4, 0.0, 1.0) if k == Sim.OIL else 0.0)
 	for k in 3: for q in range(n[k], built[k].size()): built[k][q].visible = false
+## What each cell of the board stands on (PG-REQ-142)
+var floors: Array[Node] = []; var floored: Sim
+func _floor(s: Sim) -> void:
+	for n: Node in floors: n.queue_free()
+	floors.clear(); floored = s; if not s.bonded: return
+	for c in 10:
+		if s.soil[c] == Sim.Soil.PLAIN: continue
+		var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(1.2, 1.2 / sin(deg_to_rad(55.0))); m.mesh = p; m.position = Vector3(s.cell_x(c), 0.008, -s.cell_d(c)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var t := StandardMaterial3D.new(); t.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; t.albedo_texture = load("res://assets/env/soil_%s.png" % Battle.SOIL[s.soil[c]]); t.albedo_color = Color(0.80, 0.78, 0.76); t.render_priority = -3; m.material_override = t; add_child(m); floors.append(m)
 ## While the player carries a piece of work: where it would stand, green light or red.
 func plan(k: int, p: int, good: bool) -> void:
 	if spot == null: spot = mark(3, Color.WHITE)
@@ -78,13 +87,15 @@ func danger(l: Array, s: Sim, k: float) -> void:
 		cells[i].visible = i < l.size()
 		if i < l.size(): cells[i].position = Vector3(s.cell_x(l[i]), 0.028, -s.cell_d(l[i])); cells[i].scale = Vector3(0.62, 1, 0.62); cells[i].material_override.set_shader_parameter("k", k)
 func clear() -> void:
-	plan(0, -1, false); shaken.clear(); _stand([])
+	plan(0, -1, false); shaken.clear(); _stand([]); for n: Node in floors: n.queue_free()
+	floors.clear(); floored = null
 	for c: Node3D in cells: c.visible = false
 	for l: Array in live: l[0].visible = false
 	live.clear(); column.visible = false
 func refresh(s: Sim, alpha: float, dt: float) -> void:
 	for k: Vector2 in shaken.keys(): shaken[k] -= dt * 3.0; if shaken[k] <= 0.0: shaken.erase(k)
-	_stand(s.works); var w := 0
+	_stand(s.works); if floored != s: _floor(s)
+	var w := 0
 	for l: Array in live:
 		l[1] += dt; l[0].material_override.set_shader_parameter("k", minf(1.0, l[1] / l[2])); l[0].material_override.set_shader_parameter("fade", clampf((l[2] + 0.12 - l[1]) / 0.12, 0.0, 1.0))
 		if l[1] >= l[2] + 0.12: l[0].visible = false; continue

@@ -202,6 +202,8 @@ func event(e: Array) -> void:
 		Sim.Ev.KINDLE: # the whole pool goes up at once
 			lamp(p + Vector3(0, 0.7, 0), Color(1.0, 0.45, 0.12), 3.6, 4.0, 0.7); ring(p, Color(1.0, 0.55, 0.2, 0.9), 2.2, 0.35)
 			for i in 9: var a := i * TAU / 9.0; stand(p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.1, 0.55), rng.randf_range(0.5, 0.9), 0.9, rng.randf_range(1.2, 1.9), Color(1, 1, 1, 1), FLAME, 0.0)
+		Sim.Ev.BOND: # two squads close ranks
+			var c: Color = [Color(0.45, 0.78, 1.0, 0.9), Color(1.0, 0.80, 0.40, 0.9), Color(0.82, 0.55, 1.0, 0.9)][0 if e[3] & 1 else (1 if e[3] & 2 else 2)]; ring(p, c, 1.5, 0.4); lamp(p + Vector3(0, 0.6, 0), c, 1.6, 1.6, 0.4)
 		Sim.Ev.FALLIN: dust(p, 7, 1.2); shatter(p, 4)
 		Sim.Ev.BOOM: # a stone lands: no fire, only its weight. Dust leaps up and rolls outwards, broken pieces fly and bounce
 			lamp(p + Vector3(0, 0.3, 0), Color(1.0, 0.70, 0.40), 1.8, 1.4, 0.16); lay(p, 3.6, 2.2, 2.4, Color(1, 1, 1, 0.95), CRACK); ring(p, Color(0.95, 0.84, 0.66, 0.55), 3.0, 0.34); shatter(p, 16)

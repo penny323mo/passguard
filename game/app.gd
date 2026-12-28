@@ -215,7 +215,7 @@ func _process(dt: float) -> void:
 	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.danger(b.boss.get("cells", []), b.sim, clampf(1.0 - float(b.boss.get("t", 0.0)) / Battle.WARN, 0.0, 1.0)); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
 		fx.breach(DOOR); sfx.play("breach"); jolt = 1.0
-	falls = maxf(0.0, falls - dt); _watch()
+	falls = maxf(0.0, falls - dt); _watch(); _ties()
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	var want := 1.0 if held >= 0 or hud and hud.sel >= 0 else 0.0
@@ -295,6 +295,20 @@ func _step() -> void:
 # ------------------------------------------------------------ one finger: cards from the hand, squads on the field at any time
 func ground(p: Vector2) -> Vector2:
 	var o := cam.project_ray_origin(p); var r := cam.project_ray_normal(p); var q := o + r * (-o.y / minf(r.y, -0.01)); return Vector2(q.x, -q.z)
+## The lights between squads that stand well together (PG-REQ-143), and what a cell is good for while something is carried over it
+var tied := ""; var told := -1
+func _ties() -> void:
+	var s := b.sim; var side := PackedFloat32Array(); side.resize(10); var back := PackedFloat32Array(); back.resize(5)
+	if s.bonded:
+		var at: Array = range(10).map(func(c: int) -> Dictionary: var q := s.squad_at(c); return s.squads[q] if q >= 0 else {})
+		for c in 10:
+			if at[c].is_empty(): continue
+			if c % 5 < 4 and not at[c + 1].is_empty(): side[c] = 1.0 if int(at[c].get("bond", 0)) & 1 and int(at[c + 1].get("bond", 0)) & 1 else (2.0 if int(at[c].get("bond", 0)) & 4 and int(at[c + 1].get("bond", 0)) & 4 and at[c].el != at[c + 1].el else 0.0)
+			if c >= 5 and int(at[c].get("bond", 0)) & 2: back[c - 5] = 1.0
+	var k := str(side, back); if k != tied: tied = k; env.grid_mat.set_shader_parameter("side", side); env.grid_mat.set_shader_parameter("back", back)
+func _tell(c: int) -> void:
+	if c == told: return
+	told = c; if c >= 0 and b.sim.bonded and b.sim.soil[c] > 0: hud.complain(Tx.t("soil_" + Battle.SOIL[b.sim.soil[c]]))
 func _lit(c: int, state := 0.0) -> void: env.grid_mat.set_shader_parameter("lit", Vector4(c % 5, c / 5, state, 0) if c >= 0 else Vector4(-1, -1, 0, 0))
 func _let_go() -> void:
 	if held >= 0: var o: int = b.sim.squads[held].origin; b.drop(held, b.sim.cell_x(o), b.sim.cell_d(o)); held = -1
@@ -347,12 +361,12 @@ func cast(col: int) -> void: if b.cast(col): hud.say(Tx.t("skill_" + b.army.lead
 func _hover_squad(g: Vector2) -> void:
 	var c := b.sim.cell_at(g.x, g.y); var st := 0.0
 	if c >= 0: var o := b.sim.squad_at(c, held); st = 1.0 if o >= 0 and b.sim.squads[o].kind == b.sim.squads[held].kind and b.sim.squads[o].tier == 1 and b.sim.squads[held].tier == 1 and b.sim.squads[o].kind in [Sim.Kind.ARCHER, Sim.Kind.GUARD] else 0.0
-	_lit(c, st)
+	_lit(c, st); _tell(c)
 func _target(p: Vector2) -> Vector2i: # cell and column under the card; the column cards reach the whole field
 	var g := ground(p + Vector2(0, -40)); return Vector2i(b.sim.cell_at(g.x, g.y), clampi(int(floor(g.x + 2.5)), 0, 4) if absf(g.x) < 2.9 and g.y > -0.3 else -1)
 func _hover_card(p: Vector2) -> void:
 	var i := b.find(hud.sel); if i < 0: return
-	var card: String = b.hand[i].card; var t := _target(p); var wide := card in Battle.LANE; hud.hover = -1 if wide else t.x; hud.bad = b.why_not(card, t.x, t.y); machines.aim(t.y if wide else -1)
+	var card: String = b.hand[i].card; var t := _target(p); var wide := card in Battle.LANE; hud.hover = -1 if wide else t.x; hud.bad = b.why_not(card, t.x, t.y); _tell(-1 if wide else t.x); machines.aim(t.y if wide else -1)
 func _play_card(p: Vector2) -> void:
 	var u := hud.sel; var t := _target(p); var i := b.find(u); var toss := hud.hold > 0.5 and hud.bin().has_point(p); hud.sel = -1; hud.hover = -1; hud.hold = 0.0; machines.aim(-1)
 	if i < 0: return

@@ -189,7 +189,7 @@ func _init() -> void:
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	_works(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+	_works(); _ground(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 ## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
 func _works() -> void: # PG-REQ-141: what is built on the road
 	var K := Sim.Kind; var gone := [{"t": 170, "foes": [["light", 5, 1, 1]]}]
@@ -207,6 +207,24 @@ func _works() -> void: # PG-REQ-141: what is built on the road
 		again_b.step(); again_b.sim.events.clear()
 	ok("REQ-141-save-and-replay-agree", same and c.state_hash() == b.state_hash() and again_b.state_hash() == b.state_hash() and b.log.size() == 2)
 	ok("REQ-141-attackers-do-not-build", Siege.make(conf, "C01", stages.C01.duplicate(true)).build(0, 7) == "gone")
+func on(ground: Dictionary, start: Array, mode := "B") -> Battle: return Battle.new(conf, "A01", {"mode": mode, "gate": 5, "seed": 5, "due": 20, "start": start, "hand": [], "waves": [{"t": 170, "foes": [["light", 5, 1, 1]]}], "ground": ground})
+func _ground() -> void: # PG-REQ-142, 143: where a squad stands, and beside whom
+	var K := Sim.Kind; var hit := [0.0, 0.0]; var far := [0.0, 0.0]; var shots := [0, 0]
+	for q in 2:
+		var b := on({"R3": "hill"} if q else {}, [["hero", "R3"]]); var f := foe(b, K.GIANT, 0.0, 8.6); b.sim.spd[f] = 0.0; run(b, 2.0); far[q] = 270.0 - b.sim.hp[f]; b.sim.d[f] = 5.0; b.sim.hp[f] = 270.0; run(b, 2.3); hit[q] = 270.0 - b.sim.hp[f]
+	ok("REQ-142-hill-reaches-further-and-hits-harder", far[0] == 0.0 and far[1] > 0.0 and is_equal_approx(hit[1] / hit[0], 1.25), "%s %s" % [far, hit])
+	var b := on({"F3": "hill"}, [["guard", "F3"]]); run(b, 0.2); ok("REQ-142-a-hill-is-for-those-who-shoot", b.sim.squads[b.sim.squad_at(2)].force == 1.0)
+	b = on({"R3": "well"}, [["archer", "R3"], ["archer", "R1"]]); for i in b.sim.n: b.sim.hp[i] = 10.0
+	run(b, 5.1); var s: Dictionary = b.sim.squads[b.sim.squad_at(7)]; var t: Dictionary = b.sim.squads[b.sim.squad_at(5)]; ok("REQ-142-well-heals", b.sim.hp[s.m[0]] > 14.0 and b.sim.hp[t.m[0]] == 10.0, "%.1f" % b.sim.hp[s.m[0]]); run(b, 60.0); ok("REQ-142-well-never-overfills", b.sim.hp[s.m[0]] == 36.0)
+	for q in 2:
+		b = on({"R3": "rubble"} if q else {}, [["archer", "R3"]]); var f := foe(b, K.GIANT, 0.0, 5.0); b.sim.spd[f] = 0.0; shots[q] = run(b, 12.0).filter(func(e: Array) -> bool: return e[0] == Sim.Ev.SHOT).size()
+	ok("REQ-142-rubble-is-slow", shots[1] < shots[0], str(shots))
+	b = on({}, [["guard", "F2"], ["guard", "F3"], ["guard", "F5"], ["archer", "R2"], ["archer", "R4"]]); var ev := run(b, 0.2); var at := func(c: int) -> Dictionary: return b.sim.squads[b.sim.squad_at(c)]
+	ok("REQ-143-shields-side-by-side", at.call(1).ward == 0.75 and at.call(2).ward == 0.75 and at.call(4).ward == 1.0 and ev.filter(func(e: Array) -> bool: return e[0] == Sim.Ev.BOND).size() == 3); ok("REQ-143-archers-behind-shields", at.call(6).haste == 0.85 and at.call(8).haste == 1.0)
+	var i: int = at.call(1).m[0]; var h0: float = b.sim.hp[i]; b.sim.hurt(i, 20.0, b.sim.x[i], b.sim.d[i] - 1.0, 0); ok("REQ-143-the-wall-takes-less", is_equal_approx(h0 - b.sim.hp[i], 15.0), "%.1f" % (h0 - b.sim.hp[i]))
+	b.sim.cmd_lift(b.sim.squad_at(2)); run(b, 0.1); ok("REQ-143-broken-when-one-leaves", at.call(1).ward == 1.0)
+	b = on({}, [["hero", "R2"], ["hero", "R3"], ["hero", "R4"]], "A"); b.sim.cmd_enchant(b.sim.squad_at(6), 0); b.sim.cmd_enchant(b.sim.squad_at(7), 0); b.sim.cmd_enchant(b.sim.squad_at(8), 2); run(b, 1.2); at = func(c: int) -> Dictionary: return b.sim.squads[b.sim.squad_at(c)]; ok("REQ-143-two-elements-ring", at.call(6).force == 1.0 and at.call(7).force == 1.25 and at.call(8).force == 1.25)
+	ok("REQ-142-attackers-face-none", not Siege.make(conf, "C01", stages.C01.duplicate(true)).sim.bonded)
 func late(id: String) -> Dictionary: return {} if id[2] != "6" else {"lead": "su", "lv": {"archer": 3, "guard": 3, "lancer": 3, "hero": 3, "catapult": 3, "light": 3, "axe": 3, "giant": 3, "general": 3}, "raid": false, "foe": 140}
 func _stages() -> void: # every stage: doing nothing loses, two different plans win
 	var b: Battle
