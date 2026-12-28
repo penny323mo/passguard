@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.7：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.8：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,7 +40,9 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一版 v1.5.8（未發佈）
+## v1.5.8：飛箭、陣亡及兵的暗位（EVD-107，PG-REQ-131）
+- 陣亡的兵先貼平，再隨塵土消失；以前沉入地面時會露出豎起的衣物碎片。
+- 發佈前本機測試：腳本 27、戰鬥及介面 187、換裝 28、Playwright 20／20、觸控測試 0 失敗。
 - 對比最精細模型（lod0）與現用模型：在遊戲距離下幾乎看不出分別，所以不增加兵的面數，改為處理光暗。
 - 兵的暗位不再全黑，裙襬、腿及背光面保留層次；箭袋的刺眼白點壓暗。
 - 飛箭由四個方盒改為真正箭形：圓桿、葉形鐵箭頭、三片斜切羽毛。只在 Mac 檢查畫面，未在 iPhone 量度。

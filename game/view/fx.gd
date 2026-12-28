@@ -5,7 +5,7 @@ const BOOM := 10.0; const FLAME := 11.0; const SMOKE := 12.0 ## moving pictures
 enum { GLOW = 20, FLARE, SHOCK, SIGN, FROST, SCORCH, CRACK, SHAFT, BOLT, MOTE = 32, SLASH, STREAK, WHIRL } ## stills; BOLT has four
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
 func _init() -> void:
-	rng.seed = 9; var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader"); for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("sheet", load("res://assets/fx_sheet.png"))
+	rng.seed = 9; settled.resize(Sim.MAXU); var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader"); for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("sheet", load("res://assets/fx_sheet.png"))
 	_solids()
 	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -45,7 +45,7 @@ func lay(p: Vector3, life: float, s0: float, s1: float, c: Color, shape: float, 
 	add(Vector3(p.x, 0.035, p.z), Vector3.ZERO, life, s0, s1, c, shape, addv, 0.0, true)
 	if turn >= 0.0 and not P.is_empty(): P[-1][11] = turn
 ## Real light from an effect: it falls on the ground, the walls and the men near by. beat = how much it flickers.
-var lamps: Array = []; var lamps_on := -1; var hush := 1.0
+var settled := PackedByteArray(); var lamps: Array = []; var lamps_on := -1; var hush := 1.0
 func lamp(p: Vector3, c: Color, reach: float, power: float, life: float, beat := 0.0) -> void:
 	if lamps.size() < 40: lamps.append([p, c, reach, power * 0.5, 0.0, life, beat, rng.randf() * 9.0])
 func shine(mats: Array, most := 8) -> void: # the eight strongest, handed to every material that can take light
@@ -195,6 +195,10 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	spikes.resize(wi); ice.visible_instance_count = ni
 	for i in s.n: # gallop dust follows the hooves
 		if s.st[i] == Sim.St.CHARGE and s.alive[i] and rng.randf() < dt * 34.0: dust(Vector3(s.x[i] + rng.randfn(0, 0.08), 0.02, -s.d[i] + 0.4), 1, 1.0)
+	for i in s.n: # a little dust hides the moment a fallen soldier leaves the field
+		var over := s.st[i] == Sim.St.DEAD and s.used[i] and s.kind[i] != Sim.Kind.CATAPULT and s.st_t[i] > Sim.CORPSE + 0.12
+		if over and not settled[i]: for k in 2: add(Vector3(s.x[i] + rng.randfn(0, 0.16), 0.08, -s.d[i] + rng.randfn(0, 0.16)), Vector3(rng.randfn(0, 0.12), 0.10, 0.05), 0.95, 0.35, 0.95, Color(0.76, 0.63, 0.49, 0.34), SMOKE)
+		settled[i] = 1 if over else 0
 	var li := 0
 	for z: Array in lamps:
 		z[4] += dt

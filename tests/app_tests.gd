@@ -68,6 +68,13 @@ func run() -> void:
 	fxl.shine([fm]); most = int(fm.get_shader_parameter("lamps")); fxl.shine([fm], app.lamps_for(0.7)); most += 100 * int(fm.get_shader_parameter("lamps")); fxl.shine([fm]); var full: Vector4 = fm.get_shader_parameter("lamp_col")[0]; fxl.calm(true); fxl.shine([fm]); var soft: Vector4 = fm.get_shader_parameter("lamp_col")[0]
 	for _r in 200: fxl.refresh(calm_field, 0.0, 1.0 / 60.0)
 	fxl.shine([fm]); ok("REQ-127-effects-throw-light", dark.is_empty() and most == 208 and app.lamps_for(1.0) == 8 and soft.length() < full.length() * 0.5 and int(fm.get_shader_parameter("lamps")) == 0, "dark %s, lamps slow/full %d, less flashing %.2f of %.2f" % [dark, most, soft.length(), full.length()]); fxl.free(); fcam.free()
+	var grave := Sim.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))); grave.add_foes(Sim.Kind.LIGHT, 0.0, 5.0, 1, 1); var dead_q := -1
+	for gq in grave.n: if grave.alive[gq] and grave.foe[gq]: dead_q = gq
+	grave.hurt(dead_q, 9999.0, 0.0, 0.0, 0); var tomb := Fx.new(); var tcam := Camera3D.new(); root.add_child(tcam); tomb.cam = tcam; root.add_child(tomb); var tall_then := 0.0; var tall_last := 9.0; var puffs := 0; var gk := grave.kind[dead_q]
+	for gq in int((Sim.CORPSE + 0.55) * 60):
+		grave.step(); grave.events.clear(); app.crowd.refresh(grave, 1.0, Sim.DT); var gwas := tomb.P.size(); tomb.refresh(grave, 1.0, Sim.DT); puffs += maxi(0, tomb.P.size() - gwas)
+		if grave.used[dead_q] and grave.st[dead_q] == Sim.St.DEAD: tall_last = app.crowd.buf[gk][5]; tall_then = tall_last if gq == 90 else tall_then
+	ok("REQ-131-the-fallen-leave-no-shards", dead_q >= 0 and tall_then > 0.5 and tall_last < 0.12 and puffs == 2, "height %.2f then %.2f, puffs %d" % [tall_then, tall_last, puffs]); ok("REQ-131-arrows-are-arrows", tomb.ar.mesh.get_faces().size() / 3 > 60 and tomb.ar.mesh.get_aabb().size.x < 0.06); tomb.free(); tcam.free()
 	var still := BattleEnv.new("forest"); ok("REQ-123-only-one-gate-stands", still.castle_parts.all(func(n: MeshInstance3D) -> bool: return n.position.x != 0.0 or n.get_aabb().size.x > 2.1 or n.get_aabb().position.y > 1.2), "a wall part is as narrow as the gate"); still.free()
 	var fx: Fx = app.fx; var shown := {}; var E := Sim.Ev
 	for e: Array in [[E.ICE, 0.0, 5.0, 7001], [E.ZAP, 0.0, 5.0, 0.0, 5.0, 1], [E.FIRE, 0.0, 5.0, 1], [E.ARCANE, 0.0, 5.0, 0], [E.ENCHANT, 0.0, 5.0, 0, 1, 0], [E.MEND, 0.0, 5.0, 0], [E.DREAD, 0.0, 5.0, 0], [E.BOOM, 0.0, 5.0, 0], [E.DRUM, 0.0, 5.0, 0], [E.SWEEP, 0.0, 5.0, 0.0]]: fx.P.clear(); fx.event(e); shown[e[0]] = fx.P.filter(func(p: Array) -> bool: return p[7] >= Fx.BOOM and maxf(p[4], p[5]) >= 1.2).size()
