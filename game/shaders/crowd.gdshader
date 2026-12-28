@@ -60,18 +60,19 @@ void fragment() {
 		float cloth_hue = (1.0 - skin) * smoothstep(h.x, h.y, sat) * (1.0 - smoothstep(h.z, h.w, gr)) * (al.r > al.b ? smoothstep(0.02, 0.05, al.r) : 1.0);
 		al = mix(al, al.r > al.b ? vec3(al.r * 0.30, al.r * 0.50, al.r * 0.92) : vec3(0.62, 0.105, 0.070) * al.b * mix(0.55, 1.0, smoothstep(0.05, 0.35, al.b)), swap * (al.r > al.b ? cloth_hue : smoothstep(0.0, 0.45, cloth_hue))); // madder red, all of it or none: half-turned grey wool looks pink
 	}
+	al *= mix(1.0, 0.50, smoothstep(0.40, 0.75, mx) * (1.0 - smoothstep(0.15, 0.40, sat)) * (1.0 - skin) * (1.0 - o.b)); // goose feathers and linen: never paper white
 	al *= mix(vec3(1.0), mix(vec3(0.62, 0.60, 0.66), vec3(1.30, 1.22, 1.12), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
 	float bl = smoothstep(0.012, 0.07, al.b - max(al.r, al.g)) * cloth.a; al = mix(al, cloth.rgb * (al.b * 1.55 + 0.01), bl);
 	al = mix(al, vec3(dot(al, vec3(0.3, 0.59, 0.11))), 0.16 * skin); al *= mix(vec3(1.0), mix(vec3(0.60, 0.57, 0.55), vec3(0.84, 0.81, 0.78), w2), skin); // weathered, each man his own tone
 	if (!light) al *= mix(vec3(1.0), vec3(0.62, 0.62, 0.66), skin * w1 * smoothstep(1.50, 1.53, rest.y) * (1.0 - smoothstep(1.565, 1.60, rest.y))); // some have not shaved
 	// dyed wool and worn steel: deep colour, no pure red or blue, darker in folds and towards the feet
-	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.49 : 0.64, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.50, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.62, 1.0, o.r); al *= mix(vec3(0.80, 0.70, 0.62), vec3(1.0), smoothstep(0.0, 0.22, high));
+	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.49 : 0.64, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.66, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.70, 1.0, o.r); al *= mix(vec3(0.86, 0.77, 0.70), vec3(1.0), smoothstep(0.0, 0.22, high));
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
 	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
-	vec3 up_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; float sky = 0.5 + 0.5 * up_n.y; occ *= mix(0.45, 1.0, sky); ALBEDO *= mix(vec3(0.72, 0.70, 0.76), vec3(1.0), smoothstep(0.15, 0.75, sky)); AO = occ;
+	vec3 up_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; float sky = 0.5 + 0.5 * up_n.y; occ *= mix(0.64, 1.0, sky); ALBEDO *= mix(vec3(0.86, 0.84, 0.90), vec3(1.0), smoothstep(0.15, 0.75, sky)); AO = occ;
 	ALBEDO *= mix(vec3(1.0), vec3(0.50, 0.55, 0.62), o.b); ROUGHNESS = mix(ROUGHNESS, clamp(o.g * 0.95 + 0.02, 0.30, 0.62), o.b); // steel: dark and cool, bright only where the sun strikes it
 	float wr = texture(wear, rest * vec2(0.9, 0.55) + who * 0.13).r; wr = light ? wr * 0.65 + 0.175 : wr * 0.65 + texture(wear, rest * 3.1 + who * 0.31).r * 0.35; ALBEDO *= mix(1.0, 0.62 + 0.80 * wr, 0.35 + 0.65 * max(dyed, bl)); // sun-faded and soiled patches, different on each man
-	ROUGHNESS = mix(ROUGHNESS, 0.62, skin); vec3 blood = skin * al * vec3(0.17, 0.10, 0.075) * (0.4 + 0.6 * sky); // light that has passed through skin keeps its shadows warm, never black
+	ROUGHNESS = mix(ROUGHNESS, 0.62, skin); vec3 blood = skin * al * vec3(0.17, 0.10, 0.075) * (0.4 + 0.6 * sky) + (1.0 - skin) * (1.0 - 0.6 * o.b) * al * vec3(0.075, 0.080, 0.100) * mix(0.55, 1.0, spot.a); // light that has passed through skin keeps its shadows warm, never black
 	if (!light) { // too fine to see on a far soldier, about thirty pixels tall
 		// hanging wool: folds that run down the skirt, deeper towards the hem, and a hem that has dragged through dust
 		float wool = max(dyed, bl), hang = wool * smoothstep(0.66, 0.42, rest.y), threads = fwidth(rest.y * 95.0);

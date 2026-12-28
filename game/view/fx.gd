@@ -9,10 +9,27 @@ func _init() -> void:
 	_solids()
 	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for c: Array in [[Vector3(0, 0, -0.20), Vector3(0.008, 0.008, 0.40), Color(0.45, 0.31, 0.18)], [Vector3(0, 0, -0.41), Vector3(0.024, 0.010, 0.06), Color(0.8, 0.82, 0.85)], [Vector3(0, 0, -0.03), Vector3(0.035, 0.004, 0.07), Color(0.95, 0.93, 0.88)], [Vector3(0, 0, -0.03), Vector3(0.004, 0.035, 0.07), Color(0.95, 0.93, 0.88)]]:
-		var b := BoxMesh.new(); b.size = c[1]; var a := b.get_mesh_arrays()
-		for i: int in a[Mesh.ARRAY_INDEX]: st.set_color(c[2]); st.set_normal(a[Mesh.ARRAY_NORMAL][i]); st.add_vertex(a[Mesh.ARRAY_VERTEX][i] + c[0])
-	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 128; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20); buf_lit.resize(N * 20)
+	_arrow(st)
+	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 128; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; am.cull_mode = BaseMaterial3D.CULL_DISABLED; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20); buf_lit.resize(N * 20)
+## One arrow, point towards -Z: a round shaft that thins to the nock, a leaf-shaped iron head and three cut goose feathers.
+func _arrow(st: SurfaceTool) -> void:
+	var tri := func(c: Color, a: Vector3, b: Vector3, d: Vector3) -> void:
+		var n := (d - a).cross(b - a).normalized()
+		for v: Vector3 in [a, b, d]: st.set_color(c); st.set_normal(n); st.add_vertex(v)
+	var wood := Color(0.42, 0.29, 0.17); var iron := Color(0.38, 0.40, 0.43); var bind := Color(0.36, 0.10, 0.07)
+	for i in 6:
+		var a := i * TAU / 6.0; var b := (i + 1) * TAU / 6.0; var A := Vector3(cos(a), sin(a), 0); var B := Vector3(cos(b), sin(b), 0)
+		for s: Array in [[-0.40, -0.10, 0.0065, 0.0065, wood], [-0.10, -0.085, 0.0085, 0.0085, bind], [-0.085, 0.0, 0.006, 0.005, wood], [-0.425, -0.385, 0.0065, 0.0095, iron]]:
+			var q := [A * s[2] + Vector3(0, 0, s[0]), B * s[2] + Vector3(0, 0, s[0]), A * s[3] + Vector3(0, 0, s[1]), B * s[3] + Vector3(0, 0, s[1])]
+			tri.call(s[4], q[0], q[1], q[2]); tri.call(s[4], q[1], q[3], q[2])
+	var tip := Vector3(0, 0, -0.50); var root := Vector3(0, 0, -0.405) # four facets each side of a raised spine
+	for x: float in [-1.0, 1.0]: for y: float in [-1.0, 1.0]:
+		var edge := Vector3(x * 0.021, 0, -0.432); var spine := Vector3(0, y * 0.0075, -0.440); var c := iron.lightened(0.14) if x * y > 0 else iron.darkened(0.18)
+		tri.call(c, tip, edge, spine); tri.call(c, spine, edge, root)
+	for i in 3: # feathers: low at the front, high at the back, with a slanted cut and a darker outer edge
+		var a := i * TAU / 3.0 + PI / 2.0; var o := Vector3(cos(a), sin(a), 0); var c := Color(0.62, 0.57, 0.49) if i > 0 else Color(0.40, 0.32, 0.25)
+		var r := [o * 0.005 + Vector3(0, 0, -0.085), o * 0.005 + Vector3(0, 0, -0.012), o * 0.017 + Vector3(0, 0, -0.045), o * 0.015 + Vector3(0, 0, -0.010), o * 0.027 + Vector3(0, 0, -0.022), o * 0.026 + Vector3(0, 0, 0.004)]
+		tri.call(c, r[0], r[1], r[2]); tri.call(c, r[1], r[3], r[2]); tri.call(c.darkened(0.30), r[2], r[3], r[4]); tri.call(c.darkened(0.30), r[3], r[5], r[4])
 var mt := ShaderMaterial.new(); var mt_add := ShaderMaterial.new(); var lit := MultiMesh.new(); var buf_lit := PackedFloat32Array() ## dust covers, light adds: drawn apart
 func calm(on: bool) -> void:
 	hush = 0.4 if on else 1.0
