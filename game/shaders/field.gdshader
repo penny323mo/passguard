@@ -3,7 +3,7 @@ render_mode fog_disabled, specular_disabled, ambient_light_disabled;
 // The field was drawn beforehand by a path tracer from the game's own viewpoint. Here it is thrown back on the ground from that viewpoint;
 // only the shade of moving things is worked out live. The second picture says how much of the light is left where the sun does not reach.
 #include "res://shaders/lamps.gdshaderinc"
-uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform float paved = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
+uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform float paved = 0.0; uniform float earth = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
 varying vec4 q; varying vec3 wp; varying vec3 sunlit; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp, 1.0); wn = mat3(MODEL_MATRIX) * NORMAL; }
 void fragment() {
@@ -24,6 +24,13 @@ void fragment() {
 		s *= mix(0.92, 1.06, smoothstep(0.25, 0.75, small)); s = mix(s, vec3(0.30) * (0.5 + 0.5 * s / 0.30), 0.35 * smoothstep(0.34, 0.60, g)); // the palest slabs are held back
 		float wet = smoothstep(0.50, 0.78, mid * 0.7 + big * 0.3); s *= 1.0 - 0.15 * wet; float track = exp(-pow((abs(wp.x + (big - 0.5) * 0.8) - 0.75) * 2.6, 2.0)); s *= 1.0 + 0.10 * track;
 		float gap = (1.0 - smoothstep(0.05, 0.20, g)) * smoothstep(0.42, 0.62, 1.0 - mid) * smoothstep(0.8, 2.4, abs(wp.x)); s = mix(s, g * vec3(0.85, 1.12, 0.55), gap * 0.45); l = mix(l, s, yard * (1.0 - clay));
+	}
+	if (earth > 0.0) { // a road that armies use: two wheel ruts, trodden damp earth between dry pale crowns, grass creeping in from the sides
+		float big = texture(noise, wp.xz * vec2(0.085, 0.050) + 0.17).r, mid = texture(noise, wp.xz * vec2(0.30, 0.16)).r, small = texture(noise, wp.zx * 0.83).r; float x = wp.x + (big - 0.5) * 1.1; float g = dot(l, vec3(0.3, 0.6, 0.1));
+		float soil = earth * smoothstep(1.02, 1.22, l.r / (l.g + 0.002)) * (1.0 - clay) * (1.0 - smoothstep(2.6, 3.4, abs(wp.x)));
+		vec3 s = mix(vec3(g) * vec3(1.10, 0.99, 0.84), l, 0.70) * mix(vec3(0.80, 0.79, 0.78), vec3(1.10, 1.07, 1.02), smoothstep(0.22, 0.78, big));
+		float rut = exp(-pow((abs(x) - 0.62) * 5.5, 2.0)) * smoothstep(0.30, 0.55, mid); s *= 1.0 - 0.30 * rut; s *= 1.0 - 0.20 * smoothstep(0.52, 0.74, mid * 0.6 + small * 0.4); // ruts, and earth still damp from the last rain
+		float turf = smoothstep(1.5, 2.7, abs(x) + (small - 0.5) * 2.4 + (mid - 0.5) * 1.6); s = mix(s, g * vec3(0.74, 0.80, 0.42), turf * 0.55); l = mix(l, s, soil);
 	}
 	 float fine = texture(dusk, uv).r, soft = texture(dusk, uv, 2.5).r; float a = pow(max(mix(soft, fine, smoothstep(0.08, 0.25, abs(fine - soft))), 0.02), 0.62); // smooth on open ground, sharp where painted shade begins
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0;
