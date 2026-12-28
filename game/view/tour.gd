@@ -14,11 +14,13 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if app.b.clock() > next: next += float(o.get("every", "8")); await shot("t%02d" % int(app.b.clock()))
 		if app.b.clock() > float(o.get("until", "999")): get_tree().quit(); return
-	await wait(2.4); await shot("result"); await wait(1.0)
+	while app.over_t > 0.0: await get_tree().process_frame # the closing scene comes first
+	await wait(1.6); await shot("result"); await wait(2.5) # its sounds must have ended before the engine closes
 	if o.get("again", "") == "": get_tree().quit(); return
 	var L := String(o.again).split("."); var lap := 0 # --again=B06.A05 : keeps playing these stages, through the menus, until the page is closed
 	while true:
 		id = L[lap % L.size()]; lap += 1; app.go_title(); await wait(1.0); app.go_map(); await wait(0.8); app.go_preview(id); await wait(0.6)
 		app.bot = Bot.new({"A": "control", "B": "siege", "C": "plan"}[id[0]], 0.7); app.start_stage(id)
 		while app.at != app.At.OVER: await get_tree().process_frame
-		await wait(3.0)
+		while app.over_t > 0.0: await get_tree().process_frame
+		await wait(1.6)
