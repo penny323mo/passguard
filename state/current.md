@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.19：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.20：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -39,6 +39,11 @@ M1_PRODUCTION
 
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
+
+## v1.5.20：城牆、城門及屋頂（EVD-122，PG-REQ-154）
+- 城牆加入水漬、牆腳濕痕、苔痕及冷暖石塊（`field.gdshader` 的 `aged`）；紅瓦改為舊陶土色。
+- 城門木材改為風化橡木，石材明暗與城牆一致；攻城關我方藍布加深。
+- 繪圖開支未量度；只拍攝了 B01、C02、B05、C05。可回復版本 v1.5.19。
 
 ## v1.5.19：戰役地圖及遠征遇敵圖（EVD-121，PG-REQ-153）
 - 地圖經 `tools/pipeline/mapgrade.py` 加入雲影、薄霧、轉黃的樹林，收斂屋頂、草地及河水顏色；原圖存於 `../source-assets/ui_raw/`。
