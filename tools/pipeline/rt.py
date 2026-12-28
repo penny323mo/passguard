@@ -62,10 +62,20 @@ def soldier(name,lod,clip,fr,blue=True):
     b=open(f'{U}/{name}_lod{lod}.mesh.bin','rb').read(); nv,ni=struct.unpack('<II',b[:8]); o=8; a=np.frombuffer(b,'<f4',nv*12,o).reshape(nv,12); o+=nv*48; bi=np.frombuffer(b,'<f4',nv*4,o).reshape(nv,4).astype(int); o+=nv*16; bw=np.frombuffer(b,'<f4',nv*4,o).reshape(nv,4); o+=nv*16; ix=np.frombuffer(b,'<i4',ni,o).reshape(-1,3)
     q=open(f'{U}/{name}_anim.bin','rb').read(); n,nb=struct.unpack('<II',q[:8]); M=np.frombuffer(q,'<f4',-1,8).reshape(n,nb,3,4); meta=json.load(open(f'{U}/{name}_anim.json')); m=M[meta[clip]['start']+fr]
     P=np.einsum('vk,vkij,vj->vi',bw,m[bi],np.c_[a[:,:3],np.ones(nv)]); ob=mesh(name,P,ix,None); uv=ob.data.uv_layers.new(name='UV'); uv.data.foreach_set('uv',np.c_[a[ix.ravel(),10],1-a[ix.ravel(),11]].ravel())
-    k=name+('b' if blue else 'r'); mt=bpy.data.materials.get(k)
+    ra=ob.data.attributes.new('rest','FLOAT','POINT'); len(ob.data.vertices)==nv and ra.data.foreach_set('value',a[:,2].tolist()); k=name+('b' if blue else 'r'); mt=bpy.data.materials.get(k)
     if not mt:
         mt,t,bs=new(k); L=t.links.new; d=img(t,dye(name,blue)); c=d.outputs[0]
-        L(c,bs.inputs['Base Color']); om=img(t,f'{U}/{name}_orm.png',1); s=t.nodes.new('ShaderNodeSeparateColor'); L(om.outputs[0],s.inputs[0]); L(s.outputs[1],bs.inputs['Roughness']); L(s.outputs[2],bs.inputs['Metallic']); nm=img(t,f'{U}/{name}_normal.png',1); nn=t.nodes.new('ShaderNodeNormalMap'); L(nm.outputs[0],nn.inputs[1]); L(nn.outputs[0],bs.inputs['Normal']); haze(mt)
+        # as in crowd.gdshader: dull blue, brick red, and an undyed hood on the archer
+        def node(ty,**k): n=t.nodes.new(ty); [setattr(n,a,b) for a,b in k.items()]; return n
+        sp=node('ShaderNodeSeparateColor'); L(c,sp.inputs[0])
+        def m(op,a,b,cl=False):
+            n=node('ShaderNodeMath',operation=op,use_clamp=cl); [L(v,n.inputs[i]) if hasattr(v,'links') else setattr(n.inputs[i],'default_value',v) for i,v in enumerate((a,b))]; return n.outputs[0]
+        bl=m('MULTIPLY',m('SUBTRACT',sp.outputs[2],m('MAXIMUM',sp.outputs[0],sp.outputs[1])),16,True); hs=node('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=.84; L(c,hs.inputs['Color']); L(m('SUBTRACT',1,m('MULTIPLY',bl,.30)),hs.inputs['Value'])
+        def lay(f,a,b): n=node('ShaderNodeMix',data_type='RGBA'); L(f,n.inputs[0]); L(a,n.inputs[6]); L(b,n.inputs[7]) if hasattr(b,'links') else setattr(n.inputs[7],'default_value',(*b,1)); return n.outputs[2]
+        plain=c; c=lay(bl,c,hs.outputs[0]); rd=m('MULTIPLY',m('SUBTRACT',m('SUBTRACT',sp.outputs[0],m('MULTIPLY',sp.outputs[1],3.)),.02),12,True); h2=node('ShaderNodeHueSaturation'); h2.inputs['Saturation'].default_value=.80; h2.inputs['Value'].default_value=.80; L(c,h2.inputs['Color']); c=lay(rd,c,h2.outputs[0])
+        if name=='archer':
+            at=node('ShaderNodeAttribute',attribute_name='rest',attribute_type='GEOMETRY'); hood=m('MULTIPLY',m('SUBTRACT',at.outputs[2],1.42),25,True); any_=m('MAXIMUM',bl,rd); wl=node('ShaderNodeMix',data_type='RGBA',blend_type='MULTIPLY'); wl.inputs[0].default_value=1; g=node('ShaderNodeCombineColor'); v=m('ADD',.35,m('MULTIPLY',m('MAXIMUM',sp.outputs[2],sp.outputs[0]),3.6)); [L(v,g.inputs[i]) for i in range(3)]; L(g.outputs[0],wl.inputs[6]); wl.inputs[7].default_value=(.078,.063,.046,1); c=lay(m('MULTIPLY',hood,any_),c,wl.outputs[2])
+        L(c,bs.inputs['Base Color']); om=img(t,f'{U}/{name}_orm.png',1); s=t.nodes.new('ShaderNodeSeparateColor'); L(om.outputs[0],s.inputs[0]); L(s.outputs[1],bs.inputs['Roughness']); L(s.outputs[2],bs.inputs['Metallic']); nm=img(t,f'{U}/{name}_normal.png',1); nn=t.nodes.new('ShaderNodeNormalMap'); nn.inputs[0].default_value=.6 if name in('axe','giant') else 1.; L(nm.outputs[0],nn.inputs[1]); L(nn.outputs[0],bs.inputs['Normal']); haze(mt)
     ob.data.materials.append(mt); return ob
 def fbm(x,y,seed,oct=7,f=.01):
     g=np.random.default_rng(seed); o=np.zeros_like(x); a=1.

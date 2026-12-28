@@ -102,6 +102,8 @@
 | PG-REQ-148 | EVD-118（前後對照圖） | 斧兵及巨漢的皮膚有肌肉起伏、膚色差及污漬；紅布在陽光下為磚紅色而非螢光紅；戰場陰影保留可見細節，不是死黑 | Mac 畫面檢查（直屏）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-149 | TST：`tests/app_tests.gd` REQ-149 | 守城、攻城、大將登場各有自己的音樂，轉換時平滑交接；關閉音樂後完全靜止 | 自動測試；Owner 未試聽 | UNVERIFIED |
 | PG-REQ-150 | EVD-119（畫面對照） | 盔甲有凹痕、刮痕及銹漬；受戰鼓影響的士兵不會過亮 | Mac 畫面檢查（直屏）；Owner 未評審 | UNVERIFIED |
+| PG-REQ-151 | TST：`tests/app_tests.gd` REQ-151 | 射箭、擊中、兵器碰撞、倒地各有七個錄音，不會連續重複同一個 | 自動測試；Owner 未試聽 | UNVERIFIED |
+| PG-REQ-152 | EVD-120（卡面全套圖） | 卡牌、敵軍及主將圖與戰場上的士兵用同一套材質；城樓屋頂為石瓦色 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

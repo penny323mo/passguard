@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.17：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.18：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -39,6 +39,13 @@ M1_PRODUCTION
 
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
+
+## v1.5.18：卡面及打擊音效（EVD-120，PG-REQ-151、152）
+- 18 張卡面、敵軍、主將圖以新材質重新繪製。
+- 射箭、擊中、碰撞、倒地各由 3 個錄音增至 7 個，不連續重複；部分倒地聲加入人聲（CC0 群眾錄音）。
+- 城樓屋頂及旗幟由鮮藍改為石瓦藍灰。
+- 修正 v1.5.16 起攻城關斧兵、巨漢肌肉凹位可能被染成藍色的問題。
+- 沒有人試聽過新音效；只核對過響度及長度。可回復版本 v1.5.17。
 
 ## v1.5.17：盔甲及音樂（EVD-119，PG-REQ-149、150）
 - 新增兩首戰鬥音樂：攻城（57.6 秒循環）、大將登場（51.9 秒循環），用 VSCO 2 CE（CC0）真樂器錄音編成；轉換時交叉淡入淡出。以往所有關卡共用一首。
