@@ -5,6 +5,7 @@ on:
     inputs:
       runs: { description: 'expeditions per school and tier, 0 to skip', default: '20' }
       stages: { description: 'yes: play every stage on both addresses', default: '' }
+      candidate: { description: 'play every stage of this test release (tag rc-...) before it goes to players', default: '' }
       cost: { description: 'releases to compare for drawing cost, separated by spaces, empty to skip', default: '' }
       parts: { description: 'parts to switch off one at a time in the last release compared, e.g. noshadow nocrowd', default: '' }
 permissions: { contents: read }
@@ -34,6 +35,20 @@ jobs:
       - run: cd tests/backend && npm ci --ignore-scripts
       - env: { U: "${{ matrix.url }}", WORKERS: '1', PATIENCE: '2', EXTRA: '&dpr=0.4' }
         run: curl -s "${U}version.json" | head -2; node tests/web/stages.test.mjs "$U"
+  candidate:
+    # The same files that would go out, served on the machine itself. Players' addresses are not touched.
+    if: inputs.candidate != ''
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: tests/backend/package-lock.json }
+      - run: cd tests/backend && npm ci --ignore-scripts
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.candidate }}", WORKERS: '1', PATIENCE: '2', EXTRA: '&dpr=0.4' }
+        run: |
+          [[ "$TAG" == rc-* ]]; gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p PassGuard-web.zip; mkdir -p srv/passguard; unzip -q PassGuard-web.zip -d srv/passguard
+          (cd srv && python3 -m http.server 8000 >/dev/null 2>&1 &); sleep 2; head -c 200 srv/passguard/version.json; node tests/web/stages.test.mjs http://127.0.0.1:8000/passguard/
   cost:
     # Only the ratio between releases on the same machine means anything. It is not an iPhone frame rate.
     if: inputs.cost != ''
