@@ -21,7 +21,7 @@ func run() -> void:
 	Tx.t("title"); var q := {}
 	for k: String in Tx.table.zh: q[k] = String(Tx.table.zh[k]); var re := RegEx.create_from_string("[^\\x00-\\x7f]+"); q[k] = re.sub(q[k], "x", true)
 	Tx.table["qa"] = q; Tx.lang = "qa"; var cjk := RegEx.create_from_string("[\\x{3000}-\\x{9fff}\\x{ff00}-\\x{ffef}]"); var left := []; var seen := 0; app.save.body.progress.unlocked = app.stages.order.A + app.stages.order.B
-	for f: Callable in [app.go_title, app.go_map, app.go_camp, app.go_preview.bind("C04"), app.go_preview.bind("A03"), app.go_preview.bind("B06"), app.go_settings, app.go_replays, app.start_stage.bind("B01"), app.pause_battle, app.paused_menu, app._results]:
+	for f: Callable in [app.go_title, app.go_map, app.go_camp, app.go_preview.bind("C04"), app.go_preview.bind("A03"), app.go_preview.bind("B06"), app.go_settings, app.go_replays, app.menus.book.bind(false), app.start_stage.bind("B01"), app.pause_battle, app.paused_menu, app.menus.book.bind(true), app._results]:
 		f.call(); await process_frame; var t := []; texts(app, t); seen += t.size()
 		for x: String in t: if cjk.search(x): left.append(x)
 	ok("T15-second-language", left.is_empty() and seen > 60, "%d texts, left: %s" % [seen, left.slice(0, 5)]); Tx.lang = "zh"
@@ -55,7 +55,7 @@ func run() -> void:
 			if deep > fld.sun.directional_shadow_max_distance * fld.sun.directional_shadow_fade_start or deep < cm.near + 1.0: short_.append([vs, z, deep])
 	ok("REQ-126-every-soldier-has-a-shadow", short_.is_empty(), str(short_)); cm.free(); fld.free()
 	var bare: Array[String] = []
-	for pg: Array in [["title", app.go_title], ["preview", app.go_preview.bind("A02")], ["camp", app.go_camp], ["settings", app.go_settings], ["replays", app.go_replays], ["run", app.go_run]]: # no page may show the unlit end of the field
+	for pg: Array in [["title", app.go_title], ["preview", app.go_preview.bind("A02")], ["camp", app.go_camp], ["settings", app.go_settings], ["replays", app.go_replays], ["book", app.menus.book.bind(false)], ["run", app.go_run]]: # no page may show the unlit end of the field
 		pg[1].call(); if not root.disable_3d or not app.menus.get_children().any(func(c: Node) -> bool: return c is Menus.Backdrop): bare.append(pg[0])
 	app.go_title(); ok("REQ-129-pages-have-a-picture", bare.is_empty(), str(bare))
 	var hazy: Array[String] = []
@@ -158,4 +158,5 @@ func _yard(app: Node) -> void: # REQ-141: the engineers' medal under a finger
 	ok("REQ-145-no-cell-throws-a-card-away", kept); ok("REQ-145-the-bin-does", h.tossing(h.bin().get_center())); h.over = 0.1; ok("REQ-145-not-in-passing", not h.tossing(h.bin().get_center())); h.sel = -1; h.over = 0.0
 	var q: int = app.b.sim.mine[0]; app.b.sim.squads[q].tier = 2; app.b.sim.cmd_reinforce(q); app.at = app.At.BATTLE; h.ripe = app.b.ripe(); ok("REQ-144-choices-apart", h.ripe == q and range(2).all(func(i: int) -> bool: return not h.way_box(i).intersects(h.works_box()) and not h.way_box(i).intersects(h.skill_box()) and range(3).all(func(k: int) -> bool: return not h.way_box(i).grow(-6).intersects(Rect2(h.slot(k) - Card.SIZE * h.cs * 0.5, Card.SIZE * h.cs)))))
 	_touch(app, h.way_box(1).get_center(), true); _touch(app, h.way_box(1).get_center(), false); ok("REQ-144-a-touch-chooses", int(app.b.sim.squads[q].get("way", 0)) in [Sim.Way.SWIFT, Sim.Way.WALL] and app.held < 0)
+	app.start_stage("B01"); app.menus.book(true); var said := []; texts(app.menus, said); var page := "\n".join(said); ok("REQ-146-the-book-tells-all", ["拒馬", "火油", "陷坑", "高台", "泉水", "碎石", "盾牆", "掩護", "共鳴", "火箭隊", "連弩隊", "陷陣隊", "鐵壁隊"].all(func(k: String) -> bool: return k in page)); app.menus.close()
 	app.start_stage("C01"); ok("REQ-141-no-medal-when-attacking", app.hud.yard == null and not app.hud.works_box().has_area())

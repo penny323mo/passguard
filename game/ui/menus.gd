@@ -73,8 +73,8 @@ class Title extends Control: ## the name of the game, in light on the morning sk
 func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("tap"); fn.call(), kind, sz)
 func title(can_resume: bool) -> void:
 	_new(0.0, 22, BoxContainer.ALIGNMENT_BEGIN); _backdrop(); between = 900; split = 3; var w: Campaign = app.war; var R: Dictionary = app.save.body.runs; var top := HBoxContainer.new(); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_theme_constant_override("separation", 20); box.add_child(top)
-	var p := Ui.Plate.new(Vector2(330, 112), Color(Ui.GOLD, 0.6)); top.add_child(p); var g := Purse.new(int(w.s.gold)); g.size = Vector2(320, 112); p.add_child(g); var sp := Control.new(); sp.custom_minimum_size.x = 260; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(sp)
-	top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
+	var p := Ui.Plate.new(Vector2(330, 112), Color(Ui.GOLD, 0.6)); top.add_child(p); var g := Purse.new(int(w.s.gold)); g.size = Vector2(320, 112); p.add_child(g); var sp := Control.new(); sp.custom_minimum_size.x = 50; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(sp)
+	top.add_child(_btn(Tx.t("book"), book.bind(false), "small", Vector2(190, 112), 42)); top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
 	box.add_child(Title.new()); gap(640, true)
 	if can_resume: box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.resume_saved, "main"))
 	box.add_child(_tile(Tx.t("play"), Tx.t("play_sub", [w.s.held.size(), Campaign.MAP.size()]) if w.s.raid == "" else Tx.t("map_raid", Tx.t("at_" + w.s.raid)), "ic_war", app.go_map, "plain" if can_resume else "main"))
@@ -217,7 +217,21 @@ func preview(id: String) -> void:
 	gap(4); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 28); box.add_child(r); r.add_child(_btn(Tx.t("back"), app.go_map, "plain", Vector2(330, 168), 56)); r.add_child(_btn(Tx.t("march"), app.start_stage.bind(id), "main", Vector2(724, 168), 80))
 func paused() -> void:
 	_new(0.66); back = app.unpause; _head(Tx.t("paused")); gap(20)
-	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["book", book.bind(true), "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
+const BOOK := [["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
+func book(from_pause: bool) -> void:
+	_new(0.84, 12)
+	if not from_pause: _backdrop(0.74)
+	var done: Callable = app.paused_menu if from_pause else app.go_title; back = done; _head(Tx.t("book")); split = 10
+	for part: Array in BOOK:
+		box.add_child(Ui.label(Tx.t("book_" + part[0]), 46, Ui.GOLD, true))
+		for k: String in part.slice(1):
+			var t := Tx.t(k).split("："); var p := Ui.Plate.new(Vector2(1080, 128), Color(Ui.GOLD, 0.35)); box.add_child(p); var n: String = k.trim_suffix("_d"); var pics: Array = {"bond_wall": ["card_guard", "card_guard"], "bond_cover": ["card_guard", "card_archer"], "bond_chord": ["el_ice", "el_fire"]}.get(n, [n])
+			if n.begins_with("soil_"): _pic("../env/" + n, Rect2(34, 6, 116, 116), p)
+			else: for i in pics.size(): _pic(pics[i], Rect2(34, 6, 116, 116) if pics.size() == 1 else Rect2(12 + i * 78, 18, 92, 92), p)
+			_put(Ui.label(t[0], 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(200, 32), p); _put(Ui.label(t[-1] if t.size() > 1 else "", 36, Color(Ui.PAPER, 0.82), false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(372, 40), p)
+	gap(4); box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 120), 54))
 func settings(from_pause: bool) -> void:
 	_new(0.74, 26)
 	if not from_pause: _backdrop(0.66)
