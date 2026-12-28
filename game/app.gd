@@ -23,7 +23,7 @@ func _ready() -> void:
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
 const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
-var herald: Herald; var heard := 0.0; var falls := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
+var herald: Herald; var expected := 0.0; var heard := 0.0; var falls := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
 var replay_from := At.OVER; var jolt := 0.0; var over_age := 0.0 ## seconds since the battle was decided
 var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
@@ -41,14 +41,20 @@ func _frame() -> void:
 ## The eye closes in on the place where it was decided. It only turns and narrows, never moves: the painted field is right from this one point.
 func _close_in() -> void:
 	_frame(); var broke := b.sim.gate_hp <= 0; var k := smoothstep(0.0, 1.7 if broke else 2.2, over_age); if hud: hud.modulate.a = clampf(1.0 - over_age * 3.0, 0.0, 1.0)
-	var aim := DOOR + Vector3(0, 0.3, 0) if env.attack else Vector3(0, 0.4, 0.2 if broke else -1.4); var there := Quaternion(cam.global_transform.looking_at(aim).basis.orthonormalized())
-	cam.quaternion = cam.quaternion.slerp(there, k * (0.72 if broke else 0.45)); cam.fov = lerpf(cam.fov, cam.fov * (0.62 if broke else 0.80), k)
+	var aim := DOOR + Vector3(0, 0.3, 0) if env.attack else Vector3(0, 0.4, 0.2 if broke else -1.4); _gaze(aim, k * (0.72 if broke else 0.45), lerpf(1.0, 0.62 if broke else 0.80, k))
+## Turns and narrows the eye, but never past the edge of what it saw before: the field is painted only that far.
+func _gaze(aim: Vector3, turn: float, narrow: float) -> void:
+	var wide := cam.fov; cam.fov = wide * narrow; var to := cam.global_transform.basis.orthonormalized().inverse() * (aim - cam.global_position); var vs := get_viewport().get_visible_rect().size; var asp := vs.x / vs.y
+	var up := atan2(to.y, Vector2(to.x, to.z).length()) * turn; var side := atan2(-to.x, -to.z) * turn; var spare := deg_to_rad(wide - cam.fov) * 0.5; var beside := atan(tan(deg_to_rad(wide) * 0.5) * asp) - atan(tan(deg_to_rad(cam.fov) * 0.5) * asp)
+	cam.basis = cam.basis * Basis(Vector3.UP, clampf(side, -beside, beside)) * Basis(Vector3.RIGHT, clampf(up, -spare, spare))
 ## While the enemy commander is announced the eye turns to him, and comes back.
 func _watch() -> void:
+	if expected > 0.0 and at == At.BATTLE and b.sim.lord >= 0: # on a wide screen he is announced when he has walked into the picture
+		var head := cam.unproject_position(Vector3(b.sim.x[b.sim.lord], 1.9, -b.sim.d[b.sim.lord])); if head.y > get_viewport().get_visible_rect().size.y * 0.02: expected = 0.0; herald.announce(b.id); fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
 	var k := herald.shown() if at == At.BATTLE and herald.live() and b.sim.lord >= 0 and held < 0 and hud.sel < 0 else 0.0
 	if k == heard: return
 	heard = k; _frame(); hud.modulate.a = 1.0 - k
-	if k > 0.0 and opt.shake: var i := b.sim.lord; cam.quaternion = cam.quaternion.slerp(Quaternion(cam.global_transform.looking_at(Vector3(b.sim.x[i], -0.2, -b.sim.d[i])).basis.orthonormalized()), k * 0.9); cam.fov = lerpf(cam.fov, cam.fov * 0.42, k)
+	if k > 0.0 and opt.shake: var i := b.sim.lord; _gaze(Vector3(b.sim.x[i], 0.5, -b.sim.d[i]), k * 0.9, lerpf(1.0, 0.42, k))
 # ------------------------------------------------------------ screens
 func open_war() -> void: # a save from before the campaign keeps every city its stages had won
 	if not save.body.get("campaign") is Dictionary: save.body.campaign = Campaign.from_best(save.body.progress.best)
@@ -111,7 +117,7 @@ func _store() -> void: Platform.store_save(save.pack())
 func _open(nb: Battle, counting: bool) -> void:
 	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
-	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
+	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
 	if arg.has("ally"): bot = Bot.new(({"E": "control", "B": "siege", "C": "plan"}[run.s.school]) if id == Expedition.ID else "siege", 0.6) # ?ally=1 is for tests
 	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id) if id != Expedition.ID else run.loadout()), true)
@@ -265,7 +271,9 @@ func _step() -> void:
 			elif e.type == "refill": pass
 			elif e.type == "boss":
 				sfx.play("horn", 3.0, 0.7); jolt = 1.0
-				if b.sim.lord >= 0: fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord])); if b.boss.phase == 0: herald.announce(b.id)
+				if b.sim.lord >= 0:
+					if b.boss.phase == 0: expected = 1.0
+					else: fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
 			elif e.type == "say" and e.key == "boss_down": falls = 0.9; jolt = 1.0; sfx.play("slam", 2.0, 0.6)
 			elif e.type == "danger": sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)

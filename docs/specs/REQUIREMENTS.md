@@ -89,6 +89,7 @@
 | PG-REQ-135 | REQ-135-every-fire-reads-the-right-picture、REQ-133-banner-leaves-the-buttons-free、EVD-110 | 爆炸及煙塵以流體模擬逐格渲染；火把及主畫面火盆讀取正確的圖；提示橫額在直屏不遮蓋剛入場的敵將；同隊士兵的身高、企位、布色及金屬色有分別，不影響戰鬥規則；連環閃電為連續分叉的電弧，冰柱有內部裂紋 | Mac 自動化及畫面檢查（直屏）；Owner 未評審；iPhone 開支未量度 | UNVERIFIED |
 | PG-REQ-136 | 畫面檢查、EVD-111 | 近身打鬥可看出誰在出手及誰中招：揮刀弧光、盾牌擋格火花、中招後仰；不影響戰鬥規則 | Mac 畫面檢查（直屏），未有專屬自動測試；Owner 未評審 | UNVERIFIED |
 | PG-REQ-137 | REQ-137-the-field-shows-who-won-gate-fell、REQ-137-the-field-shows-who-won-gate-held、EVD-111 | 勝負一刻在戰場上看得出：破門、湧入、守軍倒下，或守軍歡呼、敵軍撤走；鏡頭推近；不改擊倒數、城門數值及結果；輕觸可跳過 | Mac 自動化及畫面檢查（直屏）；輕觸跳過未有專屬自動測試；Owner 未評審 | UNVERIFIED |
+| PG-REQ-138 | REQ-138-commander-is-announced、REQ-138-the-eye-stays-inside-the-painted-field、REQ-138-a-touch-gives-the-field-back、REQ-138-banner-leaves-the-commander-s-strength-in-sight、EVD-112 | 首領出場有自己的鏡頭及名號，輕觸即取回控制；直屏的提示橫額不遮蓋首領血條及名字；鏡頭不越過預先繪製的戰場範圍；不影響戰鬥規則 | Mac 自動化及畫面檢查（直屏、橫屏、內屏兩向）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

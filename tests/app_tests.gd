@@ -118,9 +118,10 @@ func _endings(conf: Dictionary) -> void:
 		for man in field_end.n: if field_end.used[man] and field_end.alive[man]: still += int(field_end.foe[man] == 1 and field_end.d[man] < 5.0); ours_up += int(field_end.foe[man] == 0)
 		ok("REQ-137-the-field-shows-who-won-%s" % ("gate-fell" if fell else "gate-held"), still == 0 and (ours_up == 0) == fell and field_end.kills == fallen_before and field_end.gate_hp == (0 if fell else 5), "left %d ours %d" % [still, ours_up])
 func _commander(app: Node) -> void:
-	app.start_stage("B06"); app.at = app.At.BATTLE; app.b.sim.gate_hp = 99; app.b.sim.tick = int(94.2 / Sim.DT); app.b._boss(); app._step(); var called: bool = app.herald.live() and app.herald.title == Tx.t("boss_name_B06") and app.b.sim.lord >= 0
+	app.start_stage("B06"); app.at = app.At.BATTLE; app.b.sim.gate_hp = 99; app.b.sim.tick = int(94.2 / Sim.DT); app.b._boss(); app._step(); app.b.sim.d[app.b.sim.lord] = 5.0; app._frame(); app._watch(); var called: bool = app.herald.live() and app.herald.title == Tx.t("boss_name_B06") and app.b.sim.lord >= 0
 	var plain: float = app.cam.fov; app.herald.age = 1.0; app._watch(); var near: bool = app.cam.fov < plain * 0.6 and app.hud.modulate.a < 0.1
 	var touch := InputEventScreenTouch.new(); touch.pressed = true; touch.position = Vector2(5, app.hud.size.y * 0.5); app._unhandled_input(touch); touch.pressed = false; app._unhandled_input(touch)
+	app._frame(); var half: float = deg_to_rad(app.cam.fov) * 0.5; var ahead: Vector3 = -app.cam.global_basis.z; app._gaze(Vector3(0, 0, -200), 1.0, 0.4); var over: float = ahead.angle_to(-app.cam.global_basis.z) + deg_to_rad(app.cam.fov) * 0.5; ok("REQ-138-the-eye-stays-inside-the-painted-field", over < half + 0.002, "%.3f of %.3f" % [over, half]); app._frame()
 	ok("REQ-138-commander-is-announced", called and near, "called %s, near %s" % [called, near]); ok("REQ-138-a-touch-gives-the-field-back", not app.herald.live() and is_equal_approx(app.cam.fov, plain) and app.hud.modulate.a == 1.0)
 	app.hud._place(); app.hud.turned = false; var bad := ""
 	for key: String in Tx.table[Tx.lang].keys():
