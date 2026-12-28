@@ -104,13 +104,19 @@ func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:
 	for i in n: add(p, dir * rng.randf_range(0.6, 2.2) + Vector3(rng.randfn(0, 0.8), rng.randf_range(0.4, 1.9), rng.randfn(0, 0.8)), 0.16 + rng.randf() * 0.16, 0.075, 0.02, Color(c, 1.0), 1.0, 1.0, 6.0)
 const EL := [Color(0.08, 0.50, 1.0), Color(1.0, 0.62, 0.06), Color(1.0, 0.24, 0.03), Color(0.48, 0.12, 1.0)]
 var segs: Array = []                         # short bright lines: [a, b, width, colour, age, life]
-func seg(a: Vector3, b: Vector3, w: float, c: Color, life: float) -> void:
-	if segs.size() < 180: segs.append([a, b, w, c, 0.0, life])
+func seg(a: Vector3, b: Vector3, w: float, c: Color, life: float, shape := 3.0) -> void:
+	if segs.size() < 310: segs.append([a, b, w, c, 0.0, life, shape])
+## A leaping arc: a thin white thread bent at every scale, a soft blue light round it, and forks that die in the air.
 func lightning(a: Vector3, b: Vector3) -> void:
-	for k in 2:
-		var p := a
-		for i in 6:
-			var u := (i + 1) / 6.0; var q := a.lerp(b, u) + Vector3(rng.randfn(0, 0.09), rng.randfn(0, 0.09), rng.randfn(0, 0.09)) * (0.0 if i == 5 else 1.0); seg(p, q, 0.26 if k == 0 else 0.12, Color(0.35, 0.55, 1.0, 1.0), 0.20 + 0.06 * k); p = q
+	var line: Array[Vector3] = [a, b]; var far := a.distance_to(b); var wild := 0.17 * far; var blue := Color(0.22, 0.42, 1.0, 1.0)
+	for halve in 4:
+		var next: Array[Vector3] = [line[0]]
+		for i in line.size() - 1: next.append((line[i] + line[i + 1]) * 0.5 + Vector3(rng.randfn(0, wild), rng.randfn(0, wild * 0.8), rng.randfn(0, wild))); next.append(line[i + 1])
+		line = next; wild *= 0.52
+	for i in line.size() - 1: seg(line[i], line[i + 1], 0.30, blue, 0.24, 4.0)
+	for fork in 3:
+		var p := line[rng.randi_range(2, line.size() - 4)]; var way := (b - a) * 0.16 + Vector3(rng.randfn(0, 0.22), rng.randf_range(-0.10, 0.30), rng.randfn(0, 0.22))
+		for i in 4: var q := p + way * 0.5 + Vector3(rng.randfn(0, 0.05), rng.randfn(0, 0.05), rng.randfn(0, 0.05)); seg(p, q, 0.20 - 0.04 * i, blue, 0.17, 4.0); p = q
 func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1 * 1.15, c, SHOCK, 0.2, 0.0, true)
 func chips(p: Vector3, n: int, s := 1.0) -> void: # splinters of a wooden gate, thrown at the attacker
 	for i in n: add(p + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.1, 0.7), 0.05), Vector3(rng.randfn(0, 0.9), rng.randf_range(1.0, 2.8), -rng.randf_range(0.4, 1.8)) * s, rng.randf_range(0.4, 0.8), 0.09 * s, 0.05, Color(0.42, 0.27, 0.15, 1.0), 0.0, 0.0, 7.0)
@@ -263,8 +269,8 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	for g: Array in segs:
 		g[4] += dt
 		if g[4] >= g[5]: continue
-		if n < 320: _line(n, g[0], g[1], g[2], Color(g[3], g[3].a * (1.0 - g[4] / g[5]))); n += 1
+		if n < 320: _line(n, g[0], g[1], g[2], Color(g[3], g[3].a * (1.0 - g[4] / g[5])), g[6]); n += 1
 		segs[w] = g; w += 1
 	segs.resize(w); tr.visible_instance_count = n
-func _line(i: int, a: Vector3, b: Vector3, w: float, c: Color) -> void:
-	var v := b - a; var m := (a + b) * 0.5; var side := v.cross(cam.global_position - m).normalized(); tr.set_instance_transform(i, Transform3D(Basis(side * w, v, side.cross(v.normalized())), m)); tr.set_instance_color(i, c); tr.set_instance_custom_data(i, Color(3.0, 0.8, 0, 0))
+func _line(i: int, a: Vector3, b: Vector3, w: float, c: Color, shape := 3.0) -> void:
+	var v := b - a; var m := (a + b) * 0.5; var side := v.cross(cam.global_position - m).normalized(); tr.set_instance_transform(i, Transform3D(Basis(side * w, v, side.cross(v.normalized())), m)); tr.set_instance_color(i, c); tr.set_instance_custom_data(i, Color(shape, 0.8, 0, 0))
