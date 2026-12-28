@@ -8,10 +8,15 @@ class Road extends Control: ## the way from the gate at the bottom to the warlor
 	func _init(x: Expedition, h: float) -> void: e = x; custom_minimum_size = Vector2(W, h); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func spot(y: int, c: int) -> Vector2: var h := custom_minimum_size.y; return Vector2(W * 0.5 + (c - 1) * 330.0 + (18.0 if y % 2 else -18.0) if y < Expedition.ROWS - 1 else W * 0.5, h - 100.0 - y * (h - 210.0) / (Expedition.ROWS - 1))
 	func _draw() -> void:
-		Ui.frame(self, "fr_panel", Rect2(Vector2.ZERO, custom_minimum_size)); var way: Array = e.s.path
-		for y in Expedition.ROWS - 1: for c in 3: for t: Variant in e.s.map[y][c].to:
-			var a := spot(y, c); var b := spot(y + 1, int(t)); var done := way.size() > y + 1 and int(way[y]) == c and int(way[y + 1]) == int(t); var next := int(e.s.row) == y and int(e.s.col) == c
-			for k in 9: var p := a.lerp(b, (k + 1.0) / 10.0); Ui.disc(self, p, 6.0 if done or next else 4.0, Ui.GOLD if done else (Color("ffe2a0") if next else Color(0.75, 0.68, 0.55, 0.35)))
+		var all := Rect2(Vector2.ZERO, custom_minimum_size); var way: Array = e.s.path; draw_rect(all.grow(10.0), Color("120c06")); draw_rect(all.grow(7.0), Color("9a7434")); draw_rect(all.grow(3.0), Color("1c1309"))
+		var m := Ui.art("war_map"); var ms := Vector2(m.get_size()); var cut := minf(ms.x, ms.y * all.size.x / all.size.y); draw_texture_rect_region(m, all, Rect2((ms.x - cut) * 0.5, 0.0, -cut, cut * all.size.y / all.size.x), Color(0.66, 0.60, 0.58)) # the campaign country from its far side, at dusk
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(all.size.x, 0), Vector2(all.size.x, 420), Vector2(0, 420)]), PackedColorArray([Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.0), Color(0.10, 0.03, 0.02, 0.0)]))
+		for part in 3: for y in Expedition.ROWS - 1: for c in 3: for t: Variant in e.s.map[y][c].to:
+			var a := spot(y, c); var b := spot(y + 1, int(t)); var been := way.size() > y + 1 and int(way[y]) == c and int(way[y + 1]) == int(t); var lead := int(e.s.row) == y and int(e.s.col) == c; var line := PackedVector2Array(); var side := (b - a).orthogonal().normalized() * (16.0 if (y + c + int(t)) % 2 else -16.0)
+			for k in 13: var u := k / 12.0; line.append(a.lerp(b, u) + side * sin(u * TAU))
+			if part == 0: draw_polyline(line, Color(0.09, 0.055, 0.03, 0.62), 27.0, true)
+			elif part == 1: draw_polyline(line, Color("d79a3c") if been else (Color("d9bd86") if lead else Color("8d7350")), 16.0 if been or lead else 13.0, true)
+			elif been or lead: draw_polyline(line, Color("ffe3a0") if been else Color("fff0cc", 0.75), 4.0, true)
 class Node_ extends Ui.Btn:
 	var e: Expedition; var y: int; var c: int; var on: bool
 	func _init(x: Expedition, y_: int, c_: int, can: bool, fn: Callable) -> void: e = x; y = y_; c = c_; on = can; super("", fn, "node", Vector2(190, 150), 30); name = "node_%d_%d" % [y, c]; disabled = not can; size = custom_minimum_size
@@ -19,7 +24,7 @@ class Node_ extends Ui.Btn:
 	func _draw() -> void:
 		var n: Dictionary = e.s.map[y][c]; var way: Array = e.s.path; var been := way.size() > y and int(way[y]) == c; var past := y <= int(e.s.row); var mid := Vector2(size.x * 0.5, 62); var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005); var r := (62.0 if n.t != "boss" else 76.0) * (0.94 if is_pressed() else 1.0)
 		if on: for k in 3: Ui.disc(self, mid, r + 26.0 - k * 7.0 + beat * 8.0, Color(1.0, 0.75, 0.32, 0.13 + 0.07 * beat))
-		draw_texture_rect(Ui.art(PIC[n.t]), Rect2(mid - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color.WHITE if on or been else (Color(0.34, 0.33, 0.33) if past else Color(0.68, 0.67, 0.66)))
+		Ui.disc(self, mid + Vector2(0, 7), r + 5.0, Color(0, 0, 0, 0.5)); draw_texture_rect(Ui.art(PIC[n.t]), Rect2(mid - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color.WHITE if on or been else (Color(0.36, 0.35, 0.35) if past else Color(0.86, 0.84, 0.82)))
 		if been: Ui.disc(self, mid + Vector2(44, 40), 17, Color("2a1608")); Ui.diamond(self, mid + Vector2(44, 40), 11, Ui.GOLD)
 		if n["trait"] != "": Ui.text(self, Ui.sans, Tx.t("trait_" + n["trait"]), Vector2(size.x * 0.5, 138), 30, Color("ff9f7a") if not past or been else Ui.MUTED, 10)
 

@@ -104,4 +104,5 @@ func run() -> void:
 	app.start_stage("C01"); app.hud.say("x"); app.b.out = Battle.Out.WIN; app._finish(); var hush: bool = app.hud.banner_t <= 0.0; var clinks := [0]; var row := Menus.Stars.new(2, 78.0); root.add_child(row); row.arrive(func() -> void: clinks[0] += 1)
 	for k in 60: row._process(0.05)
 	ok("REQ-133-stars-land-one-by-one", hush and clinks[0] == 2 and row.t == 9.0, "%d" % clinks[0]); row.queue_free(); ok("REQ-133-provisions-are-provisions", WarUi.Boon.ART.stock == "card_stores" and Ui.art("card_stores") != null)
+	ok("REQ-134-every-event-has-its-scene", (Expedition.EVENTS.keys() + ["camp"]).all(func(k: String) -> bool: return ResourceLoader.exists("res://assets/ui/ev_%s.jpg" % k)))
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

@@ -5,7 +5,7 @@ const ROWS := 10; const HP := 12; const TIERS := 10
 const SCHOOLS := {"E": ["hero", "prism"], "B": ["archer", "repeater"], "C": ["light", "orders"]} ## element archers, bows shields and stones, the marching army: [picture, first relic]
 ## relic: [schools it can turn up for, picture]
 const RELICS := {
-	"banner": ["EBC", "ic_run"], "plate": ["EBC", "ic_elite"], "swift": ["EBC", "card_cavalry"], "tiger": ["EBC", "lead"], "salve": ["EBC", "ic_rest"], "blood": ["EBC", "ic_boss"], "grain": ["EBC", "ic_chest"], "counsel": ["EBC", "ic_log"], "storm": ["EBC", "card_archer"],
+	"banner": ["EBC", "ic_run"], "plate": ["EBC", "ic_elite"], "swift": ["EBC", "card_cavalry"], "tiger": ["EBC", "lead"], "salve": ["EBC", "ic_rest"], "blood": ["EBC", "ic_boss"], "grain": ["EBC", "card_stores"], "counsel": ["EBC", "ic_log"], "storm": ["EBC", "card_archer"],
 	"powder": ["EB", "card_rocks"], "frost": ["EB", "el_ice"],
 	"repeater": ["B", "card_archer"], "spikes": ["B", "card_guard"], "twin": ["B", "card_catapult"], "reserve": ["B", "card_guard"], "hoof": ["B", "card_cavalry"],
 	"third": ["E", "card_hero"], "prism": ["E", "el_arcane"], "shatter": ["E", "el_ice"], "wildfire": ["E", "el_fire"], "gale": ["E", "el_tornado"],
