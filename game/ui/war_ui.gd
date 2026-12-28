@@ -48,7 +48,7 @@ class Pick extends Ui.Btn: ## a card in the preview that can be chosen or left a
 		Ui.plate(self, Rect2(Vector2.ZERO, size), Color("3d4f73") if state == 1 else Ui.IRON, Ui.INK, Ui.GOLD.lightened(0.2) if state == 1 else Color(Ui.GOLD, 0.5 if state == 0 else 0.15), 24.0, 7.0 if state == 1 else 3.5, false)
 
 class Boon extends Ui.Btn: ## one of three choices in battle
-	const ART := {"sharp": "card_axe", "tough": "card_guard", "swift": "card_cavalry", "zeal": "", "stock": "card_rocks"}
+	const ART := {"sharp": "card_axe", "tough": "card_guard", "swift": "card_cavalry", "zeal": "", "stock": "card_stores"}
 	var id: String; var lead: String; var war: bool
 	func _init(i: String, n: int, lead_: String, attack: bool, fn: Callable) -> void:
 		super("", fn, "boon", Vector2(350, 640), 60); name = "boon_%d" % n; id = i; lead = lead_; war = attack; var d := Ui.label(Ui.even(Tx.t("boon_%s_d%s" % [i, "_c" if attack and i == "stock" else ""]), 7), 38, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.position = Vector2(26, 462); d.custom_minimum_size = Vector2(298, 150); add_child(d)

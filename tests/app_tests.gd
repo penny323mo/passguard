@@ -93,4 +93,15 @@ func run() -> void:
 	app.start_stage("A01"); var clean: bool = app.paces.is_empty(); app.paces.append_array([60.0, 58.0, 50.0]); app._keep_replay(); app.go_replays(); var said := []; texts(app.menus, said); ok("REQ-120-record-shows-frame-rate", clean and app.save.body.replays[0].fps == 56.0 and "\n".join(said).contains(Tx.t("record_pace", 56)), str(app.save.body.replays[0].fps))
 	app.start_stage("C01"); ok("REQ-119-next-battle-has-a-whole-gate", app.env.gate_worn == 0.0 and app.env.gate_fall == 0.0)
 	app.start_stage("A01"); ok("REQ-119-defender-sees-no-gatehouse", app.env.gatehouse.all(func(n: Node3D) -> bool: return not n.visible)); app.b.sim.gate_hp -= 1; app.hud._process(0.016); ok("REQ-119-own-gate-hit-flashes", app.hud.red > 0.0); app.sfx.muted = false; app.sfx.last.clear(); app.sfx.event(knock); ok("REQ-119-own-gate-rings-the-alarm", app.sfx.last.has("gate") and not app.sfx.last.has("ram"))
+	var roof := true; var under := ""
+	for sid: String in ["A01", "A06", "C01"]:
+		app.start_stage(sid); app.hud._place()
+		for key: String in Tx.table[Tx.lang].keys():
+			if not key.begins_with("tip_"): continue
+			var bw: float = app.hud.banner.get_theme_font("font").get_string_size(Tx.t(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x + 130.0; var br := Rect2(app.hud.size.x * 0.5 - bw * 0.5, app.hud.banner.position.y - 14, bw, 118); under += " "
+			if br.intersects(Rect2(app.hud.quick.position, app.hud.quick.size * app.hud.quick.scale)) or br.intersects(Rect2(app.hud.btn.position, app.hud.btn.size * app.hud.btn.scale)): roof = false; under += key
+	ok("REQ-133-banner-leaves-the-buttons-free", roof and under.length() > 2, under.strip_edges())
+	app.start_stage("C01"); app.hud.say("x"); app.b.out = Battle.Out.WIN; app._finish(); var hush: bool = app.hud.banner_t <= 0.0; var clinks := [0]; var row := Menus.Stars.new(2, 78.0); root.add_child(row); row.arrive(func() -> void: clinks[0] += 1)
+	for k in 60: row._process(0.05)
+	ok("REQ-133-stars-land-one-by-one", hush and clinks[0] == 2 and row.t == 9.0, "%d" % clinks[0]); row.queue_free(); ok("REQ-133-provisions-are-provisions", WarUi.Boon.ART.stock == "card_stores" and Ui.art("card_stores") != null)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))

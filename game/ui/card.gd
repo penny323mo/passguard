@@ -3,10 +3,10 @@ const SIZE := Vector2(268, 376)
 const GROUP := {"hero": 0, "archer": 0, "guard": 0, "catapult": 0, "ice": 1, "thunder": 1, "fire": 1, "arcane": 1, "tornado": 2, "cavalry": 2, "light": 0, "axe": 0, "giant": 0, "general": 0, "drum": 0, "rocks": 0}
 const TINT := {"ice": Color("1f6fc0"), "thunder": Color("3a56d8"), "fire": Color("b8401a"), "arcane": Color("6a2fc0"), "tornado": Color("1f7a70"), "drum": Color("8a5a2a"), "rocks": Color("6b5a48")} ## the glow behind the picture; every card has the same dark glass
 var id := ""; var uid := -1; var dim := false; var cost := 0; var poor := false
-static var glow_tex: GradientTexture2D
+static var glow_tex: GradientTexture2D = _glow()
+static func _glow() -> GradientTexture2D: var g := Gradient.new(); g.colors = [Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.0)]; var x := GradientTexture2D.new(); x.gradient = g; x.fill = GradientTexture2D.FILL_RADIAL; x.fill_from = Vector2(0.5, 0.5); x.fill_to = Vector2(1.0, 0.5); return x
 func _init(card: String, uid_ := -1) -> void:
 	id = card; uid = uid_; custom_minimum_size = SIZE; size = SIZE; pivot_offset = SIZE * 0.5; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = false
-	if glow_tex == null: var g := Gradient.new(); g.colors = [Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.0)]; glow_tex = GradientTexture2D.new(); glow_tex.gradient = g; glow_tex.fill = GradientTexture2D.FILL_RADIAL; glow_tex.fill_from = Vector2(0.5, 0.5); glow_tex.fill_to = Vector2(1.0, 0.5)
 func _draw() -> void:
 	var c: Color = TINT.get(id, Color("33568c")); var r := Rect2(Vector2.ZERO, size); var k := size.x / SIZE.x
 	Ui.frame(self, "fr_plain", r, Color.WHITE if not dim else Color(0.62, 0.62, 0.66), 34.0 * k)

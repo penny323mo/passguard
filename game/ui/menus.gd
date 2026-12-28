@@ -126,9 +126,11 @@ func _bar(left: String, fn: Callable) -> void: # top strip of the campaign scree
 	var w: Campaign = app.war; var p := Ui.Plate.new(Vector2(860, 112), Color(Ui.GOLD, 0.5)); r.add_child(p); _put(Ui.label(Tx.t("cities_held", [w.s.held.size(), Campaign.MAP.size()]), 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(44, 26), p)
 	var g := Purse.new(int(w.s.gold)); g.position = Vector2(540, 0); g.size = Vector2(300, 112); p.add_child(g)
 class Purse extends Control:
-	var n: int
-	func _init(k: int) -> void: n = k; mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void: WarUi.coin(self, Vector2(60, 56), 30); draw_string(Ui.sans, Vector2(106, 74), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Ui.PAPER)
+	var n: int; var t := 9.0
+	func _init(k: int) -> void: n = k; mouse_filter = Control.MOUSE_FILTER_IGNORE; set_process(false)
+	func pay() -> void: t = 0.0; set_process(true)
+	func _process(dt: float) -> void: t += dt; set_process(t < 2.0); queue_redraw()
+	func _draw() -> void: WarUi.coin(self, Vector2(60, 56), 30); draw_string(Ui.sans, Vector2(106, 74), str(int(n * smoothstep(0.7, 1.9, t))), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Ui.PAPER)
 func map() -> void:
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; again = map; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
 	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.jpg"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var sz := Vector2(vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y, vs.y); var o := Vector2((vs.x - sz.x) * 0.5, 0)
@@ -149,14 +151,40 @@ func _train(k: String, from: String) -> void:
 func offer(b: Battle) -> void: # the battle waits; the field stays in sight behind the cards
 	_new(0.52, 30); back = app.pause_battle; box.add_child(Ui.label(Tx.t("choose_boon"), 84, Ui.PAPER, true)); box.add_child(Ui.Rule.new()); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 22); box.add_child(r)
 	for i in b.offer.size(): r.add_child(WarUi.Boon.new(b.offer[i], i, b.army.lead, b.attack(), func() -> void: app.take_boon(i)))
+## Struck gold: every point has a lit and a shaded half. On the result page they land one after another.
 class Stars extends Control:
-	var n: int; var r: float
-	func _init(k: int, r_: float) -> void: n = k; r = r_; custom_minimum_size = Vector2(r * 9.0, r * 2.6); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var n: int; var r: float; var t := 9.0; var land := Callable()
+	func _init(k: int, r_: float) -> void: n = k; r = r_; custom_minimum_size = Vector2(r * 9.0, r * 2.6); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER; set_process(false)
+	func arrive(fn: Callable) -> void: t = 0.0; land = fn; set_process(true)
+	func _process(dt: float) -> void:
+		var was := t; t += minf(dt, 0.05)
+		for i in n: if was < 0.45 + i * 0.32 and t >= 0.45 + i * 0.32: land.call()
+		if t > 2.0: t = 9.0; set_process(false)
+		queue_redraw()
 	func _draw() -> void:
 		for i in 3:
-			var c := Vector2(size.x * 0.5 + (i - 1) * r * 2.7, size.y * 0.5); var p := PackedVector2Array()
-			for k in 10: var a := -PI * 0.5 + k * PI / 5.0; p.append(c + Vector2(cos(a), sin(a)) * (r * 1.12 if k % 2 == 0 else r * 0.48))
-			draw_colored_polygon(p, Color("f2c04a") if i < n else Color(0.10, 0.11, 0.14, 0.9)); p.append(p[0]); draw_polyline(p, Color(Ui.GOLD, 0.95 if i < n else 0.4), 3.0, true)
+			var c := Vector2(size.x * 0.5 + (i - 1) * r * 2.7, size.y * 0.5 - (r * 0.22 if i == 1 else 0.0)); _star(c, r * 1.12, Color(0.10, 0.11, 0.14, 0.9), Color(0.06, 0.07, 0.09, 0.9), Color(Ui.GOLD, 0.4))
+			if i >= n: continue
+			var a := t - 0.25 - i * 0.32; if a <= 0.0: continue
+			var k := clampf(a / 0.2, 0.0, 1.0); var big := lerpf(2.6, 1.0, k * k) + 0.14 * sin(clampf((a - 0.2) / 0.22, 0.0, 1.0) * PI); var ring := clampf((a - 0.2) / 0.45, 0.0, 1.0)
+			if ring > 0.0 and ring < 1.0: draw_arc(c, r * (1.0 + ring * 1.5), 0.0, TAU, 40, Color(1.0, 0.85, 0.45, 0.7 * (1.0 - ring)), r * 0.22 * (1.0 - ring) + 1.0, true)
+			_star(c + Vector2(0, r * 0.12), r * 1.16 * big, Color(0, 0, 0, 0.45 * k), Color(0, 0, 0, 0.45 * k), Color(0, 0, 0, 0)); _star(c, r * 1.12 * big, Color(1.0, 0.86, 0.46, k), Color(0.74, 0.44, 0.10, k), Color(1.0, 0.93, 0.66, k))
+	func _star(c: Vector2, q: float, hi: Color, lo: Color, edge: Color) -> void:
+		var p := PackedVector2Array()
+		for k in 11: var a := -PI * 0.5 + k * PI / 5.0; p.append(c + Vector2(cos(a), sin(a)) * (q if k % 2 == 0 else q * 0.45))
+		for k in 10: var m := (p[k] + p[k + 1]) * 0.5 - c; var nrm := (p[k + 1] - p[k]).orthogonal().normalized(); nrm *= signf(nrm.dot(m)); draw_colored_polygon(PackedVector2Array([c, p[k], p[k + 1]]), lo.lerp(hi, clampf(0.5 + 0.55 * nrm.dot(Vector2(-0.5, -0.87)), 0.0, 1.0)))
+		if edge.a > 0.0: draw_polyline(p, edge, 3.0, true)
+## Light behind the word on a won field: slow rays and a warm glow, no flashing.
+class Glory extends Control:
+	var t := 0.0
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; show_behind_parent = true; set_anchors_preset(Control.PRESET_FULL_RECT)
+	func _process(dt: float) -> void: t += dt; queue_redraw()
+	func _draw() -> void:
+		var c := size * 0.5; var a := clampf(t / 0.7, 0.0, 1.0); var none := Color(1.0, 0.6, 0.2, 0.0)
+		for i in 32: var u := Vector2.from_angle(i * TAU / 32.0); var v := Vector2.from_angle((i + 1) * TAU / 32.0); draw_polygon(PackedVector2Array([c, c + u * Vector2(720, 430), c + v * Vector2(720, 430)]), PackedColorArray([Color(1.0, 0.66, 0.26, 0.42 * a), none, none]))
+		for i in 22: # uneven, overlapping and faint: light through dust, not a printed sunburst
+			var g := i * TAU / 22.0 + 0.16 * sin(i * 5.3) + t * (0.05 if i % 2 == 0 else -0.035); var w := 0.10 + 0.07 * sin(i * 2.4); var far := (820.0 + 170.0 * sin(i * 1.7 + t * 0.5)) * a
+			draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(g - w) * far, c + Vector2.from_angle(g + w) * far]), PackedColorArray([Color(1.0, 0.80, 0.42, (0.10 + 0.06 * sin(i * 3.1 + t * 0.6)) * a), none, none]))
 func preview(id: String) -> void:
 	var st: Dictionary = app.stages[id]; _new(0.70, 22); _backdrop(0.66); back = app.go_map; var cw: Campaign = app.war; box.add_child(Ui.label(Tx.t("preview_raid" if cw.s.raid == id else (("preview_boss_c" if st.mode == "C" else "preview_boss") if st.has("boss") else "preview")), 46, Ui.GOLD, true)); _head(Tx.t("at_" + id)); box.add_child(Ui.label(Tx.t(id) + "  " + Tx.t(id + "_sub"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("goal" if not st.has("endless") else "goal_stand") if st.mode != "C" else Tx.t("goal_c", [int(st.time) / 60, int(st.time) % 60, int(st.time * 0.6)]), 40, Ui.MUTED)); var cnt := {}; var order := []
 	for w: Dictionary in st.waves:
@@ -207,15 +235,16 @@ func replays() -> void:
 	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 116), 50))
 func result(b: Battle, fresh: bool, can_replay: bool, gain: Dictionary) -> void:
 	var win := b.out == Battle.Out.WIN; var war := "_c" if b is Siege else ""; var end: bool = b.stage.has("endless"); _new(0.70, 26); back = app.go_map; var l := Ui.label(Tx.t(("win" if win else "lose") + war), 210, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("stand_held", b.score()) if end else Tx.t(("win_sub" if win else "lose_sub") + war), 60 if end else 52, Ui.GOLD if end else Ui.PAPER, true))
-	if win and not end: box.add_child(Stars.new(b.stars(), 62.0))
+	if win: l.add_child(Glory.new())
+	if win and not end: var st := Stars.new(b.stars(), 78.0); box.add_child(st); st.arrive(func() -> void: app.sfx.play("place"))
 	elif war == "": box.add_child(Shields.new(int(b.stage.gate), b.sim.gate_hp))
 	if fresh: box.add_child(Ui.label(Tx.t("new_best"), 48, Ui.GOLD, true))
 	var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0; var secs := int(b.clock())
 	for v: Array in [["time", "%d:%02d" % [secs / 60, secs % 60]], ["kills", str(b.sim.kills)], ["gate_left" + war, "%d / %d" % [maxi(0, b.sim.gate_hp), int(b.stage.gate)]]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
 	var through: bool = b.leaks.max() > 0; box.add_child(Ui.label(Tx.t(("leak_map" if through else "no_leak") + war), 44, Ui.PAPER, true))
-	if through: box.add_child(Lanes.new(b.leaks))
+	if through: box.add_child(Lanes.new(b.leaks, war != ""))
 	if not gain.is_empty():
-		var gp := Ui.Plate.new(Vector2(1000, 110), Ui.GOLD); box.add_child(gp); var pu := Purse.new(int(gain.gold)); pu.position = Vector2(40, 0); pu.size = Vector2(300, 110); gp.add_child(pu); _put(Ui.label(Tx.t("purse_now", int(app.war.s.gold)), 40, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(420, 30), gp)
+		var gp := Ui.Plate.new(Vector2(1000, 110), Ui.GOLD); box.add_child(gp); var pu := Purse.new(int(gain.gold)); pu.position = Vector2(40, 0); pu.size = Vector2(300, 110); gp.add_child(pu); pu.pay(); _put(Ui.label(Tx.t("purse_now", int(app.war.s.gold)), 40, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(420, 30), gp)
 		for n: Array in [["taken", gain.taken, b.id], ["raid_lost", gain.lost, b.id], ["city_fell", gain.fell != "", gain.fell], ["raid_new", gain.raid != "", gain.raid]]: if n[1]: box.add_child(Ui.label(Tx.t("news_" + n[0], Tx.t("at_" + n[2])), 46, Ui.GOLD if n[0] == "taken" else Color("ffb08a"), true))
 		if gain.lead != "": box.add_child(Ui.label(Tx.t("news_lead", Tx.t("lead_" + gain.lead)), 46, Ui.GOLD, true))
 		if app.war.s.held.size() == Campaign.MAP.size() and gain.taken: box.add_child(Ui.label(Tx.t("all_clear"), 56, Ui.GOLD, true))
@@ -227,9 +256,9 @@ class Shields extends Control:
 	func _init(a: int, b: int) -> void: n = a; on = b; custom_minimum_size = Vector2(620, 130); size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	func _draw() -> void: for i in n: Ui.shield(self, Vector2(size.x * 0.5 + (i - (n - 1) * 0.5) * 112.0, 62), 40, i < on)
 class Lanes extends Control: ## the five columns seen from above, brighter where more got through
-	var v: Array
-	func _init(l: Array) -> void: v = l; custom_minimum_size = Vector2(760, 190); size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var v: Array; var ours: bool ## ours: these are the lanes we broke in by, so blue and upwards, not a wound
+	func _init(l: Array, ours_ := false) -> void: v = l; ours = ours_; custom_minimum_size = Vector2(760, 190); size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	func _draw() -> void:
 		for i in 5:
-			var r := Rect2(i * 152 + 6, 6, 140, 178); var k := clampf(float(v[i]) / 5.0, 0.0, 1.0); Ui.plate(self, r, Color("38404c").lerp(Color("c23a2a"), k), Color("191d24").lerp(Color("5a1512"), k), Color(Ui.GOLD, 0.45), 16.0, 3.0, false); Ui.text(self, Ui.sans, str(v[i]), r.get_center() + Vector2(0, -22), 66, Ui.PAPER if v[i] > 0 else Color(Ui.MUTED, 0.5))
-			if v[i] > 0: var c := r.get_center() + Vector2(0, 50); draw_colored_polygon(PackedVector2Array([c + Vector2(-24, -14), c + Vector2(24, -14), c + Vector2(0, 18)]), Color("ffb09a"))
+			var r := Rect2(i * 152 + 6, 6, 140, 178); var k := clampf(float(v[i]) / 5.0, 0.0, 1.0); Ui.plate(self, r, Color("38404c").lerp(Color("2f6f86") if ours else Color("c23a2a"), k), Color("191d24").lerp(Color("123a4a") if ours else Color("5a1512"), k), Color(Ui.GOLD, 0.45), 16.0, 3.0, false); Ui.text(self, Ui.sans, str(v[i]), r.get_center() + Vector2(0, -22), 66, Ui.PAPER if v[i] > 0 else Color(Ui.MUTED, 0.5))
+			if v[i] > 0: var c := r.get_center() + Vector2(0, 50); var up := -1.0 if ours else 1.0; draw_colored_polygon(PackedVector2Array([c + Vector2(-24, -14 * up), c + Vector2(24, -14 * up), c + Vector2(0, 18 * up)]), Color("ffe3a0") if ours else Color("ffb09a"))

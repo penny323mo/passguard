@@ -132,7 +132,7 @@ func _snapshot() -> void:
 	if replay_i >= 0 or b.out != Battle.Out.RUN or arg.has("tour"): return
 	snap = 0.0; save.body.battle = b.freeze(); _store()
 func _finish() -> void:
-	at = At.OVER; over_t = 1.5; _let_go(); sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
+	at = At.OVER; over_t = 1.5; _let_go(); hud.banner_t = 0.0; hud.hint_t = 0.0; sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); fresh = false
 	if replay_i >= 0: return
 	save.body.erase("battle")
 	if b.id == Expedition.ID: run.settle(b.out == Battle.Out.WIN, b.sim.gate_hp, b.sim.kills); if run.s.fight: stages[Expedition.ID] = run.stage()

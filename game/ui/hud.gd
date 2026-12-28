@@ -18,7 +18,8 @@ func _init(battle: Battle, cam_: Camera3D) -> void:
 func _place() -> void:
 	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112); quick.position = btn.position + Vector2(0, 126); quick.size = Vector2(112, 96); turned = BattleEnv.turned(size); cs = 1.0; edge = Platform.sides() * size.x + Vector2(48, 48); btn.scale = Vector2.ONE; quick.scale = Vector2.ONE
 	if turned: cs = clampf(((size.y - low_y - top_y - 230.0) / 3.0 - 30.0) / Card.SIZE.y, 1.0, 1.6); btn.scale = Vector2.ONE * 1.5; quick.scale = btn.scale; quick.size = Vector2(112, 112); btn.position = Vector2(slot(0).x + 14.0, top_y); quick.position = Vector2(slot(0).x - 14.0 - 168.0, top_y)
-	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if war or not b.stage.has("boss") else 262)); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118 if not turned else size.y * 0.72)
+	# upright, the banner hangs below the speed button: a long line must not cover it
+	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if turned and (war or not b.stage.has("boss")) else 262)); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118 if not turned else size.y * 0.72)
 var turned := false; var cs := 1.0; var edge := Vector2.ZERO ## a screen on its side: hand in a column at one side, gate and commander at the other
 func _side(hand: bool, half: float) -> float: return size.x - edge.y - half if hand != left_hand else edge.x + half
 func _span() -> float: return minf(size.x - 72.0, 1134.0) if not turned else 960.0
