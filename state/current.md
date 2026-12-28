@@ -41,6 +41,7 @@ M1_PRODUCTION
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
 ## v1.5.20：城牆、城門及屋頂（EVD-122，PG-REQ-154）
+- 建置 `ab5a9eba`；發佈結果以 GitHub Release 為準。
 - 城牆加入水漬、牆腳濕痕、苔痕及冷暖石塊（`field.gdshader` 的 `aged`）；紅瓦改為舊陶土色。
 - 城門木材改為風化橡木，石材明暗與城牆一致；攻城關我方藍布加深。
 - 繪圖開支未量度；只拍攝了 B01、C02、B05、C05。可回復版本 v1.5.19。
