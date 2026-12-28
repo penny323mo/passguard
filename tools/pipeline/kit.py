@@ -89,6 +89,7 @@ class Body:
             for x in o: sc.collection.objects.link(x)
             bpy.context.view_layer.update(); T=o[0].matrix_world.translation.copy()
             V=np.array([o[0].matrix_world@v.co-T for v in o[0].data.vertices]); F=[tuple(p.vertices) for p in o[0].data.polygons]
+            he=o[0].evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); hv=np.empty(len(he.vertices)*3); he.vertices.foreach_get('co',hv); mw=np.array(o[0].matrix_world); Body.hi=(hv.reshape(-1,3)@mw[:3,:3].T+mw[:3,3]-np.array(T),[tuple(p.vertices) for p in he.polygons]); print('sculpt',len(Body.hi[0])) # the sculpted muscles, for the bake
             eyes=[(np.array([x.matrix_world@v.co-T for v in x.data.vertices]),) for x in o[1:]]
             for x in o: bpy.data.objects.remove(x)
             am=bpy.data.armatures.new('a'); ao=bpy.data.objects.new('a',am); sc.collection.objects.link(ao); bpy.context.view_layer.objects.active=ao; bpy.ops.object.mode_set(mode='EDIT')
@@ -108,6 +109,7 @@ class Body:
             bel=np.exp(-((s.V[:,2]-1.02)/.13)**2)*(s.N[:,1]<0)*(arm<.3); leg=s.W[:,[B['sh_r'],B['sh_l']]].sum(1)
             neck=np.exp(-((s.V[:,2]-1.44)/.05)**2)*(abs(s.V[:,0])<.12)
             s.V=s.V+s.N*(bulk*(.030*arm+.034*tor+.030*hip+.018*leg+.030*neck+.055*bel*belly))[:,None]; h=J['head']; s.V=s.V-(s.V-h)*(hd*.08)[:,None]
+        Body.move=s.V-Body.c[0]
     def out(s,P,gap):
         """Lift points that lie inside the body until they clear its surface by `gap`."""
         P=np.array(P,float)
@@ -195,6 +197,8 @@ def material(name,col,tex=None,scale=3,rough=.7,metal=0,bump=.25,wear=None,wearw
     if hide: relief=mth('SUBTRACT',1,mth('MULTIPLY',mth('ABSOLUTE',mth('SUBTRACT',noise((38,38,30),4,.8),.5)),6.),True); C=mix(mth('MULTIPLY',relief,.45),C,tuple(x*.30 for x in lin)); C=mix(mth('MULTIPLY',ramp(noise((11,11,11),4,off=5.),.52,.72),.40),C,tuple(min(1,x*1.9+.01) for x in lin))
     if steel: # hammer marks, long scratches, brown in the hollows
         relief=noise((26,26,26),2); scr=ramp(noise((14,210,60),2,.3,off=2.),.60,.70); C=mix(1.0,C,grey(mth('ADD',mth('MULTIPLY',ramp(noise((8,8,8),6,.6,off=7.),.30,.72),.75),.38)),'MULTIPLY'); C=mix(mth('MULTIPLY',scr,.35),C,tuple(min(1,x*1.5+.12) for x in lin)); C=mix(mth('MULTIPLY',ramp(noise((17,17,17),5,.5,off=4.),.55,.74),.50),C,(.052,.030,.017))
+    if name=='skin': # blood under it, sun, dust and old marks
+        C=mix(mth('MULTIPLY',ramp(noise((9,9,9),4,.6,off=2.),.42,.70),.50),C,tuple(x*y for x,y in zip(lin,(.86,.62,.55)))); C=mix(mth('MULTIPLY',ramp(noise((6,6,4),6,.8,.62,off=11.),.46,.62),.75),C,tuple(x*y for x,y in zip(lin,(.50,.42,.36)))); C=mix(mth('MULTIPLY',ramp(noise((16,16,90),2,.4,off=6.),.68,.73),.35),C,tuple(x*y for x,y in zip(lin,(.80,.45,.40))))
     if name=='shield': # painted boards that have been hit: grain, cuts to the wood, flaked patches, grime
         grain=noise((70,70,5),4,.5); cuts=ramp(noise((9,9,95),2,.5,off=1.),.63,.69); flake=ramp(noise((15,15,15),6,.7,.68,off=8.),.60,.64); relief=mth('ADD',mth('MULTIPLY',grain,.5),mth('MULTIPLY',mth('SUBTRACT',1,mth('MAXIMUM',cuts,flake)),.8))
         C=mix(1.0,C,grey(mth('ADD',mth('MULTIPLY',grain,.7),.55)),'MULTIPLY'); C=mix(mth('MULTIPLY',ramp(noise((6,6,6),5,.4,off=6.),.42,.72),.60),C,tuple(.35*x+y for x,y in zip(lin,(.018,.013,.008)))); C=mix(mth('MULTIPLY',mth('MAXIMUM',cuts,flake),.85),C,(.150,.092,.050))
@@ -215,6 +219,37 @@ def material(name,col,tex=None,scale=3,rough=.7,metal=0,bump=.25,wear=None,wearw
     if relief is not None: b2=nd('ShaderNodeBump'); b2.inputs['Strength'].default_value=.95 if cloth else .5; b2.inputs['Distance'].default_value=.016 if cloth else .003; L(relief,b2.inputs['Height']); L(b2.outputs[0],bp.inputs['Normal'])
     bs.inputs['Roughness'].default_value=.5; L(bp.outputs[0],bs.inputs['Normal'])
     m['k']=1; return m,dict(albedo=e1,orm=e2,normal=bs),out
+MUSCLE=1.6 # how much more than life a muscle stands out: it is looked at from thirty metres
+def sculpt():
+    """The full sculpt, put on the same bulk as the soldier, with its hollows as emission."""
+    from mathutils import kdtree
+    H,F=Body.hi; Fq=np.array([f if len(f)==4 else (*f,f[0]) for f in F]); E=np.concatenate([Fq[:,[i,(i+1)%4]] for i in range(4)]); E=E[E[:,0]!=E[:,1]]; E=np.concatenate([E,E[:,::-1]]); n=len(H); deg=np.bincount(E[:,0],minlength=n)[:,None]; S=H.copy()
+    for _ in range(260): S=S*.4+.6*np.stack([np.bincount(E[:,0],S[E[:,1],a],n) for a in range(3)],1)/deg
+    d1=H[Fq[:,2]]-H[Fq[:,0]]; d2=H[Fq[:,3]]-H[Fq[:,1]]; fn=np.cross(d1,d2); N=np.stack([sum(np.bincount(Fq[:,j],fn[:,a],n) for j in range(4)) for a in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12
+    V0=Body.c[0]; W0=Body.c[2]; kd=kdtree.KDTree(len(V0)); [kd.insert(v,i) for i,v in enumerate(V0)]; kd.balance(); D=np.zeros_like(H); fine=np.zeros(n); keep=1-np.clip(W0[:,[B['head'],B['ha_r'],B['ha_l']]].sum(1)*1.5,0,1)
+    for i,v in enumerate(H):
+        q=kd.find_n(v,4); w=np.array([1/(d+1e-4) for _,_,d in q]); w/=w.sum(); j=[j for _,j,_ in q]; D[i]=w@Body.move[j]; fine[i]=w@keep[j]
+    up=((H-S)*N).sum(1)*fine; up-=np.median(up[fine>.9]); print('muscle mm',np.percentile(up*1000,(2,20,80,98)).round(2)); D+=N*(np.clip(up,-.008,.008)*MUSCLE)[:,None]
+    me=bpy.data.meshes.new('sculpt'); me.from_pydata((H+D).tolist(),[],F); me.polygons.foreach_set('use_smooth',[True]*len(F)); o=bpy.data.objects.new('sculpt',me); bpy.context.scene.collection.objects.link(o)
+    m=bpy.data.materials.new('sculpt'); m.use_nodes=True; T=m.node_tree; T.nodes.clear(); out=T.nodes.new('ShaderNodeOutputMaterial'); e=T.nodes.new('ShaderNodeEmission'); c=T.nodes.new('ShaderNodeCombineColor'); at=me.color_attributes.new('up','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.repeat(np.clip(up/.008*.5+.5,0,1),4)); u=T.nodes.new('ShaderNodeAttribute'); u.attribute_name='up'; T.links.new(u.outputs[2],c.inputs[2])
+    for i,(d,ins) in enumerate(((.05,False),(.014,False))): a=T.nodes.new('ShaderNodeAmbientOcclusion'); a.samples=32; a.inside=ins; a.only_local=True; a.inputs['Distance'].default_value=d; T.links.new(a.outputs['AO'],c.inputs[i])
+    T.links.new(c.outputs[0],e.inputs[0]); T.links.new(e.outputs[0],out.inputs[0]); me.materials.append(m); return o
+def flesh(ob,built,mn,out,name,size,hand):
+    """Muscles from the sculpt over every texel of bare skin: relief in the normal map, blood and grime in the colour."""
+    sc=bpy.context.scene; at=ob.data.color_attributes.new('hand','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.repeat(hand,4)); hi=sculpt(); R={}
+    def go(key,kind,s2a):
+        im=bpy.data.images.new(key,size,size,alpha=True,float_buffer=True); im.colorspace_settings.name='Non-Color'
+        for k in mn: t=built[k][0].node_tree; t.nodes['BK'].image=im; t.nodes.active=t.nodes['BK']
+        bpy.ops.object.select_all(action='DESELECT'); hi.select_set(s2a); ob.select_set(True); bpy.context.view_layer.objects.active=ob; hi.hide_render=not s2a
+        bpy.ops.object.bake(type=kind,use_selected_to_active=s2a,cage_extrusion=.018 if s2a else 0.,max_ray_distance=.05 if s2a else 0.); R[key]=np.array(im.pixels[:],np.float32).reshape(size,size,4)
+    for k in mn: # white where there is skin of the body itself, not the modelled fists
+        m,s,o=built[k]; t=m.node_tree; e=t.nodes.new('ShaderNodeEmission'); [t.links.remove(l) for l in list(o.inputs[0].links)]; t.links.new(e.outputs[0],o.inputs[0]); e.inputs[0].default_value=(0,0,0,1)
+        if k=='skin': a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='hand'; t.links.new(a.outputs[0],e.inputs[0])
+    go('mask','EMIT',False); go('hollow','EMIT',True); go('relief','NORMAL',True); bpy.data.objects.remove(hi)
+    k=(R['mask'][...,0]>.5)&(R['relief'][...,2]>.72); K=k.astype(np.float32)[...,None]; print('flesh texels',round(float(k.mean()),3))
+    im=bpy.data.images[name+'_normal']; p=np.array(im.pixels[:],np.float32).reshape(size,size,4); n=R['relief'][...,:3]*2-1; n[...,:2]*=1.35; n/=np.linalg.norm(n,axis=2,keepdims=True)+1e-6; b=p[...,:3]*2-1; n=n+b*[1,1,0]; n/=np.linalg.norm(n,axis=2,keepdims=True)+1e-6; p[...,:3]=p[...,:3]*(1-K)+(n*.5+.5)*K; im.pixels=p.ravel().tolist(); im.save()
+    im=bpy.data.images[name+'_albedo']; p=np.array(im.pixels[:],np.float32).reshape(size,size,4); a,f,r=[R['hollow'][...,i] for i in range(3)]; g=lambda v,lo,hi_:np.clip((v-lo)/(hi_-lo),0,1)
+    dark=(1-g(a,.45,.96))*.55+(1-g(f,.60,.98))*.45; dark=np.clip(dark,0,1)[...,None]; c=p[...,:3]*(1-dark*np.array([.42,.56,.62])); u=r[...,None]*2-1; c*=1+np.where(u>0,.30*np.clip(u,0,.6),1.15*np.clip(u,-.5,0)*np.array([.85,1.05,1.12])); p[...,:3]=p[...,:3]*(1-K)+np.clip(c,0,1)*K; im.pixels=p.ravel().tolist(); im.save()
 def finish(name,parts,mats,out,size=1024,lod=(0,4200,1100),rows=None,nb=None):
     """Join parts, unwrap, bake, and write name.mesh (binary), textures and stats."""
     draft=os.environ.get('DRAFT'); size=size//2 if draft else size; nb=nb or len(BONES); V=[];F=[];M=[];W=[];SH=[]; mn=list(mats)
@@ -238,6 +273,7 @@ def finish(name,parts,mats,out,size=1024,lod=(0,4200,1100),rows=None,nb=None):
         for k in mn:
             m,s,o=built[k]; t=m.node_tree; [t.links.remove(l) for l in list(o.inputs[0].links)]; t.links.new(s[ps].outputs[0],o.inputs[0]); n=t.nodes.get('BK') or t.nodes.new('ShaderNodeTexImage'); n.name='BK'; n.image=im; t.nodes.active=n
         bpy.ops.object.bake(type='NORMAL' if ps=='normal' else 'EMIT'); im.filepath_raw=f'{out}/{name}_{ps}.png'; im.file_format='PNG'; im.save()
+    if 'skin' in mats and hasattr(Body,'hi') and nb==len(BONES): flesh(ob,built,mn,out,name,size,1.-np.clip(W[:,[B['ha_r'],B['ha_l']]].sum(1)*2,0,1))
     st={}
     # weights travel with the mesh through the simplifier. Taking them from the nearest point instead gave skirts the bone of an arrow lying beside them
     for b in range(W.shape[1]):

@@ -128,7 +128,7 @@ def axe():
     for s in 'rl':
         a=[tube([(0,0,-.16),(0,0,.44)],[.015,.016],'wood',7),*[(lambda q:(setattr(q,'V',q.V+[0,0,.40]),q)[1])(q) for q in axehead(1.05)]]
         P+=prop(a,s)
-    M=dict(skin=dict(SKIN,col=(.72,.49,.36),dirt=.2),eye=EYE,brow=BROW,dark=DARK,red=RED,trou=TROU,leath=dict(LEATH,col=(.38,.14,.10)),dleath=DLEATH,steel=STEEL,dsteel=DSTEEL,wood=WOOD,hair=dict(col=(.20,.11,.07),tex='poly_wool_herringbone',scale=8,rough=.9,bump=.6)); return P,M,C.axe(.95),1.0
+    M=dict(skin=dict(SKIN,col=(.64,.43,.31),dirt=.2),eye=EYE,brow=BROW,dark=DARK,red=RED,trou=TROU,leath=dict(LEATH,col=(.38,.14,.10)),dleath=DLEATH,steel=STEEL,dsteel=DSTEEL,wood=WOOD,hair=dict(col=(.20,.11,.07),tex='poly_wool_herringbone',scale=8,rough=.9,bump=.6)); return P,M,C.axe(.95),1.0
 def giant():
     bd=Body(1.9); P=[bd.shell(headp,0,'skin',700),*eyes(bd),bd.shell(either(torso(.88,1.47,0),arm(-.3,1.0)),.0005,'skin',1500),bd.shell(leg(.30,.95),tuck(.012),'trou',480,6),*boots(bd,'dleath',.33),skirt(.98,.50,.246,.345,'red',7,.026,32,6,split=(8,24),sy=.90,cy=-.01),*belt(bd,.985,.246,'dleath','dsteel',.09,.93,-.012)]
     pl=plate([(-.075,-.075),(0,-.10),(.075,-.075),(.09,0),(.06,.08),(0,.10),(-.06,.08),(-.09,0)],.03,'dsteel',.3); pl.V+=[0,-.262,.985]; pl.V=bd.out(pl.V,.008)+(pl.V-pl.V.mean(0))*[0,.4,0]; pl.bone('hips'); P.append(pl)
@@ -139,7 +139,7 @@ def giant():
     n=24; dsk=rev([(.02,.075),(.10,.070),(.20,.052),(.30,.020),(.325,.0),(.30,-.004),(.1,.03),(.02,.04)],'shield',n,sharp=50); rm=rev([(.300,.012),(.318,.030),(.345,.012),(.345,-.014),(.318,-.02),(.300,-.004)],'dsteel',n); bs=rev([(.088,.066),(.080,.095),(.045,.120),(.004,.128)],'dsteel',14)
     sh=[dsk,rm,bs]+[ell((.255*math.cos(a),.255*math.sin(a),.040),(.017,.017,.014),'dsteel',6,4) for a in np.linspace(0,2*math.pi,8,False)]
     for p in sh: p.mv(ry(math.pi/2)); p.V+=[.06,0,0]
-    P+=prop(sh,'l'); M=dict(skin=dict(SKIN,col=(.70,.50,.39),dirt=.2),eye=EYE,brow=BROW,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=LEATH,steel=dict(STEEL,col=(.52,.53,.55)),dsteel=DSTEEL,wood=WOOD,shield=dict(RED,col=(.42,.10,.08),tex='brown_leather',tc=.6,rough=.6,wear=(.6,.45,.3),wearw=1.3)); return P,M,C.giant(.75),1.0
+    P+=prop(sh,'l'); M=dict(skin=dict(SKIN,col=(.62,.43,.32),dirt=.2),eye=EYE,brow=BROW,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=LEATH,steel=dict(STEEL,col=(.52,.53,.55)),dsteel=DSTEEL,wood=WOOD,shield=dict(RED,col=(.42,.10,.08),tex='brown_leather',tc=.6,rough=.6,wear=(.6,.45,.3),wearw=1.3)); return P,M,C.giant(.75),1.0
 def general():
     seat(.04,.046); bd=Body(1.05,-.4); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.70)),.014,'mail',900,4),bd.shell(leg(.32,.60),.012,'mail',420,4),*boots(bd,'dsteel',.40),
       bd.shell(torso(1.02,1.43,.30),.036,'plate',760,8),skirt(.99,.46,.232,.340,'red',7,.020,32,6,split=(8,24),sy=.84),*belt(bd,.985,.236,'dleath','gold',.075,.84)]
