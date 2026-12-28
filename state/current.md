@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.8：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.9：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,11 +40,11 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一版 v1.5.9（未發佈，PG-REQ-132）
+## v1.5.9：投石落地及攻城藍軍（EVD-108，PG-REQ-132）
 - 投石落地不再是過曝的火球，改為塵柱、滾塵、火星及會翻滾彈跳的碎石；被擊中的兵看得清楚。
 - 開新一局時清除上一局殘留的冰柱、碎石及特效光。
 - 攻城關玩家的藍軍不再近乎全黑，在石地及陰影中都認得出顏色。
-- 本機測試：腳本 27、戰鬥及介面 189、換裝 28、觸控 0 失敗；Playwright 20／20（在藍軍顏色修正前的版本跑，發佈前會再跑）。
+- 本機測試：腳本 27、戰鬥及介面 189、換裝 28、觸控 0 失敗；Playwright 20／20；本機瀏覽器全關卡 19／19 由開始玩至結算。
 - 繪圖開支（同一部 Mac 的 Chrome，160 人，每版三次取中位數，只看比例）：林道 v1.3.19 14.2 ms、v1.5.3 11.8 ms、本版 12.1 ms（比 v1.3.19 輕 15%）；石堡 13.4、12.2、12.3 ms（輕 8%）。繪圖指令由約 280 減至約 120。iPhone 幀率仍未量度。
 
 ## v1.5.8：飛箭、陣亡及兵的暗位（EVD-107，PG-REQ-131）
