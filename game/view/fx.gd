@@ -81,6 +81,10 @@ func shatter(p: Vector3, n: int) -> void:
 	for i in n:
 		if shards.size() >= 96: return
 		var a := rng.randf() * TAU; var far := rng.randf_range(0.8, 2.8); shards.append([p + Vector3(cos(a), 0.6, sin(a)) * 0.18, Vector3(cos(a) * far, rng.randf_range(1.8, 4.6), sin(a) * far), Vector3(rng.randfn(), rng.randfn(), rng.randfn() + 0.01).normalized(), rng.randf_range(6.0, 15.0), 0.0, rng.randf_range(1.5, 2.3), rng.randf_range(0.045, 0.125), rng.randf() * TAU])
+## The enemy commander shows himself, or loses his temper: the ground gives under him, a red wave, embers.
+func rage(p: Vector3) -> void:
+	lamp(p + Vector3(0, 0.9, 0), Color(1.0, 0.20, 0.06), 3.6, 3.4, 1.8); lay(p, 3.2, 1.6, 2.3, Color(1, 1, 1, 0.9), CRACK); lay(p, 0.9, 0.8, 4.4, Color(0.95, 0.16, 0.04, 1.0), SHOCK, 0.2); dust(p, 14, 1.8)
+	for i in 26: var a := rng.randf() * TAU; add(p + Vector3(cos(a) * 0.5, 0.2, sin(a) * 0.5), Vector3(cos(a) * 0.9, rng.randf_range(0.8, 2.6), sin(a) * 0.9), rng.randf_range(0.7, 1.6), 0.11, 0.03, Color(1.0, 0.42, 0.12, 1.0), MOTE, 1.0, 0.4)
 ## A gate bursts: planks and splinters thrown at the attackers, a rolling cloud out of the arch, light from the yard behind.
 func breach(p: Vector3) -> void:
 	for i in 28:
@@ -225,6 +229,9 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	if fallen.size() < Sim.MAXU: fallen.resize(Sim.MAXU); fallen.fill(-1)
 	for i in s.n:
 		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] < 0.1 and fallen[i] != s.gen[i]: fallen[i] = s.gen[i]; _death(s, i)
+	if s.lord >= 0 and s.alive[s.lord] and dt > 0.0: # he walks in a red light, and embers rise from him
+		var i := s.lord; var at := Vector3(s.x[i], 0.0, -s.d[i]); if lamps.is_empty() or fmod(clock, 0.30) < dt: lamp(at + Vector3(0, 0.8, 0), Color(1.0, 0.22, 0.07), 2.4, 3.0, 0.6)
+		if rng.randf() < dt * 14.0: add(at + Vector3(rng.randfn(0, 0.28), rng.randf_range(0.2, 1.5), rng.randfn(0, 0.28)), Vector3(rng.randfn(0, 0.2), rng.randf_range(0.6, 1.4), 0.0), rng.randf_range(0.5, 1.1), 0.10, 0.03, Color(1.0, 0.45, 0.14, 1.0), MOTE, 1.0)
 	for i in s.n:
 		if s.alive[i] and s.burn_n[i] > 0 and dt > 0.0: # a man on fire carries one flame, and embers leave him
 			var bp := Vector3(s.x[i], 0.08, -s.d[i]); if float(lick.get(i, -9.0)) < clock - 0.22: lick[i] = clock; lamp(bp + Vector3(0, 0.6, 0.1), Color(1.0, 0.42, 0.10), 1.8, 1.5, 0.42, 0.4); stand(bp + Vector3(rng.randfn(0, 0.05), 0, 0.10), 0.42, 0.62, 1.05 if s.kind[i] != Sim.Kind.GIANT else 1.7, Color(1, 1, 1, 0.92), FLAME, 0.0)

@@ -41,10 +41,13 @@ func event(e: Dictionary) -> void:
 	match e.type:
 		"card":
 			var at: Vector2 = Vector2.INF if e.at == Vector2.INF else to_screen(e.at.x, e.at.y, 0.6); var h := {"uid": e.uid, "card": e.card}; _make(h, at, 0.0)
-		"say": say(Tx.t(e.key))
+		"say": if e.key != "boss_" + b.id: say(Tx.t(e.key)) # the commander himself is announced by the herald
 func say(s: String, secs := 4.2) -> void: banner.text = s; banner_t = secs; _seat()
 func wide() -> float: return banner.get_theme_font("font").get_string_size(banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x + 100.0
-func _seat() -> void: banner.position.x = 0.0 if turned else minf(0.0, quick.position.x - 18.0 - wide() * 0.5 - size.x * 0.5)
+func boss_box() -> Rect2: var w := _span() - 270.0; return Rect2(size.x * 0.5 - w * 0.5, top_y + 140.0, w, 96) if not war and not b.boss.is_empty() and not b.boss.get("dead", false) else Rect2() ## his strength and his name
+func _seat() -> void:
+	if not turned: banner.position.y = top_y + (244.0 if boss_box().has_area() else 126.0) # below the commander's bar while he is on the field
+	banner.position.x = 0.0 if turned else minf(0.0, quick.position.x - 18.0 - wide() * 0.5 - size.x * 0.5)
 func complain(s: String) -> void: hint.text = s; hint_t = 1.6
 func card_at(p: Vector2) -> int:
 	for i in b.hand.size(): if Rect2(slot(i) - Card.SIZE * cs * 0.5, Card.SIZE * cs).grow(14).has_point(p): return b.hand[i].uid

@@ -18,11 +18,12 @@ func _ready() -> void:
 	_calm()
 	cam = Camera3D.new(); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); get_viewport().scaling_3d_scale = clampf(float(arg.scale), 0.3, 1.0)
 	layer = CanvasLayer.new(); add_child(layer); scrim = TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = [Color(0.04, 0.05, 0.07, 0.0), Color(0.04, 0.05, 0.07, 0.94)]; gt.gradient = gr; gt.fill_to = Vector2(0, 1); scrim.texture = gt; scrim.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); scrim.offset_top = -640; scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(scrim)
-	menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	herald = Herald.new(); layer.add_child(herald); menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
 const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
+var herald: Herald; var heard := 0.0; var falls := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
 var replay_from := At.OVER; var jolt := 0.0; var over_age := 0.0 ## seconds since the battle was decided
 var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
@@ -42,6 +43,12 @@ func _close_in() -> void:
 	_frame(); var broke := b.sim.gate_hp <= 0; var k := smoothstep(0.0, 1.7 if broke else 2.2, over_age); if hud: hud.modulate.a = clampf(1.0 - over_age * 3.0, 0.0, 1.0)
 	var aim := DOOR + Vector3(0, 0.3, 0) if env.attack else Vector3(0, 0.4, 0.2 if broke else -1.4); var there := Quaternion(cam.global_transform.looking_at(aim).basis.orthonormalized())
 	cam.quaternion = cam.quaternion.slerp(there, k * (0.72 if broke else 0.45)); cam.fov = lerpf(cam.fov, cam.fov * (0.62 if broke else 0.80), k)
+## While the enemy commander is announced the eye turns to him, and comes back.
+func _watch() -> void:
+	var k := herald.shown() if at == At.BATTLE and herald.live() and b.sim.lord >= 0 and held < 0 and hud.sel < 0 else 0.0
+	if k == heard: return
+	heard = k; _frame(); hud.modulate.a = 1.0 - k
+	if k > 0.0 and opt.shake: var i := b.sim.lord; cam.quaternion = cam.quaternion.slerp(Quaternion(cam.global_transform.looking_at(Vector3(b.sim.x[i], -0.2, -b.sim.d[i])).basis.orthonormalized()), k * 0.9); cam.fov = lerpf(cam.fov, cam.fov * 0.42, k)
 # ------------------------------------------------------------ screens
 func open_war() -> void: # a save from before the campaign keeps every city its stages had won
 	if not save.body.get("campaign") is Dictionary: save.body.campaign = Campaign.from_best(save.body.progress.best)
@@ -104,7 +111,7 @@ func _store() -> void: Platform.store_save(save.pack())
 func _open(nb: Battle, counting: bool) -> void:
 	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
-	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
+	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song("battle"); at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
 	if arg.has("ally"): bot = Bot.new(({"E": "control", "B": "siege", "C": "plan"}[run.s.school]) if id == Expedition.ID else "siege", 0.6) # ?ally=1 is for tests
 	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id) if id != Expedition.ID else run.loadout()), true)
@@ -188,7 +195,7 @@ func _process(dt: float) -> void:
 		if c != counted and c > 0 and counted != 0: sfx.play("count"); hud.say(str(c), 1.0)
 		if counted != 0 or c <= 0: counted = c
 		if count <= 0.0: at = At.BATTLE; sfx.play("start"); hud.say(Tx.t("countdown_go"), 1.1)
-	var rate := pace_now() * (0.35 if at == At.OVER and b.sim.gate_hp <= 0 and over_age < 0.9 else 1.0) # the blow that decides it is seen slowly
+	var rate := pace_now() * (0.35 if at == At.OVER and b.sim.gate_hp <= 0 and over_age < 0.9 or herald.live() and at == At.BATTLE else 1.0) * (0.4 if falls > 0.0 and at == At.BATTLE else 1.0) # the blow that decides it is seen slowly
 	if run:
 		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
@@ -196,6 +203,7 @@ func _process(dt: float) -> void:
 	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
 		fx.breach(DOOR); sfx.play("breach"); jolt = 1.0
+	falls = maxf(0.0, falls - dt); _watch()
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if opt.shake and held < 0 and hud and hud.sel < 0 else 0.0 # still while anything is being dragged
 	var jt := Time.get_ticks_msec() * 0.001; cam.h_offset = j * sin(jt * 61.0); cam.v_offset = j * sin(jt * 73.0 + 1.0)
 	var want := 1.0 if held >= 0 or hud and hud.sel >= 0 else 0.0
@@ -255,7 +263,10 @@ func _step() -> void:
 		for e: Dictionary in b.events:
 			if e.type == "card": sfx.play("card")
 			elif e.type == "refill": pass
-			elif e.type == "boss": sfx.play("horn", 3.0, 0.7); jolt = 1.0
+			elif e.type == "boss":
+				sfx.play("horn", 3.0, 0.7); jolt = 1.0
+				if b.sim.lord >= 0: fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord])); if b.boss.phase == 0: herald.announce(b.id)
+			elif e.type == "say" and e.key == "boss_down": falls = 0.9; jolt = 1.0; sfx.play("slam", 2.0, 0.6)
 			elif e.type == "danger": sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)
 			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")
@@ -282,6 +293,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif not e.pressed: finger = -1
 	elif e is InputEventScreenDrag and e.index != finger: return
 	if at == At.OVER and over_t > 0.0 and over_age > 0.9 and e is InputEventScreenTouch and e.pressed: over_t = 0.001 # a touch goes straight to the result
+	if herald.live() and e is InputEventScreenTouch and e.pressed: herald.stop(); _watch() # a hand on the field: he can wait
 	if hud == null or replay_i >= 0 and at == At.BATTLE or not (at == At.BATTLE or at == At.COUNT): return
 	if e is InputEventScreenTouch:
 		if e.pressed:

@@ -108,7 +108,7 @@ func run() -> void:
 	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
 	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
 	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
-	_endings(app.conf)
+	_endings(app.conf); _commander(app)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
 func _endings(conf: Dictionary) -> void:
 	for fell: bool in [true, false]:
@@ -117,3 +117,14 @@ func _endings(conf: Dictionary) -> void:
 		for man in 330: Ending.step(field_end, man * Sim.DT, fell)
 		for man in field_end.n: if field_end.used[man] and field_end.alive[man]: still += int(field_end.foe[man] == 1 and field_end.d[man] < 5.0); ours_up += int(field_end.foe[man] == 0)
 		ok("REQ-137-the-field-shows-who-won-%s" % ("gate-fell" if fell else "gate-held"), still == 0 and (ours_up == 0) == fell and field_end.kills == fallen_before and field_end.gate_hp == (0 if fell else 5), "left %d ours %d" % [still, ours_up])
+func _commander(app: Node) -> void:
+	app.start_stage("B06"); app.at = app.At.BATTLE; app.b.sim.gate_hp = 99; app.b.sim.tick = int(94.2 / Sim.DT); app.b._boss(); app._step(); var called: bool = app.herald.live() and app.herald.title == Tx.t("boss_name_B06") and app.b.sim.lord >= 0
+	var plain: float = app.cam.fov; app.herald.age = 1.0; app._watch(); var near: bool = app.cam.fov < plain * 0.6 and app.hud.modulate.a < 0.1
+	var touch := InputEventScreenTouch.new(); touch.pressed = true; touch.position = Vector2(5, app.hud.size.y * 0.5); app._unhandled_input(touch); touch.pressed = false; app._unhandled_input(touch)
+	ok("REQ-138-commander-is-announced", called and near, "called %s, near %s" % [called, near]); ok("REQ-138-a-touch-gives-the-field-back", not app.herald.live() and is_equal_approx(app.cam.fov, plain) and app.hud.modulate.a == 1.0)
+	app.hud._place(); app.hud.turned = false; var bad := ""
+	for key: String in Tx.table[Tx.lang].keys():
+		if not key.begins_with("boss_") or key.begins_with("boss_name"): continue
+		app.hud.say(Tx.t(key)); var box := Rect2(app.hud.banner.position.x + app.hud.size.x * 0.5 - app.hud.wide() * 0.5, app.hud.banner.position.y - 4, app.hud.wide(), 96)
+		if box.intersects(app.hud.boss_box()): bad += key + " "
+	ok("REQ-138-banner-leaves-the-commander-s-strength-in-sight", app.hud.boss_box().has_area() and bad == "", bad)
