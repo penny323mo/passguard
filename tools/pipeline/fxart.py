@@ -1,5 +1,6 @@
 """The battle effects sheet: fire and smoke marched through in depth, and still pictures for light, frost, scorch and signs.  $PY fxart.py <out.png>
-2048 x 1536. Top left 1024: fireball, 8x8 frames. Top right 1024 x 512: looping flame, 8x4. Right below it: smoke puff 8x4. Lower half: 8x4 stills of 256."""
+2048 x 1536. Top left 1024: fireball, 8x8 frames. Top right 1024 x 512: looping flame, 8x4. Right below it: smoke puff 8x4. Lower half: 8x4 stills of 256.
+This is the source sheet. The game uses the packed 2048 x 2560 sheet: fxpack.sh takes the flame and the stills from here and the explosion and dust from fluidart.py."""
 import sys,zlib,struct
 import numpy as np
 rng=np.random.default_rng(3)
