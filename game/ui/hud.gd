@@ -84,6 +84,11 @@ func _cell_poly(c: int, col_: Color) -> void:
 	var x := b.sim.cell_x(c); var d := b.sim.cell_d(c); var p := PackedVector2Array()
 	for o: Vector2 in [Vector2(-0.44, -0.44), Vector2(0.44, -0.44), Vector2(0.44, 0.44), Vector2(-0.44, 0.44)]: p.append(to_screen(x + o.x, d + o.y))
 	draw_colored_polygon(p, Color(col_, 0.20)); p.append(p[0]); draw_polyline(p, Color(col_, 0.8), 4.0, true)
+## Four corners round a cell in danger, drawn over the men who hide the glowing ground.
+func _corners(c: int, col_: Color) -> void:
+	var x := b.sim.cell_x(c); var d := b.sim.cell_d(c)
+	for o: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var l := PackedVector2Array([to_screen(x + o.x * 0.22, d + o.y * 0.5), to_screen(x + o.x * 0.5, d + o.y * 0.5), to_screen(x + o.x * 0.5, d + o.y * 0.22)]); draw_polyline(l, Color(0.10, 0.01, 0.0, 0.8), 13.0, true); draw_polyline(l, col_, 6.0, true)
 func _bar(p: Vector2, w: float, f: float, c: Color) -> void: draw_rect(Rect2(p.x - w * 0.5 - 3, p.y - 3, w + 6, 16), Color(0, 0, 0, 0.72)); draw_rect(Rect2(p.x - w * 0.5, p.y, w * clampf(f, 0.0, 1.0), 10), c)
 func _draw() -> void:
 	var s := b.sim
@@ -113,8 +118,8 @@ func _draw() -> void:
 			var r := bin(); var on := r.has_point(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54, Ui.PAPER)
 func _boss() -> void:
 	var beat := 0.55 + 0.45 * sin(t * 12.0)
-	if not war: for c: int in b.boss.cells: _cell_poly(c, Color(1.0, 0.22, 0.08) * (0.7 + 0.5 * beat))
 	if war: return
+	for c: int in b.boss.cells: _corners(c, Color(1.0, 0.42 + 0.4 * beat, 0.22 + 0.35 * beat))
 	var w := _span() - 270.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); Ui.gauge(self, Rect2(x0, y, w, 28), f, Color("c02a1c").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
 	for k in 2: draw_rect(Rect2(x0 + w * (k + 1) / 3.0 - 2, y, 4, 28), Color(0, 0, 0, 0.9))
 	Ui.text(self, Ui.serif, Tx.t("boss_name_" + b.id), Vector2(size.x * 0.5, y + 62), 46, Color("ffd9a0"), 12)

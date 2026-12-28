@@ -108,7 +108,7 @@ func run() -> void:
 	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
 	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
 	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
-	_endings(app.conf); _commander(app); _uproar(app)
+	_endings(app.conf); _commander(app); _uproar(app); _marks(app)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
 func _endings(conf: Dictionary) -> void:
 	for fell: bool in [true, false]:
@@ -138,3 +138,8 @@ func _uproar(app: Node) -> void: # REQ-139: the field is heard as a whole
 	var hushed := s.swell; s.rumble(1.0, 1.0); s.sound_on = false; s.rumble(1.0, 0.1); ok("REQ-139-the-din-swells-and-dies", full == 1.0 and hushed == 0.0 and s.swell < 0.1 and loudest <= -10.0, "%.2f %.2f %.2f" % [full, hushed, s.swell])
 	ok("REQ-139-the-din-is-a-loop", (s.din.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and absf(s.din.stream.get_length() - 12.0) < 0.1)
 	s.sound_on = on; s.swell = 0.0; s.din.stop()
+func _marks(app: Node) -> void: # REQ-140: what is about to be hit is shown on the ground, and only then
+	app.start_stage("B06"); app.at = app.At.BATTLE; var m: Machines = app.machines; m.danger([7, 2], app.b.sim, 0.5)
+	var there := m.cells.filter(func(c: Node3D) -> bool: return c.visible); var right: bool = there.size() == 2 and is_equal_approx(there[0].position.x, app.b.sim.cell_x(7)) and is_equal_approx(there[1].position.z, -app.b.sim.cell_d(2))
+	m.danger([], app.b.sim, 0.0); ok("REQ-140-cells-in-danger-glow-until-struck", right and m.cells.all(func(c: Node3D) -> bool: return not c.visible))
+	app.fx.P.clear(); app.fx.event([Sim.Ev.SWEEP, 0.0, 5.0, 0.8]); var arcs: Array = app.fx.P.filter(func(p: Array) -> bool: return p[7] == Fx.SLASH); ok("REQ-140-the-arc-follows-the-blow", arcs.size() == 2 and is_equal_approx(arcs[0][11], fposmod(PI * 1.5 + 0.8, TAU)))

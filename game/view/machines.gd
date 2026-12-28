@@ -25,7 +25,7 @@ func _machine() -> Dictionary:
 	for n in ["arm_wood", "arm_iron", "arm_rope"]: _part(arm, n)
 	return {"root": r, "arm": arm, "stone": _part(arm, "arm_stone")}
 func mark(shape: int, c: Color) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2, 2); m.mesh = p; var s := ShaderMaterial.new(); s.shader = load("res://shaders/mark.gdshader"); s.set_shader_parameter("shape", shape); s.set_shader_parameter("col", c); s.render_priority = 1; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
+	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2, 2); m.mesh = p; var s := ShaderMaterial.new(); s.shader = load("res://shaders/mark.gdshader"); s.set_shader_parameter("shape", shape); s.set_shader_parameter("col", c); s.render_priority = -1; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
 func _put(shape: int, c: Color, x: float, d: float, sz: float, yaw: float, life: float, arc := 110.0) -> void:
 	var m: MeshInstance3D = null
 	for q: Array in marks: if q[1] == shape and not q[0].visible: m = q[0]
@@ -43,7 +43,15 @@ func sides(attack: bool) -> void: from_far = attack
 var from_far := false
 func warn_column(col: int) -> void: # the enemy gate opens and riders come down this column
 	for q in 4: _put(1, Color(1.0, 0.22, 0.10, 0.95), col - 2.0, 2.2 + q * 1.5, 0.62, 0.0, 2.0)
+var cells: Array = []
+## The cells the enemy commander's stones will hit, and how near the blow is (0 to 1).
+func danger(l: Array, s: Sim, k: float) -> void:
+	while cells.size() < l.size(): cells.append(mark(3, Color(1.0, 0.20, 0.07, 1.0)))
+	for i in cells.size():
+		cells[i].visible = i < l.size()
+		if i < l.size(): cells[i].position = Vector3(s.cell_x(l[i]), 0.028, -s.cell_d(l[i])); cells[i].scale = Vector3(0.62, 1, 0.62); cells[i].material_override.set_shader_parameter("k", k)
 func clear() -> void:
+	for c: Node3D in cells: c.visible = false
 	for l: Array in live: l[0].visible = false
 	live.clear(); column.visible = false
 func refresh(s: Sim, alpha: float, dt: float) -> void:
@@ -67,10 +75,10 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		var fall := clampf(t / 0.5, 0.0, 1.0) if st == Sim.St.DEAD else 0.0
 		p.root.position = Vector3(lerpf(s.px[i], s.x[i], alpha), lift - fall * 0.10 - maxf(0.0, t - 1.6) * 0.4 * float(st == Sim.St.DEAD), -lerpf(s.pd[i], s.d[i], alpha)); p.root.rotation = Vector3(0, lerp_angle(s.pyaw[i], s.yaw[i], alpha), fall * 0.28)
 	for q in range(n, pool.size()): pool[q].root.visible = false
-	while stones.size() < s.stones.size() * 2: var m := MeshInstance3D.new(); m.mesh = parts.arm_stone; m.material_override = mats.stone; add_child(m); stones.append(m); stones.append(mark(1, Color(1.0, 0.78, 0.35, 0.8)))
+	while stones.size() < s.stones.size() * 2: var m := MeshInstance3D.new(); m.mesh = parts.arm_stone; m.material_override = mats.stone; add_child(m); stones.append(m); stones.append(mark(1, Color(1.0, 0.62, 0.22, 0.75)))
 	for q in stones.size() / 2:
 		var on := q < s.stones.size(); stones[q * 2].visible = on; stones[q * 2 + 1].visible = on
 		if not on: continue
 		var p: Dictionary = s.stones[q]; var u: float = clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var at := path(p, u * p.dur)
 		var axis := Vector3(p.d1 - p.d0, 0, p.x1 - p.x0).normalized() * -1.0; var b := Basis(axis, p.t * 5.0); stones[q * 2].transform = Transform3D(b.scaled(Vector3.ONE * 1.5), at - b * CENTRE * 1.5)
-		var k: MeshInstance3D = stones[q * 2 + 1]; k.position = Vector3(p.x1, 0.03, -p.d1); k.scale = Vector3(1.05, 1, 1.05); k.material_override.set_shader_parameter("k", u)
+		var k: MeshInstance3D = stones[q * 2 + 1]; k.position = Vector3(p.x1, 0.03, -p.d1); k.scale = Vector3(1.05, 1, 1.05); k.material_override.set_shader_parameter("k", u); k.material_override.set_shader_parameter("rim", 0.0 if p.has("own") else 1.0) # stones thrown at us fall on a cell already marked

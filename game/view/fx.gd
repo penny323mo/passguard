@@ -198,8 +198,12 @@ func event(e: Array) -> void:
 			for i in 12: var a := (i + rng.randf()) * TAU / 12.0; add(p + Vector3(cos(a), 0.25, sin(a)) * 0.35, Vector3(cos(a) * 3.0, 0.35, sin(a) * 3.0), rng.randf_range(0.7, 1.2), 0.40, 1.30, Color(0.80, 0.63, 0.47, 0.50), SMOKE)
 			for i in 8: var a := rng.randf() * TAU; add(p + Vector3(0, 0.12, 0), Vector3(cos(a) * 2.6, rng.randf_range(0.6, 2.2), sin(a) * 2.6), rng.randf_range(0.14, 0.28), 0.10, 0.03, Color(1.0, 0.72, 0.36, 1.0), MOTE, 1.0, 8.0) # stone on stone strikes sparks
 		Sim.Ev.SWEEP:
-			var f := float(e[3]); lay(p, 0.34, 2.5, 3.2, Color(1.0, 0.66, 0.32, 1.0), SLASH, 0.2, fposmod(PI * 0.5 - f, TAU)); lay(p, 0.24, 2.2, 3.0, Color(1.0, 0.95, 0.8, 0.8), SLASH, 0.2, fposmod(PI * 0.5 - f, TAU))
+			var f := float(e[3]); lay(p, 0.34, 2.5, 3.2, Color(1.0, 0.66, 0.32, 1.0), SLASH, 0.2, fposmod(PI * 1.5 + f, TAU)); lay(p, 0.24, 2.2, 3.0, Color(1.0, 0.95, 0.8, 0.8), SLASH, 0.2, fposmod(PI * 1.5 + f, TAU))
 			for i in 7: var a := f + deg_to_rad(-55.0 + i * 18.0); var v := Vector3(sin(a), 0, cos(a)); dust(p + v * 1.2, 1, 1.3)
+			if p.distance_to(lord_at) < 0.6: # the commander's own blow: the ground splits along the arc and burns for a moment
+				var v := Vector3(sin(f), 0, cos(f)); lamp(p + v * 0.9 + Vector3(0, 0.8, 0), Color(1.0, 0.34, 0.10), 3.4, 3.0, 0.5); lay(p + v * 0.9, 2.8, 1.6, 2.1, Color(1, 1, 1, 0.95), CRACK); lay(p + v * 0.5, 0.5, 0.8, 4.2, Color(1.0, 0.30, 0.08, 1.0), SHOCK, 0.2)
+				for i in 9: var a := f + deg_to_rad(-56.0 + i * 14.0); var w := Vector3(sin(a), 0, cos(a)); add(p + w * 1.3 + Vector3(0, 0.15, 0), w * 2.4 + Vector3(0, 0.9, 0), rng.randf_range(0.6, 1.0), 0.5, 1.3, Color(0.70, 0.52, 0.40, 0.55), SMOKE); spark(p + w * 1.2 + Vector3(0, 0.3, 0), w + Vector3(0, 0.7, 0), 3, Color(1.0, 0.55, 0.20))
+				shatter(p + v * 1.1, 10)
 		Sim.Ev.HIT:
 			var h := 1.05 if e.size() > 6 and e[6] == Sim.Kind.GIANT else 0.6; var dir := Vector3(e[4], 0.2, -float(e[5])) if e.size() > 5 else Vector3.UP
 			if e[3] == -1: dust(p, 2, 0.6)
@@ -223,12 +227,13 @@ func _death(s: Sim, i: int) -> void: # the element that weakened a soldier shows
 		add(p + Vector3(0, 0.4 * big, 0), Vector3(0, 0.2, 0), 0.5, 0.3 * big, 0.9 * big, Color(0.80, 0.94, 1.0, 0.5), SMOKE); freeze(p, 3, 0.5 * big)
 	elif s.burn_n[i] > 0:
 		for q in 5: add(p + Vector3(rng.randfn(0, 0.12), rng.randf_range(0.2, 0.7) * big, rng.randfn(0, 0.12)), Vector3(0, 0.8, 0), rng.randf_range(0.6, 1.1), 0.34 * big, 0.9 * big, Color(0.13, 0.11, 0.10, 0.6), SMOKE)
-var clock := 0.0; var lick := {}
+var clock := 0.0; var lick := {}; var lord_at := Vector3(0, 0, 99)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
 	clock += dt
 	if fallen.size() < Sim.MAXU: fallen.resize(Sim.MAXU); fallen.fill(-1)
 	for i in s.n:
 		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] < 0.1 and fallen[i] != s.gen[i]: fallen[i] = s.gen[i]; _death(s, i)
+	lord_at = Vector3(s.x[s.lord], 0, -s.d[s.lord]) if s.lord >= 0 else Vector3(0, 0, 99)
 	if s.lord >= 0 and s.alive[s.lord] and dt > 0.0: # he walks in a red light, and embers rise from him
 		var i := s.lord; var at := Vector3(s.x[i], 0.0, -s.d[i]); if lamps.is_empty() or fmod(clock, 0.30) < dt: lamp(at + Vector3(0, 0.8, 0), Color(1.0, 0.22, 0.07), 2.4, 3.0, 0.6)
 		if rng.randf() < dt * 14.0: add(at + Vector3(rng.randfn(0, 0.28), rng.randf_range(0.2, 1.5), rng.randfn(0, 0.28)), Vector3(rng.randfn(0, 0.2), rng.randf_range(0.6, 1.4), 0.0), rng.randf_range(0.5, 1.1), 0.10, 0.03, Color(1.0, 0.45, 0.14, 1.0), MOTE, 1.0)

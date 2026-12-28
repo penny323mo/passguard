@@ -212,7 +212,7 @@ func _process(dt: float) -> void:
 		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
-	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.refresh(b.sim, a, vdt)
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.danger(b.boss.get("cells", []), b.sim, clampf(1.0 - float(b.boss.get("t", 0.0)) / Battle.WARN, 0.0, 1.0)); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
 		fx.breach(DOOR); sfx.play("breach"); jolt = 1.0
 	falls = maxf(0.0, falls - dt); _watch()
@@ -281,7 +281,9 @@ func _step() -> void:
 					if b.boss.phase == 0: expected = 1.0
 					else: sfx.play("roar", -2.0); fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
 			elif e.type == "say" and e.key == "boss_down": falls = 0.9; jolt = 1.0; sfx.play("slam", 2.0, 0.6)
-			elif e.type == "danger": sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
+			elif e.type == "danger":
+				for c: int in b.boss.cells: fx.lamp(Vector3(b.sim.cell_x(c), 0.7, -b.sim.cell_d(c)), Color(1.0, 0.12, 0.04), 1.0, 5.0, Battle.WARN * 1.3, 0.55)
+				sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)
 			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")
 			hud.event(e)
