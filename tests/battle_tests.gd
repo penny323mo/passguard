@@ -117,7 +117,7 @@ func _init() -> void:
 		for i: int in was: lost += was[i][0] - (maxf(0.0, v.sim.hp[i]) if v.sim.alive[i] else 0.0); if v.sim.alive[i]: far = maxf(far, was[i][1] - v.sim.d[i])
 		ok("REQ-111-" + lead, was.size() > 3 and (lost > 30.0 if lead == "su" else far < 0.1), "%d enemies, strength lost %.0f, furthest advance %.2f" % [was.size(), lost, far])
 	for id: String in ["B03", "C04"]:
-		var arm := {"lead": "su", "lv": {"archer": 2, "axe": 3}, "raid": false}; var bb := Siege.make(conf, id, stages[id], arm); var bt := Bot.new("siege" if id[0] == "B" else "plan"); var cc: Battle = null; var hh := 0
+		var arm := {"lead": "su", "lv": {"archer": 2, "axe": 3}, "raid": false}; var bb := Siege.make(conf, id, stages[id], arm); var bt := Bot.new("siege" if id[0] == "B" else "plan"); bt.works = true; var cc: Battle = null; var hh := 0
 		var turns := 0
 		while bb.out == Battle.Out.RUN and turns < 15000: turns += 1; bt.step(bb); bb.step(); bb.sim.events.clear(); if bb.sim.tick == 3900 and cc == null: cc = Battle.thaw(bb.freeze(), conf, stages); hh = bb.state_hash()
 		var rp := Siege.make(conf, id, stages[id], arm); var ri := 0; var spin := 0
@@ -175,7 +175,7 @@ func _init() -> void:
 	var pay := Expedition.start(5, "B", 1, "huo", {}); pay.enter(0); pay.settle(true, 7, 10); ok("REQ-116-gate-damage-stays", int(pay.s.hp) == 7 and pay.s.choice.size() == 3)
 	# replay and snapshot
 	for id in ["A01", "B01", "C05", "B06"]:
-		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan", "B06": "siege"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); var copy: Battle = null; var h1 := 0
+		var plan: String = {"A01": "burst", "B01": "siege", "C05": "plan", "B06": "siege"}[id]; b = Siege.make(conf, id, stages[id]); var bot := Bot.new(plan); bot.works = true; var copy: Battle = null; var h1 := 0
 		while b.out == Battle.Out.RUN: bot.step(b); b.step(); b.sim.events.clear(); if b.sim.tick == 2400: copy = Battle.thaw(b.freeze(), conf, stages); h1 = b.state_hash()
 		var c := Siege.make(conf, id, stages[id]); var i := 0
 		while c.out == Battle.Out.RUN:
@@ -189,20 +189,36 @@ func _init() -> void:
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+	_works(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 ## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
+func _works() -> void: # PG-REQ-141: what is built on the road
+	var K := Sim.Kind; var gone := [{"t": 170, "foes": [["light", 5, 1, 1]]}]
+	var b := mk([], [], gone); var a := b.build(0, 7); var again := b.build(0, 7); var none := b.build(1, 8); ok("REQ-141-one-to-begin-then-wait", a == "" and again == "no_labour" and none == "no_labour" and b.sim.works.size() == 1); run(b, 17.2); ok("REQ-141-supply-grows", b.build(1, 7) == "built" and b.build(1, 8) == "" and b.why_not_build(-1) == "road_only"); run(b, 60.0); ok("REQ-141-at-most-two-saved", is_equal_approx(b.labour, 2.0))
+	ok("REQ-141-places-on-the-road", Sim.road_at(0.0, 1.5) == -1 and Sim.road_at(0.0, 3.5) == 2 and Sim.road_at(-2.0, 7.6) == 20 and Sim.road_at(0.0, 8.2) == -1 and Sim.road_at(3.0, 5.0) == -1)
+	b = mk([], [], gone); b.build(0, 7); var f := foe(b, K.AXE, 0.0, 5.6); var g := foe(b, K.AXE, 1.0, 5.6); run(b, 5.0); var held := b.sim.d[f] > 4.5; var past := b.sim.d[g] < 4.0; run(b, 12.0); ok("REQ-141-stakes-hold-one-lane-until-broken", held and past and b.sim.works.is_empty() and b.sim.d[f] < 4.5, "%.2f %.2f" % [b.sim.d[f], b.sim.d[g]])
+	b = mk([], [], gone); b.build(1, 7); f = foe(b, K.LIGHT, 0.0, 4.9); g = foe(b, K.LIGHT, 2.0, 4.9); run(b, 1.2); var slow := b.sim.d[f] > b.sim.d[g] + 0.15; var whole := b.sim.hp[f] == 24.0; b.sim.kindle(0.2, 4.4); run(b, 1.6); ok("REQ-141-oil-slows-then-burns", slow and whole and b.sim.hp[f] < 24.0 and b.sim.hp[g] == 24.0, "%.1f" % b.sim.hp[f]); run(b, 5.0); ok("REQ-141-oil-burns-out", b.sim.works.is_empty())
+	b = mk([], [], gone); b.build(1, 7); b.sim.stones.append({"x0": 0.0, "d0": 0.5, "x1": 0.0, "d1": 4.5, "t": 0.0, "dur": 0.1}); run(b, 0.3); ok("REQ-141-a-stone-lights-oil", b.sim.works[0].lit >= 0.0)
+	b = mk([], [], gone); b.build(2, 7); var l := []; for i in 6: l.append(foe(b, K.AXE, 0.0, 4.9 + 0.5 * i))
+	run(b, 9.0); ok("REQ-141-pit-takes-four", l.filter(func(i: int) -> bool: return not b.sim.alive[i]).size() == 4 and b.sim.works.is_empty())
+	b = mk([], [], gone); b.build(2, 7); f = foe(b, K.GIANT, 0.0, 4.7); run(b, 2.6); ok("REQ-141-pit-traps-a-giant", b.sim.alive[f] and is_equal_approx(b.sim.hp[f], 160.0) and b.sim.d[f] > 4.2 and b.sim.works.is_empty(), "%.1f %.2f" % [b.sim.hp[f], b.sim.d[f]])
+	b = Battle.new(conf, "B01", stages.B01.duplicate(true)); b.build(0, 7); run(b, 10.0); b.build(1, 6); run(b, 9.0); b.build(1, 6); run(b, 4.0); var c: Battle = Battle.thaw(b.freeze(), conf, stages); var same := c != null and c.state_hash() == b.state_hash(); run(b, 20.0); run(c, 20.0); var again_b := Battle.new(conf, "B01", stages.B01.duplicate(true)); var at := 0
+	while again_b.sim.tick < b.sim.tick:
+		while at < b.log.size() and b.log[at][0] <= again_b.sim.tick: again_b.apply(b.log[at]); at += 1
+		again_b.step(); again_b.sim.events.clear()
+	ok("REQ-141-save-and-replay-agree", same and c.state_hash() == b.state_hash() and again_b.state_hash() == b.state_hash() and b.log.size() == 2)
+	ok("REQ-141-attackers-do-not-build", Siege.make(conf, "C01", stages.C01.duplicate(true)).build(0, 7) == "gone")
 func late(id: String) -> Dictionary: return {} if id[2] != "6" else {"lead": "su", "lv": {"archer": 3, "guard": 3, "lancer": 3, "hero": 3, "catapult": 3, "light": 3, "axe": 3, "giant": 3, "general": 3}, "raid": false, "foe": 140}
 func _stages() -> void: # every stage: doing nothing loses, two different plans win
 	var b: Battle
 	for id: String in stages.order.A + stages.order.B + stages.order.C:
 		if OS.get_cmdline_user_args().size() > 0 and not id in OS.get_cmdline_user_args(): continue
 		for p: String in (["idle", "rush", "plan"] if stages[id].mode == "C" else ["idle", "control", "burst"] if stages[id].mode == "A" else ["idle", "line", "siege"]):
-			b = Siege.make(conf, id, stages[id], late(id)); var bot := Bot.new(p)
+			b = Siege.make(conf, id, stages[id], late(id)); var bot := Bot.new(p); bot.works = true
 			while b.out == Battle.Out.RUN and b.clock() < 200.0: bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
 			if "ten" in OS.get_cmdline_user_args() and p != "idle": # the same plan again and again must end in exactly the same way
 				var same := 0; var h := b.state_hash()
 				for k in 9:
-					var c := Siege.make(conf, id, stages[id], late(id)); var again := Bot.new(p)
+					var c := Siege.make(conf, id, stages[id], late(id)); var again := Bot.new(p); again.works = true
 					while c.out == Battle.Out.RUN and c.clock() < 200.0: again.step(c); c.step(); c.sim.events.clear(); c.events.clear()
 					same += int(c.state_hash() == h and c.out == b.out)
 				ok("REQ-053-ten-%s-%s" % [id, p], same == 9, "%d of 9 repeats identical" % same)

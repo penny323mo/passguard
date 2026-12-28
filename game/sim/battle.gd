@@ -17,14 +17,17 @@ var log: Array = []                          # accepted commands, for replays
 var leaks := [0, 0, 0, 0, 0]; var first_leak := -1.0; var dealt := 0; var played := 0; var peak := 0
 var table := ""                              # fingerprint of the stage as published, before the campaign touched it
 var army := {}                               # campaign loadout: {lead, lv, raid}; empty in a plain battle
+var labour := 1.0                            # works that can be built now; grows with time (PG-REQ-141)
 var charge := 0.35                           # the commander's skill is ready at 1
 var offer: Array = []; var offers := 0; var boons: Array = [] # three choices; the battle waits until one is taken
 var boss := {}                              # the warlord of a last city: {i, gen, max, phase, next, cells, t, thrown, dead}
 const SKILL_TIME := 38.0
+const WORKS := ["stakes", "oil", "pit"]      ## what can be built on the road; the number is the kind in sim.gd
 const BOONS := ["sharp", "tough", "swift", "zeal", "stock"]
 
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
 	id = stage_id; stage = st; sim = Sim.new(conf, int(st.seed)); sim.gate_hp = int(st.gate)
+	if st.has("grit"): for k: int in [Sim.Kind.AXE, Sim.Kind.GIANT, Sim.Kind.GENERAL]: sim.K[k] = sim.K[k].duplicate(); sim.K[k].hp = roundf(sim.K[k].hp * float(st.grit)) # tougher men, since the road can be fortified; the light ones still fall to one good arrow
 	if st.mode == "C": return # the garrison and the deck: siege.gd
 	for u: Array in st.start: sim.add_friend(UNIT[u[0]], cell(u[1]))
 	for c: String in st.hand: _deal(c, Vector2.INF, "start")
@@ -37,7 +40,8 @@ func waves_left() -> int: return stage.waves.size() - next_wave
 
 func step() -> void:
 	if out != Out.RUN or not offer.is_empty(): return
-	_lead(); _waves(); _boss(); sim.step(); _relics(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	_lead(); if builds(): labour = minf(float(sim.cfg.works.most), labour + DT / float(sim.cfg.works.time))
+	_waves(); _boss(); sim.step(); _relics(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE:
 			leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
@@ -136,6 +140,17 @@ func play(uid: int, c: int, col: int) -> String:
 	else: sim.cmd_enchant(sim.squad_at(c), EL[card])
 	played += 1; _use(i); log.append([sim.tick, "play", uid, c, col]); return ""
 
+## Only a defender builds, on the road in front of his gate.
+func builds() -> bool: return stage.mode != "C"
+func why_not_build(p: int) -> String:
+	if p < 0: return "road_only"
+	if labour < 1.0: return "no_labour"
+	return "built" if sim.work_at(p) >= 0 else ""
+func build(k: int, p: int) -> String:
+	if out != Out.RUN or not builds() or k < 0 or k >= WORKS.size(): return "gone"
+	var r := why_not_build(p)
+	if r != "": return r
+	labour -= 1.0; sim.cmd_build(k, p); log.append([sim.tick, "build", k, p]); return ""
 func discard(uid: int) -> bool:
 	var i := find(uid)
 	if i < 0 or out != Out.RUN: return false
@@ -153,6 +168,7 @@ func apply(c: Array) -> void:
 		"drag": drag(c[2], c[3], c[4])
 		"drop": drop(c[2], c[3], c[4])
 		"cast": cast(c[2])
+		"build": build(c[2], c[3])
 		"pick": pick(c[2])
 
 # ---------------------------------------------------------------- expedition relics that act during the battle

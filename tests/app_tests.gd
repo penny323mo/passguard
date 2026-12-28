@@ -108,7 +108,7 @@ func run() -> void:
 	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
 	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
 	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
-	_endings(app.conf); _commander(app); _uproar(app); _marks(app)
+	_endings(app.conf); _commander(app); _uproar(app); _marks(app); _yard(app)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
 func _endings(conf: Dictionary) -> void:
 	for fell: bool in [true, false]:
@@ -143,3 +143,12 @@ func _marks(app: Node) -> void: # REQ-140: what is about to be hit is shown on t
 	var there := m.cells.filter(func(c: Node3D) -> bool: return c.visible); var right: bool = there.size() == 2 and is_equal_approx(there[0].position.x, app.b.sim.cell_x(7)) and is_equal_approx(there[1].position.z, -app.b.sim.cell_d(2))
 	m.danger([], app.b.sim, 0.0); ok("REQ-140-cells-in-danger-glow-until-struck", right and m.cells.all(func(c: Node3D) -> bool: return not c.visible))
 	app.fx.P.clear(); app.fx.event([Sim.Ev.SWEEP, 0.0, 5.0, 0.8]); var arcs: Array = app.fx.P.filter(func(p: Array) -> bool: return p[7] == Fx.SLASH); ok("REQ-140-the-arc-follows-the-blow", arcs.size() == 2 and is_equal_approx(arcs[0][11], fposmod(PI * 1.5 + 0.8, TAU)))
+func _touch(app: Node, p: Vector2, down: bool) -> void: var e := InputEventScreenTouch.new(); e.pressed = down; e.position = p; app._unhandled_input(e)
+func _yard(app: Node) -> void: # REQ-141: the engineers' medal under a finger
+	app.start_stage("B01"); app.at = app.At.BATTLE; app._frame(); var h: Hud = app.hud; h._place(); var c: Vector2 = h.works_box().get_center(); var was := h.work
+	_touch(app, c, true); _touch(app, c, false); ok("REQ-141-a-touch-changes-the-work", h.work == (was + 1) % 3 and app.b.sim.works.is_empty() and not app.laying); h.choose(0)
+	var to: Vector2 = app.cam.unproject_position(Vector3(0, 0, -5.5)) + Vector2(0, 70); _touch(app, c, true); var m := InputEventScreenDrag.new(); m.position = to; app._unhandled_input(m); var shown: bool = app.machines.spot.visible and app.machines.ghost != null; _touch(app, to, false)
+	ok("REQ-141-a-drag-builds-there", shown and app.b.sim.works.size() == 1 and app.b.sim.works[0].x == 0.0 and app.b.sim.works[0].d == 5.5 and not app.machines.spot.visible, str(app.b.sim.works))
+	app.machines._stand(app.b.sim.works); ok("REQ-141-the-work-is-seen", app.machines.built[0].size() == 1 and app.machines.built[0][0].visible)
+	ok("REQ-141-medals-apart", not h.works_box().intersects(h.skill_box()) and not range(3).any(func(i: int) -> bool: return h.works_box().grow(-6).intersects(Rect2(h.slot(i) - Card.SIZE * h.cs * 0.5, Card.SIZE * h.cs))) and h.works_box().size.x >= 132.0)
+	app.start_stage("C01"); ok("REQ-141-no-medal-when-attacking", app.hud.yard == null and not app.hud.works_box().has_area())

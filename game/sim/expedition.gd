@@ -111,7 +111,7 @@ func stage() -> Dictionary:
 		if i == 0: for f: Array in foes: f.append(-5.0)
 		var card: String = deal[i % deal.size()]; if card == "EL": card = main if r.randf() < 0.6 else els[r.randi() % 4]
 		W.append({"t": snappedf(t, 0.1), "foes": foes, "card": card}); t += r.randf_range(5.6, 7.6)
-	var st := {"mode": "A" if hero else "B", "scene": scene, "gate": int(s.hp), "seed": absi(hash([int(s.seed), int(s.row), int(s.col)])) % 100000, "due": 10 if not hero else 14, "start": [["hero", "R2"], ["hero", "R4"]] if hero else [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": [main, main] if hero else ["guard", "archer"], "cards": (["hero"] + els + ["tornado"]) if hero else ["archer", "guard", "catapult", "cavalry"], "waves": W}
+	var st := {"mode": "A" if hero else "B", "scene": scene, "gate": int(s.hp), "seed": absi(hash([int(s.seed), int(s.row), int(s.col)])) % 100000, "due": 10 if not hero else 14, "start": [["hero", "R2"], ["hero", "R4"]] if hero else [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": [main, main] if hero else ["guard", "archer"], "cards": (["hero"] + els + ["tornado"]) if hero else ["archer", "guard", "catapult", "cavalry"], "waves": W, "grit": 1.5 if hero else 1.3}
 	if boss: st.boss = {"col": 3, "hp": 2.6, "t": t - 6.0}
 	return st
 func _assault(L: int, r: RandomNumberGenerator, boss: bool, horde: bool, scene: String) -> Dictionary:

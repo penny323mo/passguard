@@ -5,7 +5,7 @@ var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "s
 var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false, "speed": 1}
 const DOOR := Vector3(0, 0.1, 0.70) ## the enemy's gate, seen in attack mode
 var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
-var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0; var run: Expedition
+var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var laying := false; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0; var run: Expedition
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
@@ -64,7 +64,7 @@ func open_war() -> void: # a save from before the campaign keeps every city its 
 func keep_war() -> void: if not arg.has("tour"): _store()
 func may_enter(id: String) -> bool: return (war.s.held.size() >= Campaign.STAND_NEEDS if id[0] == "E" else war.open(id)) or arg.has("all") # ?all=1 is for tests
 func _menu() -> void:
-	get_viewport().disable_3d = false; at = At.MENU; held = -1; casting = false; machines.aim(-1); _lit(-1)
+	get_viewport().disable_3d = false; at = At.MENU; held = -1; casting = false; laying = false; machines.aim(-1); _lit(-1)
 	if hud: hud.queue_free(); hud = null
 	_sides(false); _frame()
 	if show_bot == null: _attract()
@@ -142,7 +142,7 @@ func faster() -> void: # 1, 2, 3 and round again; kept for the next battle
 func pace_now() -> int:
 	if at != At.BATTLE: return 1
 	if arg.has("tour") or replay_i >= 0: return speed
-	return 1 if held >= 0 or casting or hud.sel >= 0 or not b.boss.is_empty() and not b.boss.cells.is_empty() else speed
+	return 1 if held >= 0 or casting or laying or hud.sel >= 0 or not b.boss.is_empty() and not b.boss.cells.is_empty() else speed
 func quit_battle() -> void:
 	if stage_id == Expedition.ID and replay_i < 0 and run: run.s.hp = maxi(1, int(run.s.hp) - 1); stages[Expedition.ID] = run.stage(); save.body.erase("battle"); show_bot = null; keep_run(); go_run(); return # falling back costs a little of the gate
 	save.body.erase("battle"); _store(); show_bot = null; low = 1.0; _frame(); go_map()
@@ -298,7 +298,7 @@ func ground(p: Vector2) -> Vector2:
 func _lit(c: int, state := 0.0) -> void: env.grid_mat.set_shader_parameter("lit", Vector4(c % 5, c / 5, state, 0) if c >= 0 else Vector4(-1, -1, 0, 0))
 func _let_go() -> void:
 	if held >= 0: var o: int = b.sim.squads[held].origin; b.drop(held, b.sim.cell_x(o), b.sim.cell_d(o)); held = -1
-	casting = false
+	casting = false; laying = false; machines.plan(0, -1, false)
 	if hud: hud.sel = -1; hud.hover = -1; hud.hold = 0.0
 	machines.aim(-1); _lit(-1)
 var finger := -1 # browsers may number every new touch differently, so the first finger down is the one that plays
@@ -317,19 +317,31 @@ func _unhandled_input(e: InputEvent) -> void:
 				if at != At.BATTLE: return
 				if b.charge < 1.0: sfx.play("deny"); hud.complain(Tx.t("skill_wait")); return
 				casting = true; sfx.play("pick"); return
+			if hud.works_box().has_point(e.position): laying = true; grab = e.position; sfx.play("pick"); return
 			var u := hud.card_at(e.position)
 			if u >= 0: hud.sel = u; hud.hold = 0.0; hud.sel_at = e.position; grab = e.position; sfx.play("pick"); return
 			var g := ground(e.position); var q := b.sim.friend_squad_near(g.x, g.y)
 			if at == At.BATTLE and q >= 0 and b.lift(q): held = q; sfx.play("pick"); _hover_squad(g)
+		elif laying: _lay(e.position)
 		elif casting: casting = false; machines.aim(-1); cast(_aim_lane(e.position))
 		elif hud.sel >= 0: _play_card(e.position)
 		elif held >= 0:
 			var g := ground(e.position); var r := b.drop(held, g.x, g.y); held = -1; _lit(-1)
 			if r == 0 and b.sim.cell_at(g.x, g.y) < 0: hud.complain(Tx.t("why_move"))
 	elif e is InputEventScreenDrag:
-		if casting: machines.aim(_aim_lane(e.position))
+		if laying: _plan(e.position)
+		elif casting: machines.aim(_aim_lane(e.position))
 		elif hud.sel >= 0: hud.sel_at = e.position; _hover_card(e.position)
 		elif held >= 0: var g := ground(e.position); b.drag(held, g.x, g.y + 0.15); _hover_squad(g)
+func _site(p: Vector2) -> int: var g := ground(p + Vector2(0, -70)); return Sim.road_at(g.x, g.y) # a little above the finger
+func _plan(p: Vector2) -> void: var q := _site(p) if p.distance_to(grab) >= 40.0 else -1; machines.plan(hud.work, q, b.why_not_build(q) == "")
+func _lay(p: Vector2) -> void: # a touch on the medal changes the work; a drag to the road builds it
+	laying = false; machines.plan(0, -1, false)
+	if p.distance_to(grab) < 40.0: hud.choose(hud.work + 1); sfx.play("tap"); hud.complain(Tx.t("work_" + Battle.WORKS[hud.work] + "_d")); return
+	if at != At.BATTLE or hud.works_box().has_point(p): return
+	var r := b.build(hud.work, _site(p))
+	if r != "": sfx.play("deny"); hud.complain(Tx.t("why_" + r))
+	else: Platform.vibrate(20)
 func _aim_lane(p: Vector2) -> int: return _target(p).y if b.army.lead == "su" and not hud.skill_box().has_point(p) else -1 # only the arrow storm is aimed
 func cast(col: int) -> void: if b.cast(col): hud.say(Tx.t("skill_" + b.army.lead), 1.6); Platform.vibrate(30)
 func _hover_squad(g: Vector2) -> void:
@@ -355,7 +367,7 @@ func _play_card(p: Vector2) -> void:
 
 func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch
 	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
-	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "charge": snappedf(b.charge, 0.01), "offer": b.offer, "boss": b.boss, "boons": b.boons, "gold": int(war.s.gold), "held_cities": war.s.held.keys(), "lead": war.s.lead, "skill": f.call(hud.skill_box().get_center()) if hud else [0, 0], "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}
+	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "charge": snappedf(b.charge, 0.01), "labour": snappedf(b.labour, 0.01), "works": b.sim.works.size(), "offer": b.offer, "boss": b.boss, "boons": b.boons, "gold": int(war.s.gold), "held_cities": war.s.held.keys(), "lead": war.s.lead, "skill": f.call(hud.skill_box().get_center()) if hud else [0, 0], "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}
 	for q: int in b.sim.mine:
 		var s: Dictionary = b.sim.squads[q]
 		if not s.dead and s.cell >= 0: o.squads[s.cell] = Sim.NAMES[s.kind] + str(s.tier)

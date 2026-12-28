@@ -94,6 +94,9 @@ func breach(p: Vector3) -> void:
 	for i in 16: var a := rng.randf_range(-1.35, 1.35); add(p + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.1, 0.8), -0.3), Vector3(sin(a) * 2.6, rng.randf_range(0.2, 1.3), -cos(a) * rng.randf_range(1.0, 3.2)), rng.randf_range(0.9, 1.7), 0.7, 2.3, Color(0.78, 0.64, 0.49, 0.55), SMOKE)
 	for i in 14: add(p + Vector3(rng.randf_range(-0.6, 0.6), 0.6, -0.3), Vector3(rng.randfn(0, 1.8), rng.randf_range(0.8, 3.4), -rng.randf_range(0.6, 3.0)), rng.randf_range(0.5, 1.1), 0.12, 0.03, Color(1.0, 0.62, 0.24, 1.0), MOTE, 1.0, 5.0)
 	chips(p, 26, 1.5)
+func planks_fly(p: Vector3, n: int) -> void: # stakes burst: a smaller breach, towards the gate
+	var had := shards.size(); breach(p); shards.resize(mini(shards.size(), had + n))
+	for i in range(had, shards.size()): shards[i][1] *= Vector3(0.5, 0.55, -0.45)
 func _tumble(dt: float) -> void:
 	var w := 0; var wood := 0
 	for z: Array in shards:
@@ -192,6 +195,14 @@ func event(e: Array) -> void:
 		Sim.Ev.DREAD: # dread: a dark breath and a red wave under every man it holds
 			lamp(p + Vector3(0, 0.5, 0), Color(1.0, 0.06, 0.03), 2.0, 2.0, 0.7); lay(p, 0.7, 0.6, 1.8, Color(0.85, 0.05, 0.02, 1.0), SHOCK, 0.2); stand(p, 0.6, 0.7, 1.9, Color(0.80, 0.05, 0.03, 0.85), SHAFT); add(p + Vector3(0, 0.9, 0), Vector3(0, 0.5, 0), 1.0, 0.5, 1.2, Color(0.16, 0.05, 0.06, 0.6), SMOKE)
 		Sim.Ev.THROW: dust(p, 6, 0.9)
+		Sim.Ev.BUILD: dust(p, 10, 1.1); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.34, 0.4, 1.7, Color(0.95, 0.85, 0.62, 0.7), SHOCK, 0.2, 0.0, true)
+		Sim.Ev.BREAK:
+			splinters(p + Vector3(0, 0.35, -0.1), Vector3(0, 0.4, 1), 7); dust(p, 2, 0.8)
+			if e[3] == 1: planks_fly(p, 12); dust(p, 9, 1.4)
+		Sim.Ev.KINDLE: # the whole pool goes up at once
+			lamp(p + Vector3(0, 0.7, 0), Color(1.0, 0.45, 0.12), 3.6, 4.0, 0.7); ring(p, Color(1.0, 0.55, 0.2, 0.9), 2.2, 0.35)
+			for i in 9: var a := i * TAU / 9.0; stand(p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.1, 0.55), rng.randf_range(0.5, 0.9), 0.9, rng.randf_range(1.2, 1.9), Color(1, 1, 1, 1), FLAME, 0.0)
+		Sim.Ev.FALLIN: dust(p, 7, 1.2); shatter(p, 4)
 		Sim.Ev.BOOM: # a stone lands: no fire, only its weight. Dust leaps up and rolls outwards, broken pieces fly and bounce
 			lamp(p + Vector3(0, 0.3, 0), Color(1.0, 0.70, 0.40), 1.8, 1.4, 0.16); lay(p, 3.6, 2.2, 2.4, Color(1, 1, 1, 0.95), CRACK); ring(p, Color(0.95, 0.84, 0.66, 0.55), 3.0, 0.34); shatter(p, 16)
 			for i in 6: add(p + Vector3(rng.randfn(0, 0.14), 0.20 + 0.16 * i, 0), Vector3(rng.randfn(0, 0.35), 3.4 - 0.35 * i, 0.2), rng.randf_range(0.7, 1.1), 0.45, 1.55, Color(0.84, 0.67, 0.50, 0.56), SMOKE)
@@ -248,6 +259,12 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 				for m in 3: var oa := tm * 3.2 + m * TAU / 3.0; add(hp + Vector3(cos(oa) * 0.40, 0.55 + 0.12 * sin(tm * 2.0 + m), sin(oa) * 0.40), Vector3.ZERO, 0.18, 0.30, 0.06, EL[q.el], MOTE, 1.0)
 				if fmod(tm, 0.9) < dt: add(hp + Vector3(0, 0.03, 0), Vector3.ZERO, 0.9, 0.55, 1.15, Color(EL[q.el], 0.75), SIGN, 0.2, 0.0, true)
 			if q.el >= 0 and rng.randf() < dt * (4.0 if q.etier == 1 else 12.0): var a := rng.randf() * TAU; add(Vector3(s.x[i] + cos(a) * 0.3, 0.1, -s.d[i] + sin(a) * 0.3), Vector3(0, 0.9, 0), 0.8, 0.17, 0.03, EL[q.el], MOTE, 1.0)
+	for w: Dictionary in s.works:
+		if w.kind != Sim.OIL or w.lit < 0.0 or dt <= 0.0: continue
+		var wp := Vector3(w.x, 0.0, -w.d); var left: float = clampf((float(s.cfg.works.oil_time) - w.lit) / 0.8, 0.15, 1.0)
+		if rng.randf() < dt * 16.0 * left: var a := rng.randf() * TAU; stand(wp + Vector3(cos(a), 0.02, sin(a)) * sqrt(rng.randf()) * 0.62, rng.randf_range(0.45, 0.8), 0.75, rng.randf_range(0.8, 1.45) * left, Color(1, 1, 1, 1), FLAME, 0.0)
+		if rng.randf() < dt * 5.0: add(wp + Vector3(rng.randfn(0, 0.3), 0.9, 0), Vector3(0.1, 1.1, 0), 1.3, 0.5, 1.4, Color(0.14, 0.12, 0.11, 0.5), SMOKE)
+		if fmod(w.lit, 0.25) < dt: lamp(wp + Vector3(0, 0.6, 0), Color(1.0, 0.42, 0.10), 2.6, 2.6 * left, 0.4, 0.4)
 	for z: Dictionary in s.stones:
 		if rng.randf() < dt * 40.0: add(Machines.path(z, minf(z.t, z.dur)), Vector3(0, 0.1, 0), 0.45, 0.16, 0.34, Color(0.72, 0.66, 0.56, 0.45), SMOKE)
 	for k in 3: # the tornado walks up the column with dust and leaves round its foot

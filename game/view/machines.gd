@@ -8,7 +8,7 @@ const GRAVITY := 16.0                        ## cells per second squared, the sa
 static func path(p: Dictionary, t: float) -> Vector3:
 	var h0 := PIVOT.y + 0.88 * sin(RELEASE) + 0.075 * cos(RELEASE); var vy: float = (0.09 - h0) / p.dur + 0.5 * GRAVITY * p.dur; var u: float = t / p.dur
 	return Vector3(lerpf(p.x0, p.x1, u), h0 + vy * t - 0.5 * GRAVITY * t * t, -lerpf(p.d0, p.d1, u))
-var pool: Array = []; var stones: Array = []; var parts: Dictionary; var mats := {}; var marks: Array = []; var live: Array = []; var column: MeshInstance3D
+var pool: Array = []; var stones: Array = []; var parts: Dictionary; var mats := {}; var marks: Array = []; var live: Array = []; var column: MeshInstance3D; var built: Array = [[], [], []]; var ghost: Node3D; var spot: MeshInstance3D; var shaken := {}
 func _init() -> void:
 	var g: Node = load("res://assets/env/catapult.glb").instantiate()
 	for m in g.find_children("*", "MeshInstance3D", true, false): parts[String(m.name)] = m.mesh
@@ -19,6 +19,32 @@ func _init() -> void:
 		if k[0] != "iron": m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 2.2; m.albedo_texture = load("res://assets/env/%s.jpg" % ("dead_tree_trunk_diff" if k[0] != "stone" else "rock_wall_08_diff_1k")); m.albedo_color = k[1].lightened(0.45)
 		mats[k[0]] = m
 	column = mark(2, Color(0.45, 0.8, 1.0, 0.9)); column.visible = false
+## One piece of work: stakes are a model, oil and a pit are pictures painted for this camera's angle and laid on the ground.
+func _work(k: int) -> Node3D:
+	var r := Node3D.new(); add_child(r)
+	if k == Sim.STAKES:
+		var g: Node = load("res://assets/env/stakes.glb").instantiate()
+		for m in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = m.mesh; c.material_override = mats[String(m.name).get_slice("_", 1)]; r.add_child(c)
+		g.free()
+	else:
+		var m := MeshInstance3D.new(); var p := PlaneMesh.new(); var w: float = [0.0, 2.0, 1.9][k] * (0.80 if k == Sim.OIL else 0.62); p.size = Vector2(w, w / sin(deg_to_rad(55.0))); m.mesh = p; m.position = Vector3(0, 0.02, 0); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_texture = load("res://assets/env/%s.png" % Battle.WORKS[k]); s.render_priority = -2; m.material_override = s; r.add_child(m)
+	return r
+func _stand(l: Array) -> void:
+	var n := [0, 0, 0]
+	for w: Dictionary in l:
+		var k: int = w.kind; if n[k] >= built[k].size(): built[k].append(_work(k))
+		var r: Node3D = built[k][n[k]]; n[k] += 1; var grow := smoothstep(0.0, 0.28, float(w.t)); var hit: float = shaken.get(Vector2(w.x, w.d), 0.0); r.visible = true
+		r.position = Vector3(w.x, (grow - 1.0) * 0.45 if k == Sim.STAKES else 0.0, -w.d); r.rotation = Vector3(-0.16 * hit * sin(hit * 24.0), 0, 0); r.scale = Vector3(1.08, 1.35, 1.25) if k == Sim.STAKES else Vector3.ONE * (0.4 + 0.6 * grow)
+		if k != Sim.STAKES: r.get_child(0).material_override.albedo_color = Color(0.82, 0.80, 0.78).lerp(Color(0.25, 0.2, 0.18), clampf(float(w.lit) * 0.4, 0.0, 1.0) if k == Sim.OIL else 0.0)
+	for k in 3: for q in range(n[k], built[k].size()): built[k][q].visible = false
+## While the player carries a piece of work: where it would stand, green light or red.
+func plan(k: int, p: int, good: bool) -> void:
+	if spot == null: spot = mark(3, Color.WHITE)
+	if ghost: ghost.queue_free(); ghost = null
+	spot.visible = p >= 0; if p < 0: return
+	spot.position = Vector3(Sim.road_x(p), 0.026, -Sim.road_d(p)); spot.scale = Vector3(0.6, 1, 0.6); spot.material_override.set_shader_parameter("col", Color(0.30, 0.72, 1.0) if good else Color(1.0, 0.2, 0.08)); spot.material_override.set_shader_parameter("k", 0.3)
+	if good: ghost = _work(k); ghost.position = Vector3(Sim.road_x(p), 0.10, -Sim.road_d(p))
 func _part(p: Node3D, n: String) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = parts[n]; m.material_override = mats[n.get_slice("_", 1)]; p.add_child(m); return m
 func _machine() -> Dictionary:
 	var r := Node3D.new(); add_child(r); _part(r, "base_wood"); _part(r, "base_iron"); var arm := Node3D.new(); arm.position = PIVOT; r.add_child(arm)
@@ -34,6 +60,7 @@ func _put(shape: int, c: Color, x: float, d: float, sz: float, yaw: float, life:
 func event(e: Array) -> void:
 	match e[0]:
 		Sim.Ev.WARN: _put(0, Color(1.0, 0.22, 0.10, 0.95), e[1], e[2], e[4], e[3], e[6], e[5])
+		Sim.Ev.BREAK: shaken[Vector2(e[1], e[2])] = 1.0
 		Sim.Ev.VORTEX: aim(int(e[1] + 2.0), Color(0.7, 0.95, 0.85, 0.8)); live.append([column, 0.0, 0.45])
 		Sim.Ev.CHARGE: aim(int(round(e[1] + 2.0)), Color(0.45, 0.8, 1.0, 0.8)); live.append([column, 0.0, 0.45])
 func aim(col: int, c := Color(0.45, 0.8, 1.0, 0.9)) -> void:
@@ -51,11 +78,13 @@ func danger(l: Array, s: Sim, k: float) -> void:
 		cells[i].visible = i < l.size()
 		if i < l.size(): cells[i].position = Vector3(s.cell_x(l[i]), 0.028, -s.cell_d(l[i])); cells[i].scale = Vector3(0.62, 1, 0.62); cells[i].material_override.set_shader_parameter("k", k)
 func clear() -> void:
+	plan(0, -1, false); shaken.clear(); _stand([])
 	for c: Node3D in cells: c.visible = false
 	for l: Array in live: l[0].visible = false
 	live.clear(); column.visible = false
 func refresh(s: Sim, alpha: float, dt: float) -> void:
-	var w := 0
+	for k: Vector2 in shaken.keys(): shaken[k] -= dt * 3.0; if shaken[k] <= 0.0: shaken.erase(k)
+	_stand(s.works); var w := 0
 	for l: Array in live:
 		l[1] += dt; l[0].material_override.set_shader_parameter("k", minf(1.0, l[1] / l[2])); l[0].material_override.set_shader_parameter("fade", clampf((l[2] + 0.12 - l[1]) / 0.12, 0.0, 1.0))
 		if l[1] >= l[2] + 0.12: l[0].visible = false; continue

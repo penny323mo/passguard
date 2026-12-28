@@ -10,7 +10,7 @@ func _initialize() -> void:
 		if spend:
 			var want: Array = {"A": ["hero"], "B": ["archer", "guard", "catapult", "lancer"], "C": ["light", "axe", "giant", "general"]}[id[0]]
 			for r in 4: for k: String in want: if war.level(k) == r + 1: war.train(k)
-		var b := Siege.make(conf, id, stages[id], war.loadout(id)); var bot := Bot.new({"A": "control", "B": "siege", "C": "plan"}[id[0]]); var n := 0
+		var b := Siege.make(conf, id, stages[id], war.loadout(id)); var bot := Bot.new({"A": "control", "B": "siege", "C": "plan"}[id[0]]); bot.works = true; var n := 0
 		while b.out == Battle.Out.RUN and n < 16000: n += 1; bot.step(b); b.step(); b.sim.events.clear(); b.events.clear()
 		var win := b.out == Battle.Out.WIN; lost += int(not win); var raid: bool = war.s.raid == id; var r := war.settle(id, win, b.stars())
 		print("%s%s %s %d* %3d s  +%d = %d  %s" % [id, " raid" if raid else "", "WIN " if win else "LOSE", b.stars(), b.clock(), r.gold, war.s.gold, war.s.lv])

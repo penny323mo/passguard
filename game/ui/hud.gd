@@ -10,6 +10,7 @@ func _init(battle: Battle, cam_: Camera3D) -> void:
 	b = battle; war = b as Siege; cam = cam_; gate_seen = b.sim.gate_hp; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame = Frame.new(); frame.h = self; frame.set_anchors_preset(Control.PRESET_FULL_RECT); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(frame)
 	if not b.army.is_empty(): _medal()
+	if b.builds(): _workshop()
 	if war: orders = ColorRect.new(); orders.mouse_filter = Control.MOUSE_FILTER_IGNORE; var om := ShaderMaterial.new(); om.shader = load("res://shaders/orders.gdshader"); orders.material = om; add_child(orders)
 	btn = Ui.Btn.new("", func() -> void: pause.emit(), "pause", Vector2(112, 112)); add_child(btn); quick = Ui.Btn.new("×1", func() -> void: faster.emit(), "small", Vector2(112, 96), 50); add_child(quick)
 	banner = Ui.label("", 50, Ui.PAPER, true); hint = Ui.label("", 46, Color("ffd9a0")); hint.add_theme_constant_override("outline_size", 14); hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); add_child(hint); add_child(banner)
@@ -32,6 +33,9 @@ func bin() -> Rect2:
 func skill_box() -> Rect2:
 	if turned: return Rect2(_side(false, 170.0) - 152, size.y - 40.0 - Platform.safe().y * size.y - 470, 304, 384)
 	var x := size.x * 0.5 + (Card.SIZE.x * 1.5 + 34.0 + 84.0) * (1.0 if left_hand else -1.0); return Rect2(x - 76, slot(1).y - 96, 152, 192)
+## The engineers' medal, above the commander's: a touch changes what they build, a drag to the road builds it.
+func works_box() -> Rect2:
+	var s := skill_box(); return Rect2(s.position.x, s.position.y - s.size.y - 14.0, s.size.x, s.size.y) if b.builds() else Rect2()
 func to_screen(x: float, d: float, h := 0.0) -> Vector2: return cam.unproject_position(Vector3(x, h, -d))
 
 func _make(h: Dictionary, from: Vector2, delay: float) -> void:
@@ -108,6 +112,7 @@ func _draw() -> void:
 	if not b.boss.is_empty() and not b.boss.dead: _boss()
 	if war: _power()
 	if not b.army.is_empty(): _skill()
+	if yard: _works()
 	# possible places for the held card
 	if sel >= 0 and b.find(sel) >= 0:
 		var card: String = b.hand[b.find(sel)].card; var pulse := 0.65 + 0.35 * sin(t * 7.0)
@@ -132,6 +137,14 @@ func _skill() -> void: # the commander: a ring that fills while the skill gather
 	var r := skill_box(); var full := b.charge >= 1.0; var beat := 0.5 + 0.5 * sin(t * 5.0); var m: ShaderMaterial = medal.material; m.set_shader_parameter("charge", b.charge); m.set_shader_parameter("beat", beat if full else 0.0)
 	var w := r.size.x * (1.0 + 0.04 * beat if full and not reduce else 1.0); medal.size = Vector2(w, w); medal.position = Vector2(r.get_center().x, r.position.y + r.size.x * 0.5 + 14.0) - medal.size * 0.5
 	Ui.text(self, Ui.serif, Tx.t("skill_" + b.army.lead), Vector2(r.get_center().x, r.position.y + r.size.x + 14.0 + 28.0 * r.size.x / 152.0), int(38 * r.size.x / 152.0 * (1.0 if not turned else 0.85)), Ui.GOLD if full else Ui.PAPER, 10)
+var yard: ColorRect; var work := 0
+func _workshop() -> void:
+	yard = ColorRect.new(); yard.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/medal.gdshader"); yard.material = m; add_child(yard); choose(0)
+func choose(k: int) -> void: work = k % Battle.WORKS.size(); (yard.material as ShaderMaterial).set_shader_parameter("face", Ui.art("work_" + Battle.WORKS[work])); (yard.material as ShaderMaterial).set_shader_parameter("part", [Vector4(0.06, 0.10, 0.88, 0.88), Vector4(0.12, 0.10, 0.84, 0.84), Vector4(0.0, 0.06, 1.0, 1.0)][work])
+func _works() -> void:
+	var r := works_box(); var k := r.size.x / 152.0; var have := int(b.labour + 0.001); var beat := 0.5 + 0.5 * sin(t * 4.0); var m: ShaderMaterial = yard.material; m.set_shader_parameter("charge", 1.0 if have >= int(b.sim.cfg.works.most) else maxf(fposmod(b.labour, 1.0), 0.0)); m.set_shader_parameter("beat", beat * 0.5 if have > 0 else 0.0)
+	yard.size = Vector2(r.size.x, r.size.x); yard.position = Vector2(r.position.x, r.position.y + 14.0); yard.modulate = Color.WHITE if have > 0 else Color(0.62, 0.62, 0.66)
+	Ui.text(self, Ui.serif, Tx.t("work_" + Battle.WORKS[work]) + (" ×%d" % have if have > 0 else ""), Vector2(r.get_center().x, r.position.y + r.size.x + 14.0 + 28.0 * k), int(38 * k * (1.0 if not turned else 0.85)), Ui.GOLD if have > 0 else Ui.PAPER, 10)
 var orders: ColorRect
 func _power() -> void: # orders: one rectangle with its own shader, so it may change every frame
 	var w := Card.SIZE.x * 3.0 + 68.0 if not turned else Card.SIZE.x * cs + 60.0; var x0 := (size.x * 0.5 if not turned else slot(0).x) - w * 0.5; var y := size.y - low_y + 22.0

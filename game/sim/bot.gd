@@ -1,6 +1,6 @@
 class_name Bot extends RefCounted
 ## Scripted players for balance checks and recordings. They only use the commands a person has, at most one every `pace` seconds.
-var plan: String; var pace := 0.6; var next := 1.0
+var plan: String; var pace := 0.6; var next := 1.0; var works := false; var far := 1
 const PLAN := {
 	"idle": {},
 	"control": {"keep": ["hero", "ice", "thunder", "tornado"]},   # A: slow and chain
@@ -31,6 +31,17 @@ func step(b: Battle) -> void:
 		for c: int in b.boss.cells:
 			var q := b.sim.squad_at(c); var free := range(10).filter(func(k: int) -> bool: return b.sim.squad_at(k) < 0 and not k in b.boss.cells); free.sort_custom(func(m: int, k: int) -> bool: return absi(m % 5 - c % 5) * 2 + absi(m / 5 - c / 5) < absi(k % 5 - c % 5) * 2 + absi(k / 5 - c / 5))
 			if q >= 0 and not free.is_empty(): next = b.clock() + 0.25; _move(b, q, free[0]); return
+	if b.builds() and not plan in ["careless"] and works and b.labour >= 1.0 and b.clock() > 4.0: # stakes where the crowd comes, oil behind them if something can light it, a pit for a giant
+		var s_ := b.sim; var where := [0.0, 0.0, 0.0, 0.0, 0.0]; var big := -1; var lit := s_.mine.any(func(q: int) -> bool: return not s_.squads[q].dead and (s_.squads[q].kind == Sim.Kind.CATAPULT or s_.squads[q].get("el", -1) == Sim.El.FIRE))
+		for i in s_.n:
+			if s_.foe[i] and s_.alive[i] and s_.d[i] > 5.5 and s_.d[i] < 11.0:
+				where[clampi(int(floor(s_.x[i] + 2.5)), 0, 4)] += s_.hp[i]; if s_.kind[i] == Sim.Kind.GIANT: big = clampi(int(floor(s_.x[i] + 2.5)), 0, 4)
+		if where.max() > 90.0:
+			var c: int = where.find(where.max()); next = b.clock() + pace * 0.5
+			for w: Dictionary in s_.works: # a crowd held up by stakes stands in oil
+				if lit and w.kind == Sim.STAKES and w.d < 7.5 and b.build(Sim.OIL, Sim.road_at(w.x, w.d + 1.0)) == "": return
+			if big >= 0 and b.build(Sim.PIT, big + 5) == "": return
+			if not s_.works.any(func(w: Dictionary) -> bool: return w.kind == Sim.STAKES) and b.build(Sim.STAKES, c + 5 * far) == "": return
 	next = b.clock() + pace; var P: Dictionary = PLAN[plan]; var w := _danger(b); var hot := w.find(w.max()); var s := b.sim
 	for h: Dictionary in b.hand.duplicate():
 		var card: String = h.card

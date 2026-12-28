@@ -3,7 +3,7 @@ class_name Sim extends RefCounted
 
 enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD }
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
@@ -37,6 +37,7 @@ var lord := -1                               # the warlord: drawn larger
 var rain: Array = []                         # arrow storm: {col,t,n,foe}
 var vortex: Array = []                       # tornado: {col,t,hit}
 var last_dead := Vector2.ZERO
+var works: Array = []                        # what the player built on the road: {kind,x,d,hp,t,lit,left}
 var gate_hp := 5
 var gate_leaks := 0
 var kills := 0
@@ -225,6 +226,54 @@ func _rain() -> void:
 
 func cmd_tornado(col: int) -> void: vortex.append({"col": col, "t": 0.0, "hit": {}}); events.append([Ev.VORTEX, float(col) - 2.0, 0.0, 0])
 
+# ---------------------------------------------------------------- works on the road (PG-REQ-141)
+const STAKES := 0; const OIL := 1; const PIT := 2
+const ROAD := 3.5                            ## depth of the nearest place to build; five rows, one cell apart
+## Places 0..24: column + 5 * row.
+static func road_x(p: int) -> float: return float(p % 5) - 2.0
+static func road_d(p: int) -> float: return ROAD + float(p / 5)
+static func road_at(wx: float, wd: float) -> int:
+	if absf(wx) > 2.6 or wd < ROAD - 0.5 or wd >= ROAD + 4.5: return -1
+	return clampi(int(floor(wx + 2.5)), 0, 4) + 5 * int(floor(wd - ROAD + 0.5))
+func work_at(p: int) -> int:
+	for i in works.size(): if works[i].x == road_x(p) and works[i].d == road_d(p): return i
+	return -1
+func cmd_build(k: int, p: int) -> void:
+	var P: Dictionary = cfg.works; works.append({"kind": k, "x": road_x(p), "d": road_d(p), "hp": float(P.stakes_hp), "t": 0.0, "lit": -1.0, "left": int(P.pit_men)}); events.append([Ev.BUILD, road_x(p), road_d(p), k])
+## Fire touches the ground here: oil within reach burns.
+func kindle(wx: float, wd: float) -> void:
+	for w: Dictionary in works:
+		if w.kind == OIL and w.lit < 0.0 and (w.x - wx) ** 2 + (w.d - wd) ** 2 < float(cfg.works.oil_r) ** 2: w.lit = 0.0; events.append([Ev.KINDLE, w.x, w.d, 0])
+func _stakes(i: int) -> int: # the stakes that bar this man's way
+	for q in works.size(): var w: Dictionary = works[q]; if w.kind == STAKES and absf(x[i] - w.x) < 0.56 and d[i] > w.d and d[i] < w.d + 0.34 + float(K[kind[i]].radius): return q
+	return -1
+func _batter(i: int) -> void:
+	var q := _stakes(i); if q < 0: return
+	works[q].hp -= float(K[kind[i]].dmg); events.append([Ev.BREAK, works[q].x, works[q].d, int(works[q].hp <= 0.0)])
+	if works[q].hp <= 0.0: works.remove_at(q)
+func _works() -> void:
+	var P: Dictionary = cfg.works; var keep := []
+	for w: Dictionary in works:
+		w.t += DT; var gone: bool = w.t > float(P.life)
+		if w.kind == OIL:
+			var r2 := float(P.oil_r) ** 2; if w.lit >= 0.0: w.lit += DT
+			for i in n:
+				if not foe[i] or not alive[i] or (x[i] - w.x) ** 2 + (d[i] - w.d) ** 2 > r2: continue
+				if w.lit < 0.0:
+					if burn_n[i] > 0: w.lit = 0.0; events.append([Ev.KINDLE, w.x, w.d, 0])
+				elif burn_n[i] <= 1: burn_n[i] = 2; burn_t[i] = minf(burn_t[i], 0.5) if burn_t[i] > 0.0 else 0.5; burn_d[i] = maxf(burn_d[i], float(P.oil_dmg) * blaze)
+			gone = gone or w.lit > float(P.oil_time)
+		elif w.kind == PIT:
+			for i in n:
+				if w.left <= 0: break
+				if not foe[i] or not alive[i] or (x[i] - w.x) ** 2 + (d[i] - w.d) ** 2 > 0.17: continue
+				var big := kind[i] == Kind.GIANT or kind[i] == Kind.GENERAL; w.left = 0 if big else w.left - 1; events.append([Ev.FALLIN, w.x, w.d, int(big)])
+				if big: slow_t[i] = maxf(slow_t[i], float(P.pit_hold)); slow_k[i] = 1.0
+				hurt(i, float(P.pit_big if big else P.pit_dmg), w.x, w.d - 0.1, -1, 0.0, true)
+			gone = gone or w.left <= 0
+		if not gone: keep.append(w)
+	works.assign(keep)
+
 # ---------------------------------------------------------------- step
 func _state(i: int, s: int) -> void: st[i] = s; st_t[i] = 0.0; fired[i] = 0
 
@@ -279,7 +328,7 @@ func _nearest(i: int, r: float, want_foe: int, half_w: float) -> int:
 func step() -> void:
 	var t0 := Time.get_ticks_usec(); tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
-	_grid(); _friends(); _foes(); _charge(); _separate(); _projectiles(); _magic(); _rain(); _finish()
+	_grid(); _friends(); _foes(); _charge(); _separate(); _projectiles(); _magic(); _rain(); _works(); _finish()
 	us_last = Time.get_ticks_usec() - t0
 
 func _turn(i: int, a: float, rate := 9.0) -> void: yaw[i] = lerp_angle(yaw[i], a, minf(1.0, rate * DT))
@@ -405,7 +454,7 @@ func _foes() -> void:
 		if st[i] == St.ATTACK:
 			if t >= 0 and st_t[i] < contact * 0.8 and k != Kind.GENERAL: _face(i, t, 8.0)
 			if not fired[i] and st_t[i] >= contact:
-				fired[i] = 1
+				fired[i] = 1; if not works.is_empty(): _batter(i)
 				if k == Kind.GIANT:
 					var sx := x[i] + sin(yaw[i]) * 0.7; var sd := d[i] - cos(yaw[i]) * 0.7; events.append([Ev.SLAM, sx, sd, 0])
 					for j in n:
@@ -424,6 +473,13 @@ func _foes() -> void:
 			_state(i, St.IDLE)
 		if t < 0 and (tick + i) % 9 == 0 and d[i] < 4.0: t = _nearest(i, 1.5 if d[i] < 2.8 else 1.25, 0, 0.75 if d[i] > 2.2 else 0.95); tgt[i] = t
 		var vx := 0.0; var vd := -1.0; var sp := spd[i] * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0)
+		if not works.is_empty():
+			for w: Dictionary in works: if w.kind == OIL and (x[i] - w.x) ** 2 + (d[i] - w.d) ** 2 < float(cfg.works.oil_r) ** 2: sp *= float(cfg.works.oil_slow); break
+			if _stakes(i) >= 0: # he hacks his way through
+				tgt[i] = -1; _turn(i, 0.0, 8.0)
+				if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(P.period) * (0.95 + 0.1 * rnd())
+				elif st[i] == St.MOVE: _state(i, St.IDLE)
+				continue
 		if t >= 0:
 			var dx := x[t] - x[i]; var dd := d[t] - d[i]; var l := sqrt(dx * dx + dd * dd)
 			if l < reach:
@@ -519,7 +575,7 @@ func _projectiles() -> void:
 						if p.et == 2: for j in _around(x[t], d[t], 0.7, 2, {t: 1}): _slow(j)
 					El.THUNDER: events.append([Ev.ZAP, x[t], d[t], x[t], d[t], 1]); zaps.append({"t": 0.06, "x": x[t], "d": d[t], "dmg": p.dmg, "mults": [0.65, 0.40] if p.et == 1 else [0.65, 0.40, 0.25], "hit": {t: 1}})
 					El.FIRE:
-						_burn(t, 5.0); events.append([Ev.FIRE, x[t], d[t], p.et])
+						_burn(t, 5.0); events.append([Ev.FIRE, x[t], d[t], p.et]); if not works.is_empty(): kindle(x[t], d[t])
 						if p.et == 2: for j in _around(x[t], d[t], 0.75, 3, {t: 1}): _burn(j, 2.5)
 			else: events.append([Ev.HIT, p.x1, p.d1, -1, 0.0, 1.0, -1])
 			continue
@@ -577,7 +633,7 @@ func _magic() -> void:
 	for p: Dictionary in stones:
 		p.t += DT
 		if p.t >= p.dur:
-			events.append([Ev.BOOM, p.x1, p.d1, 0])
+			events.append([Ev.BOOM, p.x1, p.d1, 0]); if not works.is_empty() and not p.has("own"): kindle(p.x1, p.d1)
 			if p.has("own"): # the player's stones fall on the garrison
 				for j in n: if not foe[j] and alive[j] and (x[j] - p.x1) ** 2 + (d[j] - p.d1) ** 2 < 0.42: hurt(j, 34.0, p.x1, p.d1 + 0.05, Kind.CATAPULT, 0.8)
 				continue
@@ -651,4 +707,4 @@ func _release(i: int) -> void:
 	if not foe[i]: squads[squad[i]].m.erase(i)
 
 func state_hash() -> int:
-	return hash([tick, n, x, d, hp, st, alive, rng_state, gate_hp, kills])
+	return hash([tick, n, x, d, hp, st, alive, rng_state, gate_hp, kills] + ([] if works.is_empty() else [works]))

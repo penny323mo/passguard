@@ -92,6 +92,7 @@
 | PG-REQ-138 | REQ-138-commander-is-announced、REQ-138-the-eye-stays-inside-the-painted-field、REQ-138-a-touch-gives-the-field-back、REQ-138-banner-leaves-the-commander-s-strength-in-sight、EVD-112 | 首領出場有自己的鏡頭及名號，輕觸即取回控制；直屏的提示橫額不遮蓋首領血條及名字；鏡頭不越過預先繪製的戰場範圍；不影響戰鬥規則 | Mac 自動化及畫面檢查（直屏、橫屏、內屏兩向）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-139 | REQ-139-more-men-more-noise、REQ-139-the-din-swells-and-dies、REQ-139-the-din-is-a-loop | 戰場有群眾廝殺底聲，隨交戰人數升降，停戰、暫停或關閉音效即靜；勝利有歡呼，首領出場有低吼；素材為公有領域或 CC0 錄音 | Mac 自動化及頻譜數據；全程靜音測試，沒有人耳試聽；Owner 未評審 | UNVERIFIED |
 | PG-REQ-140 | REQ-140-cells-in-danger-glow-until-struck、REQ-140-the-arc-follows-the-blow、EVD-113 | 地面警告畫成燒紅的石縫及落石的影，範圍與規則一致；被兵遮住的格有紅光及四角標記；橫掃的刀光朝攻擊方向 | Mac 自動化及畫面檢查（直屏）；Owner 未評審 | UNVERIFIED |
+| PG-REQ-141 | REQ-141-*（15 項）、EVD-114 | 守方可在城外敵路擺放拒馬、火油、陷坑；輕觸換款、拖放建造；存檔及重播一致；進攻模式不可用 | Mac 自動化及畫面檢查（直屏）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
