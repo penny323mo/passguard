@@ -1,4 +1,4 @@
-"""What is met on the road: five night scenes. blender -b --factory-startup --python eventart.py -- <units dir> <out dir> [scale%] [samples] [name]"""
+"""What is met on the road: eight night scenes. blender -b --factory-startup --python eventart.py -- <units dir> <out dir> [scale%] [samples] [name]"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import rt
 from rt import *
@@ -90,3 +90,19 @@ if want('well'):
         for i in range(11): o=cube(0,0,0,.205,.92,.035,M['wood'],0,.006); o.rotation_euler=(s*.62,0,0); o.location=(-1.08+i*.216,1.2-s*.40*1.0,2.18+g.normal()*.008)
     lantern((1.0,.35,z(1.0,.35)),M,60); lantern((-.55,.42+.02,.86),M,40); man('archer','idle',7,(-1.45,1.0),1.0)
     view((.45,-3.9,1.85),(0,1.2,1.12),37,'well',.9)
+def torch(x,y,M,h=2.15): cyl(x,y,z(x,y),.028,h-.15,M['wood'],.034,10); fire((x,y,z(x,y)+h-.2),dict(M),.30); lamp((x,y-.35,z(x,y)+h+.15),55)
+if want('fight'): # a column comes down the forest road
+    M=clear(33,2.7)
+    for r_ in range(5):
+        for c in range(4): man('light','walk',int(g.integers(30)),((c-1.5)*.85+g.normal()*.05,.7+r_*1.15+g.normal()*.08),g.normal()*.06,False)
+    torch(-2.05,1.5,M); torch(2.1,2.1,M); lamp((.3,-1.8,1.9),70,r=.3); view((-.5,-3.5,1.35),(0,1.4,1.0),38,'fight',.85)
+if want('elite'): # heavy men, shields up, and a giant among them
+    M=clear(41,2.7)
+    for i,x in enumerate((-1.75,-.95,.95,1.75)): man('guard','idle',i*7,(x,1.0+.18*abs(x)),-.12*x,False)
+    man('giant','idle',5,(0,1.55),0,False); [man('axe','idle',i*9,(x,2.6),0,False) for i,x in enumerate((-1.5,1.5))]
+    torch(-2.35,2.2,M,2.4); torch(2.35,2.2,M,2.4); lamp((-.6,-1.7,1.7),85,r=.3); view((.35,-3.9,1.1),(0,1.4,1.12),36,'elite',.8)
+if want('boss'): # the warlord before his own fires
+    M=clear(52,2.8); man('general','idle',6,(0,.55),.12,False)
+    for i,x in enumerate((-2.0,-1.25,1.25,2.0)): man('guard','idle',i*9,(x,2.3),0,False)
+    for x in(-1.35,1.35): fire((x,1.25,z(x,1.25)),M,.75)
+    lamp((-.9,-1.6,2.0),75,r=.25); area((1.6,2.6,3.0),(0,.55,1.3),.6,260,(1,.50,.22)); view((.25,-2.7,1.0),(0,.7,1.27),45,'boss',.85)
