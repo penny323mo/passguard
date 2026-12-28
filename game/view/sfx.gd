@@ -56,7 +56,7 @@ func event(e: Array) -> void:
 		Sim.Ev.DROP: play("place")
 		Sim.Ev.ICE: play("ice")
 		Sim.Ev.ZAP: play("zap")
-		Sim.Ev.FIRE: play("fire")
+		Sim.Ev.FIRE: play("fire", 0.0 if e[3] > 0 else -7.0, 1.0 if e[3] > 0 else 1.25)
 		Sim.Ev.ARCANE: play("arcane")
 		Sim.Ev.ENCHANT: play("enchant")
 		Sim.Ev.VORTEX: play("wind")

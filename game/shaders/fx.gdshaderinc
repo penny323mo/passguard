@@ -9,12 +9,13 @@ void fragment() {
 	if (cu.x > 9.5) {
 		vec4 t;
 		if (cu.x > 19.5) t = cell(UV, vec2(0.0, 2048.0), 256.0, cu.x - 20.0);
-		else { bool flame = cu.x > 10.5 && cu.x < 11.5; float n = cu.x > 11.5 ? 16.0 : 32.0, z = flame ? 128.0 : 256.0, f = cu.w * (flame ? n : n - 1.0), i = floor(f); vec2 at = vec2(0.0, flame ? 1536.0 : (cu.x < 10.5 ? 0.0 : 1024.0)); t = mix(cell(UV, at, z, i), cell(UV, at, z, mod(i + 1.0, n)), f - i); }
+		else { bool flame = cu.x > 10.5 && cu.x < 11.5; float n = cu.x > 11.5 ? 16.0 : 32.0, z = flame ? 128.0 : 256.0, f = cu.w * (flame ? n : n - 1.0), i = floor(f); vec2 at = vec2(0.0, flame ? 1536.0 : (cu.x < 10.5 ? 0.0 : 1024.0)); vec2 q = UV; if (flame) q.x = 0.5 + (q.x - 0.5) / mix(1.0, 0.36, smoothstep(0.50, 0.96, q.y)); t = mix(cell(q, at, z, i), cell(q, at, z, mod(i + 1.0, n)), f - i); } // a flame is a drop: the drawn one is cut off flat, so its foot is drawn together
 		if (cu.x < 10.5) { float hot = smoothstep(0.02, 0.30, t.r - t.b); t.rgb = mix(t.rgb, pow(t.rgb, vec3(1.25, 1.60, 1.6)) * vec3(1.0, 0.86, 0.62), hot); float cool = hot * smoothstep(0.24, 0.50, cu.w) * smoothstep(0.30, 0.04, t.g); t.rgb = mix(t.rgb, vec3(0.055, 0.045, 0.040) + t.rgb * vec3(0.30, 0.42, 0.50), cool); } // deep orange with a yellow heart, soot left as it is
+		if (cu.x < 10.5) { float dull = smoothstep(0.34, 0.50, cu.w) * smoothstep(0.55, 0.12, t.r); float l = dot(t.rgb, vec3(0.4, 0.5, 0.1)); t.rgb = mix(t.rgb, vec3(0.050, 0.044, 0.040) + l * 0.35, dull); } // embers go out into grey soot, never dark red
 		if (cu.x < 10.5) t.a *= 1.0 - 0.50 * smoothstep(0.55, 0.80, cu.w); // smoke thins at once: the fight stays in sight
 		if (cu.x < 10.5 || cu.x > 11.5 && cu.x < 12.5) { vec2 e = min(UV, 1.0 - UV); t.a *= smoothstep(0.01, 0.14, min(e.x, e.y)); } // nothing is cut off at the edge of its picture
 		if (cu.x > 27.5 && cu.x < 31.5) t.a *= mix(1.0, smoothstep(0.97, 0.80, UV.y), smoothstep(0.03, 0.14, abs(UV.x - 0.5))) * smoothstep(0.0, 0.30, UV.y); // side branches die out before the ground, the stem reaches it
-		if (cu.x > 10.5 && cu.x < 11.5) { float foot = smoothstep(0.62, 1.0, UV.y); t.rgb *= mix(vec3(1.0), vec3(1.0, 0.62, 0.30), foot); t.a *= 1.0 - foot * foot * 0.95; } // a flame is thin and orange where it leaves the ground
+		if (cu.x > 10.5 && cu.x < 11.5) { float foot = smoothstep(0.55, 0.95, UV.y); t.rgb *= mix(vec3(1.0), vec3(1.0, 0.58, 0.24), foot); t.a *= 1.0 - smoothstep(0.70, 0.93, UV.y + 0.035 * sin(UV.x * 17.0 + cu.w * 40.0)); } // a flame is thin and orange where it leaves the ground
 		if (cu.x > 21.5 && cu.x < 22.5) t.a *= t.a * mix(0.55, 1.0, smoothstep(0.62, 0.90, r)); // a wave in the air: a thin front, little behind it
 		vec3 c = t.rgb * co.rgb; if (cu.x > 19.5 && !(cu.x > 23.5 && cu.x < 26.5)) c = mix(c, vec3(1.0), (cu.x > 27.5 && cu.x < 31.5 ? 0.95 : 0.55) * smoothstep(0.62, 1.0, t.a)); // light: deep colour, white heart
 		ALBEDO = c; ALPHA = t.a * co.a * (1.0 - 0.6 * calm * cu.y);

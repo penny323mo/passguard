@@ -98,6 +98,7 @@
 | PG-REQ-144 | REQ-144-*（8 項）、EVD-116 | 九人弓隊、盾隊可二選一進化，每隊一次；存檔保留 | Mac 自動化及畫面檢查（直屏）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-145 | REQ-145-*（9 項，六種螢幕）、EVD-116 | 棄卡區不與十格、手牌及按鈕重疊；指住格仔時不會棄卡；須停留才生效 | Mac 自動化及畫面檢查（直屏）；iPhone 未確認 | UNVERIFIED |
 | PG-REQ-146 | REQ-146-*（1 項）、頁面檢查 | 主畫面及暫停選單可打開「兵法」，列出工事、地形、陣法及進化的用法 | Mac 自動化及畫面檢查（直屏、橫屏）；Owner 未評審 | UNVERIFIED |
+| PG-REQ-147 | EVD-117（前後對照圖） | 火箭隊齊射不會用濃煙遮住戰場；餘燼為灰色；火焰底部不是平切；陣法以幼線顯示 | Mac 畫面檢查（直屏）；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

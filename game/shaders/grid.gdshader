@@ -10,8 +10,8 @@ void fragment() {
 	if (c.x == lit.x && c.y == lit.y) { vec3 k = lit.z < 0.5 ? vec3(0.45, 0.8, 1.0) : (lit.z < 1.5 ? vec3(1.0, 0.82, 0.35) : vec3(1.0, 0.35, 0.25)); col = k; a = max(l, 0.34 * step(0.03, m)); }
 	float t = TIME * 2.2; int ci = int(c.x); int ri = int(c.y); // squads that help each other: a band of light across the border they share
 	float s = 0.0; float du = 1.0; if (f.x > 0.5 && ci < 4) { s = side[ri * 5 + ci]; du = 1.0 - f.x; } else if (f.x < 0.5 && ci > 0) { s = side[ri * 5 + ci - 1]; du = f.x; }
-	float glow = step(0.5, s) * smoothstep(0.26, 0.0, du) * smoothstep(0.0, 0.18, f.y) * smoothstep(1.0, 0.82, f.y) * (0.62 + 0.18 * sin(t + f.y * 9.0));
-	float dv = ri == 0 ? 1.0 - f.y : f.y; float cv = step(0.5, back[ci]) * smoothstep(0.26, 0.0, dv) * smoothstep(0.0, 0.18, f.x) * smoothstep(1.0, 0.82, f.x) * (0.62 + 0.18 * sin(t + f.x * 9.0));
+	float glow = step(0.5, s) * (0.85 * smoothstep(0.045, 0.018, du) * (0.7 + 0.3 * sin(t * 2.0 + f.y * 14.0)) + 0.24 * smoothstep(0.20, 0.0, du)) * smoothstep(0.04, 0.22, f.y) * smoothstep(0.96, 0.78, f.y);
+	float dv = ri == 0 ? 1.0 - f.y : f.y; float cv = step(0.5, back[ci]) * (0.85 * smoothstep(0.045, 0.018, dv) * (0.7 + 0.3 * sin(t * 2.0 + f.x * 14.0)) + 0.24 * smoothstep(0.20, 0.0, dv)) * smoothstep(0.04, 0.22, f.x) * smoothstep(0.96, 0.78, f.x);
 	vec3 kc = s > 1.5 ? vec3(0.82, 0.55, 1.0) : vec3(0.42, 0.76, 1.0); if (glow > a) { a = glow; col = kc; } if (cv > a) { a = cv; col = vec3(1.0, 0.80, 0.40); }
 	ALBEDO = col; ALPHA = a;
 }

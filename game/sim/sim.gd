@@ -419,7 +419,7 @@ func _archer(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 			if t >= 0:
 				var dist := Vector2(x[t] - x[i], d[t] - d[i]).length(); var dur := clampf(dist / 13.0, 0.18, 0.55); var P: Dictionary = K[s.kind]
 				if s.el == El.ARCANE: _arcane(i, t, s)
-				else: proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(P.dmg if s.tier < 2 else P.dmg9) * float(s.get("force", 1.0)), "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.9, "el": s.el if int(s.get("way", 0)) != Way.FIRE else El.FIRE, "et": maxi(s.etier, int(s.get("way", 0) == Way.FIRE))})
+				else: proj.append({"x0": x[i] + sin(yaw[i]) * 0.25, "d0": d[i] - cos(yaw[i]) * 0.25, "x1": x[t], "d1": d[t], "t": 0.0, "dur": dur, "tgt": t, "gen": gen[t], "dmg": float(P.dmg if s.tier < 2 else P.dmg9) * float(s.get("force", 1.0)), "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.9, "el": s.el if int(s.get("way", 0)) != Way.FIRE else El.FIRE, "et": s.etier})
 				events.append([Ev.SHOT, x[i], d[i], s.tier, s.el if int(s.get("way", 0)) != Way.FIRE else El.FIRE])
 		if st_t[i] >= 1.0: _state(i, St.IDLE); tgt[i] = -1
 		return

@@ -106,7 +106,7 @@ func _tumble(dt: float) -> void:
 		if z[0].y < z[6] * 0.45: # what it keeps after a bounce
 			z[0].y = z[6] * 0.45; z[1] = Vector3(z[1].x * 0.45, absf(z[1].y) * 0.30, z[1].z * 0.45) if absf(z[1].y) > 0.5 else Vector3.ZERO; z[3] *= 0.4 if z[1] != Vector3.ZERO else 0.0
 		var k: float = z[6] * clampf((z[5] - z[4]) * 4.0, 0.0, 1.0); shards[w] = z; w += 1
-		if z.size() > 8: planks.set_instance_transform(wood, Transform3D(Basis(z[2], z[7]) * Basis.from_scale(Vector3(k * 1.5, k * 0.45, k * 6.0)), z[0])); wood += 1
+		if z.size() > 8: planks.set_instance_transform(wood, Transform3D(Basis(z[2], z[7]) * Basis.from_scale(Vector3(k * 0.62, k * 0.55, k * 6.0)), z[0])); wood += 1
 		else: rubble.set_instance_transform(w - 1 - wood, Transform3D(Basis(z[2], z[7]).scaled(Vector3(k, k * 0.8, k * 1.15)), z[0]))
 	shards.resize(w); rubble.visible_instance_count = w - wood; planks.visible_instance_count = wood
 func _rock() -> void: # a block with its corners knocked off
@@ -117,7 +117,7 @@ func _rock() -> void: # a block with its corners knocked off
 	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34))
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.23, 0.19, 0.165); mat.roughness = 0.95; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; var n := MultiMeshInstance3D.new(); n.multimesh = rubble; n.material_override = mat; add_child(n)
 	var board := BoxMesh.new(); board.size = Vector3.ONE; planks.transform_format = MultiMesh.TRANSFORM_3D; planks.mesh = board; planks.instance_count = 32; planks.visible_instance_count = 0; planks.custom_aabb = rubble.custom_aabb
-	var bark := StandardMaterial3D.new(); bark.albedo_texture = load("res://assets/env/dead_tree_trunk_diff.jpg"); bark.albedo_color = Color(0.62, 0.45, 0.32); bark.roughness = 0.95; var bn := MultiMeshInstance3D.new(); bn.multimesh = planks; bn.material_override = bark; add_child(bn)
+	var bark := StandardMaterial3D.new(); bark.albedo_texture = load("res://assets/env/dead_tree_trunk_diff.jpg"); bark.albedo_color = Color(0.58, 0.36, 0.21); bark.roughness = 0.95; var bn := MultiMeshInstance3D.new(); bn.multimesh = planks; bn.material_override = bark; add_child(bn)
 func dust(p: Vector3, n: int, s := 1.0) -> void:
 	for i in n: var a := rng.randf() * TAU; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.10 * s, Vector3(cos(a) * 0.5, 0.25 + rng.randf() * 0.3, sin(a) * 0.5) * s, 0.6 + rng.randf() * 0.5, 0.28 * s, 0.80 * s, Color(0.74, 0.64, 0.50, 0.42), SMOKE)
 func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:
@@ -172,6 +172,9 @@ func event(e: Array) -> void:
 			lamp(mid + Vector3(0, 0.5, 0), Color(0.55, 0.70, 1.0), 5.0 if e[5] == 1 else 2.6, 5.0 if e[5] == 1 else 2.6, 0.30, 0.5)
 			add(mid, Vector3.ZERO, 0.22, 1.7, 0.7, Color(1.0, 0.93, 0.62, 1.0), FLARE, 1.0)
 			for i in 7: add(mid, Vector3(rng.randfn(0, 1.8), rng.randf_range(0.6, 2.8), rng.randfn(0, 1.8)), rng.randf_range(0.2, 0.45), 0.13, 0.04, Color(1.0, 0.92, 0.55, 1.0), MOTE, 1.0, 8.0)
+		Sim.Ev.FIRE when e[3] == 0: # one burning arrow of a volley: it takes hold, it does not burst
+			lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.45, 0.08), 1.6, 1.4, 0.5, 0.3); stand(p + Vector3(rng.randfn(0, 0.08), 0, rng.randfn(0, 0.08)), rng.randf_range(0.5, 0.8), 0.45, 0.85, Color(1, 1, 1, 0.95), FLAME, 0.0); lay(p, 1.6, 0.45, 0.6, Color(1, 1, 1, 0.6), SCORCH)
+			for i in 4: add(p + Vector3(0, 0.3, 0), Vector3(rng.randfn(0, 0.8), rng.randf_range(0.9, 2.2), rng.randfn(0, 0.8)), rng.randf_range(0.35, 0.6), 0.08, 0.02, Color(1.0, 0.55, 0.15, 1.0), MOTE, 1.0, 3.0)
 		Sim.Ev.FIRE: # a rolling fireball, scorched ground that burns on
 			var k := 1.0 if e[3] == 1 else 1.45; lamp(p + Vector3(0, 0.9, 0), Color(1.0, 0.47, 0.06), 4.0 * k, 4.2, 0.8, 0.25); lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.42, 0.05), 2.2 * k, 1.6, 1.9, 0.5); stand(p, 1.05, 2.8 * k, 2.8 * k, Color(1, 1, 1, 1), BOOM, 0.0); lay(p, 2.8, 1.2 * k, 1.35 * k, Color(1, 1, 1, 0.95), SCORCH)
 			for i in 3: var a := rng.randf() * TAU; stand(p + Vector3(cos(a), 0, sin(a)) * 0.34 * k, rng.randf_range(0.9, 1.5), 0.42, 0.62 * k, Color(1, 1, 1, 0.95), FLAME, 0.0); if not P.is_empty(): P[-1][2] = -0.42 # left burning once the ball has rolled up
