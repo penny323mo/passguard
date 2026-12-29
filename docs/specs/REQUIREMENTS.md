@@ -128,7 +128,11 @@
 | PG-REQ-174 | `tests/realm_tests.gd` REQ-174 | 爭霸：三個時代，每次升級二選一地標 | 規則自動測試通過；畫面未做 | UNVERIFIED |
 | PG-REQ-175 | `tests/realm_tests.gd` REQ-175 | 爭霸：槍剋騎、騎剋弓、弓剋槍、盾擋箭 | 規則自動測試通過；畫面未做 | UNVERIFIED |
 | PG-REQ-176 | `tests/realm_tests.gd` REQ-176 | 爭霸：部隊可派往戰場任何位置，亦可脫離戰鬥 | 規則自動測試通過；畫面未做 | UNVERIFIED |
-| PG-REQ-177 | `tests/realm_tests.gd` REQ-177 | 爭霸：以主城、據點或時限分勝負；電腦不作弊；可存檔續玩 | 規則自動測試通過；畫面未做 | UNVERIFIED |
+| PG-REQ-177 | `tests/realm_tests.gd` REQ-177 | 爭霸：以主城、據點或時限分勝負；電腦不作弊；可存檔續玩 | 規則自動測試通過 | UNVERIFIED |
+| PG-REQ-178 | `tests/arena_tests.gd` REQ-178 | 爭霸：以一指操作：按卡訓練、拖部隊前往／採集／佔點／攻城、升級二選一地標、號角令全軍 | 自動觸控測試通過；iPhone 未試 | UNVERIFIED |
+| PG-REQ-179 | `tests/arena_tests.gd` REQ-179 | 爭霸首局以三步引導（訓練、佔點、升級），做到先進下一步 | 自動測試通過 | UNVERIFIED |
+| PG-REQ-180 | `tests/arena_tests.gd` REQ-180 | 爭霸暫停或離開後可由主選單接續同一局 | 自動測試通過 | UNVERIFIED |
+| PG-REQ-181 | `tests/arena_tests.gd` REQ-181 | 爭霸由主選單入口、選對手、開戰至勝負結算；記錄最快勝利時間 | 自動測試通過；真人未玩完整一局 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

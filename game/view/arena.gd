@@ -9,7 +9,8 @@ func _ready() -> void:
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.sfx.muted = false; app.sfx.weather("day"); app.sfx.song("siege")
 	hud = RealmHud.new(self); app.layer.add_child(hud); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
-	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
+	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
+	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
 func _exit_tree() -> void: app.crowd.far_from = 7.0; if hud: hud.queue_free()
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
@@ -28,6 +29,8 @@ func _process(dt: float) -> void:
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
 	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v)
+	for w: Array in works:
+		if w[1] < 2.0: w[1] += v; w[0].scale.y = 0.92 * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	beat -= dt
 	if beat <= 0.0: beat = 0.2; _noise()
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if app.opt.shake and held < 0 else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
@@ -62,9 +65,29 @@ func _note(e: Dictionary) -> void:
 		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("r_site_us" if us else "r_site_foe"), 2.0, not us)
 		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us" if us else "r_hold_foe"), 3.0, not us)
 		"end": _end(us)
-func _raise(_s: int, _m: String) -> void: pass
+## A landmark rises beside its keep, out of the dust.
+const PLOT := {"tower": 0, "market": 0, "foundry": 1, "drill": 1}
+var works: Array = [] # [node, seconds since it was begun, height it rises from]
+func _raise(s: int, m: String, at_once := false) -> void:
+	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 0.75 if far else 0.05)); n.scale = Vector3.ONE * 0.92; var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate()
+	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), s); n.add_child(c)
+	g.free(); works.append([n, 9.0 if at_once else 0.0])
+	if not at_once: app.fx.chips(Vector3(n.position.x, 0.4, n.position.z), 14, 1.2); jolt = 0.6
+var stuffs := {}
+func _stuff(k: String, s: int) -> Material:
+	var key := k + str(s) if k in ["cloth", "roof"] else k
+	if stuffs.has(key): return stuffs[key]
+	var m: Material
+	match k:
+		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s]); m.set_shader_parameter("badge", 0.0)
+		"roof": m = app.machines.mats.stone.duplicate(); m.albedo_color = Color(0.40, 0.66, 1.25) if s == 0 else Color(0.90, 0.36, 0.30)
+		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
+		_: m = app.machines.mats[k]
+	stuffs[key] = m; return m
 func _end(won: bool) -> void:
-	at = At.OVER; over = 0.0; _drop(); app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
+	at = At.OVER; over = 0.0; _drop(); app.save.body.realm_seen = true
+	if won: var had: Dictionary = app.save.body.get("realm_won", {}); had[r.brain.who] = minf(float(had.get(r.brain.who, 9999.0)), r.clock()); app.save.body.realm_won = had
+	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
 func _result() -> void: hud.visible = false; app.menus.realm_result(r)
 func keep() -> void: snap = 0.0; if r.out == Realm.Out.RUN and not app.arg.has("tour"): app.save.body.realm = r.freeze(); app._store()

@@ -117,6 +117,7 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ the strategy mode has a scene of its own: view/arena.gd
 var arena: Arena
+func go_realms() -> void: _menu(); get_viewport().disable_3d = true; menus.realms(save.body.get("realm_won", {}), String(save.body.get("realm", "")))
 func go_realm(foe := "boom", from := "") -> void:
 	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe)
 	if r == null: go_title(); return

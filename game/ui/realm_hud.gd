@@ -11,6 +11,20 @@ func _lay() -> void:
 	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.2); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale
 	var edge := Platform.sides() * size.x; btn.position = Vector2(size.x - 24.0 - edge.y - 112.0 * k, top); quick.position = btn.position + (Vector2(0, 124.0 * k) if not turned else Vector2(-126.0 * k, 0)); key = []; queue_redraw()
 func say(s: String, secs: float, bad := false) -> void: line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
+func _said() -> float: return size.y * 0.63 if turned else top + 150.0 * k
+# ---- the first war is taught by doing: train hands, take a ring, build a landmark. Each line stays until it has been done
+var taught := 9 ## which lesson is on; 9 = none
+func _teach() -> void:
+	if taught > 2: return
+	var S: Dictionary = r.side[0]; var done: bool = [r.waiting(0, "peasant") > 0 or r.count(0, Sim.Kind.PEASANT) > 2, r.sites.any(func(z: Dictionary) -> bool: return z.own == 0), not S.rise.is_empty() or S.age > 1][taught]
+	if done: taught += 1; w.app.sfx.play("merge"); if taught > 2: w.app.save.body.realm_seen = true; return
+	if line_t <= 0.0 and w.held < 0 and not w.horn: line.text = Tx.t("r_learn_%d" % taught); line.add_theme_color_override("font_color", Ui.PAPER); line_t = 0.3
+func _show_lesson() -> void: ## a ring of light round what the lesson is about
+	if taught > 2 or choosing: return
+	var c := card(0).get_center(); var rr := card(0).size.x * 0.62
+	if taught == 1: var z: Dictionary = r.sites[1]; c = spot(z.x, z.d); rr = 150.0 * k
+	elif taught == 2: c = medal(false).get_center(); rr = 100.0 * k; if r.lacks(0, r.R.ages[0].cost) != "": return
+	draw_arc(c, rr * (1.0 + 0.07 * sin(t * 5.0)), 0, TAU, 48, Color(1.0, 0.86, 0.45, 0.9), 9.0 * k, true)
 func pressed(s: String) -> void: down = s
 # ---- where things are
 func card(i: int) -> Rect2:
@@ -30,8 +44,8 @@ func over(p: Vector2) -> String:
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
 # ---- drawing
 func _process(dt: float) -> void:
-	t += dt; line_t -= dt; line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, top + 150.0 * k); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, _idle() >= 0 and fmod(t, 1.0) < 0.5]
+	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
+	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, _idle() >= 0 and fmod(t, 1.0) < 0.5]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	aim.visible = w.held >= 0 or w.horn; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
@@ -54,7 +68,8 @@ func _draw() -> void:
 	_medal(medal(false), "drill" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.R.ages[S.age - 1].cost) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()
 	if idle >= 0 and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
-	if line_t > 0.0: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, top + 150.0 * k - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
+	if line_t > 0.0: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
+	_show_lesson()
 	if choosing: _choose(S)
 func _medal(q: Rect2, pic: String, name_: String, glow: bool, part: float, gone: bool) -> void:
 	var c := q.get_center(); var rr := q.size.x * 0.5; Ui.disc(self, c, rr + 5.0, Color(0, 0, 0, 0.55)); Ui.disc(self, c, rr, Ui.GOLD if glow else Color(0.42, 0.34, 0.2)); Ui.disc(self, c, rr * 0.90, Color("1b2740") if not glow else Color("2b4470")); var s := rr * 1.42; _pic(pic, Rect2(c - Vector2.ONE * s * 0.5, Vector2.ONE * s), Color(1, 1, 1, 0.35 if gone else 1.0))

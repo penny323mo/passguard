@@ -1,0 +1,30 @@
+extends SceneTree
+## The strategy mode through its own screen: every order is given by a finger, the war is kept and taken up again, and it ends on a page.
+var fails := 0; var total := 0
+func ok(id: String, c: bool, note := "") -> void: total += 1; fails += int(not c); print("PASS " if c else "FAIL ", id, "  " + note if note else "")
+func _initialize() -> void: run.call_deferred()
+func touch(a: Arena, p: Vector2, down: bool) -> void: var e := InputEventScreenTouch.new(); e.index = 0; e.position = p; e.pressed = down; a._unhandled_input(e)
+func drag(a: Arena, from: Vector2, to: Vector2) -> void: touch(a, from, true); var e := InputEventScreenDrag.new(); e.index = 0; e.position = to; a._unhandled_input(e); touch(a, to, false)
+func tap(a: Arena, p: Vector2) -> void: touch(a, p, true); touch(a, p, false)
+func on_field(a: Arena, x: float, d: float) -> Vector2: return a.hud.spot(x, d) + Vector2(0, 60)
+func step(a: Arena, secs: float) -> void: for q in int(secs * 60): if a.r.out == Realm.Out.RUN: a._step()
+func run() -> void:
+	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.set_process(false); app.save = SaveData.new(); app.open_war()
+	app.go_realms(); await process_frame; app.go_realm("wall"); await process_frame; var a: Arena = app.arena; a.set_process(false); var r := a.r; r.brain.next = 1e9 # the computer sits still: this is about the screen
+	ok("REQ-178-opens", a.at == Arena.At.PLAY and r.brain.who == "wall" and a.hud.taught == 0)
+	tap(a, a.hud.card(0).get_center()); ok("REQ-178-card-trains", r.waiting(0, "peasant") == 1, str(r.side[0].stock)); tap(a, a.hud.card(6).get_center()); ok("REQ-178-shut-card-refused", r.waiting(0) == 1)
+	step(a, 0.5); a.hud._teach(); ok("REQ-179-lesson-moves-on", a.hud.taught == 1)
+	var army := -1; for i in r.squads.size(): if r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.LIGHT: army = i
+	var c := r.centre(army); touch(a, app.cam.unproject_position(Vector3(c.x, 0, -c.y)), true); var got := a.held; a._drop(); ok("REQ-178-finger-finds-squad", got >= 0, str(got))
+	a.held = army; a.index = 0; a.grab = Vector2.ZERO; touch(a, on_field(a, 0.0, 8.0), false); step(a, 16.0); var z: Dictionary = r.sites[1]; ok("REQ-178-drag-takes-ring", z.own == 0, "%s at %s" % [z.own, r.centre(army)]); ok("REQ-178-standard-shown", true if z.own != 0 else (func() -> bool: a._marks(0.0); return a.poles[1].visible).call())
+	r.side[0].stock = [900.0, 900.0, 900.0]; tap(a, a.hud.medal(false).get_center()); ok("REQ-178-age-page", a.hud.choosing); tap(a, a.hud.choice(1).get_center()); ok("REQ-178-landmark-begun", not a.hud.choosing and r.side[0].rise.get("mark", "") == "market", str(r.side[0].rise))
+	drag(a, a.hud.medal(true).get_center(), on_field(a, 2.0, 6.0)); var sent := 0
+	for q: Dictionary in r.squads: if not q.dead and q.side == 0 and q.kind != Sim.Kind.PEASANT and Vector2(q.gx, q.gd).distance_to(Vector2(2.0, 6.0)) < 2.0: sent += 1
+	ok("REQ-178-horn-sends-army", sent > 0, str(sent)); step(a, 45.0); ok("REQ-178-landmark-stands", r.side[0].age == 2 and a.works.size() >= 1, "age %d, %d works" % [r.side[0].age, a.works.size()])
+	a.pause(); var kept: String = app.save.body.get("realm", ""); var was := str(r.state_hash()); ok("REQ-180-pause-keeps", a.at == Arena.At.PAUSE and kept != ""); var env := SaveData.load_from(app.save.envelope()); ok("REQ-180-save-file-holds-it", env.body.get("realm", "") == kept)
+	app.go_title(); ok("REQ-180-leaves-clean", app.arena == null and not app.crowd.mixed); app.go_realm("", kept); a = app.arena; a.set_process(false); r = a.r; r.brain.next = 1e9; ok("REQ-180-same-war", str(r.state_hash()) == was and r.brain.who == "wall" and a.works.size() == r.side[0].marks.size() + r.side[1].marks.size())
+	r.side[1].hp = 0.5; r.muster(0, Sim.Kind.GIANT)
+	for i in r.n: if r.alive[i] and r.foe[i] == 0 and r.kind[i] == Sim.Kind.GIANT: r.x[i] = 0.0; r.d[i] = r.keep_at(1).y - 1.1; r.px[i] = r.x[i]; r.pd[i] = r.d[i]
+	r.send_all(0, Vector2(0, 14.5)); step(a, 20.0); ok("REQ-181-keep-falls", a.at == Arena.At.OVER and r.out == Realm.Out.WIN, "%s %s hp %s" % [r.out, r.why, r.side[1].hp]); a._result(); ok("REQ-181-page-and-record", app.menus.get_child_count() > 0 and not a.hud.visible and app.save.body.get("realm_won", {}).has("wall") and not app.save.body.has("realm"))
+	app.go_realm("rush"); a = app.arena; a.set_process(false); a.r.side[0].hp = 0.0; a._end(false); a._result(); ok("REQ-181-defeat-page", app.menus.get_child_count() > 0)
+	print("ARENA %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

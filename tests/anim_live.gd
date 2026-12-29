@@ -8,7 +8,7 @@ func _init() -> void:
 	# ANM-02: the frame that strikes in the clip and the moment the rules strike
 	var worst := 0.0; var who := ""
 	for k in assets.size():
-		if assets[k] == null: continue
+		if assets[k] == null or k >= Sim.NAMES.size(): continue # the villager lives in the other mode, with its own numbers
 		var P: Dictionary = conf.kinds[Sim.NAMES[k]]; var e: Dictionary = assets[k].clips.attack.events
 		for w: String in ["release", "contact"]:
 			if P.has(w) and e.has(w): var gap := absf(float(P[w]) - float(e[w])); if gap >= worst: worst = gap; who = Sim.NAMES[k]
