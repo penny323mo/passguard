@@ -1,11 +1,11 @@
 class_name RealmHud extends Control
 ## What the strategy mode shows over the field: the store, the walls, the training cards, the age and the horn. Redrawn only when something in it has changed.
-var w: Arena; var r: Realm; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var down := ""; var choosing := false; var key := []; var k := 1.0; var turned := false; var t := 0.0; var aim: Aim; var top := 34.0; var low := 30.0
+var w: Arena; var r: Realm; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var down := ""; var choosing := false; var key := []; var k := 1.0; var turned := false; var t := 0.0; var aim: Aim; var gains: Gains; var top := 34.0; var low := 30.0
 const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "catapult", "giant"]
 const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
 func _init(a: Arena) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(btn); add_child(quick)
-	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
+	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); gains = Gains.new(self); add_child(gains); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
 func _ready() -> void: _lay()
 func _lay() -> void:
 	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.2); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale
@@ -89,6 +89,18 @@ func _choose(S: Dictionary) -> void:
 	var c := Vector2(size.x * 0.5 - 170.0 * f, choice(0).position.y - 56.0 * f)
 	for j in 3: if a.cost[j] > 0: _pic(Realm.STOCK[j], Rect2(c.x, c.y - 32.0 * f, 64.0 * f, 64.0 * f)); Ui.text(self, Ui.sans, str(int(a.cost[j])), c + Vector2(115.0, 0) * f, int(46 * f), Color("ff9c86") if S.stock[j] < a.cost[j] else Ui.PAPER, 8); c.x += 200.0 * f
 	for i in 2: var m: String = a.marks[i]; var q := choice(i); Ui.frame(self, "fr_gold" if false else "fr_plain", q, Color(0.7, 0.7, 0.74) if down == "mark_" + m else Color.WHITE); _pic(m, Rect2(q.get_center().x - 105.0 * f, q.position.y + 16.0 * f, 210.0 * f, 210.0 * f)); Ui.text(self, Ui.serif, Tx.t("r_" + m), q.position + Vector2(q.size.x * 0.5, 258.0 * f), int(56 * f), Ui.GOLD); var parts := Ui.even(Tx.t("r_" + m + "_d"), 12).split("\n"); for j in parts.size(): Ui.text(self, Ui.sans, parts[j], q.position + Vector2(q.size.x * 0.5, (312.0 + j * 42.0) * f), int(34 * f), Ui.PAPER)
+class Gains extends Control: ## what the hands and the rings have just brought in, rising from the place and fading
+	var h: RealmHud; var up: Array = [] # [place, kind of store, amount, age]
+	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func add(at_: Vector2, what: int, much: int) -> void: up.append([at_, what, much, 0.0])
+	func _process(dt: float) -> void:
+		if up.is_empty() or h.w.at != Arena.At.PLAY: return
+		for e: Array in up: e[3] += dt
+		up = up.filter(func(e: Array) -> bool: return e[3] < 1.5); queue_redraw()
+	func _draw() -> void:
+		for e: Array in up:
+			var u: float = e[3] / 1.5; var a := minf(1.0, minf(u * 8.0, (1.0 - u) * 2.5)); var p := h.spot(e[0].x, e[0].y, 0.7) - Vector2(0, (20.0 + 70.0 * sqrt(u)) * h.k); var s := 60.0 * h.k
+			draw_texture_rect(Ui.art(RealmHud.PICS[Realm.STOCK[e[1]]]), Rect2(p.x - s * 1.05, p.y - s * 0.72, s, s), false, Color(1, 1, 1, a)); draw_string_outline(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), int(12 * h.k), Color(0.05, 0.05, 0.07, a * 0.8)); draw_string(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), Color(1.0, 0.95, 0.80, a))
 class Aim extends Control: ## the order being given: a string of lights from the men to the place, and what will be done there
 	var h: RealmHud
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE

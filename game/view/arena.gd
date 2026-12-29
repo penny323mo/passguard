@@ -6,7 +6,7 @@ var held := -1; var horn := false; var finger := Vector2.ZERO; var grab := Vecto
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
 	app.get_viewport().disable_3d = false; app._scene("vale"); app._sides(false); app.env.weather("day"); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
-	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.sfx.muted = false; app.sfx.weather("day"); app.sfx.song("siege")
+	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.sfx.muted = false; app.sfx.weather("day"); app.sfx.song("battle")
 	hud = RealmHud.new(self); app.layer.add_child(hud); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
@@ -50,9 +50,10 @@ var walk := 0.0
 func _noise() -> void:
 	var men := 0; walk = 0.0
 	if at == At.PLAY: for i in r.n: if r.alive[i]: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)
+	if at == At.PLAY: app.sfx.song(_air(men))
 	app.sfx.rumble(Sfx.heat(men), 0.2); app.sfx.tramp(minf(1.0, sqrt(walk)), 0.2)
 func _step() -> void:
-	if r.out == Realm.Out.RUN: r.step()
+	if r.out == Realm.Out.RUN: r.step(); _toil()
 	else: r.tick += 1; for i in r.n: r.px[i] = r.x[i]; r.pd[i] = r.d[i]; r.pyaw[i] = r.yaw[i]; if r.used[i]: r.st_t[i] += Sim.DT
 	for e: Array in r.events:
 		if e[0] == Sim.Ev.GATE:
@@ -64,6 +65,34 @@ func _step() -> void:
 	r.events.clear()
 	for e: Dictionary in r.notes: _note(e)
 	r.notes.clear()
+## Every stroke of a peasant's tool that lands throws up a little of what he gathers; only our own are heard.
+const TOIL := ["reap", "chop", "mine"]
+func _toil() -> void:
+	var hit: float = r.K[Sim.Kind.PEASANT].contact; var more: float = float(r.R.marks.market) if r.has(0, "market") else 1.0
+	for z: Dictionary in r.sites: if z.own == 0: _earn(Vector2(z.x, z.d), Realm.Res.GOLD, float(r.R.site.gold) * Sim.DT)
+	for q: Dictionary in r.squads:
+		if q.dead or q.node < 0: continue
+		var nd: Dictionary = r.nodes[q.node]
+		for i: int in q.m:
+			if q.side == 0 and r.alive[i] and r.st[i] == Sim.St.ATTACK: _earn(Vector2(nd.x, nd.d), nd.what, float(r.R.gather[nd.what]) * more * Sim.DT)
+			if not r.alive[i] or r.st[i] != Sim.St.ATTACK or r.st_t[i] < hit or r.st_t[i] >= hit + Sim.DT: continue
+			var p := Vector3(r.x[i] + sin(r.yaw[i]) * 0.3, 0.22, -(r.d[i] - cos(r.yaw[i]) * 0.3))
+			for c in 5: app.fx.add(p + Vector3(0, 0.1, 0.1), Vector3(randf_range(-0.9, 0.9), randf_range(1.2, 2.3), randf_range(-0.2, 1.0)), randf_range(0.45, 0.7), randf_range(0.10, 0.15), 0.07, [Color(1.0, 0.84, 0.42), Color(0.86, 0.62, 0.36), Color(0.60, 0.56, 0.52)][nd.what], 0.0, 0.0, 6.0)
+			app.fx.add(p, Vector3(0, 0.3, 0.1), 0.6, 0.22, 0.6, Color(0.74, 0.64, 0.50, 0.30), Fx.SMOKE)
+			if nd.what == Realm.Res.GOLD: app.fx.spark(p + Vector3(0, 0.15, 0.15), Vector3(0, 0.5, 0.2), 5, Color(1.0, 0.76, 0.28))
+			if q.side == 0: app.sfx.play(TOIL[nd.what])
+## What each place has brought in is shown over it every few seconds, the rings too: that is how one sees that ground is worth holding.
+var earned := {}
+func _earn(at_: Vector2, what: int, much: float) -> void:
+	if not earned.has(at_): earned[at_] = [0.0, r.tick + int(at_.x * 20.0) % 60]
+	var e: Array = earned[at_]; e[0] += much
+	if r.tick - int(e[1]) >= 240 and e[0] >= 1.0: hud.gains.add(at_, what, int(round(e[0]))); e[0] = 0.0; e[1] = r.tick
+## The music follows the war: one piece while the valley is at peace, another once armies meet, the darkest when a keep is close to falling. It never turns back in the middle of a fight.
+var calm := 99.0
+func _air(men: int) -> String:
+	calm = 0.0 if men >= 8 else calm + 0.2
+	if minf(r.side[0].hp, r.side[1].hp) < float(r.R.keep.hp) * 0.35: return "boss"
+	return "siege" if calm < 12.0 else "battle"
 func _note(e: Dictionary) -> void:
 	var us: bool = e.side == 0; var s: Sfx = app.sfx
 	match e.type:
