@@ -1,5 +1,6 @@
 """The valley of the strategy mode as its camera sees it: two keeps, corn, woods, gold and three rings of stones.
-blender -b --factory-startup --python vale.py -- <units dir> <out dir> [scale%] [samples] <vale|ford> def <tall|wide> [look]
+blender -b --factory-startup --python vale.py -- <units dir> <out dir> [scale%] [samples] <vale|ford|snow> def <tall|wide> [look]
+snow: four rings, pines, and winter over everything.
 ford: the same two keeps with a river between them that can be waded in two places.
 Same light, materials and output as field.py, whose parts it borrows; fieldpack.py packs the result."""
 import sys,os; D_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D_)
@@ -7,13 +8,13 @@ src=open(D_+'/field.py').read(); cut=lambda a,b: src[src.index(a):src.index(b)]
 s_=cut('import rt','# ---- the ground'); i=s_.index("TALL=VIEW=='tall'"); j=s_.index('\n',i)
 s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,30.0,15.4]) if TALL else np.array([0,23.6,9.2]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
 s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=15. if TALL else 33.; z0,z1=-34.,7.5")
-exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'
+exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'; SNOW=KIND=='snow'
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=22.; MID=L_/2
-SITES=[(-3.3,11.),(3.3,11.)] if FORD else [(-3.5,12.),(0.,11.),(3.5,10.)]; KEEP=[(0.,.6),(0.,L_-.6)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-3.1,2.9)]),both([(3.2,2.9)]),both([(3.8,6.3),(-4.2,7.6)])
+SITES=[(-3.3,11.),(3.3,11.)] if FORD else [(-2.,7.2),(-3.4,11.),(3.4,11.),(2.,14.8)] if SNOW else [(-3.5,12.),(0.,11.),(3.5,10.)]; KEEP=[(0.,.6),(0.,L_-.6)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-3.1,2.9)]),both([(3.2,2.9)]),both([(3.8,6.3),(-4.2,7.6)])
 def seg(X,D,a,b): a,b=np.array(a),np.array(b); v=b-a; t=np.clip(((X-a[0])*v[0]+(D-a[1])*v[1])/(v@v),0,1); return np.hypot(X-a[0]-t*v[0],D-a[1]-t*v[1])
 mir=lambda l: l+[((-a,L_-b),(-c,L_-d)) for (a,b),(c,d) in l]
 HOME=mir([((0,3.2),(-3.1,3.2)),((0,3.2),(3.2,3.2)),((3.2,3.2),(3.8,6.3)),((-3.1,3.2),(-4.2,7.6))])
-PATHS=[((0,1.3),(0,6.4)),((0,15.6),(0,20.7))]+HOME+mir([((0,6.1),(-3.3,10.)),((0,6.1),(3.3,10.)),((3.3,9.9),(3.3,12.1))]) if FORD else [((0,1.3),(0,20.7))]+HOME+mir([((0,6.3),(3.5,10.)),((0,6.6),(-3.5,12.))])
+PATHS=[((0,1.3),(0,6.4)),((0,15.6),(0,20.7))]+HOME+mir([((0,6.1),(-3.3,10.)),((0,6.1),(3.3,10.)),((3.3,9.9),(3.3,12.1))]) if FORD else [((0,1.3),(0,20.7))]+HOME+mir([((0,5.4),(-2.,7.2)),((0,8.4),(3.4,11.)),((0,8.4),(-3.4,11.))]) if SNOW else [((0,1.3),(0,20.7))]+HOME+mir([((0,6.3),(3.5,10.)),((0,6.6),(-3.5,12.))])
 def wade(X): return np.maximum.reduce([1-sm(.80,1.25,np.abs(X-x)) for x,_ in SITES]) # 1 where the river is shallow
 def flood(X,Z): # 1 in the bed, 0 on the banks
     if not FORD: return np.zeros_like(X)
@@ -38,18 +39,20 @@ g_=cut('    mt,t,bs=new(\'ground\')','ground()\nH_=').replace("KIND=='forest'","
 wet=lambda x,z,m=1.05: FORD and abs(-z-MID)<m
 H_=lambda x,z: float(np.interp(abs(x),[5.7,8.6],[0,.4]))*(float(np.interp(abs(-z-MID),[.7,2.2],[0,1])) if FORD else 1.)+.02
 exec(cut('# ---- scanned plants','stones=kit(')); stones=kit('rock_moss_set_01',1.)+kit('rock_moss_set_02',1.); boul=kit('namaqualand_boulder_02',1.); grass=kit('grass_medium_01',1.); fern=kit('fern_02',1.); bush=kit('shrub_02',1.)+kit('shrub_04',1.); trees=kit('tree_small_02',1.); trees2=kit('island_tree_02',1.); sears=kit('searsia_lucida',1.); dim(grass,(1.05,1.2,.70)); dim(fern+bush,(1.05,1.2,.80)); dim(trees+trees2+sears,(1.15,1.28,.80))
+if SNOW: pines=kit('pine_sapling_small',1.); dim(pines,(.80,.95,.72)); trees2=pines; sears=pines+trees
 one=lambda x,z: float(bare(np.array([x]),np.array([z]))[0]); near=lambda x,d,l,r: any(math.hypot(x-a,d-b)<r for a,b in l)
 area=(z1-z0)*2*half
 n_=int(area*(95 if TALL else 45)); gx_=g.uniform(-half,half,n_); gz_=g.uniform(z0,z1,n_)
 for x,z,b in zip(gx_.tolist(),gz_.tolist(),bare(gx_,gz_).tolist()): # grass, thin where men walk
     q=.75*(1-min(1.,b*1.7))**2
     if near(x,-z,CORN,.95) or near(x,-z,KEEP,1.5) or wet(x,z,.72): continue
+    if SNOW and g.random()<.72: continue
     if b<.6 and g.random()<q and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.09,.22)*(1.5 if abs(x)>5.9 else 1.))
 for _ in range(int(area*(6 if TALL else 4))): x=g.uniform(-half,half); z=g.uniform(z0,z1); wet(x,z,.7) or put(stones[g.integers(len(stones))],x,z,.02+.05*g.random()**3,tilt=.8)
 for z in np.arange(z0,z1,.40): # hedge and boulders where the field ends
     if wet(0,z,.95): continue
     for sd in(-1,1): x=sd*(5.95+abs(g.normal())*.35); o=(fern if g.random()<.5 else bush); put(o[g.integers(len(o))],x,z+g.uniform(-.2,.2),g.uniform(.35,.75)); g.random()<.25 and put(boul[0] if g.random()<.5 else stones[g.integers(len(stones))],sd*(5.85+abs(g.normal())*.3),z,g.uniform(.25,.6),tilt=.3)
-for _ in range(90): # low plants out on the grass, so that the wide field is not a lawn
+for _ in range(170 if SNOW else 90): # low plants out on the grass, so that the wide field is not a lawn
     x=g.uniform(-5.3,5.3); z=-g.uniform(1.5,20.5); d=-z
     if one(x,z)>.02 or near(x,d,SITES+GOLD+WOOD,1.6) or near(x,d,CORN,1.5) or near(x,d,KEEP,2.6) or wet(x,z,1.2): continue
     o=fern if g.random()<.7 else bush; put(o[g.integers(len(o))],x,z,g.uniform(.16,.30))
@@ -98,7 +101,7 @@ if FORD: # the water, the stones it has rolled, reeds along it and gravel where 
         if float(wade(np.array([x]))[0])<.1 and g.random()<.55: put(boul[0],x+g.uniform(-.4,.4),-(MID+g.choice([-1,1])*g.uniform(.5,.78)),g.uniform(.22,.48),y=-.10,tilt=.4)
 for x,d in SITES: # a ring of old stones round a paved floor
     for k in range(9 if FORD else 150):
-        r_=.80*math.sqrt(g.random()); a_=g.random()*math.tau; box(x+math.cos(a_)*r_,-.05,-(d+math.sin(a_)*r_),.06+.05*g.random(),.065,.05+.05*g.random(),pave,g.random()*3,.01)
+        r_=.80*math.sqrt(g.random()); a_=g.random()*math.tau; box(x+math.cos(a_)*r_,-.05,-(d+math.sin(a_)*r_),.06+.05*g.random(),.065+(.0004*k if SNOW else 0.),.05+.05*g.random(),pave,g.random()*3,.01)
     for k in range(9): a_=k*math.tau/9+.2; o=box(x+math.cos(a_)*1.02,-.05,-(d+math.sin(a_)*1.02),.075,.22+.10*g.random(),.055,stone,a_,.022); o.rotation_euler=(g.normal()*.08,g.normal()*.08,a_)
 # ---- the keeps: a low square castle, open to the field; ours in blue tiles, theirs in red
 def wall(x0,d0,x1,d1,h_,w=.11):
@@ -119,6 +122,27 @@ for k,(x,d) in enumerate(KEEP):
     o=mesh('hall',[(-.58,-.38,0),(.58,-.38,0),(.58,.38,0),(-.58,.38,0),(-.36,0,.42),(.36,0,.42)],[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],None,False); T_=tiles(o,.62,mat); o.hide_render=True; T_.location=G(0,1.02,-q(-.12)); u=mesh('u',[v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons],under_,False); u.location=G(0,1.0,-q(-.12))
     for sx in(-1,1): m=mesh('win',[(-.045,0,0),(.045,0,0),(.045,0,.16),(0,0,.21),(-.045,0,.16)],[(0,1,2,3,4)],dark,False); m.location=Vector(G(sx*.2,.60,-q(-.12+.306)))
     pole=log((0,1.38,-q(-.12)),(0,2.0,-q(-.12)),.013,oak); V=[(0,0,0),(.42,0,-.02),(.42,0,-.26),(0,0,-.24)]; fl=mesh('fl',V,[(0,1,2,3)],None,False); flagcloth_(fl,OWN_C if k==0 else FOE_C); fl.location=G(.01,1.97,-q(-.12))
+def whiten(m,k_=.94): # snow lies on whatever faces the sky, thicker here and thinner there; feet have worn it off the paths
+    t=m.node_tree; b=next((n for n in t.nodes if n.type=='BSDF_PRINCIPLED'),None)
+    if not b: return
+    N=t.nodes.new; L=t.links.new
+    def math_(op,a,c):
+        q=N('ShaderNodeMath'); q.operation=op; q.use_clamp=True
+        for k,v in enumerate((a,c)): L(v,q.inputs[k]) if hasattr(v,'node') else setattr(q.inputs[k],'default_value',v)
+        return q.outputs[0]
+    def ramp(v,a,c): q=N('ShaderNodeMapRange'); q.interpolation_type='SMOOTHSTEP'; L(v,q.inputs[0]); q.inputs[1].default_value=a; q.inputs[2].default_value=c; return q.outputs[0]
+    ge=N('ShaderNodeNewGeometry'); sx=N('ShaderNodeSeparateXYZ'); L(ge.outputs['Normal'],sx.inputs[0]); nz=N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=2.6; nz.inputs['Detail'].default_value=7; L(ge.outputs['Position'],nz.inputs['Vector']); n2=N('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=.9; n2.inputs['Detail'].default_value=9; L(ge.outputs['Position'],n2.inputs['Vector'])
+    if m.name.startswith('ground'):
+        vc=N('ShaderNodeVertexColor'); vc.layer_name='mix'; sc_=N('ShaderNodeSeparateColor'); L(vc.outputs[0],sc_.inputs[0]); lie=math_('ADD',math_('MULTIPLY',sc_.outputs[1],.95),math_('MULTIPLY',ramp(nz.outputs[0],.50,.66),.62)); lie=math_('MULTIPLY',lie,math_('ADD',.80,math_('MULTIPLY',ramp(n2.outputs[0],.36,.56),.20))); f=math_('SUBTRACT',lie,math_('MULTIPLY',sc_.outputs[2],.35))
+    else: f=math_('MULTIPLY',ramp(sx.outputs[2],.30,.72),ramp(nz.outputs[0],.30,.48))
+    f=math_('MULTIPLY',f,k_); q=N('ShaderNodeMix'); q.data_type='RGBA'; L(f,q.inputs[0]); c=b.inputs['Base Color']
+    if c.links: L(c.links[0].from_socket,q.inputs[6])
+    else: q.inputs[6].default_value=c.default_value[:]
+    q.inputs[7].default_value=(.58,.635,.72,1); L(q.outputs[2],c)
+if SNOW:
+    for m in bpy.data.materials:
+        if m.use_nodes and not any(m.name.startswith(k) for k in ('corn','ore','dark','cutw')): n_=m.name.lower(); whiten(m,.95 if n_.startswith('ground') else .42 if n_.startswith('pave') else .5 if any(k in n_ for k in ('pine','tree','fern','shrub','grass')) else .8)
+
 exec(cut('def exr(tag,sun)','json.dump(dict(')); 
 json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=False,pitch=52),open(f'{OUT}/{KIND}_{SIDE}_{VIEW}.json','w'))
 sc.cycles.transparent_max_bounces=24; e=sl.energy

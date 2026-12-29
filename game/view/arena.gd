@@ -108,6 +108,7 @@ func _note(e: Dictionary) -> void:
 		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
 		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
+		"brace": if us and e.on: s.play("drum"); hud.say(Tx.t("r_brace"), 3.0)
 		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
 		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us" if us else "r_hold_foe"), 3.0, not us)
 		"end": _end(us)

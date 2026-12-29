@@ -240,7 +240,7 @@ func realms(won: Dictionary, kept: String, land := "vale", level := 1) -> void:
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main"))
 	box.add_child(_tile(Tx.t("reign"), Tx.t("reign_sub"), "ic_realm", app.go_reign, "main" if kept == "" else "plain"))
 	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 24); box.add_child(hb)
-	for q: String in BattleEnv.REALMS: hb.add_child(_btn(Tx.t("r_land_" + q), app.realm_land.bind(q), "main" if q == land else "plain", Vector2(528, 130), 56))
+	for q: String in BattleEnv.REALMS: hb.add_child(_btn(Tx.t("r_land_" + q), app.realm_land.bind(q), "main" if q == land else "plain", Vector2(344, 130), 56))
 	box.add_child(Ui.label(Tx.t("r_land_%s_d" % land), 42, Ui.MUTED)); var hl := HBoxContainer.new(); hl.alignment = BoxContainer.ALIGNMENT_CENTER; hl.add_theme_constant_override("separation", 24); box.add_child(hl)
 	for q in 2: hl.add_child(_btn(Tx.t("r_level_%d" % q), app.realm_rank.bind(q), "main" if q == level else "plain", Vector2(528, 120), 52))
 	box.add_child(Ui.label(Tx.t("r_level_%d_d" % level), 42, Ui.MUTED)); split = box.get_child_count()

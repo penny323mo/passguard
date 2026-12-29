@@ -155,6 +155,9 @@
 | PG-REQ-201 | `tests/realm_tests.gd` REQ-201；`tests/web/realm_whole.mjs` | 爭霸箭塔（DEC-025 範圍內擴展）：佔住的據點可用 90 木起箭塔，7 秒落成；射擊走近的敵人，據點被奪所需時間加倍；據點失守時倒下；電腦對手按同一規則起塔 | 自動測試及本機瀏覽器觸控 | UNVERIFIED |
 | PG-REQ-202 | `tests/realm_tests.gd` REQ-202 | 爭霸收尾：電腦對手被圍，且兵力連續 20 秒不足對方 15%，即開城投降；主城受襲時先練兵、後補村民 | 自動測試及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-203 | `tests/realm_tests.gd` REQ-203；`tests/web/realm_whole.mjs` | 爭霸戰技（DEC-025 範圍內擴展）：每座地標帶一招（箭樓霜雨、鑄造坊天火、武館驚雷、市集犒軍），拖到戰場施放，落招前 1.1 秒地面有預警，冷卻 50 秒；電腦對手按同一規則使用 | 自動測試、Mac 畫面及本機瀏覽器觸控 | UNVERIFIED |
+| PG-REQ-204 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-204；`tests/web/realm_whole.mjs`（LAND=雪嶺） | 爭霸第三幅地圖「雪嶺」：雪林、落雪、四個據點，雙方對稱；霸業六戰其中兩戰在此 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
+| PG-REQ-205 | `tests/realm_tests.gd` REQ-205 | 背水一戰：一分鐘後，兵力少於對方一半的一方練兵快八成、軍費減四分一，回復七成即止；主城箭 7 支、每支 11 傷、射程 4.8 | 自動測試；45 場同打法電腦對戰，我方 19 勝（小樣本） | UNVERIFIED |
+| PG-REQ-206 | `tests/realm_tests.gd` REQ-206 | 修正：號角全軍出擊可直達側邊據點；排陣左右次序按陣營對稱 | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

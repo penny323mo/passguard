@@ -39,7 +39,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 		for j: String in o: row[kind_id(j)] = o[j]
 		beats.append(row); walls.append(float(R.walls.get(kind_name(k), 0.5)))
 	for s in 2:
-		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false, "arts": {}})
+		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false, "arts": {}, "brace": false})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "fort": 0.0, "cd": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	for s in 2:
@@ -118,6 +118,7 @@ func crew(nd: int) -> int:
 func price(s: int, what: String) -> Array:
 	var c: Array = (R.train[what].cost as Array).duplicate()
 	if what == "catapult" and has(s, "foundry"): for i in 3: c[i] = roundf(float(c[i]) * float(R.marks.foundry_cost))
+	if side[s].brace and what != "peasant": for i in 3: c[i] = roundf(float(c[i]) * (1.0 - float(R.brace.off)))
 	return c
 func lacks(s: int, cost: Array) -> String:
 	for i in 3: if side[s].stock[i] < float(cost[i]): return STOCK[i]
@@ -204,8 +205,8 @@ func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round 
 	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT)
 	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
-	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, -2.2, 2.2)
-	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); _march_to(squads[l[j]], Vector2(clampf(to.x + (j % 3 - (here - 1) * 0.5) * 1.45, 0.4 - HALF, HALF - 0.4), clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5)))
+	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, 1.9 - HALF, HALF - 1.9)
+	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); _march_to(squads[l[j]], Vector2(clampf(to.x + dir * (j % 3 - (here - 1) * 0.5) * 1.45, 0.4 - HALF, HALF - 0.4), clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5)))
 	side[s].rally = Vector2(to.x, clampf(to.y - 0.8, 3.0, LONG * 0.5) if s == 0 else LONG - clampf(LONG - to.y - 0.8, 3.0, LONG * 0.5))
 	_write(s, ["all", to.x, to.y]); return l.size()
 ## Men given a new place break off and go; the same order given again, or one hardly different, does not stop a man in the middle of a fight.
@@ -252,13 +253,16 @@ func step() -> void:
 	_grid(); _sides_(); _sites_(); _forts(); _arts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
+	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)
+		var m := [RealmBrain.might(self, 0), RealmBrain.might(self, 1)]
+		for s in 2: var low: bool = m[s] < m[1 - s] * (float(R.brace.under) + (0.2 if side[s].brace else 0.0)) and m[1 - s] > 10.0; if low != side[s].brace: side[s].brace = low; notes.append({"type": "brace", "side": s, "on": low})
 	for s in 2:
 		var S: Dictionary = side[s]
 		if tick % 60 == 0 and S.line.peasant.is_empty() and count(s, Kind.PEASANT) == 0 and lacks(s, price(s, "peasant")) != "": # nobody left to gather and nothing to pay with: the keep sends out its own people, so no war is ever stuck
 			S.line.peasant.append({"what": "peasant", "t": 0.0, "paid": [0, 0, 0]}); notes.append({"type": "alms", "side": s})
 		for l: Array in S.line.values():
 			if l.is_empty(): continue
-			l[0].t += DT * (1.0 + gift(s, "drill"))
+			l[0].t += DT * (1.0 + gift(s, "drill")) * (float(R.brace.speed) if S.brace else 1.0)
 			if l[0].t >= float(R.train[l[0].what].time):
 				var e: Dictionary = l.pop_front(); var id := muster(s, kind_id(e.what)); notes.append({"type": "ready", "side": s, "what": e.what, "id": id})
 				if e.what == "peasant": var nd := _want_node(s); if nd >= 0: _gather(id, nd)

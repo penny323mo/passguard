@@ -31,7 +31,8 @@ func _war() -> void:
 	var r := mk(); clear(r); var q := r.muster(0, K.LIGHT); r.send(q, Vector2(2.0, 8.0)); run(r, 14.0); ok("REQ-176-a-squad-goes-where-it-is-sent", r.centre(q).distance_to(Vector2(2.0, 7.8)) < 0.5, str(r.centre(q)))
 	var e := r.muster(1, K.LANCER); for i: int in r.squads[e].m: r.x[i] = 2.0; r.d[i] = 9.0
 	r.send(e, Vector2(2, 8)); run(r, 1.0); r.send(q, Vector2(-3, 3)); run(r, 1.2); ok("REQ-176-it-can-break-off", r.centre(q).y < 7.5 or r.squads[q].dead, str(r.centre(q)))
-	r = mk(); clear(r); r.send(r.muster(0, K.CATAPULT), Vector2(0, 17.4)); r.send(r.muster(0, K.GUARD), Vector2(0, 17.9)); var h: float = r.side[1].hp; run(r, 60.0); ok("REQ-177-walls-fall-to-engines", r.side[1].hp < h - 700.0, "%.0f" % r.side[1].hp)
+	r = mk(); clear(r); r.send(r.muster(0, K.CATAPULT), Vector2(0, 17.4)); for gq in 3: r.send(r.muster(0, K.GUARD), Vector2(gq - 1, 17.9))
+	var h: float = r.side[1].hp; run(r, 60.0); ok("REQ-177-walls-fall-to-engines", r.side[1].hp < h - 700.0, "%.0f" % r.side[1].hp)
 	r.side[1].hp = 20.0; run(r, 8.0); ok("REQ-177-a-fallen-keep-ends-it", r.out == Realm.Out.WIN and r.why == "keep")
 func _ground() -> void:
 	var r := mk(); clear(r); for z: Dictionary in r.sites: r.send(r.muster(0, Sim.Kind.LIGHT), Vector2(z.x, z.d + 0.2)); 
@@ -73,6 +74,15 @@ func _ground() -> void:
 		ok("REQ-203-is-cast-" + m, ar.cast(0, m, Vector2(0.2, 11)) == "" and ar.cast(0, m, Vector2(0, 11)) == "cool"); run(ar, 0.9); var was := 0.0; for i: int in ar.squads[e].m: was += ar.hp[i]
 		run(ar, 3.5); var now := 0.0; for i: int in ar.squads[e].m: now += ar.hp[i]
 		ok("REQ-203-warns-then-works-" + m, was == full and (now > full * 1.3 if own else now < full * 0.85), "%.0f %.0f %.0f" % [full, was, now])
+	var sn := Realm.new(conf, 5, "wall", "snow"); var mate := RealmBrain.new(0, "boom"); var fair_ := true
+	for z: Dictionary in sn.sites: fair_ = fair_ and sn.sites.any(func(o: Dictionary) -> bool: return is_equal_approx(o.x, -float(z.x)) and is_equal_approx(o.d, Realm.LONG - float(z.d)))
+	ok("REQ-204-four-rings-alike-for-both", sn.sites.size() == 4 and fair_); while sn.out == Realm.Out.RUN and sn.clock() < 700.0: mate.step(sn); sn.step(); sn.events.clear()
+	ok("REQ-204-a-whole-war-in-the-snow", sn.out != Realm.Out.RUN, "%s by %s at %.0f s" % [Realm.Out.keys()[sn.out], sn.why, sn.clock()])
+	var bw := mk(); clear(bw); for q in 4: bw.muster(1, Sim.Kind.GUARD)
+	bw.muster(0, Sim.Kind.LIGHT); bw.tick = 60 * 70; run(bw, 1.5); ok("REQ-205-the-weaker-side-is-braced", bw.side[0].brace and not bw.side[1].brace and bw.price(0, "light")[0] == 45.0 and bw.price(1, "light")[0] == 60.0)
+	for q in 5: bw.muster(0, Sim.Kind.GUARD)
+	run(bw, 1.5); ok("REQ-205-until-it-stands-again", not bw.side[0].brace)
+	var al := mk(); clear(al); al.step(); al.muster(0, Sim.Kind.LIGHT); al.send_all(0, Vector2(3.5, 10.0)); ok("REQ-206-the-horn-reaches-the-side-rings", absf(al.squads[-1].gx - 3.5) < 0.11, "%.2f" % al.squads[-1].gx)
 	var gone := []; var left := []
 	for tall in [false, true]: # one ring, with and without a watchtower, against the same squad
 		var fo := mk(); clear(fo); fo.side[0].stock = [0.0, 500.0, 0.0]; var z: Dictionary = fo.sites[1]; ok("REQ-201-only-on-ground-that-is-held", fo.fort(0, 1) == "own"); z.own = 0; z.take = 1.0
