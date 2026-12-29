@@ -30,7 +30,7 @@ const PG = window.PG = (() => {
     const miss = need.reduce((s, x) => s + x.to - x.from, 0); if (p !== f.size || miss > f.size * 0.6) return null;
     count(f.size - miss, 0);
     for (const x of need) {
-      const g = await fetch(f.path + '?v=' + v_(f), { cache: 'no-store', headers: { Range: `bytes=${x.from}-${x.to - 1}` } }); if (g.status !== 206 || g.headers.get('Content-Encoding') || !(g.headers.get('Content-Range') || '').endsWith('/' + f.size)) throw Error('no ranges');
+      const g = await fetch(f.path + '?v=' + v_(f), { cache: 'no-store', headers: { Range: `bytes=${x.from}-${x.to - 1}` } }); if (g.status !== 206 || g.headers.get('Content-Encoding') || !(g.headers.get('Content-Range') || '').endsWith('/' + f.size)) { g.body && g.body.cancel().catch(() => {}); throw Error('no ranges'); }
       const b = await g.arrayBuffer(); if (b.byteLength !== x.to - x.from) throw Error('short range'); out[x.i] = b; count(b.byteLength, b.byteLength);
     }
     return new Blob(out).arrayBuffer();
