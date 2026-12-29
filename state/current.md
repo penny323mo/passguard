@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.26：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.27：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,8 +40,10 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一批（已在 `main`，未發佈）
-- 技能特效：閃電改為白芯藍邊、幼枝、不再切成方腳；火球不再被焦土圖蓋住；巨漢重擊及落石以塵浪代替硬邊圓圈。要塞及雨夜未逐一睇相。
+## v1.5.27：技能特效近鏡（EVD-129，PG-REQ-163）
+- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.26。
+- 閃電改為白芯藍邊及幼枝，落地自然收尾；火球不再被焦土圖蓋住；巨漢重擊及落石以塵浪代替硬邊圓圈；將領橫掃改為薄刀風。
+- 奧術、附魔、橫掃及火球在夜戰及雨天要塞已睇相核對；龍捲風、箭雨及戰鼓未重看。
 
 ## v1.5.26：較輕的雨（EVD-128）
 - 建置 `bf71caf7`；兩個網址 13 個檔案一致，各 37 項觸控檢查通過。可回復版本 v1.5.25。
