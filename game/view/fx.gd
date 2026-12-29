@@ -188,15 +188,19 @@ func event(e: Array) -> void:
 			if e[3] == 0: freeze(p, 9, 0.9)
 			elif e[3] == 1: stand(p, 0.25, 3.4, 7.5, Color(0.95, 0.60, 0.08, 1.0), BOLT + rng.randi() % 4)
 			elif e[3] == 2: for i in 6: var a := i / 6.0 * TAU; stand(p + Vector3(cos(a), 0, sin(a)) * 0.6, 0.9, 0.5, 0.95, Color(1, 1, 1, 1), FLAME, 0.0)
-		Sim.Ev.DRUM:
-			for q in 5: var o := Vector3(p.x, 0.02, -1.5 - q * 2.0); ring(o, Color(1.0, 0.74, 0.30, 0.9), 2.0, 0.55 + 0.08 * q); lay(o, 0.6, 1.0, 2.4, Color(1.0, 0.66, 0.22, 0.6), GLOW, 1.0)
-		Sim.Ev.MEND:
-			lamp(p + Vector3(0, 0.5, 0), Color(0.15, 0.9, 0.30), 2.0, 1.4, 0.9); lay(p, 0.9, 0.5, 1.3, Color(0.06, 0.72, 0.20, 1.0), SIGN, 0.2); stand(p, 0.8, 0.7, 2.2, Color(0.12, 0.80, 0.28, 0.85), SHAFT)
-			for i in 4: add(p + Vector3(rng.randfn(0, 0.2), 0.2, rng.randfn(0, 0.2)), Vector3(0, rng.randf_range(0.8, 1.9), 0), rng.randf_range(0.6, 1.1), 0.19, 0.05, Color(0.62, 1.0, 0.62, 1.0), MOTE, 1.0)
+		Sim.Ev.DRUM: # the beat runs up the road and shakes the dust out of it
+			for q in 6:
+				var o := Vector3(p.x, 0.02, -0.8 - q * 1.7); lay(o, 0.55 + 0.05 * q, 0.9, 2.6, Color(1.0, 0.70, 0.30, 0.42), GLOW, 1.0)
+				for i in 5: var a := rng.randf() * TAU; add(o + Vector3(cos(a) * 0.35, 0.08, sin(a) * 0.35), Vector3(cos(a) * 0.9, rng.randf_range(0.5, 1.1), sin(a) * 0.9), rng.randf_range(0.5, 0.9), 0.22, 0.75, Color(0.80, 0.66, 0.50, 0.40), SMOKE)
+				add(o + Vector3(rng.randfn(0, 0.3), 0.2, 0), Vector3(0, 1.6, 0), 0.6, 0.12, 0.03, Color(1.0, 0.78, 0.40, 1.0), MOTE, 1.0)
+		Sim.Ev.MEND: # warmth rises round a man; no sign, no beam
+			lamp(p + Vector3(0, 0.5, 0), Color(0.45, 0.85, 0.30), 1.6, 1.2, 0.9); lay(p, 0.9, 0.7, 1.2, Color(0.40, 0.85, 0.30, 0.55), GLOW, 1.0)
+			for i in 7: var a := rng.randf() * TAU; add(p + Vector3(cos(a) * 0.24, rng.randf_range(0.05, 0.5), sin(a) * 0.24), Vector3(-sin(a) * 0.35, rng.randf_range(0.7, 1.6), cos(a) * 0.35), rng.randf_range(0.6, 1.2), 0.13, 0.03, Color(0.78, 1.0, 0.55, 1.0), MOTE, 1.0)
 		Sim.Ev.RAIN: # a sheet of arrows, and the ground jumps where they land
-			for i in 22: var q := Vector3(p.x + rng.randf_range(-0.6, 0.6), 0.05, -rng.randf_range(0.2, 13.0)); seg(q + Vector3(0.45, 4.2, 0.6), q, 0.07, Color(1.0, 0.92, 0.72, 1.0), rng.randf_range(0.14, 0.26)); if i % 3 == 0: dust(q, 2, 0.9); add(q + Vector3(0, 0.1, 0), Vector3.ZERO, 0.14, 0.7, 0.3, Color(1.0, 0.85, 0.5, 0.9), FLARE, 1.0)
-		Sim.Ev.DREAD: # dread: a dark breath and a red wave under every man it holds
-			lamp(p + Vector3(0, 0.5, 0), Color(1.0, 0.06, 0.03), 2.0, 2.0, 0.7); lay(p, 0.7, 0.6, 1.8, Color(0.85, 0.05, 0.02, 1.0), SHOCK, 0.2); stand(p, 0.6, 0.7, 1.9, Color(0.80, 0.05, 0.03, 0.85), SHAFT); add(p + Vector3(0, 0.9, 0), Vector3(0, 0.5, 0), 1.0, 0.5, 1.2, Color(0.16, 0.05, 0.06, 0.6), SMOKE)
+			for i in 26: var q := Vector3(p.x + rng.randf_range(-0.6, 0.6), 0.05, -rng.randf_range(0.2, 13.0)); var up := rng.randf_range(0.2, 2.6); var lean := Vector3(0.107, 1.0, 0.143); seg(q + lean * (up + 1.1), q + lean * up, 0.050, Color(1.0, 0.95, 0.84, 1.0), rng.randf_range(0.14, 0.32)); if i % 2 == 0: dust(q, 2, 0.8)
+		Sim.Ev.DREAD: # dread: a dark breath out of the ground round every man it holds
+			lamp(p + Vector3(0, 0.5, 0), Color(1.0, 0.06, 0.03), 1.8, 1.8, 0.7); lay(p, 0.8, 0.7, 1.5, Color(0.80, 0.05, 0.02, 0.55), GLOW, 1.0)
+			for i in 4: var a := rng.randf() * TAU; add(p + Vector3(cos(a) * 0.22, 0.15 + 0.2 * i, sin(a) * 0.22), Vector3(cos(a) * 0.15, 0.7, sin(a) * 0.15), rng.randf_range(0.7, 1.2), 0.35, 0.95, Color(0.13, 0.05, 0.06, 0.55), SMOKE)
 		Sim.Ev.THROW: dust(p, 6, 0.9)
 		Sim.Ev.BUILD: dust(p, 10, 1.1); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.34, 0.4, 1.7, Color(0.95, 0.85, 0.62, 0.7), SHOCK, 0.2, 0.0, true)
 		Sim.Ev.BREAK:
@@ -290,7 +294,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		var v: Dictionary = s.vortex[k]; var c := Vector3(float(v.col) - 2.0, 0, -maxf(0.0, (v.t - 0.4) / 1.1 * 10.0))
 		for q in 2: funnels[k * 2 + q].position = c; funnels[k * 2 + q].material_override.set_shader_parameter("age", float(v.t) + alpha * Sim.DT)
 		if rng.randf() < dt * 20.0: dust(c + Vector3(rng.randfn(0, 0.2), 0, 0), 1, 1.7)
-		if rng.randf() < dt * 14.0: lay(c, 0.45, 1.8, 2.4, Color(0.85, 0.80, 0.66, 0.6), WHIRL)
+		if rng.randf() < dt * 8.0: lay(c, 0.45, 1.2, 1.9, Color(0.66, 0.55, 0.42, 0.30), WHIRL)
 		for q in 2: var a := rng.randf() * TAU; add(c + Vector3(cos(a) * 0.5, rng.randf() * 2.0, sin(a) * 0.5), Vector3(-sin(a) * 4.0, 1.6, cos(a) * 4.0), 0.5, 0.10, 0.07, Color(0.26, 0.24, 0.14, 1.0), 0.0)
 	var ni := 0; var wi := 0
 	for z: Array in spikes:

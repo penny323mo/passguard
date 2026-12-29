@@ -47,6 +47,7 @@ func event(e: Array) -> void:
 		Sim.Ev.BUILD: # a new work covers what lay there
 			for k in ROOM.size(): for j in held[k].size():
 				var z: Array = held[k][j]; if Vector2(z[0].origin.x - p.x, z[0].origin.z - p.z).length() < 0.62: z[2] = -999.0; _show(k, j)
+		Sim.Ev.RAIN: for i in 9: shaft(Vector3(p.x + rng.randf_range(-0.6, 0.6), 0, -rng.randf_range(2.4, 13.0)), 1.0)
 		Sim.Ev.FIRE: stain(p, 0.80 if e[3] == 0 else (1.7 if e[3] == 1 else 2.3), BURNT, 0.26 if e[3] == 0 else 0.80)
 		Sim.Ev.ZAP: if e[5] == 1: stain(Vector3(e[3], 0, -float(e[4])), 0.9, BURNT, 0.75)
 		Sim.Ev.BOOM: stain(p, 1.7, SPLIT, 0.45)
