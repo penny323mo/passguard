@@ -2,7 +2,7 @@ class_name Arena extends Node3D
 ## One war of the strategy mode on the screen: it steps a Realm, shows it with the game's own crowd and effects, and turns one finger into orders.
 enum At { PLAY, PAUSE, OVER }
 var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.0; var speed := 1; var over := 0.0; var beat := 0.0; var snap := 0.0; var jolt := 0.0
-var held := -1; var horn := false; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
+var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstance3D] = []; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
 	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
@@ -24,7 +24,7 @@ func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 func _process(dt: float) -> void:
 	var hd := Platform.hides()
 	if (dt > 1.0 or hd != hides) and not app.arg.has("tour"): pause() # the page was asleep or hidden
-	hides = hd; _pace(dt); dt = minf(dt, 0.1); var run := at != At.PAUSE; var n := 0; var rate := float(speed if held < 0 and not horn else 1) * (0.35 if at == At.OVER and over < 1.2 else 1.0)
+	hides = hd; _pace(dt); dt = minf(dt, 0.1); var run := at != At.PAUSE; var n := 0; var rate := float(speed if held < 0 and not horn and skill == "" else 1) * (0.35 if at == At.OVER and over < 1.2 else 1.0)
 	if run:
 		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
@@ -107,6 +107,7 @@ func _note(e: Dictionary) -> void:
 		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("r_site_us" if us else "r_site_foe"), 2.0, not us)
 		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
 		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
+		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
 		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
 		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us" if us else "r_hold_foe"), 3.0, not us)
 		"end": _end(us)
@@ -178,15 +179,23 @@ func _marks(_dt: float) -> void:
 	for i in r.sites.size():
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
-	var on := held >= 0 or horn; spot.visible = on and hud.over(finger) == ""
-	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3)
+	for i in maxi(r.spells.size(), warns.size()): # where an art is about to come down
+		if i >= warns.size(): var w: MeshInstance3D = app.machines.mark(1, Color.WHITE); w.reparent(self); warns.append(w)
+		warns[i].visible = i < r.spells.size(); if not warns[i].visible: continue
+		var z: Dictionary = r.spells[i]; var P: Dictionary = r.R.arts[z.what]; var m: ShaderMaterial = warns[i].material_override; warns[i].position = Vector3(z.x, 0.04, -z.d); warns[i].scale = Vector3(P.r, 1, P.r) * 1.15
+		m.set_shader_parameter("shape", 4 if z.what == "market" else 1); m.set_shader_parameter("col", ART_TINT[z.what] if z.s == 0 else Color(1.0, 0.22, 0.10)); m.set_shader_parameter("k", 1.0 - z.t / float(r.R.arts.warn) if z.n == int(P.beats) else 1.0)
+		if z.what == "foundry" and z.t < 0.45 and _dt > 0.0: var u := float(z.t) / 0.45; var a := Vector3(z.x + 1.4 * u, 7.0 * u, -z.d - 1.2 * u); app.fx.stand(a, 0.22, 1.3, 1.7, Color.WHITE, Fx.FLAME, 0.0); app.fx.add(a, Vector3.ZERO, 0.45, 0.8, 0.25, Color(1.0, 0.55, 0.15, 0.9), Fx.GLOW, 1.0); app.fx.lamp(a, Color(1.0, 0.5, 0.15), 3.0, 2.0, 0.08)
+	var on := held >= 0 or horn or skill != ""; spot.visible = on and hud.over(finger) == ""
+	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3); if skill != "": spot.scale = Vector3(1, 1, 1) * float(r.R.arts[skill].r); spot.material_override.set_shader_parameter("col", ART_TINT[skill])
 func goal(p: Vector2) -> Vector2: var g: Vector2 = app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - Realm.HALF, Realm.HALF - 0.3), clampf(g.y, 1.5, Realm.LONG - 1.5))
+const ART_TINT := {"tower": Color(0.40, 0.80, 1.0), "foundry": Color(1.0, 0.50, 0.12), "drill": Color(0.62, 0.66, 1.0), "market": Color(1.0, 0.82, 0.38)}
 func aim(g: Vector2) -> String: ## what the order under the finger would mean
+	if skill != "": return "r_art_" + skill
 	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_go"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0: return "r_take"
 	return "r_go"
-func _drop() -> void: held = -1; horn = false; index = -1; hud.pressed("")
+func _drop() -> void: held = -1; horn = false; skill = ""; index = -1; hud.pressed("")
 func _unhandled_input(e: InputEvent) -> void:
 	if at == At.OVER and over > 1.0 and over < 3.0 and e is InputEventScreenTouch and e.pressed: over = 2.99; return
 	if at != At.PLAY: return
@@ -197,6 +206,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _press(p: Vector2) -> void:
 	finger = p; grab = p; var what := hud.over(p); hud.pressed(what)
 	if what == "all": horn = true; app.sfx.play("pick"); return
+	if what.begins_with("art_"): if r.why_not_cast(0, what.trim_prefix("art_")) == "": skill = what.trim_prefix("art_"); app.sfx.play("pick")
 	if what != "": return
 	var q := r.squad_near(app.ground(p), 0, 0.85)
 	if q >= 0: held = q; app.sfx.play("pick")
@@ -205,6 +215,9 @@ func _release(p: Vector2) -> void:
 	if horn:
 		if what == "": r.send_all(0, goal(p)); app.sfx.play("horn", -4.0); Platform.vibrate(20)
 		elif tap: r.send_all(0, Vector2(0, 3.2)); app.sfx.play("horn", -6.0, 0.85); hud.say(Tx.t("r_home"), 1.4)
+	elif skill != "":
+		if what == "": _said(r.cast(0, skill, goal(p)), "pick"); Platform.vibrate(20)
+		elif tap: hud.say(Tx.t("r_art_" + skill) + "：" + Tx.t("r_art_" + skill + "_d"), 2.8)
 	elif held >= 0:
 		if tap:
 			var k: String = Realm.kind_name(r.squads[held].kind); hud.say(Tx.t("r_" + k) + "：" + Tx.t("r_" + k + "_d"), 2.4)
@@ -213,6 +226,7 @@ func _release(p: Vector2) -> void:
 		if was == "rise": hud.choosing = not hud.choosing and r.side[0].age < 3 and r.side[0].rise.is_empty(); app.sfx.play("tap")
 		elif was.begins_with("mark_"):
 			_said(r.rise(0, was.trim_prefix("mark_")), "place"); hud.choosing = r.side[0].rise.is_empty()
+		elif was.begins_with("art_"): _said("cool", "")
 		elif was.begins_with("fort_"): _said(r.fort(0, int(was.trim_prefix("fort_"))), "place")
 		elif was.begins_with("buy_"): _said(r.trade(0, int(was.trim_prefix("buy_"))), "pick")
 		else: _said(r.train(0, was), "card")

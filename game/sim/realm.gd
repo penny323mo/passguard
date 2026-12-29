@@ -39,7 +39,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 		for j: String in o: row[kind_id(j)] = o[j]
 		beats.append(row); walls.append(float(R.walls.get(kind_name(k), 0.5)))
 	for s in 2:
-		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false})
+		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false, "arts": {}})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "fort": 0.0, "cd": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	for s in 2:
@@ -147,6 +147,31 @@ func fair(s: int) -> int: return int(R.trade.market if has(s, "market") else R.t
 func trade(s: int, what: int) -> String:
 	if what == Res.GOLD or side[s].stock[Res.GOLD] < float(R.trade.gold): return "gold"
 	side[s].stock[Res.GOLD] -= float(R.trade.gold); side[s].stock[what] += float(fair(s)); _write(s, ["trade", what]); return ""
+## Every landmark brings one art of war (PG-REQ-203). It is aimed at a place, which is marked on the ground for a moment before it comes, so men can be led out of it.
+var spells: Array = [] ## {s, what, x, d, t (until the next beat), n (beats left)}
+func why_not_cast(s: int, what: String) -> String: return "age" if not side[s].arts.has(what) else ("cool" if side[s].arts[what] > 0.0 else "")
+func cast(s: int, what: String, to: Vector2) -> String:
+	var no := why_not_cast(s, what); if no != "": return no
+	side[s].arts[what] = float(R.arts.wait); spells.append({"s": s, "what": what, "x": to.x, "d": to.y, "t": float(R.arts.warn), "n": int(R.arts[what].beats)}); notes.append({"type": "art", "side": s, "what": what}); _write(s, ["cast", what, to.x, to.y]); return ""
+func _arts() -> void:
+	for S: Dictionary in side: for m: String in S.arts: S.arts[m] = maxf(0.0, S.arts[m] - DT)
+	for i in n:
+		if slow_t[i] > 0.0: slow_t[i] -= DT
+		if burn_n[i] > 0 and alive[i]:
+			burn_t[i] -= DT
+			if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i], x[i], d[i] - 0.1, -2, 0.0, true)
+	for z: Dictionary in spells:
+		z.t -= DT; if z.t > 0.0: continue
+		z.n -= 1; var P: Dictionary = R.arts[z.what]; z.t += float(P.gap); events.append([Ev.ART, z.x, z.d, z.what, z.n])
+		for i in n:
+			if not alive[i] or (int(foe[i]) == z.s) != (z.what == "market") or Vector2(x[i] - z.x, d[i] - z.d).length() > float(P.r): continue
+			if z.what == "market": hp[i] = minf(max_hp(z.s, kind[i]), hp[i] + max_hp(z.s, kind[i]) * float(P.heal)); events.append([Ev.MEND, x[i], d[i], i]); continue
+			var big := 0.5 if kind[i] == Kind.GIANT or kind[i] == Kind.CATAPULT else 1.0
+			if z.what == "tower": slow_t[i] = float(P.slow); slow_k[i] = float(P.k) * big; events.append([Ev.ICE, x[i], d[i], i])
+			elif z.what == "drill": slow_t[i] = float(P.stun) * big; slow_k[i] = 1.0; cd[i] = maxf(cd[i], float(P.stun) * big); events.append([Ev.ZAP, z.x, z.d, x[i], d[i], 0])
+			elif z.what == "foundry": burn_n[i] = int(P.ticks); burn_t[i] = 0.5; burn_d[i] = float(P.burn)
+			hurt(i, float(P.dmg), z.x, z.d, -2, 0.35 if z.what == "foundry" else 0.0, true)
+	spells = spells.filter(func(z: Dictionary) -> bool: return z.n > 0)
 ## A watchtower on a ring that is held (PG-REQ-201): it shoots at who comes near and the ring is lost half as fast. It falls with the ring.
 func why_not_fort(s: int, i: int) -> String:
 	if i < 0 or i >= sites.size() or sites[i].own != s or sites[i].fort > 0.0: return "own"
@@ -196,6 +221,7 @@ func apply(c: Array) -> void: ## a recorded order
 		"rise": rise(0, c[2])
 		"trade": trade(0, int(c[2]))
 		"fort": fort(0, int(c[2]))
+		"cast": cast(0, c[2], Vector2(c[3], c[4]))
 		"send": send(int(c[2]), Vector2(c[3], c[4]))
 		"all": send_all(0, Vector2(c[2], c[3]))
 
@@ -223,7 +249,7 @@ func _release(i: int) -> void: alive[i] = 0; used[i] = 0; free.append(i); squads
 func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
-	_grid(); _sides_(); _sites_(); _forts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _forts(); _arts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	for s in 2:
@@ -238,7 +264,7 @@ func _sides_() -> void:
 				if e.what == "peasant": var nd := _want_node(s); if nd >= 0: _gather(id, nd)
 		if not S.rise.is_empty():
 			S.rise.t += DT
-			if S.rise.t >= float(R.ages[S.age - 1].time): S.marks.append(S.rise.mark); S.age += 1; notes.append({"type": "age", "side": s, "mark": S.rise.mark}); S.rise = {}; if has(s, "drill"): _drill(s)
+			if S.rise.t >= float(R.ages[S.age - 1].time): S.marks.append(S.rise.mark); S.age += 1; S.arts[S.rise.mark] = float(R.arts.first); notes.append({"type": "age", "side": s, "mark": S.rise.mark}); S.rise = {}; if has(s, "drill"): _drill(s)
 		S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 func _drill(s: int) -> void: for i in n: if alive[i] and int(foe[i]) == s and kind[i] != Kind.PEASANT and side[s].marks[-1] == "drill": hp[i] *= float(R.marks.drill_hp)
 func _want_node(s: int) -> int: ## new peasants go where the hands and the stores are fewest
@@ -332,7 +358,7 @@ func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, ro
 	to = _way(Vector2(x[i], d[i]), to)
 	var dx := to.x - x[i]; var dd := to.y - d[i]; var l := sqrt(dx * dx + dd * dd)
 	if l < (0.09 if st[i] == St.MOVE else 0.30): return false
-	var v: float = float(K[kind[i]].speed) * k * (0.96 + 0.08 * float(i % 7) / 6.0); var m := minf(v * DT, l); var vx := dx / l; var vd := dd / l
+	var v: float = float(K[kind[i]].speed) * k * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0) * (0.96 + 0.08 * float(i % 7) / 6.0); var m := minf(v * DT, l); var vx := dx / l; var vd := dd / l
 	for s in 2:
 		var at := keep_at(s); var ax := x[i] + vx * 0.3 - at.x; var ad := d[i] + vd * 0.3 - at.y
 		if absf(ax) < float(R.keep.wide) and absf(ad) < float(R.keep.deep): vx = signf(ax if absf(ax) > 0.05 else (1.0 if i % 2 else -1.0)); vd = 0.35 * (1.0 if s == 0 else -1.0); break

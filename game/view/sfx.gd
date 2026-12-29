@@ -101,6 +101,12 @@ func event(e: Array) -> void:
 		Sim.Ev.VORTEX: play("wind", o)
 		Sim.Ev.DRUM: play("drum")
 		Sim.Ev.MEND: play("mend")
+		Sim.Ev.ART:
+			match e[3]:
+				"tower": play("ice", 3.0, 0.85); play("volley", -2.0)
+				"foundry": play("fire", 6.0, 0.7); play("boom", 3.0, 0.8)
+				"drill": play("zap", 5.0, 0.8); play("thunder", 2.0)
+				"market": play("enchant", 0.0, 1.15)
 		Sim.Ev.RAIN: play("volley")
 		Sim.Ev.DREAD: play("dread")
 		Sim.Ev.THROW: play("throw")

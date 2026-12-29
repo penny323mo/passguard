@@ -47,6 +47,7 @@ func medal(right: bool) -> Rect2:
 	var d := 158.0 * k; var x0 := (size.x - 1206.0 * k) * 0.5 + 24.0
 	if turned: x0 = 30.0 + Platform.sides().x * size.x; return Rect2(x0, size.y - low - (d + 60.0 * k) * (1.0 if right else 2.0), d, d)
 	return Rect2(size.x - x0 - d if right else x0, card(0).position.y - d - 66.0 * k, d, d)
+func art(i: int) -> Rect2: var q := medal(i == 1); var s := q.size.x * 0.86; return Rect2(q.position + (Vector2((q.size.x - s) * 0.5, -s - 62.0 * k) if not turned else Vector2(q.size.x + 26.0 * k, (q.size.y - s) * 0.5)), Vector2(s, s)) ## the art each landmark brought
 func choice(i: int) -> Rect2: var cw := 520.0 * minf(k, 1.5); return Rect2(size.x * 0.5 + (i - 1) * (cw + 20.0) + 10.0, size.y * 0.40, cw, 400.0 * minf(k, 1.5))
 func over(p: Vector2) -> String:
 	if choosing: for i in 2: if choice(i).has_point(p): return "mark_" + String(r.R.ages[r.side[0].age - 1].marks[i])
@@ -54,7 +55,8 @@ func over(p: Vector2) -> String:
 	if medal(false).grow(14).has_point(p): return "rise"
 	for i in 2: if cell_(i).grow(6).has_point(p): return "buy_%d" % i
 	if medal(true).grow(14).has_point(p): return "all"
-	if w.held < 0 and not w.horn: for i in r.sites.size(): if r.sites[i].own == 0 and r.sites[i].fort <= 0.0 and plan(i).distance_to(p) < 72.0 * minf(k, 1.4): return "fort_%d" % i
+	var A: Array = r.side[0].arts.keys(); for i in A.size(): if art(i).grow(10).has_point(p): return "art_" + String(A[i])
+	if w.held < 0 and not w.horn and w.skill == "": for i in r.sites.size(): if r.sites[i].own == 0 and r.sites[i].fort <= 0.0 and plan(i).distance_to(p) < 72.0 * minf(k, 1.4): return "fort_%d" % i
 	return ""
 var streak := Streak.new()
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
@@ -64,9 +66,9 @@ func _process(dt: float) -> void:
 	if tip_t <= 0.0 and tips < 3 and taught > 2 and line_t <= 0.0 and r.side[0].stock[2] >= 200.0 and (cheap(0) or cheap(1)): tips += 1; tip_t = 60.0; say(Tx.t("r_trade", r.fair(0)), 4.0)
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5]
+	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
-	aim.visible = w.held >= 0 or w.horn; if aim.visible: aim.queue_redraw()
+	aim.visible = w.held >= 0 or w.horn or w.skill != ""; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
 func _idle() -> int:
 	for i in r.squads.size(): if not r.squads[i].dead and r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.PEASANT and r.squads[i].node < 0: return i
@@ -89,6 +91,8 @@ func _draw() -> void:
 	_plans()
 	for i in 7: _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
+	var A: Dictionary = S.arts
+	for i in A.size(): var m: String = A.keys()[i]; var wait := float(A[m]); _medal(art(i), ART_PICS[m], Tx.t("r_art_" + m), wait <= 0.0, 1.0 - wait / float(r.R.arts.wait) if wait > 0.0 else 0.0, wait > 0.0); if wait > 0.0: Ui.text(self, Ui.sans, str(ceili(wait)), art(i).get_center(), int(54 * k), Ui.PAPER, 12)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()
 	if idle >= 0 and not key.is_empty() and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
 	if line_t > 0.0: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
@@ -109,11 +113,13 @@ func _card(i: int, S: Dictionary) -> void:
 	var n := r.waiting(0, what); var row: Array = S.line["peasant" if what == "peasant" else "army"]
 	if n > 0: Ui.disc(self, q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), 25.0 * f, Ui.RED); Ui.text(self, Ui.sans, str(n), q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), int(34 * f), Color.WHITE)
 	if not row.is_empty() and row[0].what == what: Ui.gauge(self, Rect2(q.position.x + 12.0 * f, q.position.y + 134.0 * f, q.size.x - 24.0 * f, 9.0 * f), _part(row), Ui.GOLD, 2.0)
+const ART_PICS := {"tower": "el_ice", "foundry": "el_fire", "drill": "el_thunder", "market": "card_stores"}
 func _choose(S: Dictionary) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.45)); var a: Dictionary = r.R.ages[S.age - 1]; var due := r.toll(0); var f := minf(k, 1.5); Ui.text(self, Ui.serif, Tx.t("r_rise_head", Tx.t("r_age_%d" % (S.age + 1))), Vector2(size.x * 0.5, choice(0).position.y - 130.0 * f), int(60 * f), Ui.PAPER, 14)
 	var c := Vector2(size.x * 0.5 - 170.0 * f, choice(0).position.y - 56.0 * f)
 	for j in 3: if due[j] > 0: _pic(Realm.STOCK[j], Rect2(c.x, c.y - 32.0 * f, 64.0 * f, 64.0 * f)); Ui.text(self, Ui.sans, str(int(due[j])), c + Vector2(115.0, 0) * f, int(46 * f), Color("ff9c86") if S.stock[j] < due[j] else Ui.PAPER, 8); c.x += 200.0 * f
-	for i in 2: var m: String = a.marks[i]; var q := choice(i); Ui.frame(self, "fr_gold" if false else "fr_plain", q, Color(0.7, 0.7, 0.74) if down == "mark_" + m else Color.WHITE); _pic(m, Rect2(q.get_center().x - 105.0 * f, q.position.y + 16.0 * f, 210.0 * f, 210.0 * f)); Ui.text(self, Ui.serif, Tx.t("r_" + m), q.position + Vector2(q.size.x * 0.5, 258.0 * f), int(56 * f), Ui.GOLD); var parts := Ui.even(Tx.t("r_" + m + "_d"), 12).split("\n"); for j in parts.size(): Ui.text(self, Ui.sans, parts[j], q.position + Vector2(q.size.x * 0.5, (312.0 + j * 42.0) * f), int(34 * f), Ui.PAPER)
+	for i in 2: var m: String = a.marks[i]; var q := choice(i); Ui.frame(self, "fr_gold" if false else "fr_plain", q, Color(0.7, 0.7, 0.74) if down == "mark_" + m else Color.WHITE); _pic(m, Rect2(q.get_center().x - 105.0 * f, q.position.y + 16.0 * f, 210.0 * f, 210.0 * f)); Ui.text(self, Ui.serif, Tx.t("r_" + m), q.position + Vector2(q.size.x * 0.5, 258.0 * f), int(56 * f), Ui.GOLD); var parts := Ui.even(Tx.t("r_" + m + "_d"), 12).split("\n"); for j in parts.size(): Ui.text(self, Ui.sans, parts[j], q.position + Vector2(q.size.x * 0.5, (306.0 + j * 38.0) * f), int(33 * f), Ui.PAPER)
+	for i in 2: var q := choice(i); Ui.text(self, Ui.serif, Tx.t("r_art_of", Tx.t("r_art_" + String(a.marks[i]))), q.position + Vector2(q.size.x * 0.5, 368.0 * f), int(36 * f), Ui.GOLD)
 class Gains extends Control: ## what the hands and the rings have just brought in, rising from the place and fading
 	var h: RealmHud; var up: Array = [] # [place, kind of store, amount, age]
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -166,7 +172,7 @@ class Aim extends Control: ## the order being given: a string of lights from the
 	var h: RealmHud
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var w := h.w; if h.over(w.finger) != "" and w.horn: return
-		var g := w.goal(w.finger); var to := h.spot(g.x, g.y); var from := h.medal(true).get_center() if w.horn else h.spot(w.r.centre(w.held).x, w.r.centre(w.held).y, 0.3); if to.distance_to(from) < 60.0: return
+		var w := h.w; if h.over(w.finger) != "" and (w.horn or w.skill != ""): return
+		var g := w.goal(w.finger); var to := h.spot(g.x, g.y); var from := h.medal(true).get_center() if w.horn else h.art(w.r.side[0].arts.keys().find(w.skill)).get_center() if w.skill != "" else h.spot(w.r.centre(w.held).x, w.r.centre(w.held).y, 0.3); if to.distance_to(from) < 60.0: return
 		for i in 16: var u := fposmod(i / 16.0 + h.t * 0.35, 1.0); var a := minf(minf(u, 1.0 - u) * 7.0, 1.0); var p := from.lerp(to, u) + Vector2(0, -90.0 * sin(u * PI)); Ui.disc(self, p, 12.0 * h.k, Color(0.03, 0.05, 0.08, 0.5 * a)); Ui.disc(self, p, 8.0 * h.k, Color(0.55, 0.85, 1.0, a))
 		Ui.text(self, Ui.serif, Tx.t(w.aim(g)), to + Vector2(0, -78.0 * h.k), int(54 * h.k), Ui.GOLD, 14)

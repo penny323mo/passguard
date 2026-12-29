@@ -177,6 +177,7 @@ func event(e: Array) -> void:
 			lamp(mid + Vector3(0, 0.5, 0), Color(0.55, 0.70, 1.0), 5.0 if e[5] == 1 else 2.6, 5.0 if e[5] == 1 else 2.6, 0.30, 0.5)
 			add(mid, Vector3.ZERO, 0.22, 1.7, 0.7, Color(1.0, 0.93, 0.62, 1.0), FLARE, 1.0)
 			for i in 7: add(mid, Vector3(rng.randfn(0, 1.8), rng.randf_range(0.6, 2.8), rng.randfn(0, 1.8)), rng.randf_range(0.2, 0.45), 0.13, 0.04, Color(1.0, 0.92, 0.55, 1.0), MOTE, 1.0, 8.0)
+		Sim.Ev.ART: _art(p, e[3], e[4])
 		Sim.Ev.FIRE when e[3] == 0: # one burning arrow of a volley: it takes hold, it does not burst
 			lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.45, 0.08), 1.6, 1.4, 0.5, 0.3); stand(p + Vector3(rng.randfn(0, 0.08), 0, rng.randfn(0, 0.08)), rng.randf_range(0.5, 0.8), 0.45, 0.85, Color(1, 1, 1, 0.95), FLAME, 0.0); lay(p, 1.6, 0.45, 0.6, Color(1, 1, 1, 0.6), SCORCH)
 			for i in 4: add(p + Vector3(0, 0.3, 0), Vector3(rng.randfn(0, 0.8), rng.randf_range(0.9, 2.2), rng.randfn(0, 0.8)), rng.randf_range(0.35, 0.6), 0.08, 0.02, Color(1.0, 0.55, 0.15, 1.0), MOTE, 1.0, 3.0)
@@ -251,6 +252,26 @@ func event(e: Array) -> void:
 			for q in 3: dust(p + Vector3((q - 1) * 0.5, 0, 0.2), 7, 1.2)
 			add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.4, 0.6, 2.4, Color(0.45, 0.72, 1.0, 0.9), SHOCK, 0.2, 0.0, true)
 		Sim.Ev.GATE: spark(p + Vector3(0, 0.5, 0), Vector3.UP, 14, Color(1.0, 0.3, 0.2))
+## The arts of war (PG-REQ-203), each as wide as the ground it takes.
+func _art(p: Vector3, what: String, left: int) -> void:
+	match what:
+		"tower": # shafts of ice out of the sky, and the grass goes white
+			lamp(p + Vector3(0, 1.2, 0), Color(0.35, 0.70, 1.0), 4.6, 3.4, 0.5); if left == 3: lay(p, 4.2, 2.6, 4.4, Color(0.82, 0.93, 1.0, 0.85), FROST); ring(p, Color(0.60, 0.88, 1.0, 0.9), 4.0, 0.6)
+			for i in 16: var q := p + Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)) * 1.35; var up := rng.randf_range(0.1, 2.6); var lean := Vector3(0.16, 1.0, 0.12); seg(q + lean * (up + 1.5), q + lean * up, 0.075, Color(0.70, 0.92, 1.0, 1.0), rng.randf_range(0.12, 0.30)); if i % 4 == 0: freeze(q, 4, rng.randf_range(0.6, 1.1)); add(q + Vector3(0, 0.2, 0), Vector3(0, 0.5, 0), 0.9, 0.4, 1.3, Color(0.82, 0.94, 1.0, 0.45), SMOKE)
+			for i in 12: add(p + Vector3(rng.randfn(0, 0.8), 0.3, rng.randfn(0, 0.8)), Vector3(rng.randfn(0, 0.8), rng.randf_range(0.8, 2.2), rng.randfn(0, 0.8)), rng.randf_range(0.5, 0.9), 0.15, 0.04, Color(0.78, 0.95, 1.0, 1.0), MOTE, 1.0, 5.0)
+		"foundry": # one great ball of fire and a crown of lesser ones; what was thrown up comes down burning
+			for b: Array in [[0.0, 0.0, 3.6, 1.0, 1.1], [-0.85, 0.45, 2.3, 0.82, 0.8], [0.80, 0.30, 2.6, 0.70, 0.95], [0.10, 0.95, 1.9, 0.90, 0.7], [-0.35, -0.75, 2.8, 0.60, 1.3]]: stand(p + Vector3(b[0], 0, b[1]), b[4], b[2], b[2], Color(b[3], b[3] * 0.94, b[3] * 0.88, 1), BOOM, 0.0)
+			lamp(p + Vector3(0, 1.4, 0), Color(1.0, 0.50, 0.12), 7.0, 6.0, 0.7, 0.3); ring(p, Color(1.0, 0.72, 0.40, 0.9), 5.2, 0.45); lay(p, 5.0, 2.8, 3.1, Color(1, 1, 1, 0.8), SCORCH); shatter(p, 14)
+			for i in 7: var a := i * TAU / 7.0 + rng.randf() * 0.6; var q := p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.7, 1.25); stand(q, rng.randf_range(1.2, 2.4), 0.8, rng.randf_range(1.0, 1.7), Color(1, 1, 1, 1), FLAME, 0.0); if not P.is_empty(): P[-1][2] = -rng.randf_range(0.1, 0.4)
+			for i in 34: var a := rng.randf() * TAU; var v := rng.randf_range(1.2, 4.4); add(p + Vector3(0, 0.4, 0), Vector3(cos(a) * v, rng.randf_range(2.2, 5.6), sin(a) * v), rng.randf_range(0.7, 1.3), 0.15, 0.04, Color(1.0, 0.58, 0.18, 1.0), MOTE, 1.0, 7.0)
+			for i in 6: add(p + Vector3(rng.randfn(0, 0.5), 1.0, rng.randfn(0, 0.4)), Vector3(rng.randfn(0, 0.2), 1.3, 0), rng.randf_range(1.6, 2.4), 0.9, 2.4, Color(0.13, 0.11, 0.10, 0.55), SMOKE); P[-1][2] = -0.45
+		"drill": # the sky opens over the place
+			for k in 4: var q := p + (Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9)) if k else Vector3.ZERO); for j in 2: stand(q + Vector3(0, -0.12, 0), 0.20 + 0.14 * j + 0.06 * k, 3.0, 9.0, Color(0.30, 0.46, 1.0, 1.0) if j == 0 else Color(0.72, 0.76, 1.0, 0.85), BOLT + rng.randi() % 4)
+			lamp(p + Vector3(0, 1.6, 0), Color(0.62, 0.74, 1.0), 8.0, 7.0, 0.4, 0.6); ring(p, Color(0.66, 0.78, 1.0, 0.95), 4.6, 0.4); lay(p, 4.0, 2.0, 2.3, Color(1, 1, 1, 0.95), CRACK); add(p + Vector3(0, 0.6, 0), Vector3.ZERO, 0.25, 3.6, 1.2, Color(0.86, 0.90, 1.0, 1.0), FLARE, 1.0); shatter(p, 10)
+			for i in 26: var a := rng.randf() * TAU; add(p + Vector3(0, 0.3, 0), Vector3(cos(a) * 3.4, rng.randf_range(0.8, 3.0), sin(a) * 3.4), rng.randf_range(0.25, 0.6), 0.13, 0.03, Color(0.78, 0.86, 1.0, 1.0), MOTE, 1.0, 8.0)
+		"market": # warm light out of the ground
+			var c := Color(1.0, 0.80, 0.36); lamp(p + Vector3(0, 0.9, 0), c, 4.4, 2.6, 0.9, 0.1); lay(p, 1.1, 2.0, 4.4, Color(c, 0.9), SIGN, 0.2); ring(p, c, 4.4, 0.7)
+			for i in 20: var a := rng.randf() * TAU; var q := p + Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * 1.9; add(q, Vector3(0, rng.randf_range(0.9, 2.0), 0), rng.randf_range(0.8, 1.4), 0.17, 0.04, Color(1.0, 0.86, 0.50, 1.0), MOTE, 1.0)
 var fallen := PackedInt32Array()
 func _death(s: Sim, i: int) -> void: # the element that weakened a soldier shows in how it falls
 	var p := Vector3(s.x[i], 0.0, -s.d[i]); var big := 1.8 if s.kind[i] == Sim.Kind.GIANT or s.kind[i] == Sim.Kind.GENERAL else 1.0

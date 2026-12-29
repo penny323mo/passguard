@@ -66,6 +66,13 @@ func _ground() -> void:
 	var gu := mk(false); clear(gu); gu.tick = 60 * 250; for z: Dictionary in gu.sites: z.own = 0; z.take = 1.0
 	gu.side[1].stock = [0.0, 0.0, 0.0]; for q in 5: gu.muster(0, Sim.Kind.GUARD)
 	run(gu, 12.0); ok("REQ-202-not-at-once", gu.out == Realm.Out.RUN); run(gu, 25.0); ok("REQ-202-a-broken-foe-gives-up", gu.out == Realm.Out.WIN and gu.why == "yield", gu.why)
+	for m: String in ["tower", "foundry", "drill", "market"]: # the four arts of war
+		var ar := mk(); clear(ar); ok("REQ-203-none-without-its-landmark-" + m, ar.cast(0, m, Vector2(0, 11)) == "age"); ar.side[0].arts[m] = 0.0; var own := m == "market"; var e := ar.muster(0 if own else 1, Sim.Kind.GUARD); var full := 0.0
+		for i: int in ar.squads[e].m: ar.x[i] = 0.2 * (i % 3); ar.d[i] = 11.0; ar.squads[e].gx = 0.0; ar.squads[e].gd = 11.0; if own: ar.hp[i] = 40.0
+		for i: int in ar.squads[e].m: full += ar.hp[i]
+		ok("REQ-203-is-cast-" + m, ar.cast(0, m, Vector2(0.2, 11)) == "" and ar.cast(0, m, Vector2(0, 11)) == "cool"); run(ar, 0.9); var was := 0.0; for i: int in ar.squads[e].m: was += ar.hp[i]
+		run(ar, 3.5); var now := 0.0; for i: int in ar.squads[e].m: now += ar.hp[i]
+		ok("REQ-203-warns-then-works-" + m, was == full and (now > full * 1.3 if own else now < full * 0.85), "%.0f %.0f %.0f" % [full, was, now])
 	var gone := []; var left := []
 	for tall in [false, true]: # one ring, with and without a watchtower, against the same squad
 		var fo := mk(); clear(fo); fo.side[0].stock = [0.0, 500.0, 0.0]; var z: Dictionary = fo.sites[1]; ok("REQ-201-only-on-ground-that-is-held", fo.fort(0, 1) == "own"); z.own = 0; z.take = 1.0

@@ -20,7 +20,17 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_march(r, P)
+	_cast(r); _march(r, P)
+func _cast(r: Realm) -> void: ## an art of war goes where most of those it is meant for stand together, if his own men are near enough to use it
+	for m: String in r.side[s].arts:
+		if r.why_not_cast(s, m) != "": continue
+		var own := m == "market"; var A: Dictionary = r.R.arts[m]; var at := Vector2.INF; var most := 6 if own else 8 - 2 * level
+		for i in r.n:
+			if not r.alive[i] or (int(r.foe[i]) == s) != own or r.kind[i] == Sim.Kind.PEASANT: continue
+			var c := 0; var p := Vector2(r.x[i], r.d[i])
+			for j in r.n: if r.alive[j] and r.foe[j] == r.foe[i] and Vector2(r.x[j], r.d[j]).distance_to(p) < float(A.r) * 0.9 and (not own or r.hp[j] < r.max_hp(s, r.kind[j]) * 0.65): c += 1
+			if c > most and (own or _near(r, p, 4.5, s) > 2 or p.distance_to(r.keep_at(s)) < 5.0): most = c; at = p
+		if at != Vector2.INF: r.cast(s, m, at); return # one at a time
 func _pressed(r: Realm) -> bool: return _near(r, r.keep_at(s), 5.0, 1 - s) > 3
 func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:
 	var c := 0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and Vector2(r.x[i], r.d[i]).distance_to(p) < d: c += 1
