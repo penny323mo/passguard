@@ -14,10 +14,10 @@ void fragment() {
 		if (cu.x < 10.5) { float dull = smoothstep(0.34, 0.50, cu.w) * smoothstep(0.55, 0.12, t.r); float l = dot(t.rgb, vec3(0.4, 0.5, 0.1)); t.rgb = mix(t.rgb, vec3(0.050, 0.044, 0.040) + l * 0.35, dull); } // embers go out into grey soot, never dark red
 		if (cu.x < 10.5) t.a *= 1.0 - 0.50 * smoothstep(0.55, 0.80, cu.w); // smoke thins at once: the fight stays in sight
 		if (cu.x < 10.5 || cu.x > 11.5 && cu.x < 12.5) { vec2 e = min(UV, 1.0 - UV); t.a *= smoothstep(0.01, 0.14, min(e.x, e.y)); } // nothing is cut off at the edge of its picture
-		if (cu.x > 27.5 && cu.x < 31.5) t.a *= mix(1.0, smoothstep(0.97, 0.80, UV.y), smoothstep(0.03, 0.14, abs(UV.x - 0.5))) * smoothstep(0.0, 0.30, UV.y); // side branches die out before the ground, the stem reaches it
+		if (cu.x > 27.5 && cu.x < 31.5) t.a *= mix(1.0, smoothstep(0.97, 0.80, UV.y), smoothstep(0.03, 0.14, abs(UV.x - 0.5))) * smoothstep(0.0, 0.30, UV.y) * smoothstep(0.985, 0.90, UV.y); if (cu.x > 27.5 && cu.x < 31.5) { float off = smoothstep(0.02, 0.20, abs(UV.x - 0.5)); t.a = mix(t.a, pow(t.a, 2.6) * 0.75, off); t.a = mix(pow(t.a, 1.7), t.a, off); } // branches are thinner and fainter than the stem; side branches die out before the ground, the stem reaches it
 		if (cu.x > 10.5 && cu.x < 11.5) { float foot = smoothstep(0.55, 0.95, UV.y); t.rgb *= mix(vec3(1.0), vec3(1.0, 0.58, 0.24), foot); t.a *= 1.0 - smoothstep(0.70, 0.93, UV.y + 0.035 * sin(UV.x * 17.0 + cu.w * 40.0)); } // a flame is thin and orange where it leaves the ground
 		if (cu.x > 21.5 && cu.x < 22.5) t.a *= t.a * mix(0.55, 1.0, smoothstep(0.62, 0.90, r)); // a wave in the air: a thin front, little behind it
-		vec3 c = t.rgb * co.rgb; if (cu.x > 19.5 && !(cu.x > 23.5 && cu.x < 26.5)) c = mix(c, vec3(1.0), (cu.x > 27.5 && cu.x < 31.5 ? 0.95 : 0.55) * smoothstep(0.62, 1.0, t.a)); // light: deep colour, white heart
+		vec3 c = t.rgb * co.rgb; if (cu.x > 19.5 && !(cu.x > 23.5 && cu.x < 26.5)) c = mix(c, vec3(1.0), (cu.x > 27.5 && cu.x < 31.5 ? 0.95 : 0.55) * smoothstep(0.62, 1.0, t.a)) * (cu.x > 27.5 && cu.x < 31.5 ? 1.0 + 1.5 * smoothstep(0.80, 1.0, t.a) : 1.0); // light: deep colour, white heart
 		ALBEDO = c; ALPHA = t.a * co.a * (1.0 - 0.6 * calm * cu.y);
 	} else {
 	if (cu.x < 0.5) { float n = sin(p.x * 5.0 + cu.z * 9.0) * sin(p.y * 6.0 + cu.z * 5.0); a = smoothstep(1.0, 0.1, r + n * 0.14); a *= a; }

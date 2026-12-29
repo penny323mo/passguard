@@ -166,8 +166,8 @@ func event(e: Array) -> void:
 		Sim.Ev.ZAP: # the first strike falls from the sky, the rest leap from man to man
 			var q := Vector3(e[3], 0.0, -float(e[4])); var mid := q + Vector3(0, 0.55, 0)
 			if e[5] == 1:
-				for k in 2: stand(q, 0.16 + 0.12 * k, 3.4, 7.5, Color(0.20, 0.42, 1.0, 1.0) if k == 0 else Color(1.0, 0.66, 0.10, 0.9), BOLT + rng.randi() % 4)
-				lay(q, 2.2, 0.9, 1.0, Color(1, 1, 1, 0.9), SCORCH); add(mid, Vector3(0, 0.4, 0), 0.8, 0.4, 1.0, Color(0.55, 0.55, 0.60, 0.4), SMOKE)
+				for k in 2: stand(q + Vector3(0, -0.12, 0), 0.16 + 0.12 * k, 2.5, 7.5, Color(0.24, 0.42, 1.0, 1.0) if k == 0 else Color(0.62, 0.66, 1.0, 0.75), BOLT + rng.randi() % 4)
+				add(mid, Vector3(0, 0.4, 0), 0.8, 0.4, 1.0, Color(0.55, 0.55, 0.60, 0.4), SMOKE)
 			else: lightning(p + Vector3(0, 0.55, 0), mid)
 			lamp(mid + Vector3(0, 0.5, 0), Color(0.55, 0.70, 1.0), 5.0 if e[5] == 1 else 2.6, 5.0 if e[5] == 1 else 2.6, 0.30, 0.5)
 			add(mid, Vector3.ZERO, 0.22, 1.7, 0.7, Color(1.0, 0.93, 0.62, 1.0), FLARE, 1.0)
@@ -176,7 +176,7 @@ func event(e: Array) -> void:
 			lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.45, 0.08), 1.6, 1.4, 0.5, 0.3); stand(p + Vector3(rng.randfn(0, 0.08), 0, rng.randfn(0, 0.08)), rng.randf_range(0.5, 0.8), 0.45, 0.85, Color(1, 1, 1, 0.95), FLAME, 0.0); lay(p, 1.6, 0.45, 0.6, Color(1, 1, 1, 0.6), SCORCH)
 			for i in 4: add(p + Vector3(0, 0.3, 0), Vector3(rng.randfn(0, 0.8), rng.randf_range(0.9, 2.2), rng.randfn(0, 0.8)), rng.randf_range(0.35, 0.6), 0.08, 0.02, Color(1.0, 0.55, 0.15, 1.0), MOTE, 1.0, 3.0)
 		Sim.Ev.FIRE: # a rolling fireball, scorched ground that burns on
-			var k := 1.0 if e[3] == 1 else 1.45; lamp(p + Vector3(0, 0.9, 0), Color(1.0, 0.47, 0.06), 4.0 * k, 4.2, 0.8, 0.25); lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.42, 0.05), 2.2 * k, 1.6, 1.9, 0.5); stand(p, 1.05, 2.8 * k, 2.8 * k, Color(1, 1, 1, 1), BOOM, 0.0); lay(p, 2.8, 1.2 * k, 1.35 * k, Color(1, 1, 1, 0.95), SCORCH)
+			var k := 1.0 if e[3] == 1 else 1.45; lamp(p + Vector3(0, 0.9, 0), Color(1.0, 0.47, 0.06), 4.0 * k, 4.2, 0.8, 0.25); lamp(p + Vector3(0, 0.4, 0), Color(1.0, 0.42, 0.05), 2.2 * k, 1.6, 1.9, 0.5); stand(p, 1.05, 2.8 * k, 2.8 * k, Color(1, 1, 1, 1), BOOM, 0.0)
 			for i in 3: var a := rng.randf() * TAU; stand(p + Vector3(cos(a), 0, sin(a)) * 0.34 * k, rng.randf_range(0.9, 1.5), 0.42, 0.62 * k, Color(1, 1, 1, 0.95), FLAME, 0.0); if not P.is_empty(): P[-1][2] = -0.42 # left burning once the ball has rolled up
 			for i in 10: add(p + Vector3(0, 0.3, 0), Vector3(rng.randfn(0, 1.2), rng.randf_range(1.2, 3.2), rng.randfn(0, 1.2)), rng.randf_range(0.5, 0.9), 0.11, 0.03, Color(1.0, 0.55, 0.15, 1.0), MOTE, 1.0, 3.0)
 		Sim.Ev.ARCANE: # a sign flares under each man the bolt passes through
@@ -211,7 +211,7 @@ func event(e: Array) -> void:
 			var c: Color = [Color(1.0, 0.45, 0.15, 0.9), Color(0.45, 1.0, 0.65, 0.9), Color(1.0, 0.78, 0.35, 0.9), Color(0.65, 0.82, 1.0, 0.9)][int(e[3]) - 1]; lamp(p + Vector3(0, 0.7, 0), c, 3.0, 2.4, 0.7); ring(p, c, 2.4, 0.5); stand(p, 0.8, 1.4, 3.2, c, SHAFT)
 		Sim.Ev.FALLIN: dust(p, 7, 1.2); shatter(p, 4)
 		Sim.Ev.BOOM: # a stone lands: no fire, only its weight. Dust leaps up and rolls outwards, broken pieces fly and bounce
-			lamp(p + Vector3(0, 0.3, 0), Color(1.0, 0.70, 0.40), 1.8, 1.4, 0.16); lay(p, 3.6, 2.2, 2.4, Color(1, 1, 1, 0.95), CRACK); ring(p, Color(0.95, 0.84, 0.66, 0.55), 3.0, 0.34); shatter(p, 16)
+			lamp(p + Vector3(0, 0.3, 0), Color(1.0, 0.70, 0.40), 1.8, 1.4, 0.16); lay(p, 3.6, 2.2, 2.4, Color(1, 1, 1, 0.95), CRACK); ring(p, Color(0.90, 0.80, 0.64, 0.24), 3.0, 0.34); shatter(p, 16)
 			for i in 6: add(p + Vector3(rng.randfn(0, 0.14), 0.20 + 0.16 * i, 0), Vector3(rng.randfn(0, 0.35), 3.4 - 0.35 * i, 0.2), rng.randf_range(0.7, 1.1), 0.45, 1.55, Color(0.84, 0.67, 0.50, 0.56), SMOKE)
 			for i in 12: var a := (i + rng.randf()) * TAU / 12.0; add(p + Vector3(cos(a), 0.25, sin(a)) * 0.35, Vector3(cos(a) * 3.0, 0.35, sin(a) * 3.0), rng.randf_range(0.7, 1.2), 0.40, 1.30, Color(0.80, 0.63, 0.47, 0.50), SMOKE)
 			for i in 8: var a := rng.randf() * TAU; add(p + Vector3(0, 0.12, 0), Vector3(cos(a) * 2.6, rng.randf_range(0.6, 2.2), sin(a) * 2.6), rng.randf_range(0.14, 0.28), 0.10, 0.03, Color(1.0, 0.72, 0.36, 1.0), MOTE, 1.0, 8.0) # stone on stone strikes sparks
@@ -230,7 +230,7 @@ func event(e: Array) -> void:
 			if e[3] == Sim.Kind.LANCER: dust(p, 3, 1.1)
 		Sim.Ev.STEEL: var dir := Vector3(-float(e[4]), 0.0, float(e[5])); spark(p + Vector3(0, 0.55, 0) + dir * 0.22, dir, 4, Color(1.0, 0.86, 0.5)); splinters(p + Vector3(0, 0.55, 0) + dir * 0.24, dir, 6)
 		Sim.Ev.DEATH: dust(p, 4 if e[3] != Sim.Kind.GIANT else 10, 1.0 if e[3] != Sim.Kind.GIANT else 1.8)
-		Sim.Ev.SLAM: dust(p, 8, 1.7); lay(p, 2.6, 1.5, 1.7, Color(1, 1, 1, 0.9), CRACK); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.38, 0.4, 2.1, Color(0.95, 0.80, 0.55, 0.7), SHOCK, 0.2, 0.0, true)
+		Sim.Ev.SLAM: dust(p, 8, 1.7); lay(p, 2.6, 1.5, 1.7, Color(1, 1, 1, 0.9), CRACK); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.38, 0.4, 2.1, Color(0.85, 0.74, 0.58, 0.26), SHOCK, 0.0, 0.0, true); for i in 9: var a := i * TAU / 9.0 + rng.randf() * 0.5; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.4, Vector3(cos(a) * 2.0, 0.25, sin(a) * 2.0), rng.randf_range(0.5, 0.9), 0.30, 0.95, Color(0.78, 0.63, 0.48, 0.42), SMOKE)
 		Sim.Ev.MERGE: lamp(p + Vector3(0, 0.7, 0), Color(0.45, 0.65, 1.0), 2.8, 1.8, 0.6); stand(p, 0.7, 1.3, 3.0, Color(0.12, 0.42, 1.0, 0.85), SHAFT); lay(p, 0.8, 0.9, 1.9, Color(0.95, 0.56, 0.06, 1.0), SIGN, 0.2); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.50, 0.5, 1.9, Color(0.40, 0.75, 1.0, 0.9), SHOCK, 0.2, 0.0, true); dust(p, 9, 1.0)
 		Sim.Ev.DROP: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.32, 0.4, 1.5, Color(0.75, 0.88, 1.0, 0.7), SHOCK, 0.2, 0.0, true); dust(p, 8, 0.9)
 		Sim.Ev.CHARGE:
