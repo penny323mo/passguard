@@ -1,7 +1,7 @@
 class_name Sfx extends Node
 ## Sound for battle and interface. A volley or a melee is played as a few voices, not one per soldier.
-const GAP := {"splash": 0.08, "bow": 0.05, "hit": 0.06, "clang": 0.07, "fall": 0.09, "slam": 0.15, "ice": 0.12, "zap": 0.09, "fire": 0.12, "arcane": 0.10, "boom": 0.10, "ram": 0.12, "mend": 0.6, "dread": 0.8, "volley": 0.10, "cheer": 2.0, "chop": 0.16, "mine": 0.18, "reap": 0.16}
-const VOL := {"bow": -13.0, "hit": -13.0, "clang": -15.0, "fall": -12.0, "slam": -4.0, "ice": -12.0, "zap": -7.0, "fire": -8.0, "arcane": -12.0, "boom": -5.0, "hoof": -4.0, "throw": -7.0, "wind": -3.0, "splash": -5.0, "gate": -3.0, "ram": -4.0, "breach": -3.0, "sweep": -5.0, "tap": -8.0, "pick": -8.0, "place": -4.0, "card": -8.0, "deny": -6.0, "merge": -3.0, "enchant": -5.0, "count": -4.0, "start": -3.0, "win": -3.0, "lose": -3.0, "horn": -7.0, "mend": -4.0, "dread": -3.0, "drum": -3.0, "volley": -4.0, "cheer": -3.0, "roar": -2.0, "thunder": -9.0, "chop": -21.0, "mine": -23.0, "reap": -24.0}
+const GAP := {"splash": 0.08, "bow": 0.05, "hit": 0.06, "clang": 0.07, "fall": 0.09, "slam": 0.15, "ice": 0.12, "zap": 0.09, "fire": 0.12, "arcane": 0.10, "boom": 0.10, "ram": 0.12, "mend": 0.6, "dread": 0.8, "volley": 0.22, "cheer": 2.0, "chop": 0.16, "mine": 0.18, "reap": 0.16}
+const VOL := {"bow": -13.0, "hit": -13.0, "clang": -15.0, "fall": -12.0, "slam": -4.0, "ice": -12.0, "zap": -7.0, "fire": -8.0, "arcane": -12.0, "boom": -5.0, "hoof": -6.5, "throw": -7.0, "wind": -3.0, "splash": -5.0, "gate": -3.0, "ram": -4.0, "breach": -3.0, "sweep": -5.0, "tap": -8.0, "pick": -8.0, "place": -4.0, "card": -8.0, "deny": -6.0, "merge": -3.0, "enchant": -5.0, "count": -4.0, "start": -3.0, "win": -3.0, "lose": -3.0, "horn": -7.0, "mend": -4.0, "dread": -3.0, "drum": -7.0, "volley": -4.0, "cheer": -3.0, "roar": -2.0, "thunder": -9.0, "chop": -21.0, "mine": -23.0, "reap": -24.0}
 var bank := {}; var before := {}; var pool: Array[AudioStreamPlayer] = []; var last := {}; var turn := 0; var music := AudioStreamPlayer.new(); var tune := ""; var sound_on := true; var music_on := true; var muted := false; var din := AudioStreamPlayer.new(); var swell := 0.0; var attack := false ## the gate on the field is the enemy's
 func _init() -> void:
 	for n: String in VOL:
@@ -98,7 +98,7 @@ func event(e: Array) -> void:
 		Sim.Ev.GATE: # the alarm bell and the long buzz are for our own gate only
 			if attack: play("ram"); Platform.vibrate(15)
 			else: play("gate"); Platform.vibrate(60)
-		Sim.Ev.CHARGE: play("horn", -3.0); play("hoof"); play("cheer", -6.0)
+		Sim.Ev.CHARGE: play("horn", -3.0); play("hoof"); play("cheer", -10.0)
 		Sim.Ev.MERGE: play("merge")
 		Sim.Ev.DROP: play("place")
 		Sim.Ev.ICE: play("ice", o)
@@ -117,8 +117,8 @@ func event(e: Array) -> void:
 				"market": play("enchant", 0.0, 1.15)
 				"huo": play("enchant", 3.0, 0.9); play("cheer", -2.0)
 				"yue": play("dread", 4.0, 0.8); play("thunder", 0.0, 0.7)
-				"su": play("volley", 4.0, 0.8); play("horn", -6.0, 1.2)
-		Sim.Ev.RAIN: play("volley")
+				"su": play("volley", 0.0, 0.8); play("horn", -6.0, 1.2)
+		Sim.Ev.RAIN: play("volley", -5.0)
 		Sim.Ev.DREAD: play("dread")
 		Sim.Ev.THROW: play("throw")
 		Sim.Ev.BUILD: play("place"); play("throw", -6.0, 0.8)
