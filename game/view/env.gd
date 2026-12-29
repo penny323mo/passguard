@@ -72,8 +72,11 @@ func _show() -> void:
 	lit = {"lens": lens, "plate": pic, "dusk": dusk, "in_field": 1.0}
 	if pools: pools.set_shader_parameter("lens", lens); pools.set_shader_parameter("plate", pic)
 	for m in [field, masonry]: m.set_shader_parameter("lens", lens); m.set_shader_parameter("plate", pic); m.set_shader_parameter("dusk", dusk)
+static var pics := {} ## pictures still in use somewhere are not unpacked twice
 static func _pic(n: String) -> Texture2D: # kept as drawn: the engine's own packing makes these four times as big to download
-	var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://assets/field/%s.webp" % n)); im.generate_mipmaps(); return ImageTexture.create_from_image(im)
+	var had: Texture2D = pics[n].get_ref() if pics.has(n) else null
+	if had: return had
+	var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://assets/field/%s.webp" % n)); im.generate_mipmaps(); var t := ImageTexture.create_from_image(im); pics[n] = weakref(t); return t
 var spread := false
 func set_wide(on: bool) -> void:
 	spread = on
@@ -129,7 +132,7 @@ const MOODS := {
 	"night": {"sun": Color(0.36, 0.48, 0.74), "sky": Color(0.62, 0.76, 1.12), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)}}
 const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B03": "dusk", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "rain", "C05": "rain", "C06": "night", "E01": "dusk"}
 var mood := "day"; var clear := {}; var rain: MeshInstance3D
-static func hour(id: String, seed_ := 0) -> String: return HOURS.get(id, "day") if id != Expedition.ID else ["day", "mist", "dusk", "rain", "night"][absi(seed_) % 5]
+static func hour(id: String, seed_ := 0) -> String: return HOURS.get(id, "day") if id != Expedition.ID else ["day", "dusk", "rain", "night"][absi(seed_) % 4] # mist is kept for the trait that shortens every bow
 func weather(n: String) -> void:
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
 	mood = n; var m: Dictionary = MOODS[n]; var s: Color = m.get("sun", Color.WHITE); var k: Color = m.get("sky", Color.WHITE); var veil := float(m.get("veil", 0.0)); var h: Color = m.get("haze", Color(0, 0, 0, 0))

@@ -48,6 +48,18 @@ func _put(l: Control, at: Vector2, p: Control) -> void: l.position = at; p.add_c
 
 func _backdrop(shade := 0.0) -> void: # the key picture fills the screen whatever its shape, and breathes a little
 	var f := Backdrop.new(shade); f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
+func _vista(st: Dictionary, id: String, shade: float) -> void: # the field of this very stage, at its own hour
+	var f := Vista.new(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/vista.gdshader"); f.material = m; f.at = "%s_%s_" % [st.get("scene", "forest"), "att" if st.mode == "C" else "def"]; m.set_shader_parameter("shade", shade)
+	var h: Dictionary = BattleEnv.MOODS[BattleEnv.hour(id, int(st.get("seed", 0)))]; var s: Color = h.get("sun", Color.WHITE); var k: Color = h.get("sky", Color.WHITE); var z: Color = h.get("haze", Color(0, 0, 0, 0))
+	m.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); m.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); m.set_shader_parameter("haze", Vector4(z.r, z.g, z.b, z.a)); m.set_shader_parameter("soak", float(h.get("wet", 0.0)))
+	f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
+class Vista extends Control:
+	var at := ""; var shown := ""; var pic: Texture2D; var low: Texture2D
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; resized.connect(queue_redraw)
+	func _draw() -> void:
+		var n := at + ("wide" if size.x / size.y > BattleEnv.PHONE_ASPECT else "tall")
+		if n != shown: shown = n; pic = BattleEnv._pic(n); low = BattleEnv._pic(n + "_s"); material.set_shader_parameter("plate", pic); material.set_shader_parameter("dusk", low)
+		var r := pic.get_size(); var k := maxf(size.x / r.x, size.y / r.y); var p := size / (r * k); material.set_shader_parameter("part", Vector4((1.0 - p.x) * 0.5, (1.0 - p.y) * 0.5, p.x, p.y)); draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 class Backdrop extends Control:
 	static var fade: GradientTexture2D
 	static func _fade() -> GradientTexture2D: # the lower half darkens under the buttons
@@ -191,7 +203,7 @@ class Glory extends Control:
 			var g := i * TAU / 22.0 + 0.16 * sin(i * 5.3) + t * (0.05 if i % 2 == 0 else -0.035); var w := 0.10 + 0.07 * sin(i * 2.4); var far := (820.0 + 170.0 * sin(i * 1.7 + t * 0.5)) * a
 			draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(g - w) * far, c + Vector2.from_angle(g + w) * far]), PackedColorArray([Color(1.0, 0.80, 0.42, (0.10 + 0.06 * sin(i * 3.1 + t * 0.6)) * a), none, none]))
 func preview(id: String) -> void:
-	var st: Dictionary = app.stages[id]; _new(0.70, 22); _backdrop(0.66); back = app.go_map; var cw: Campaign = app.war; box.add_child(Ui.label(Tx.t("preview_raid" if cw.s.raid == id else (("preview_boss_c" if st.mode == "C" else "preview_boss") if st.has("boss") else "preview")), 46, Ui.GOLD, true)); _head(Tx.t("at_" + id)); box.add_child(Ui.label(Tx.t(id) + "  " + Tx.t(id + "_sub"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("goal" if not st.has("endless") else "goal_stand") if st.mode != "C" else Tx.t("goal_c", [int(st.time) / 60, int(st.time) % 60, int(st.time * 0.6)]), 40, Ui.MUTED)); var cnt := {}; var order := []
+	var st: Dictionary = app.stages[id]; _new(0.70, 22); _vista(st, id, 0.30); back = app.go_map; var cw: Campaign = app.war; box.add_child(Ui.label(Tx.t("preview_raid" if cw.s.raid == id else (("preview_boss_c" if st.mode == "C" else "preview_boss") if st.has("boss") else "preview")), 46, Ui.GOLD, true)); _head(Tx.t("at_" + id)); box.add_child(Ui.label(Tx.t(id) + "  " + Tx.t(id + "_sub"), 40, Ui.PAPER)); box.add_child(Ui.label(Tx.t("goal" if not st.has("endless") else "goal_stand") if st.mode != "C" else Tx.t("goal_c", [int(st.time) / 60, int(st.time) % 60, int(st.time * 0.6)]), 40, Ui.MUTED)); box.add_child(Ui.label(Tx.t("hour_" + BattleEnv.hour(id, int(st.get("seed", 0)))), 38, Ui.GOLD)); var cnt := {}; var order := []
 	for w: Dictionary in st.waves:
 		for f: Array in w.get("foes", []):
 			if not cnt.has(f[0]): order.append(f[0]); cnt[f[0]] = 0
