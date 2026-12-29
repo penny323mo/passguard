@@ -111,6 +111,7 @@ class Gains extends Control: ## what the hands and the rings have just brought i
 		for e: Array in up: e[3] += dt
 		up = up.filter(func(e: Array) -> bool: return e[3] < 1.5); queue_redraw()
 	func _draw() -> void:
+		if h.choosing: return # never over the choice of a landmark
 		for e: Array in up:
 			var u: float = e[3] / 1.5; var a := minf(1.0, minf(u * 8.0, (1.0 - u) * 2.5)); var p := h.spot(e[0].x, e[0].y, 0.7) - Vector2(0, (20.0 + 70.0 * sqrt(u)) * h.k); var s := 60.0 * h.k
 			draw_texture_rect(Ui.art(RealmHud.PICS[Realm.STOCK[e[1]]]), Rect2(p.x - s * 1.05, p.y - s * 0.72, s, s), false, Color(1, 1, 1, a)); draw_string_outline(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), int(12 * h.k), Color(0.05, 0.05, 0.07, a * 0.8)); draw_string(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), Color(1.0, 0.95, 0.80, a))
