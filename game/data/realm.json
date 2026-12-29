@@ -328,6 +328,13 @@
  "sight": 4.3,
  "haste": 1.6,
  "limit": 720.0,
+ "prize": {
+  "rush": 120,
+  "boom": 160,
+  "wall": 200,
+  "first": 200,
+  "lost": 30
+ },
  "foes": {
   "rush": {
    "open": 45,

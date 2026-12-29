@@ -34,6 +34,15 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom") -> void:
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
 	brain = RealmBrain.new(1, foe_); events.clear(); notes.clear()
 
+## Gold for the war chest of the other modes: the harder the foe the more, and more again the first time. A lost war that was truly fought still pays a little.
+static func prize(conf: Dictionary, who_: String, won: bool, first: bool, secs: float) -> int:
+	var P: Dictionary = conf.prize; if not won: return int(P.lost) if secs >= 180.0 else 0
+	return int(P[who_]) + (int(P.first) if first else 0)
+func advice() -> String: ## the one thing that most held side 0 back, for the page after a lost war
+	if side[0].age < side[1].age: return "age"
+	if side[0].mined < side[1].mined * 0.8: return "mine"
+	if why != "keep": return "sites"
+	return "army" if side[0].made < side[1].made else "home"
 func keep_at(s: int) -> Vector2: return Vector2(0, float(R.keep.d) if s == 0 else LONG - float(R.keep.d))
 func clock() -> float: return tick * DT
 func has(s: int, m: String) -> bool: return m in side[s].marks

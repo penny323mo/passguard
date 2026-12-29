@@ -38,4 +38,15 @@ static func merge(a: SaveData, b: SaveData) -> SaveData:
 		for m: String in s.body.progress.best: o.set_best_kills(m, int(s.body.progress.best[m]))
 	for s: SaveData in [b if late == a else a, late]: if s.body.get("campaign") is Dictionary: o.body.campaign = s.body.campaign.duplicate(true) # one war cannot be mixed from two
 	if late.body.has("replays"): o.body.replays = late.body.replays.duplicate(true)
+	var won := {}
+	for s: SaveData in [a, b]:
+		if s.body.get("realm_seen", false): o.body.realm_seen = true
+		for w: String in s.body.get("realm_won", {}): won[w] = minf(float(won.get(w, 9999.0)), float(s.body.realm_won[w]))
+	if not won.is_empty(): o.body.realm_won = won
+	for s: SaveData in [b if late == a else a, late]:
+		if not s.body.get("runs") is Dictionary: continue
+		var had: Dictionary = o.body.get("runs", {}); var now: Dictionary = s.body.runs.duplicate(true)
+		for k: String in ["tier", "won", "best"]: now[k] = maxi(int(now.get(k, 0)), int(had.get(k, 0)))
+		o.body.runs = now
+	if late.body.has("realm"): o.body.realm = late.body.realm
 	o.body.progress.unlocked = u.keys(); o.body.progress.unlocked.sort(); return o

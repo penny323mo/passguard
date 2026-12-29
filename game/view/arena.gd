@@ -76,6 +76,7 @@ func _note(e: Dictionary) -> void:
 		"end": _end(us)
 ## A landmark rises beside its keep, out of the dust.
 const PLOT := {"tower": 0, "market": 0, "foundry": 1, "drill": 1}
+var prize := 0; var fresh := false ## what this war paid, and whether this foe was beaten for the first time
 var works: Array = [] # [node, seconds since it was begun, height it rises from]
 func _raise(s: int, m: String, at_once := false) -> void:
 	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 0.75 if far else 0.05)); n.scale = Vector3.ONE * 0.92; var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate()
@@ -95,10 +96,11 @@ func _stuff(k: String, s: int) -> Material:
 	stuffs[key] = m; return m
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); app.save.body.realm_seen = true
-	if won: var had: Dictionary = app.save.body.get("realm_won", {}); had[r.brain.who] = minf(float(had.get(r.brain.who, 9999.0)), r.clock()); app.save.body.realm_won = had
+	var had: Dictionary = app.save.body.get("realm_won", {}); fresh = won and not had.has(r.brain.who); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock()); app.war.s.gold = int(app.war.s.gold) + prize
+	if won: had[r.brain.who] = minf(float(had.get(r.brain.who, 9999.0)), r.clock()); app.save.body.realm_won = had
 	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
-func _result() -> void: hud.visible = false; app.menus.realm_result(r)
+func _result() -> void: hud.visible = false; app.menus.realm_result(r, prize, fresh)
 func keep() -> void: snap = 0.0; if r.out == Realm.Out.RUN and not app.arg.has("tour"): app.save.body.realm = r.freeze(); app._store()
 func pause() -> void: if at == At.PLAY: _drop(); at = At.PAUSE; keep(); app.menus.realm_paused()
 func resume() -> void: app.menus.close(); at = At.PLAY
