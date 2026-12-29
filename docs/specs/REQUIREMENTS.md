@@ -116,6 +116,7 @@
 | PG-REQ-162 | EVD-127 | 雨天間中有遠雷：天空微亮，雷聲稍後才到；開啟「減少閃動」時不閃；火把有火星，日間有浮塵，森林夜戰有螢火 | Mac 畫面檢查；雷聲未有人試聽 | UNVERIFIED |
 | PG-REQ-163 | EVD-129（近鏡圖） | 技能特效近看沒有切邊、硬邊圓圈或互相遮蓋；日夜雨天都看得清 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-164 | EVD-130（特效及三種比例圖） | 箭雨、龍捲風、戰鼓、回血及震懾融入戰場；打橫時選單頁不貼屏邊 | Mac 畫面檢查；真機未確認 | UNVERIFIED |
+| PG-REQ-165 | `tests/app_tests.gd` REQ-165 三項 | 技能音效各有三個錄音；短音效不長期佔用發聲位；日、夜、雨各有環境聲 | 自動測試；聽感由 Owner 評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

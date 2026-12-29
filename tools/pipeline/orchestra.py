@@ -25,7 +25,9 @@ def hall(s,seed): # a real room has early walls and a darker tail
     for k in range(9): ir[int((.012+.011*k*g.random()+.004*k)*SR)]+=g.normal(size=2)*8*.82**k
     return ir/np.sqrt((ir**2).sum(0))
 def wet(x,s=1.4,w=.25,seed=5): ir=hall(s,seed); n=len(x)+len(ir); F=lambda q:np.fft.rfft(q,n,axis=0); return np.concatenate([x,np.zeros((len(ir),2))])+w*np.fft.irfft(F(x)*F(ir),n,axis=0)
+LAST=dict(boom=2.6,ice=1.5,zap=1.3) # seconds: a tail nobody hears still holds a voice in the game
 def save(name,x,peak,mono=True,loop=False):
+    if not loop and re.sub(r'\d','',name) in LAST: x=cut(np.asarray(x),LAST[re.sub(r'\d','',name)],.5)
     x=x if loop else tilt(x-x.mean(0),-10,7); x=np.asarray(x); x=x.mean(1,keepdims=True) if mono else x; x=x/np.abs(x).max()
     if not loop: # stop when it can no longer be heard
         m=np.abs(x).max(1); e=len(m)-np.argmax(m[::-1]>.004); x=x[:e].copy(); f=min(1500,e//6); x[e-f:]*=np.linspace(1,0,f)[:,None]
@@ -268,3 +270,29 @@ def thunder(): # far off: a dull crack smeared by the hills, then rolls that ove
         x=band(rng.normal(size=(n,2)),38,hi); e=np.where(t>a,np.minimum((t-a)/(.03+.12*(k>0)),1)*np.exp(-np.maximum(t-a,0)/d),0); w=1+.45*np.sin(2*np.pi*(5.3+k)*t+k*2); o+=x/x.std()*(e*w)[:,None]*g
     save('thunder',np.tanh(tilt(o,-4,3)/np.abs(o).max()*2.2),.85)
 if WHAT in('','thunder'): thunder()
+def blows(): # two more of each skill, from other drums, other fire and other sparks, so that no skill sounds the same twice running
+    global rng
+    P='VSCO 1 Percussion/'; g=lambda p,i=0:nz(load(pick(p)[i%len(pick(p))])); DR=P+'drums/'; bd=DR+'bass/bdrum*fff*.wav'; mal=DR+'other/ethnic/giant/mallet/*hit_f*.wav'; anv='Percussion/Anvil*.wav'; tri=P+'varMetal/triangle/1/*mf*.wav'; tree=P+'varMetal/various/bell_tree_scrape*.wav'; crash='Percussion/cymbal-crash1_ff*.wav'; roll=DR+'bass/bdrum_roll_short*.wav'
+    rocks=C+'Assorted_gravel_rock_and_stones.ogg'; snap=C+'Bones_breaking_wood_fire_ice_crackling.ogg'; blaze=C+'Dry_grass_burning_in_open_fireplace.ogg'; crackle=C+'Fire_Crackle.wav'; hp=Ins('Strings/Harp/*.wav')
+    for i in (1,2):
+        rng=np.random.default_rng(600+i); k=(.90,1.12)[i-1]
+        save(f'slam{i}',wet(mix((dec(rate(g(bd,i),1.05*k),.001,.30),0,1),(dec(rate(g(mal,i),.8*k),.001,.2),.008*i,.8),(dec(rate(loud(rocks,.8,2+i),.85*k),.004,.20),.02,.95)),.9,.22),.9)
+        save(f'sweep{i}',mix((dec(band(noise(.5,350,3200),300*k,3000*k),.12+.04*i,.09),0,1),(dec(rate(g(anv,i),1.35*k),.001,.14),.18+.03*i,.45),(dec(rate(g(crash,i),1.2*k),.001,.12),.18+.03*i,.35)),.75)
+        z=noise(.6,600,11000)*(np.convolve(rng.random(int(.6*SR))>.9965,np.ones(40+40*i),'same')[:,None]); again=dec(noise(.3,400,9000),.0005,.02)
+        save(f'zap{i}',wet(mix((dec(nz(z),.0005,.08+.03*i),0,1),(dec(noise(.4,300,9000),.0005,.03),0,1.),(again,.07+.05*i,.6),(dec(rate(g(roll,i),1.1*k),.02,.55),.05,.65),(dec(rate(g(bd,i),1.3*k),.001,.2),0,.8)),1.1,.25),.85)
+        save(f'fire{i}',mix((dec(noise(.8,90,1500),.04+.03*i,.20),0,1),(cut(loud(blaze,1.3,i),1.3,.7,.02),0,.75),(cut(loud(crackle,1.3,1+i),1.3,.7,.02),.05,.6),(dec(rate(g(bd,i),1.2*k),.001,.15),0,.6)),.8)
+        save(f'ice{i}',wet(mix(*[(dec(rate(g(tri,q+i),r*k),.001,.20),t,v) for q,(r,t,v) in enumerate(((1.7,0,.7),(2.2,.03*i,.6),(1.9,.11,.4)))],(dec(rate(loud(snap,.6,4+i),1.9*k),.001,.12),0,1.),(dec(band(g(tree,i),2500,16000),.01,.22),.05,.4)),1.,.28),.65)
+        save(f'arcane{i}',wet(mix((cut(dec(rate(g(crash,i),1.8*k),.001,.12)[:int(.22*SR)][::-1],.22,.01),0,.45),(dec(rate(g(tree,1+i),1.1*k),.001,.3),.18,.6),(hp((69,77)[i-1],.6,.8,.4),.18,.7),(hp((76,84)[i-1],.6,.8,.4),.21,.6),(dec(rate(g(mal,i),1.6*k),.001,.1),.18,.6)),1.4,.4),.65)
+if WHAT in('','blows'): blows()
+def air(): # the field when nobody fights: wind through leaves by day; softer wind and crickets by night. Built from noise and tones, no recording
+    n=10*SR; f=np.fft.rfftfreq(n,1/SR); t=np.arange(n)/SR; turn=2*np.pi/10 # every slow movement fits the loop a whole number of times
+    def wind(seed,lo,hi): r=np.random.default_rng(seed); g=1/(1+(lo/np.maximum(f,1))**3)/(1+(f/hi)**2)/np.sqrt(1+f/400); x=np.stack([np.fft.irfft(np.fft.rfft(r.normal(size=n))*g,n) for _ in 'lr'],1); return x/x.std()
+    gust=.45+.30*np.sin(turn*t+.6)+.18*np.sin(turn*3*t+2.)+.07*np.sin(turn*7*t); low=wind(11,140,900)*gust[:,None]; leaf=wind(12,1500,6500)*(np.clip(gust,0,None)**2)[:,None]
+    save('air',np.tanh((low*.16+leaf*.13)*1.2),.6,True,True)
+    r=np.random.default_rng(21); o=low*.10
+    for q in range(7): # each cricket has its own pitch, pace and place; a chirp is three or four quick strokes
+        h=r.uniform(3900,4700); far=r.uniform(.15,1.)**1.5; m=int(r.integers(11,18)); off=r.uniform(0,10)
+        for c in range(m):
+            for s in range(int(r.integers(3,5))): d=int(.017*SR); u=np.arange(d)/SR; i=(int((off+c*10/m+s*.026+r.normal(0,.006))*SR)+np.arange(d))%n; o[i]+=(np.sin(2*np.pi*h*u)*np.sin(np.pi*np.arange(d)/d)**2)[:,None]*.05*far
+    save('night',np.tanh(o*1.2),.5,True,True)
+if WHAT in('','air'): air()

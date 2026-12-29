@@ -84,6 +84,10 @@ func run() -> void:
 	for k in 180: fx._tumble(1.0 / 60.0)
 	ok("REQ-132-broken-stone-clears-away", fx.shards.is_empty() and fx.rubble.visible_instance_count == 0); fx.P.clear(); fx.spikes.clear()
 	ok("REQ-122-every-sound-has-a-recording", Sfx.VOL.keys().all(func(k: String) -> bool: return not app.sfx.bank[k].is_empty()) and Sfx.VOL.has("mend") and Sfx.VOL.has("dread"))
+	var sx: Sfx = app.sfx; var one_shot := ["slam", "sweep", "zap", "fire", "ice", "arcane"]; ok("REQ-165-skills-have-three-recordings", one_shot.all(func(k: String) -> bool: return sx.bank[k].size() >= 3))
+	var drags := []; for k: String in Sfx.GAP: for w: AudioStream in sx.bank.get(k, []): if w.get_length() > 5.0: drags.append(k)
+	ok("REQ-165-no-blow-holds-a-voice-for-long", drags.is_empty(), str(drags))
+	sx.weather("night"); var crickets: AudioStream = sx.breeze.stream; sx.weather("rain"); var wetted := sx.raining and sx.breeze.stream == null; sx.weather("day"); ok("REQ-165-every-hour-has-its-air", wetted and crickets != null and sx.breeze.stream != null and sx.breeze.stream != crickets)
 	app.start_stage("C01"); var ev: BattleEnv = app.env; var whole: bool = ev.gate_worn == 0.0 and ev.gate_fall == 0.0 and ev.gatehouse.size() == 4 and ev.gatehouse.all(func(n: Node3D) -> bool: return n.visible); var falls := 0
 	for part: float in [0.7, 0.7, 0.3, 0.0, 0.0]: for beat in 60: falls += int(ev.gate_tick(part, 1.0 / 60.0))
 	ok("REQ-119-gate-shows-its-damage", whole and falls == 1 and ev.gate_worn == 1.0 and ev.gate_fall == 1.0, "whole %s, fell %d times" % [whole, falls])
