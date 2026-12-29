@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Crowd skinning from a bone matrix texture. Row = frame, 3 texels per bone.
-// INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B + 2 x look (0 to 7), w = flash code (integer part = colour id, fraction = strength).
+// INSTANCE_CUSTOM: x = row of clip A (whole), y = row of clip B (whole), z = weight of B + 2 x look (0 to 7, and 8 more for a man in the other side's colours), w = flash code (integer part = colour id, fraction = strength).
 // COLOR: rgb = tint (red + 4 x the trade of a promoted squad), a = fraction of row A. Whole and fraction travel apart because the Compatibility renderer stores instance data as 16-bit floats.
 #include "res://shaders/lamps.gdshaderinc"
 varying vec3 lamp_l;
@@ -19,7 +19,7 @@ uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2
 varying flat vec4 spot; // rgb = light the ground here throws back up, a = 1 in the sun, 0 under the painted trees
 const vec3 TRADES[5] = { vec3(0.0), vec3(0.46, 0.20, 0.045), vec3(0.09, 0.28, 0.16), vec3(0.075, 0.080, 0.105), vec3(0.52, 0.60, 0.72) }; varying flat float trade; // fire, repeating bows, shock troops, bulwark: only the cloth and the shields are dyed
 varying flat vec2 flash;
-varying flat vec4 tint; varying flat float who; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying vec2 ring; varying float high; // height above the ground, in cells
+varying flat vec4 tint; varying flat float who; varying flat float turned; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying vec2 ring; varying float high; // height above the ground, in cells
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
 uniform bool light = false; // shadows and far soldiers: two bones and the nearest frame
 void clip(float r, vec4 idx, vec4 w, bool smooth_, out vec4 A, out vec4 C, out vec4 D) {
@@ -47,7 +47,7 @@ void vertex() {
 		vec4 q = lens * vec4(MODEL_MATRIX[3].x, 0.0, MODEL_MATRIX[3].z, 1.0); vec2 g = clamp(q.xy / q.w * vec2(0.5, -0.5) + 0.5, 0.02, 0.98);
 		spot.rgb = textureLod(plate, g, 5.0).rgb; spot.rgb *= spot.rgb; spot.a = 1.0 - smoothstep(0.50, 0.85, textureLod(dusk, g, 3.0).r);
 	}
-	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); who = look; trade = floor(COLOR.r * 0.25); tint = vec4(COLOR.r - trade * 4.0, COLOR.gb, 1.0);
+	flash = vec2(floor(INSTANCE_CUSTOM.w), fract(INSTANCE_CUSTOM.w)); turned = abs(swap - step(7.5, look)); who = mod(look, 8.0); trade = floor(COLOR.r * 0.25); tint = vec4(COLOR.r - trade * 4.0, COLOR.gb, 1.0);
 }
 void fragment() {
 	vec3 al = texture(t_albedo, UV).rgb * tint.rgb;
@@ -58,10 +58,10 @@ void fragment() {
 	float skin = q.x * q.y * q.z * (1.0 - pink) * (1.0 - o.b) * step(al.g, al.r * 0.85);
 	float dyed = smoothstep(0.55, 0.80, sat) * (1.0 - skin); // strong red or blue cloth: fresh, faded or dark dye
 	float hw = hooded ? smoothstep(0.012, 0.05, al.b - max(al.r, al.g)) * smoothstep(1.42, 1.46, rest.y) : 0.0, hl = al.b;
-	if (swap > 0.0) { // the same men on the other side
+	if (turned > 0.0) { // the same men on the other side
 		vec4 h = al.r > al.b ? vec4(mix(0.30, 0.12, pink), mix(0.50, 0.30, pink), mix(0.30, 0.50, pink), mix(0.42, 0.85, pink)) : vec4(0.30, 0.50, 0.35, 0.75);
 		float cloth_hue = (1.0 - skin) * smoothstep(h.x, h.y, sat) * (1.0 - smoothstep(h.z, h.w, gr)) * (al.r > al.b ? smoothstep(0.02, 0.05, al.r) : 1.0);
-		al = mix(al, al.r > al.b ? vec3(0.40, 0.72, 1.45) * al.r + vec3(0.006, 0.014, 0.034) : vec3(0.62, 0.105, 0.070) * al.b * mix(0.55, 1.0, smoothstep(0.05, 0.35, al.b)), swap * (al.r > al.b ? cloth_hue : smoothstep(0.0, 0.45, cloth_hue))); // madder red, all of it or none: half-turned grey wool looks pink
+		al = mix(al, al.r > al.b ? vec3(0.40, 0.72, 1.45) * al.r + vec3(0.006, 0.014, 0.034) : vec3(0.62, 0.105, 0.070) * al.b * mix(0.55, 1.0, smoothstep(0.05, 0.35, al.b)), turned * (al.r > al.b ? cloth_hue : smoothstep(0.0, 0.45, cloth_hue))); // madder red, all of it or none: half-turned grey wool looks pink
 	}
 	al *= mix(1.0, 0.50, smoothstep(0.40, 0.75, mx) * (1.0 - smoothstep(0.15, 0.40, sat)) * (1.0 - skin) * (1.0 - o.b)); // goose feathers and linen: never paper white
 	al *= mix(vec3(1.0), mix(vec3(0.50, 0.50, 0.58), vec3(1.42, 1.34, 1.20), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;

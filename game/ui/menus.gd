@@ -230,6 +230,16 @@ func preview(id: String) -> void:
 func paused() -> void:
 	_new(0.66); back = app.unpause; _head(Tx.t("paused")); gap(20)
 	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["book", book.bind(true), "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+## The strategy mode: its pause and its last page
+func realm_paused() -> void:
+	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); gap(20); var foe: String = app.arena.r.brain.who
+	for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_realm.bind(foe), "plain"], ["quit", app.go_title, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+func realm_result(r: Realm) -> void:
+	var win := r.out == Realm.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 30); back = app.go_title; var l := Ui.label(Tx.t("r_" + end), 190, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("r_why_%s_%s" % [r.why, end]), 56, Ui.PAPER))
+	if win: l.add_child(Glory.new())
+	var secs := int(r.clock()); var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0
+	for v: Array in [["time", "%d:%02d" % [secs / 60, secs % 60]], ["kills", str(r.kills)], ["r_mined", str(int(r.side[0].mined))]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
+	gap(30); box.add_child(_btn(Tx.t("r_again"), app.go_realm.bind(r.brain.who), "main", Vector2(760, 170), 70)); box.add_child(_btn(Tx.t("quit"), app.go_title, "plain", Vector2(760, 150), 60))
 ## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
 const BOOK := [["sally", "book_go", "book_prize", "book_home", "book_rally"], ["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
 func book(from_pause: bool) -> void:

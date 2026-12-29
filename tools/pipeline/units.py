@@ -162,6 +162,16 @@ def general():
     ck=mod(Part(V,F,'cape',None,70),('SOLIDIFY',dict(thickness=.012,offset=1))); t=np.clip((1.43-ck.V[:,2])/1.0,0,1); W=np.zeros((len(ck.V),len(BONES))); l=1/(1+np.exp(-ck.V[:,0]*14)); W[:,B['chest']]=np.clip(1-1.7*t,0,1); r=1-W[:,B['chest']]; W[:,B['hips']]=r*(1-.45*t); W[:,B['th_l']]=r*.45*t*l; W[:,B['th_r']]=r*.45*t*(1-l); ck.W=W; P.append(ck)
     gl=[tube([(0,0,-.62),(0,0,.80)],[.017,.017],'wood',8),tube([(0,0,-.66),(0,0,-.58)],[.012,.024],'gold',8),tube([(0,0,.74),(0,0,.84)],[.026,.030],'gold',8),plate([(-.030,.82),(-.050,.98),(-.030,1.20),(.050,1.42),(.045,1.20),(.105,1.08),(.075,.98),(.035,.92),(.030,.82)],.026,'steel',.45)]
     P+=prop(gl,'r'); M=dict(skin=dict(SKIN,col=(.70,.50,.39)),eye=EYE,brow=BROW,dark=DARK,mail=dict(MAIL,col=(.36,.36,.38)),plate=dict(STEEL,col=(.30,.29,.31),rough=.38,wear=(.85,.80,.74),wearw=1.4),gold=GOLD,red=RED,cape=dict(RED,col=(.46,.05,.06),wearw=.5),plume=dict(RED,col=(.50,.08,.06)),dsteel=DSTEEL,dleath=DLEATH,wood=dict(WOOD,col=(.24,.12,.09)),steel=STEEL); return P,M,C.general(.8),1.0
+def peasant(): # a villager of the strategy mode: smock, rolled sleeves, apron, straw hat, and one mattock that serves for earth, timber and ore
+    seat(.030,.030); bd=Body(.1); P=[bd.fix(bd.shell(headp,0,'skin',420)),*eyes(bd),bd.shell(either(torso(.80,1.46,0),arm(-.3,.56)),lambda V:.018+.006*(V[:,2]<1.05),'red',820,5,.0,.0026),
+      skirt(.965,.66,.188,.272,'red',9,.020,30,5),bd.shell(leg(.32,.92),tuck(.010),'trou',420,4),*boots(bd,'dleath',.24),*belt(bd,.965,.190,'dleath','steel',.036),bd.shell(arm(.54,1.02),.0005,'skin',300)]
+    ap=bd.shell(lambda V,W:torso(.80,1.30,.30)(V,W)&(V[:,1]<-.02)&(abs(V[:,0])<.17),.034,'leath',240,8); P.append(ap)
+    for s in 'rl': P+=[band(s,.10,.20,.066,.064,'cream'),*fist(s,'skin'),band(s,.10,.62,.066,.062,'cream','sh')]
+    hat=[(1.10,.02),(1.45,-.035),(2.05,-.10),(2.10,-.085),(1.50,-.005),(1.14,.055),(1.10,.35),(.98,.66),(.70,.86),(.30,.93),(.03,.94)]; P+=[helm([(r,z*.112) for r,z in hat],'straw',22),helm([(1.15,.052*.112),(1.19,.06*.112),(1.17,.24*.112),(1.12,.25*.112)],'red')]
+    sc=rev([(.120,1.425),(.142,1.450),(.136,1.485),(.108,1.500)],'cream',16,1,.95); sc.V[:,1]+=.010; P.append(sc.bone('chest'))
+    tl=[tube([(0,0,-.40),(0,0,.56)],[.015,.017],'wood',7),plate([(.0,-.030),(.10,-.034),(.20,-.075),(.215,-.055),(.13,.018),(.0,.030)],.034,'steel',.5),plate([(-.0,-.030),(-.12,-.045),(-.19,-.050),(-.19,.030),(-.12,.020),(.0,.030)],.026,'dsteel',.5),tube([(0,0,-.045),(0,0,.045)],[.027,.027],'dsteel',8)]
+    for q in tl[1:]: q.V+=[0,0,.50]
+    P+=prop(tl,'r'); M=dict(skin=dict(SKIN,col=(.68,.46,.34),dirt=.25),eye=EYE,brow=BROW,dark=DARK,red=RED,trou=TROU,dleath=DLEATH,leath=dict(LEATH,col=(.40,.27,.16)),cream=CREAM,steel=STEEL,dsteel=DSTEEL,wood=WOOD,straw=dict(col=(.72,.56,.28),tex='poly_wool_herringbone',scale=7,rough=.9,bump=.7,wear=(.88,.76,.48),wearw=.5)); return P,M,C.peasant(.85),1.0
 def run(name,out,sh=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); P,M,cl,_=globals()[name]()
     for p in P: assert len(p.F),(name,p.mat)

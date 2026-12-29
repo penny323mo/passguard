@@ -1,0 +1,84 @@
+class_name RealmHud extends Control
+## What the strategy mode shows over the field: the store, the walls, the training cards, the age and the horn. Redrawn only when something in it has changed.
+var w: Arena; var r: Realm; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var down := ""; var choosing := false; var key := []; var k := 1.0; var turned := false; var t := 0.0; var aim: Aim; var top := 34.0; var low := 30.0
+const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "catapult", "giant"]
+const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "way_swift", "market": "spoil_chest", "foundry": "card_catapult", "drill": "way_blade"}
+func _init(a: Arena) -> void:
+	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(btn); add_child(quick)
+	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
+func _ready() -> void: _lay()
+func _lay() -> void:
+	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.2); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale
+	var edge := Platform.sides() * size.x; btn.position = Vector2(size.x - 24.0 - edge.y - 112.0 * k, top); quick.position = btn.position + (Vector2(0, 124.0 * k) if not turned else Vector2(-126.0 * k, 0)); key = []; queue_redraw()
+func say(s: String, secs: float, bad := false) -> void: line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
+func pressed(s: String) -> void: down = s
+# ---- where things are
+func card(i: int) -> Rect2:
+	if turned: var cw := 176.0 * k; var ch := 262.0 * k; var x := size.x - 30.0 - Platform.sides().y * size.x - cw * 2.0 - 14.0; return Rect2(x + (i % 2) * (cw + 14.0), size.y - low - (4 - i / 2) * (ch + 12.0), cw, ch)
+	var span := 1206.0 * k; var cw := (span - 40.0 - 6 * 9.0) / 7.0; return Rect2((size.x - span) * 0.5 + 20.0 + i * (cw + 9.0), size.y - low - 236.0 * k, cw, 236.0 * k)
+func medal(right: bool) -> Rect2:
+	var d := 158.0 * k; var x0 := (size.x - 1206.0 * k) * 0.5 + 24.0
+	if turned: x0 = 30.0 + Platform.sides().x * size.x; return Rect2(x0, size.y - low - (d + 60.0 * k) * (1.0 if right else 2.0), d, d)
+	return Rect2(size.x - x0 - d if right else x0, card(0).position.y - d - 66.0 * k, d, d)
+func choice(i: int) -> Rect2: var cw := 520.0 * minf(k, 1.5); return Rect2(size.x * 0.5 + (i - 1) * (cw + 20.0) + 10.0, size.y * 0.40, cw, 400.0 * minf(k, 1.5))
+func over(p: Vector2) -> String:
+	if choosing: for i in 2: if choice(i).has_point(p): return "mark_" + String(r.R.ages[r.side[0].age - 1].marks[i])
+	for i in 7: if card(i).grow(4).has_point(p): return KINDS[i]
+	if medal(false).grow(14).has_point(p): return "rise"
+	if medal(true).grow(14).has_point(p): return "all"
+	return ""
+func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
+# ---- drawing
+func _process(dt: float) -> void:
+	t += dt; line_t -= dt; line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, top + 150.0 * k); quick.t = "×%d" % w.speed
+	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, _idle() >= 0 and fmod(t, 1.0) < 0.5]
+	if now != key: key = now; queue_redraw(); quick.queue_redraw()
+	aim.visible = w.held >= 0 or w.horn; if aim.visible: aim.queue_redraw()
+func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
+func _idle() -> int:
+	for i in r.squads.size(): if not r.squads[i].dead and r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.PEASANT and r.squads[i].node < 0: return i
+	return -1
+func _pic(n: String, at: Rect2, c := Color.WHITE) -> void: var a := Ui.art(PICS.get(n, n)); if a: draw_texture_rect(a, at, false, c)
+func _draw() -> void:
+	var S: Dictionary = r.side[0]; var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := btn.position.x - x0 - 14.0 if not turned else 900.0 * k
+	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); var cell := wide * 0.225
+	for i in 3: _pic(Realm.STOCK[i], Rect2(x0 + 14.0 + i * cell, top + 12.0 * k, 88.0 * k, 88.0 * k)); draw_string(Ui.sans, Vector2(x0 + 104.0 * k + i * cell, top + 72.0 * k), str(int(S.stock[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(50 * k), Ui.PAPER)
+	var full := r.count(0) + r.waiting(0) >= int(r.R.most); Ui.text(self, Ui.sans, "%d/%d" % [r.count(0), int(r.R.most)], Vector2(x0 + wide * 0.765, top + h * 0.5), int(44 * k), Color("ffb09a") if full else Ui.PAPER); Ui.text(self, Ui.serif, Tx.t("r_age_%d" % S.age), Vector2(x0 + wide * 0.91, top + h * 0.5), int(44 * k), Ui.GOLD)
+	for s in 2: # the walls, over each keep
+		var p := spot(0, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k), float(r.side[s].hp) / float(r.R.keep.hp), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
+		if s: Ui.text(self, Ui.serif, Tx.t("r_age_%d" % r.side[1].age), p + Vector2(0, 40.0 * k), int(32 * k), Color("ffc9b8"), 8)
+	for s in 2:
+		if r.hold[s] <= 0.0: continue
+		var c := Vector2(size.x * 0.5, spot(0, 9.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / float(r.R.site.win), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(float(r.R.site.win) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
+	for i in 7: _card(i, S)
+	_medal(medal(false), "drill" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.R.ages[S.age - 1].cost) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
+	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()
+	if idle >= 0 and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
+	if line_t > 0.0: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, top + 150.0 * k - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
+	if choosing: _choose(S)
+func _medal(q: Rect2, pic: String, name_: String, glow: bool, part: float, gone: bool) -> void:
+	var c := q.get_center(); var rr := q.size.x * 0.5; Ui.disc(self, c, rr + 5.0, Color(0, 0, 0, 0.55)); Ui.disc(self, c, rr, Ui.GOLD if glow else Color(0.42, 0.34, 0.2)); Ui.disc(self, c, rr * 0.90, Color("1b2740") if not glow else Color("2b4470")); var s := rr * 1.42; _pic(pic, Rect2(c - Vector2.ONE * s * 0.5, Vector2.ONE * s), Color(1, 1, 1, 0.35 if gone else 1.0))
+	if part > 0.0: draw_arc(c, rr * 0.95, -PI * 0.5, -PI * 0.5 + TAU * part, 40, Color("ffe39a"), 10.0 * k, true)
+	Ui.text(self, Ui.serif, name_, c + Vector2(0, rr + 28.0 * k), int(40 * k), Ui.GOLD if glow else Ui.PAPER, 10)
+func _card(i: int, S: Dictionary) -> void:
+	var what := KINDS[i]; var q := card(i); var P: Dictionary = r.R.train[what]; var shut: bool = S.age < int(P.age); var cost := r.price(0, what); var poor := r.lacks(0, cost) != ""; var f := q.size.x / 155.0; var tone := Color(0.42, 0.43, 0.48) if shut else (Color(0.70, 0.70, 0.74) if poor or down == what else Color.WHITE)
+	Ui.frame(self, "fr_plain", q, tone, 26.0 * f); var s := q.size.x * 0.98; _pic(what, Rect2(q.position.x + (q.size.x - s) * 0.5, q.position.y + 2.0 * f, s, s), Color(tone, 0.55 if shut else 1.0)); Ui.text(self, Ui.serif, Tx.t("r_" + what), q.position + Vector2(q.size.x * 0.5, 164.0 * f), int(36 * f), Ui.PAPER if not shut else Ui.MUTED, 8)
+	if shut: Ui.text(self, Ui.sans, Tx.t("r_age_%d" % int(P.age)), q.position + Vector2(q.size.x * 0.5, 206.0 * f), int(28 * f), Ui.MUTED); return
+	var l := []; for j in 3: if cost[j] > 0: l.append(j)
+	for j in l.size(): var x := q.position.x + q.size.x * (0.27 + 0.48 * j if l.size() > 1 else 0.5); var no: bool = S.stock[l[j]] < cost[l[j]]; _pic(Realm.STOCK[l[j]], Rect2(x - 38.0 * f, q.position.y + 187.0 * f, 36.0 * f, 36.0 * f)); Ui.text(self, Ui.sans, str(int(cost[l[j]])), Vector2(x + 16.0 * f, q.position.y + 206.0 * f), int((28 if cost[l[j]] < 100 else 24) * f), Color("ff9c86") if no else Ui.PAPER)
+	var n := r.waiting(0, what); var row: Array = S.line["peasant" if what == "peasant" else "army"]
+	if n > 0: Ui.disc(self, q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), 25.0 * f, Ui.RED); Ui.text(self, Ui.sans, str(n), q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), int(34 * f), Color.WHITE)
+	if not row.is_empty() and row[0].what == what: Ui.gauge(self, Rect2(q.position.x + 12.0 * f, q.position.y + 134.0 * f, q.size.x - 24.0 * f, 9.0 * f), _part(row), Ui.GOLD, 2.0)
+func _choose(S: Dictionary) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.45)); var a: Dictionary = r.R.ages[S.age - 1]; var f := minf(k, 1.5); Ui.text(self, Ui.serif, Tx.t("r_rise_head", Tx.t("r_age_%d" % (S.age + 1))), Vector2(size.x * 0.5, choice(0).position.y - 130.0 * f), int(60 * f), Ui.PAPER, 14)
+	var c := Vector2(size.x * 0.5 - 170.0 * f, choice(0).position.y - 56.0 * f)
+	for j in 3: if a.cost[j] > 0: _pic(Realm.STOCK[j], Rect2(c.x, c.y - 32.0 * f, 64.0 * f, 64.0 * f)); Ui.text(self, Ui.sans, str(int(a.cost[j])), c + Vector2(115.0, 0) * f, int(46 * f), Color("ff9c86") if S.stock[j] < a.cost[j] else Ui.PAPER, 8); c.x += 200.0 * f
+	for i in 2: var m: String = a.marks[i]; var q := choice(i); Ui.frame(self, "fr_gold" if false else "fr_plain", q, Color(0.7, 0.7, 0.74) if down == "mark_" + m else Color.WHITE); _pic(m, Rect2(q.get_center().x - 105.0 * f, q.position.y + 16.0 * f, 210.0 * f, 210.0 * f)); Ui.text(self, Ui.serif, Tx.t("r_" + m), q.position + Vector2(q.size.x * 0.5, 258.0 * f), int(56 * f), Ui.GOLD); var parts := Ui.even(Tx.t("r_" + m + "_d"), 12).split("\n"); for j in parts.size(): Ui.text(self, Ui.sans, parts[j], q.position + Vector2(q.size.x * 0.5, (312.0 + j * 42.0) * f), int(34 * f), Ui.PAPER)
+class Aim extends Control: ## the order being given: a string of lights from the men to the place, and what will be done there
+	var h: RealmHud
+	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var w := h.w; if h.over(w.finger) != "" and w.horn: return
+		var g := w.goal(w.finger); var to := h.spot(g.x, g.y); var from := h.medal(true).get_center() if w.horn else h.spot(w.r.centre(w.held).x, w.r.centre(w.held).y, 0.3); if to.distance_to(from) < 60.0: return
+		for i in 16: var u := fposmod(i / 16.0 + h.t * 0.35, 1.0); var a := minf(minf(u, 1.0 - u) * 7.0, 1.0); var p := from.lerp(to, u) + Vector2(0, -90.0 * sin(u * PI)); Ui.disc(self, p, 12.0 * h.k, Color(0.03, 0.05, 0.08, 0.5 * a)); Ui.disc(self, p, 8.0 * h.k, Color(0.55, 0.85, 1.0, a))
+		Ui.text(self, Ui.serif, Tx.t(w.aim(g)), to + Vector2(0, -78.0 * h.k), int(54 * h.k), Ui.GOLD, 14)

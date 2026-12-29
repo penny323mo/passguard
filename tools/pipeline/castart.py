@@ -1,6 +1,6 @@
 """Cards, foes and commanders, path traced from the game's own soldiers. blender -b --factory-startup --python castart.py -- <built soldiers dir> <out dir> [only] [samples]"""
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); A0=sys.argv[sys.argv.index('--')+1:]; ONLY=A0[2] if len(A0)>2 else ''; SP=int(A0[3]) if len(A0)>3 else 96; sys.argv=sys.argv[:sys.argv.index('--')+1]+A0[:2]; from rt import *; import heads as HD
-AIR[0]=False; PI=math.pi; SC=dict(archer=.56,guard=.56,lancer=.56,light=.56,axe=.585,giant=.93,general=.86) # as in data/balance.json
+AIR[0]=False; PI=math.pi; SC=dict(archer=.56,guard=.56,lancer=.56,light=.56,peasant=.56,axe=.585,giant=.93,general=.86) # as in data/balance.json
 # name, size, [unit, x, depth, yaw, clip, frame], eye, target, fov, wearing blue
 J=[('card_hero',512,512,[('archer',0,0,2.5,'attack',12)],(0,1.05,3.2),(.10,.62),21.5,1),
 ('card_archer',512,512,[('archer',-.42,.10,2.6,'attack',13),('archer',.42,.10,2.6,'attack',11),('archer',0,.42,2.6,'attack',12)],(0,1.25,3.6),(.10,.50),21,1),
@@ -9,6 +9,7 @@ J=[('card_hero',512,512,[('archer',0,0,2.5,'attack',12)],(0,1.05,3.2),(.10,.62),
 ('foe_light',384,384,[('light',0,0,2.6,'attack',6)],(0,.95,3),(.10,.56),19.5,0),('foe_axe',384,384,[('axe',0,0,2.7,'attack',7)],(0,.95,3),(0,.60),20,0),
 ('foe_giant',384,384,[('giant',0,0,2.7,'attack',18)],(0,1.5,4.6),(0,.98),23,0),('foe_general',384,384,[('general',0,0,2.6,'idle',0)],(0,1.4,4.4),(0,.98),22.5,0),
 ('card_light',512,512,[('light',-.42,.10,2.6,'attack',6),('light',.42,.10,2.6,'attack',8),('light',0,.42,2.6,'attack',7)],(0,1.25,3.6),(.10,.50),21,1),
+('card_peasant',512,512,[('peasant',0,0,2.55,'attack',3)],(0,1.05,3),(-.02,.66),15.5,1),
 ('card_axe',512,512,[('axe',0,0,2.7,'attack',7)],(0,.95,3),(0,.60),21,1),('card_giant',512,512,[('giant',0,0,2.7,'attack',18)],(0,1.5,4.6),(0,.98),23,1),('card_general',512,512,[('general',0,0,2.6,'idle',0)],(0,1.4,4.4),(0,.98),22.5,1),
 ('red_archer',384,384,[('archer',0,0,2.6,'attack',13)],(0,.95,3),(.10,.56),20,0),('red_guard',384,384,[('guard',0,0,2.9,'brace',9)],(.3,.95,3),(0,.54),20,0),('red_hero',384,384,[('archer',0,0,2.5,'attack',12)],(0,1.05,3.2),(.10,.62),21.5,0),
 ('lead_huo',512,640,[('general',0,0,2.75,'idle',0)],(0,1.45,4.0),(0,1.16),17.5,1),('lead_su',512,640,[('archer',0,0,2.5,'attack',12)],(0,1.0,3.0),(.05,.78),17,1),('lead_yue',512,640,[('giant',0,0,2.8,'idle',6)],(0,1.6,4.2),(0,1.18),19,1)]
@@ -20,7 +21,7 @@ for n,w,h,U_,eye,tg,fov,blue in J:
         def stand(o,x=x,d=d,yaw=yaw,sc_=sc_): o.location=(-x,-d,0); o.rotation_euler=(0,0,yaw-PI); o.scale=(sc_,)*3
         stand(o)
         if 1:
-            HD.behead(o,u); few=len(U_)>1; HD.head(u,HD.bones(u,clip,f),stand,beard=dict(general='full',giant='full',axe='full',light='short',guard='short',lancer='short').get(u,''),brow=dict(archer=.7,general=1.5,axe=1.3).get(u,1.),lod=.5 if few else 1.)
+            HD.behead(o,u); few=len(U_)>1; HD.head(u,HD.bones(u,clip,f),stand,beard=dict(general='full',giant='full',axe='full',light='short',guard='short',lancer='short',peasant='short').get(u,''),brow=dict(archer=.7,general=1.5,axe=1.3).get(u,1.),lod=.5 if few else 1.)
         m=o.modifiers.new('w','WELD'); m.merge_threshold=.0006; m=o.modifiers.new('s','SUBSURF'); m.levels=m.render_levels=1
     big=1.7 if eye[1]>1.35 else 1.
     def area(at,to,size,e,c):

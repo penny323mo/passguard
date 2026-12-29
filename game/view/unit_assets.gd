@@ -8,7 +8,7 @@ var lods: Array[ArrayMesh] = []; var tex: ImageTexture; var tris: Array[int] = [
 static func all(bones := false) -> Array:
 	var a := []
 	for n in Sim.NAMES: a.append(null if n == "catapult" else (a[0] if n == "hero" else UnitAssets.new(n, bones)))
-	return a
+	a.append(UnitAssets.new("peasant", bones) if FileAccess.file_exists("res://assets/units/peasant_anim.bin") else a[Sim.Kind.LIGHT]); return a
 
 func _init(n: String, bones := false) -> void:
 	name = n; var b := "res://assets/units/%s" % n; var f := FileAccess.open(b + "_anim.bin", FileAccess.READ); rows = f.get_32(); nb = f.get_32(); data = f.get_buffer(rows * nb * 48).to_float32_array()

@@ -21,6 +21,7 @@ func _ready() -> void:
 	herald = Herald.new(); layer.add_child(herald); menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	if arg.has("tour"): add_child(Tour.new(self, arg))
+	elif arg.has("realm"): go_realm(arg.realm if arg.realm != "1" else "boom")
 
 const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
 var herald: Herald; var expected := 0.0; var heard := 0.0; var falls := 0.0; var stir := 0.0; var uproar := 0.0; var tread := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
@@ -64,6 +65,7 @@ func open_war() -> void: # a save from before the campaign keeps every city its 
 func keep_war() -> void: if not arg.has("tour"): _store()
 func may_enter(id: String) -> bool: return (war.s.held.size() >= Campaign.STAND_NEEDS if id[0] == "E" else war.open(id)) or arg.has("all") # ?all=1 is for tests
 func _menu() -> void:
+	if arena: arena.queue_free(); arena = null; crowd.mixed = false
 	get_viewport().disable_3d = false; at = At.MENU; held = -1; casting = false; laying = false; machines.aim(-1); _lit(-1)
 	if hud: hud.queue_free(); hud = null
 	_sides(false); _frame()
@@ -113,6 +115,13 @@ func toggle(k: String) -> void:
 func _calm() -> void: crowd.calm(opt.flash); fx.calm(opt.flash)
 func _store() -> void: Platform.store_save(save.pack())
 
+# ------------------------------------------------------------ the strategy mode has a scene of its own: view/arena.gd
+var arena: Arena
+func go_realm(foe := "boom", from := "") -> void:
+	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe)
+	if r == null: go_title(); return
+	_menu(); show_bot = null; low = 0.0; menus.close(); arena = Arena.new(self, r); add_child(arena)
+static func _realm_conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json"))
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
 	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); env.weather("mist" if b.army.get("trait", "") == "fog" else BattleEnv.hour(b.id, int(b.stage.get("seed", 0)))); sfx.weather(env.mood); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); litter.clear(); litter.ground(env.noise); litter.attack = env.attack; acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
@@ -187,12 +196,14 @@ func _exit_tree() -> void:
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT or w == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if arena: arena.pause()
 		if hud and not arg.has("tour"): pause_battle()
 	elif w == NOTIFICATION_WM_GO_BACK_REQUEST and menus and menus.back.is_valid(): menus.back.call()
 
 func _process(dt: float) -> void:
 	if b == null: return
 	_pace(dt)
+	if arena: return
 	if arg.has("probe"): Platform.probe(JSON.stringify(_probe()))
 	var hd := Platform.hides()
 	if (dt > 1.0 and at == At.BATTLE or hd != hides) and not arg.has("tour"): pause_battle() # the page was asleep or hidden

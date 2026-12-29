@@ -1,0 +1,100 @@
+"""The valley of the strategy mode as its camera sees it: two keeps, corn, woods, gold and three rings of stones.
+blender -b --factory-startup --python vale.py -- <units dir> <out dir> [scale%] [samples] vale def <tall|wide> [look]
+Same light, materials and output as field.py, whose parts it borrows; fieldpack.py packs the result."""
+import sys,os; D_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D_)
+src=open(D_+'/field.py').read(); cut=lambda a,b: src[src.index(a):src.index(b)]
+s_=cut('import rt','# ---- the ground'); i=s_.index("TALL=VIEW=='tall'"); j=s_.index('\n',i)
+s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,21.8,11.2]) if TALL else np.array([0,17.2,6.7]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
+s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=9.6 if TALL else 24.; z0,z1=-23.,4.")
+exec(s_.replace("KIND=='forest'","True")); KIND='vale'
+sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=16.
+SITES=[(-2.6,8.8),(0.,8.),(2.6,7.2)]; KEEP=[(0.,.25),(0.,L_-.25)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-2.7,2.3)]),both([(2.8,2.3)]),both([(3.,5.)])
+def seg(X,D,a,b): a,b=np.array(a),np.array(b); v=b-a; t=np.clip(((X-a[0])*v[0]+(D-a[1])*v[1])/(v@v),0,1); return np.hypot(X-a[0]-t*v[0],D-a[1]-t*v[1])
+PATHS=[((0,1.),(0,15.)),((0,2.6),(-2.7,2.6)),((0,2.6),(2.8,2.6)),((0,13.4),(2.7,13.4)),((0,13.4),(-2.8,13.4)),((2.8,2.6),(3,5)),((-2.8,13.4),(-3,11)),((0,4.6),(2.6,7.2)),((0,4.8),(-2.6,8.8)),((0,11.4),(-2.6,8.8)),((0,11.2),(2.6,7.2))]
+def bare(X,Z): # 1 on trodden earth, 0 in the grass
+    D=-Z; wob=fbm(X+90,Z+90,21,5,.5)*.55+fbm(X+90,Z+90,22,4,1.7)*.25; b=np.zeros_like(X)
+    for k,(a,c) in enumerate(PATHS): w=.55 if k==0 else .26; b=np.maximum(b,(1-sm(w*.45,w*1.5,seg(X,D,a,c)+wob*.5))*(1. if k==0 else .75))
+    for x,d in SITES: b=np.maximum(b,1-sm(.85,1.35,np.hypot(X-x,D-d)+wob*.5))
+    for x,d in GOLD+WOOD: b=np.maximum(b,.8*(1-sm(.6,1.25,np.hypot(X-x,D-d)+wob*.6)))
+    for x,d in KEEP: b=np.maximum(b,1-sm(1.6,2.7,np.hypot((X-x)*.85,D-d)+wob*.7))
+    return b
+def ground():
+    st=.04 if TALL else .08; xs=np.arange(-half,half+st,st); zs=np.arange(z0,z1+st,st); X,Z=np.meshgrid(xs,zs); X=X.ravel(); Z=Z.ravel(); b=bare(X,Z); gr=1-sm(.25,.62,b); soil=sm(.12,.5,b)*(1-sm(.75,1.,b)); lump=fbm(X+90,Z+90,24,6,.9); foot=np.clip(-fbm(X+90,Z+90,25,3,3.2),0,1)*(1-gr); rut=sum(np.exp(-((X-.10*np.sin(Z*.55)-q)/.075)**2) for q in(-.34,.34))*np.clip(fbm(X+40,Z+40,31,4,.35)*2.2+.55,0,1)*(np.abs(-Z-8)<6.6)
+    plot=np.zeros_like(X)
+    for x,d in CORN: q=np.maximum(np.abs(X-x)/.78,np.abs(-Z-d)/.66); plot=np.maximum(plot,1-sm(.94,1.06,q))
+    furrow=np.sin((X)*2*math.pi/.16)*plot; gr=gr*(1-plot); soil=np.maximum(soil*(1-plot),plot)
+    h=gr*.05+sm(4.2,7.,np.abs(X))*.4+lump*(.02+.10*gr)-rut*.035-foot*.02+furrow*.028+fbm(X+7,Z+3,26,4,6.)*.010; n=len(xs); m=len(zs); i=(np.arange(m-1)[:,None]*n+np.arange(n-1)).ravel(); F=np.c_[i,i+n,i+n+1,i+1]
+    me=bpy.data.meshes.new('g'); me.from_pydata(np.c_[X,-Z,h].tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); at=me.color_attributes.new('mix','FLOAT_COLOR','POINT'); wear=np.clip(.5+fbm(X+90,Z+90,27,6,.35)*.9,0,1); at.data.foreach_set('color',np.c_[soil,gr,np.clip(rut*.6+foot*.9,0,1),wear].ravel().astype('f4')); o=bpy.data.objects.new('g',me); col.objects.link(o)
+    return o
+g_=cut('    mt,t,bs=new(\'ground\')','ground()\nH_=').replace("KIND=='forest'","True").replace("(.95,1.12,.62)","(.62,.84,.44)").replace("(.85,.80,.70)","(.66,.70,.52)"); src_g='def dress(o):\n'+g_; exec(src_g); dress(ground())
+H_=lambda x,z: float(np.interp(abs(x),[4.2,7.],[0,.4]))+.02
+exec(cut('# ---- scanned plants','stones=kit(')); stones=kit('rock_moss_set_01',1.)+kit('rock_moss_set_02',1.); boul=kit('namaqualand_boulder_02',1.); grass=kit('grass_medium_01',1.); fern=kit('fern_02',1.); bush=kit('shrub_02',1.)+kit('shrub_04',1.); trees=kit('tree_small_02',1.); trees2=kit('island_tree_02',1.); sears=kit('searsia_lucida',1.); dim(grass,(1.05,1.2,.70)); dim(fern+bush,(1.05,1.2,.80)); dim(trees+trees2+sears,(1.15,1.28,.80))
+one=lambda x,z: float(bare(np.array([x]),np.array([z]))[0]); near=lambda x,d,l,r: any(math.hypot(x-a,d-b)<r for a,b in l)
+area=(z1-z0)*2*half
+for _ in range(int(area*(120 if TALL else 60))): # grass, thin where men walk
+    x=g.uniform(-half,half); z=g.uniform(z0,z1); b=one(x,z); q=.75*(1-min(1.,b*1.7))**2
+    if near(x,-z,CORN,.95) or near(x,-z,KEEP,1.5): continue
+    if g.random()<q and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.09,.22)*(1.5 if abs(x)>4.4 else 1.))
+for _ in range(int(area*(6 if TALL else 4))): x=g.uniform(-half,half); z=g.uniform(z0,z1); put(stones[g.integers(len(stones))],x,z,.02+.05*g.random()**3,tilt=.8)
+for z in np.arange(z0,z1,.40): # hedge and boulders where the field ends
+    for sd in(-1,1): x=sd*(4.45+abs(g.normal())*.35); o=(fern if g.random()<.5 else bush); put(o[g.integers(len(o))],x,z+g.uniform(-.2,.2),g.uniform(.35,.75)); g.random()<.25 and put(boul[0] if g.random()<.5 else stones[g.integers(len(stones))],sd*(4.35+abs(g.normal())*.3),z,g.uniform(.25,.6),tilt=.3)
+def tree(x,z,s): T=[trees,trees2,sears][int(g.choice([0,1,2],p=[.5,.2,.3]))]; put(T[g.integers(len(T))],x,z,s,tilt=.05)
+for z in np.arange(z0-2,z1+1,1.25):
+    for sd in(-1,1):
+        r=5.3; k=0
+        while r<half+2.5: tree(sd*(r+g.uniform(-.25,.35)),z+g.uniform(-.5,.5)+(k%2)*.7,g.uniform(1.7,2.3)*(1.12 if k else .85)); r+=1.4; k+=1
+for z in np.arange(-22.5,-17.6,1.2): # and behind the far keep
+    for x in np.arange(-5,5.1,1.3): tree(x+g.uniform(-.3,.3),z,g.uniform(1.7,2.2))
+for x in np.arange(-5,5.1,1.2): tree(x,2.9+g.uniform(-.2,.6),g.uniform(1.4,1.9)) if abs(x)>1.8 else None
+# ---- what the peasants work at
+corn=[]
+for o in grass: q=o.copy(); q.data=o.data.copy(); q.data.materials.clear(); m=plain_=bpy.data.materials.get('corn')
+if not m: m,t_,b_=new('corn'); b_.inputs['Base Color'].default_value=(.62,.40,.10,1); b_.inputs['Roughness'].default_value=.8; b_.inputs['Subsurface Weight'].default_value=.15
+for o in grass: q=o.copy(); q.data=o.data.copy(); q.data.materials.clear(); q.data.materials.append(m); corn.append(q); col.objects.link(q)
+exec(cut('# ---- masonry','K=parts(').replace("KIND=='forest'","True"))
+gold_,_,b_=new('ore'); b_.inputs['Base Color'].default_value=(.90,.56,.13,1); b_.inputs['Metallic'].default_value=1.; b_.inputs['Roughness'].default_value=.34
+def box(x,y,z,a,b,c,mat,rot=0.,bev=.012): # middle of the foot, half width, height, half depth; game axes
+    P=[(sx*a,sz*c,h_) for h_ in(0,b) for sx,sz in((-1,-1),(1,-1),(1,1),(-1,1))]; o=mesh('b',P,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],mat,False); o.location=G(x,y,z); o.rotation_euler=(0,0,rot); q=o.modifiers.new('b','BEVEL'); q.width=bev; q.segments=2; return o
+def log(a,b,r,mat): a,b=Vector(G(*a)),Vector(G(*b)); d=b-a; n=14; V=[(math.cos(i*math.tau/n)*r,math.sin(i*math.tau/n)*r,h_) for h_ in(0,d.length) for i in range(n)]; o=mesh('log',V,[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]+[tuple(range(n))[::-1],tuple(range(n,2*n))],mat,False); o.location=a; o.rotation_euler=d.to_track_quat('Z','Y').to_euler(); return o
+bark=surface('bark','brown_leather',1.4,(.55,.45,.36),1.2); cutw=plain('cutw',(.42,.27,.14),.8)
+for x,d in CORN:
+    for u in np.arange(-.70,.71,.08):
+        for v in np.arange(-.58,.59,.10): put(corn[g.integers(len(corn))],x+u+g.normal()*.012,-(d+v+g.normal()*.02),g.uniform(.20,.29),y=.02,tilt=.10)
+    for s1 in(-1,1):
+        for v in np.arange(-.72,.73,.36): log((x+s1*.90,0,-(d+v)),(x+s1*.90,.26,-(d+v)),.022,bark)
+        for h_ in(.10,.20): log((x+s1*.90,h_,-(d-.74)),(x+s1*.90,h_+g.normal()*.01,-(d+.74)),.014,bark)
+for x,d in WOOD:
+    for a_,r_ in((.3,.18),(1.9,.34),(3.4,.30),(4.9,.33)): T=(trees,sears)[int(g.random()<.4)]; put(T[g.integers(len(T))],x+math.cos(a_)*r_,-(d+math.sin(a_)*r_),g.uniform(1.15,1.45))
+    for k in range(5): a_=k*1.26+.6; log((x+math.cos(a_)*.62,0,-(d+math.sin(a_)*.62)),(x+math.cos(a_)*.62,.07,-(d+math.sin(a_)*.62)),.055,bark); log((x+math.cos(a_)*.62,.068,-(d+math.sin(a_)*.62)),(x+math.cos(a_)*.62,.074,-(d+math.sin(a_)*.62)),.050,cutw)
+    sd=1 if x>0 else -1; [log((x-sd*1.05+(k%3)*.10*sd+(k//3)*.05*sd,.05+(k//3)*.085,-(d-.25)),(x-sd*1.05+(k%3)*.10*sd+(k//3)*.05*sd,.05+(k//3)*.085,-(d+.28)),.048,bark) for k in range(5)]
+for x,d in GOLD:
+    for a_,r_,s2 in((0,0,.95),(1.2,.36,.6),(3.3,.38,.66),(5.,.36,.5)): put(boul[0],x+math.cos(a_)*r_,-(d+math.sin(a_)*r_),s2,y=-.05,tilt=.4)
+    for _ in range(46): a_=g.random()*math.tau; r_=.12+.42*g.random(); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.022+.030*g.random(),location=G(x+math.cos(a_)*r_,.10+.34*(1-r_/.6)+.05*g.random(),-(d+math.sin(a_)*r_)),rotation=(g.random()*6,g.random()*6,0)); o=bpy.context.object; o.scale=(1,1.3,.8); o.data.materials.append(gold_)
+for x,d in SITES: # a ring of old stones round a paved floor
+    for k in range(150):
+        r_=.80*math.sqrt(g.random()); a_=g.random()*math.tau; box(x+math.cos(a_)*r_,-.05,-(d+math.sin(a_)*r_),.06+.05*g.random(),.065,.05+.05*g.random(),pave,g.random()*3,.01)
+    for k in range(9): a_=k*math.tau/9+.2; o=box(x+math.cos(a_)*1.02,-.05,-(d+math.sin(a_)*1.02),.075,.22+.10*g.random(),.055,stone,a_,.022); o.rotation_euler=(g.normal()*.08,g.normal()*.08,a_)
+# ---- the keeps: a low square castle, open to the field; ours in blue tiles, theirs in red
+def wall(x0,d0,x1,d1,h_,w=.11):
+    v=Vector((x1-x0,d1-d0)); n=v.length; a_=math.atan2(v.y,v.x); box((x0+x1)/2,-.05,-(d0+d1)/2,n/2,h_+.05,w,stone,a_); k=max(2,int(n/.17))
+    for q in range(k): t_=(q+.5)/k; [box(x0+v.x*t_-math.sin(a_)*s*(w-.03),h_,-(d0+v.y*t_+math.cos(a_)*s*(w-.03)),n/k*.27,.10,.03,stone,a_,.008) for s in(-1,1)]
+    box((x0+x1)/2,h_*.98,-(d0+d1)/2,n/2,.02,w*.75,pave,a_)
+def tower(x,d,r_,h_,mat,roof=True):
+    n=20; ring=lambda R_,z: [(math.cos(i*math.tau/n)*R_,math.sin(i*math.tau/n)*R_,z) for i in range(n)]; V=ring(r_*1.08,0)+ring(r_,.15)+ring(r_*.97,h_)+ring(r_*1.16,h_+.07)+ring(r_*1.16,h_+.15); o=mesh('t',V,[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for k in range(4) for i in range(n)]+[tuple(range(4*n,5*n))],stone,False); o.location=G(x,-.05,-d)
+    for i in range(0,n,2): a_=(i+.5)*math.tau/n; box(x+math.cos(a_)*r_*1.10,h_+.08,-d-math.sin(a_)*r_*1.10,.04,.09,.05,stone,a_,.006)
+    if roof:
+        q=8; R_=r_*1.32; o=mesh('roof',[(math.cos(i*math.tau/q)*R_,math.sin(i*math.tau/q)*R_,0) for i in range(q)]+[(0,0,r_*1.75)],[(i,(i+1)%q,q) for i in range(q)],None,False); T_=tiles(o,.55,mat); o.hide_render=True; T_.location=G(x,h_+.17,-d); u=mesh('u',[v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons],under_,False); u.location=G(x,h_+.155,-d); [log((x+math.cos(a_)*r_*.85,h_+.1,-d-math.sin(a_)*r_*.85),(x+math.cos(a_)*r_*.85,h_+.24,-d-math.sin(a_)*r_*.85),.02,oak) for a_ in(.6,2.2,3.7,5.3)]
+for k,(x,d) in enumerate(KEEP):
+    f=1 if k==0 else -1; mat=BLUE if k==0 else RED; w,e=1.15,.52; q=lambda v: d+f*v
+    wall(-w,q(e),-.34,q(e),.55); wall(.34,q(e),w,q(e),.55); wall(-w,q(-e),w,q(-e),.62); wall(-w,q(-e),-w,q(e),.58); wall(w,q(-e),w,q(e),.58)
+    for sx in(-1,1): tower(sx*w,q(e),.26,.72,mat); tower(sx*w,q(-e),.24,.80,mat); tower(sx*.36,q(e),.17,.74,mat,False)
+    box(0,.44,-q(e),.22,.24,.13,stone); [box(u,.68,-q(e),.035,.09,.13,stone) for u in(-.17,-.06,.06,.17)]; box(0,-.02,-q(e+.03),.20,.47,.05,dark); [log((u,0,-q(e+.10)),(u,.44,-q(e+.10)),.011,steel) for u in np.linspace(-.17,.17,6)]
+    box(0,-.05,-q(-.12),.50,1.05,.30,stone); [box(.5*sx-.0,1.0,-q(-.12+.27*s),.05,.12,.05,stone) for sx in(-1,1) for s in(-1,1)]
+    o=mesh('hall',[(-.58,-.38,0),(.58,-.38,0),(.58,.38,0),(-.58,.38,0),(-.36,0,.42),(.36,0,.42)],[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],None,False); T_=tiles(o,.62,mat); o.hide_render=True; T_.location=G(0,1.02,-q(-.12)); u=mesh('u',[v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons],under_,False); u.location=G(0,1.0,-q(-.12))
+    for sx in(-1,1): m=mesh('win',[(-.045,0,0),(.045,0,0),(.045,0,.16),(0,0,.21),(-.045,0,.16)],[(0,1,2,3,4)],dark,False); m.location=Vector(G(sx*.2,.60,-q(-.12+.306)))
+    pole=log((0,1.38,-q(-.12)),(0,2.0,-q(-.12)),.013,oak); V=[(0,0,0),(.42,0,-.02),(.42,0,-.26),(0,0,-.24)]; fl=mesh('fl',V,[(0,1,2,3)],None,False); flagcloth_(fl,OWN_C if k==0 else FOE_C); fl.location=G(.01,1.97,-q(-.12))
+exec(cut('def exr(tag,sun)','json.dump(dict(')); 
+json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=False,pitch=52),open(f'{OUT}/{KIND}_{SIDE}_{VIEW}.json','w'))
+sc.cycles.transparent_max_bounces=24; e=sl.energy
+if len(A)>7: sc.render.image_settings.file_format='PNG'; shoot(f'{OUT}/look_{KIND}_{SIDE}_{VIEW}.png',Wd,H,PCT,SPP)
+else: exr('sun',e); exr('sky',0.)

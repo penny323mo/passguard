@@ -15,7 +15,7 @@ M1_PRODUCTION
 | 遊戲程式 | v1.5.31：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
-| Vercel | https://passguard-dun-xi.vercel.app/ |
+| Vercel | https://passguard-dun-xi.vercel.app/ （2026-12-29 起因免費流量用盡暫停，見 BLOCKED） |
 | Supabase | 雲端暫緩（DEC-015）；本機設計及測試保留 |
 
 ## Phase 1 文件
@@ -45,7 +45,14 @@ M1_PRODUCTION
 - 未完成：戰場畫面、村民模型、地標模型、操作介面、結算頁、入口。主選單未有入口，玩家看不到。
 
 ## v1.5.31：攻城集結與衝鋒、三件遠征寶物（EVD-133，PG-REQ-170、171）
-- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.30。
+- 建置 `0a367d09`。GitHub Pages 已上線 1.5.31。**Vercel 未能更新及驗證**（見下），故此 Release 保留為 Pre-release，不算完成雙平台發佈。可回復版本 v1.5.30。
+
+### BLOCKED：Vercel 帳戶暫停（2026-12-29 17:03）
+- Vercel 回 HTTP 402 `DEPLOYMENT_DISABLED`。帳戶資料：`FAIR_USE_LIMITS_EXCEEDED`，原因 `fastDataTransfer`（免費流量用盡），顯示解封時間 2027-01-28 17:03。是整個帳戶暫停，同一帳戶的其他專案網址亦回 402。
+- 每次發佈的檢查會由 Vercel 下載整個遊戲（約 115 MB）至少一次，另加一次瀏覽器試玩；五日內有 72 個 release。這是用量來源之一；未有逐專案數字，不能確定佔多少。
+- v1.5.31 在 GitHub Pages 的觸控檢查：36 項通過，1 項 FAIL（`P01-touch-response` P95 269 ms；當時本機正渲染大圖，未重驗，原因未證實）。
+- 未付費、未升級、未改動其他專案。解封前只以 GitHub Pages 為試玩入口；目標中的「兩個線上網址」在此期間不能達成。
+- 改善：`check_mirrors.py` 對 Vercel 只比對 `version.json` 及小檔案，大檔案不再重複下載；繼續儲成大批才出版本。
 - 攻城方按號角令全軍在箭程外集結，再按一次一齊加速衝鋒。難度沒有模擬量度。
 - 遠征新增三件寶物（共 30 件，PG-REQ-170）：夜襲營（出城更久更狠）、輜重營（物資快一倍）、戰利車（奪物資時全軍回復）。平衡未量度。
 - 出城及物資的畫面已以三種模擬比例（Duo 內屏打橫、打直，手機打橫）睇相核對，沒有重疊；不是真機結果。

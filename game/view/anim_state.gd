@@ -14,7 +14,7 @@ func glad(s: Sim, i: int) -> bool: return cheer and not s.foe[i] and s.alive[i] 
 func want(s: Sim, i: int) -> String:
 	if glad(s, i): return "attack"
 	match s.st[i]:
-		Sim.St.MOVE: return "walk"
+		Sim.St.MOVE: return "walk" if s.kind[i] != Sim.Kind.LANCER or s.spd[i] < 1.2 else "gallop"
 		Sim.St.ATTACK: return "attack"
 		Sim.St.HIT: return "hit"
 		Sim.St.LIFT: return "lift"
@@ -34,6 +34,7 @@ func update(s: Sim, i: int, dt: float) -> void:
 	else: fade[i] = maxf(0.0, fade[i] - dt / FADE)
 	var c: Dictionary = A.clips[w]; var rate := 1.0
 	if w == "walk": rate = s.spd[i] / (float(c.events.speed) * float(s.K[s.kind[i]].scale))        # feet match ground speed
+	elif w == "gallop" and s.st[i] == Sim.St.MOVE: rate = s.spd[i] / (7.0 * float(s.K[s.kind[i]].scale)) * 1.25
 	t[i] += dt * rate; var tt := t[i]
 	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i] - (0.07 * (s.var_a[i] / 3) if s.st[i] == Sim.St.DEAD else 0.0))   # hit frames stay locked to the simulation
 	if glad(s, i): tt = float(c.dur) * 0.32 * (0.5 - 0.5 * cos(t[i] * (6.0 + i % 3) + i))

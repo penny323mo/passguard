@@ -26,9 +26,9 @@ func _init(kind := "forest") -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn))
-	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", 1.0 if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort else 1.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", 1.0 if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind == "vale" else 1.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 	g.add_to_group("ground"); ground_plane = g; _grid()
-	for part: Array in ([["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
+	for part: Array in ([] if kind == "vale" else [["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
 		var n0 := get_child_count(); part[1].call()
 		for i in range(n0, get_child_count()): get_child(i).add_to_group(part[0])
 	var n1 := get_child_count(); _sides()
@@ -45,7 +45,12 @@ func sides(on: bool) -> void:
 	for n in gatehouse: n.visible = on
 	gate_new()
 static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
+const VALE := {false: Vector3(0, 21.8, 11.2), true: Vector3(0, 17.2, 6.7)} ## the strategy mode sees the whole valley: upright screens, screens on their side
+func _place_vale(cam: Camera3D, vs: Vector2) -> void:
+	var on := turned(vs); cam.fov = 38.0; cam.position = VALE[on]; cam.rotation = Vector3(deg_to_rad(-52.0), 0, 0); cam.near = 6.0; sun.directional_shadow_max_distance = 40.0; sun.directional_shadow_fade_start = 0.97
+	air.fog_depth_begin = 24.0; air.fog_depth_end = 44.0; spread = on; _show()
 func place(cam: Camera3D, vs: Vector2) -> void:
+	if scene == "vale": _place_vale(cam, vs); return
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
 	## Wider screens (unfolded phone, landscape) keep the board size of a phone-shaped view and show more forest at the sides.
 	var asp := vs.x / vs.y; cam.fov = 38.0; var hf := 2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * minf(asp, PHONE_ASPECT)); var dist := 5.0 / 0.76 * 0.5 / tan(hf * 0.5); var pitch := deg_to_rad(PITCH)
@@ -67,7 +72,7 @@ var field: ShaderMaterial; var shown := ""; var lit := {} ## lit: the picture of
 func _show() -> void:
 	var n := "%s_%s_%s" % [scene, "att" if attack else "def", "wide" if spread else "tall"]
 	if n == shown: return
-	shown = n; var c: Dictionary = VIEWS.data[n]; var at_ := Transform3D(Basis(Vector3.UP, PI if attack else 0.0) * Basis(Vector3.RIGHT, -deg_to_rad(PITCH)), Vector3(c.pos[0], c.pos[1], c.pos[2]))
+	shown = n; var c: Dictionary = VIEWS.data[n]; var at_ := Transform3D(Basis(Vector3.UP, PI if attack else 0.0) * Basis(Vector3.RIGHT, -deg_to_rad(float(c.get("pitch", PITCH)))), Vector3(c.pos[0], c.pos[1], c.pos[2]))
 	var lens := Projection.create_perspective(c.fov, c.asp, 1.0, 90.0) * Projection(at_.affine_inverse()); var pic := _pic(n); var dusk := _pic(n + "_s")
 	lit = {"lens": lens, "plate": pic, "dusk": dusk, "in_field": 1.0}
 	if pools: pools.set_shader_parameter("lens", lens); pools.set_shader_parameter("plate", pic)
