@@ -1,10 +1,10 @@
 """The battlefield as the camera sees it, path traced: road, grass, stones, trees and the light on them.
-blender -b --factory-startup --python field.py -- <units dir> <out dir> [scale%] [samples] <forest|fort> <def|att> <tall|wide>
+blender -b --factory-startup --python field.py -- <units dir> <out dir> [scale%] [samples] <forest|pine|fort> <def|att> <tall|wide>
 Writes two linear EXR files: with the sun, and without it. fieldpack.py turns them into the picture the game uses."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import rt
 from rt import *
-rt.AIR[0]=False; KIND,SIDE,VIEW=A[4:7]; ATT=SIDE=='att'; G=lambda x,y,z:(x,-z,y) # game axes to Blender axes
+rt.AIR[0]=False; KIND,SIDE,VIEW=A[4:7]; NAME=KIND; SNOW=KIND=='pine'; KIND='forest' if SNOW else KIND; ATT=SIDE=='att'; G=lambda x,y,z:(x,-z,y) # game axes to Blender axes
 g=np.random.default_rng(77 if KIND=='forest' else 78)
 # ---- the game's own camera (BattleEnv.place)
 def view(asp):
@@ -55,10 +55,11 @@ stones=kit('rock_moss_set_01',1.)+kit('rock_moss_set_02',1.)
 area=(z1-z0)*2*half
 if KIND=='forest':
     grass=kit('grass_medium_01',1.); fern=kit('fern_02',1.); bush=kit('shrub_02',1.)+kit('shrub_04',1.); trees=kit('tree_small_02',1.); trees2=kit('island_tree_02',1.); sears=kit('searsia_lucida',1.); boul=kit('namaqualand_boulder_02',1.); dim(grass,(1.05,1.2,.70)); dim(fern+bush,(1.05,1.2,.80)); dim(trees+trees2+sears,(1.15,1.28,.80))
+    if SNOW: pines=kit('pine_sapling_small',1.); dim(pines,(.80,.95,.72)); trees2=pines; sears=pines+trees
     n=0
     for _ in range(int(area*(110 if TALL else 60))):
         x=g.uniform(-half,half); z=g.uniform(z0,z1); e=float(road(np.array([x]),np.array([z]))[0]); mid=abs(x-.10*np.sin(z*.55)-.12*np.sin(z*.21+2)); p=(.05 if mid<.35 else .006) if e<2.0 else .10 if e<2.5 else .6 if e<2.9 else 1. if e<5.5 else .5
-        if g.random()<p and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.20,.42)*(1. if e>2.7 else .5)); n+=1
+        if g.random()<p*(.30 if SNOW else 1.) and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.20,.42)*(1. if e>2.7 else .5)); n+=1
     print('grass',n,flush=True)
     for z in np.arange(z0,z1,.42 if TALL else .5):
         for sd in(-1,1):
@@ -160,9 +161,33 @@ if KIND=='fort':
         many(base(o,dict(stone=stone,floor=pave,wood=oak,iron=steel,dark=dark)[part]),xf[k])
 elif ATT:
     for _ in range(150 if TALL else 330): x=g.uniform(-half,half) if not TALL else g.uniform(-5,5); z=g.uniform(4.3,z1); T_=(trees,trees2,sears)[int(g.integers(3))]; put(T_[g.integers(len(T_))],x,z,g.uniform(2.,2.7))
+def whiten(m,k_=.94): # snow lies on whatever faces the sky, thicker here and thinner there; feet have worn it off the paths
+    t=m.node_tree; b=next((n for n in t.nodes if n.type=='BSDF_PRINCIPLED'),None)
+    if not b: return
+    N=t.nodes.new; L=t.links.new
+    def math_(op,a,c):
+        q=N('ShaderNodeMath'); q.operation=op; q.use_clamp=True
+        for k,v in enumerate((a,c)): L(v,q.inputs[k]) if hasattr(v,'node') else setattr(q.inputs[k],'default_value',v)
+        return q.outputs[0]
+    def ramp(v,a,c): q=N('ShaderNodeMapRange'); q.interpolation_type='SMOOTHSTEP'; L(v,q.inputs[0]); q.inputs[1].default_value=a; q.inputs[2].default_value=c; return q.outputs[0]
+    ge=N('ShaderNodeNewGeometry'); sx=N('ShaderNodeSeparateXYZ'); L(ge.outputs['Normal'],sx.inputs[0]); nz=N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=2.6; nz.inputs['Detail'].default_value=7; L(ge.outputs['Position'],nz.inputs['Vector']); n2=N('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=.9; n2.inputs['Detail'].default_value=9; L(ge.outputs['Position'],n2.inputs['Vector'])
+    if m.name.startswith('ground'):
+        vc=N('ShaderNodeVertexColor'); vc.layer_name='mix'; sc_=N('ShaderNodeSeparateColor'); L(vc.outputs[0],sc_.inputs[0]); lie=math_('ADD',math_('MULTIPLY',sc_.outputs[1],.95),math_('MULTIPLY',ramp(nz.outputs[0],.50,.66),.62) if NAME!='pine' else math_('MULTIPLY',ramp(n2.outputs[0],.40,.60),math_('ADD',.55,math_('MULTIPLY',ramp(nz.outputs[0],.38,.60),.45)))); lie=math_('MULTIPLY',lie,math_('ADD',.80,math_('MULTIPLY',ramp(n2.outputs[0],.36,.56),.20))); f=math_('SUBTRACT',lie,math_('MULTIPLY',sc_.outputs[2],.35 if NAME!='pine' else .9))
+    else: f=math_('MULTIPLY',ramp(sx.outputs[2],.30,.72),ramp(nz.outputs[0],.30,.48))
+    if NAME=='pine' and m.name.startswith('ground'): c_=b.inputs['Base Color']; w_=N('ShaderNodeMix'); w_.data_type='RGBA'; w_.blend_type='MULTIPLY'; w_.inputs[0].default_value=1; L(c_.links[0].from_socket,w_.inputs[6]); w_.inputs[7].default_value=(.52,.58,.70,1); L(w_.outputs[2],c_) # frozen mud
+    f=math_('MULTIPLY',f,k_); q=N('ShaderNodeMix'); q.data_type='RGBA'; L(f,q.inputs[0]); c=b.inputs['Base Color']
+    if c.links: L(c.links[0].from_socket,q.inputs[6])
+    else: q.inputs[6].default_value=c.default_value[:]
+    q.inputs[7].default_value=(.58,.635,.72,1); L(q.outputs[2],c)
+def winter():
+    for m in bpy.data.materials:
+        if m.use_nodes and not any(m.name.startswith(k) for k in ('corn','ore','dark','cutw')): n_=m.name.lower(); whiten(m,.95 if n_.startswith('ground') else .42 if n_.startswith('pave') else .5 if any(k in n_ for k in ('pine','tree','fern','shrub','grass')) else .8)
+
+# ---- light
+if SNOW: winter()
 def exr(tag,sun):
-    sl.energy=sun; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.image_settings.color_depth='16'; shoot(f'{OUT}/{KIND}_{SIDE}_{VIEW}_{tag}.exr',Wd,H,PCT,SPP)
-json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=ATT),open(f'{OUT}/{KIND}_{SIDE}_{VIEW}.json','w'))
+    sl.energy=sun; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.image_settings.color_depth='16'; shoot(f'{OUT}/{NAME}_{SIDE}_{VIEW}_{tag}.exr',Wd,H,PCT,SPP)
+json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=ATT),open(f'{OUT}/{NAME}_{SIDE}_{VIEW}.json','w'))
 sc.cycles.transparent_max_bounces=24; e=sl.energy; exr('sun',e); exr('sky',0.)
 if len(A)>7: # a quick look
-    sl.energy=e; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='8'; shoot(f'{OUT}/look_{KIND}_{SIDE}_{VIEW}.png',Wd,H,PCT,SPP)
+    sl.energy=e; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='8'; shoot(f'{OUT}/look_{NAME}_{SIDE}_{VIEW}.png',Wd,H,PCT,SPP)

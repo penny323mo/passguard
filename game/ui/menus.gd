@@ -53,7 +53,7 @@ func _backdrop(shade := 0.0) -> void: # the key picture fills the screen whateve
 	var f := Backdrop.new(shade); f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
 func _vista(st: Dictionary, id: String, shade: float, fog := false) -> void: # the field of this very stage, at its own hour
 	var f := Vista.new(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/vista.gdshader"); f.material = m; f.at = "%s_%s_" % [st.get("scene", "forest"), "att" if st.mode == "C" else "def"]; m.set_shader_parameter("shade", shade)
-	var h: Dictionary = BattleEnv.MOODS["mist" if fog else BattleEnv.hour(id, int(st.get("seed", 0)))]; var s: Color = h.get("sun", Color.WHITE); var k: Color = h.get("sky", Color.WHITE); var z: Color = h.get("haze", Color(0, 0, 0, 0))
+	var h: Dictionary = BattleEnv.MOODS["mist" if fog else BattleEnv.fit(String(st.get("scene", "forest")), BattleEnv.hour(id, int(st.get("seed", 0))))]; var s: Color = h.get("sun", Color.WHITE); var k: Color = h.get("sky", Color.WHITE); var z: Color = h.get("haze", Color(0, 0, 0, 0))
 	m.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); m.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); m.set_shader_parameter("haze", Vector4(z.r, z.g, z.b, z.a)); m.set_shader_parameter("soak", float(h.get("wet", 0.0)))
 	f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
 class Vista extends Control:

@@ -158,6 +158,8 @@
 | PG-REQ-204 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-204；`tests/web/realm_whole.mjs`（LAND=雪嶺） | 爭霸第三幅地圖「雪嶺」：雪林、落雪、四個據點，雙方對稱；霸業六戰其中兩戰在此 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-205 | `tests/realm_tests.gd` REQ-205 | 背水一戰：一分鐘後，兵力少於對方一半的一方練兵快八成、軍費減四分一，回復七成即止；主城箭 7 支、每支 11 傷、射程 4.8 | 自動測試；45 場同打法電腦對戰，我方 19 勝（小樣本） | UNVERIFIED |
 | PG-REQ-206 | `tests/realm_tests.gd` REQ-206 | 修正：號角全軍出擊可直達側邊據點；排陣左右次序按陣營對稱 | 自動測試 | UNVERIFIED |
+| PG-REQ-207 | `tests/arena_tests.gd` REQ-207；`tests/web/stages.test.mjs`（A03、C03） | 雪林場景：守城 A03、B03，進攻 C02、C03，及遠征第三至第五站在積雪山路作戰；落雪，不落雨 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
+| PG-REQ-208 | `tests/arena_tests.gd` REQ-208 | 主將技能「振軍」「懾敵」「箭雨」施放時有全場級特效、音效；只影響畫面，不改規則 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

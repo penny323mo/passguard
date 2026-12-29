@@ -234,11 +234,16 @@ func cmd_rocks(c: int) -> void:
 	events.append([Ev.THROW, cell_x(c) * 0.6, 11.0, 0])
 
 ## The commanders' skills. side: true = the marching army, false = those who hold the cells.
+func _heart(side: bool) -> Vector2: ## where the men of one side stand on the whole
+	var c := Vector2.ZERO; var m := 0; for i in n: if alive[i] and bool(foe[i]) == side: c += Vector2(x[i], d[i]); m += 1
+	return c / m if m > 0 else Vector2(0, 2)
 func cmd_mend(side: bool, part: float) -> void:
+	var h := _heart(side); events.append([Ev.ART, h.x, h.y, "huo", 0])
 	for i in n:
 		if alive[i] and bool(foe[i]) == side: hp[i] = minf(maxf(hp[i], K[kind[i]].hp), hp[i] + K[kind[i]].hp * part); events.append([Ev.MEND, x[i], d[i], i])
-func cmd_rain(col: int, side: bool, dmg := 8.0) -> void: rain.append({"col": col, "t": 0.0, "n": 0, "foe": side, "dmg": dmg})
+func cmd_rain(col: int, side: bool, dmg := 8.0) -> void: events.append([Ev.ART, float(col) - 2.0, 6.0, "su", 0]); rain.append({"col": col, "t": 0.0, "n": 0, "foe": side, "dmg": dmg})
 func cmd_dread(side: bool, secs: float) -> void:
+	var h := _heart(side); events.append([Ev.ART, h.x, h.y, "yue", 0])
 	for i in n:
 		if alive[i] and bool(foe[i]) == side: cd[i] = secs; events.append([Ev.DREAD, x[i], d[i], i]); if side: slow_t[i] = secs; slow_k[i] = 1.0; tgt[i] = -1; _state(i, St.HIT)
 	if not side: for id in mine: squads[id].cd = maxf(squads[id].cd, secs)

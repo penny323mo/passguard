@@ -26,7 +26,7 @@ func _init(kind := "forest") -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn))
-	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", 1.0 if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS else 1.0); field.set_shader_parameter("stream", 1.0 if kind == "ford" else 0.0); field.set_shader_parameter("winter", 1.0 if kind == "snow" else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", 1.0 if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS or kind in WINTERS else 1.0); field.set_shader_parameter("stream", 1.0 if kind == "ford" else 0.0); field.set_shader_parameter("winter", 1.0 if kind in WINTERS else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 	g.add_to_group("ground"); ground_plane = g; _grid()
 	for part: Array in ([] if kind in REALMS else [["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
 		var n0 := get_child_count(); part[1].call()
@@ -45,6 +45,8 @@ func sides(on: bool) -> void:
 	for n in gatehouse: n.visible = on
 	gate_new()
 static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
+const WINTERS: Array[String] = ["snow", "pine"] ## where snow lies and falls, whatever the hour
+static func fit(where: String, n: String) -> String: return "day" if n == "rain" and where in WINTERS else n # it does not rain on snow
 const REALMS: Array[String] = ["vale", "ford", "snow"] ## the fields of the strategy mode
 const VALE := {false: Vector3(0, 30.0, 15.4), true: Vector3(0, 23.6, 9.2)} ## the strategy mode sees the whole valley: upright screens, screens on their side
 func _place_vale(cam: Camera3D, vs: Vector2) -> void:
@@ -137,12 +139,13 @@ const MOODS := {
 	"rain": {"sun": Color(0.33, 0.38, 0.43), "sky": Color(1.45, 1.58, 1.72), "veil": 0.75, "wet": 1.0, "men": 1.45, "haze": Color(0.20, 0.23, 0.26, 0.45)},
 	"night": {"sun": Color(0.48, 0.62, 0.92), "sky": Color(0.88, 1.04, 1.45), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)}}
 const LIFT := {"day": 0.46, "mist": 0.40, "dusk": 0.40, "rain": 0.38, "night": 0.24} ## how much the men are brightened to stand out from the ground
-const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B03": "dusk", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "rain", "C05": "rain", "C06": "night", "E01": "dusk"}
+const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "mist", "C05": "rain", "C06": "night", "E01": "dusk"}
 ## The strategy mode: each foe comes in weather of his own, the same every time, so that a field is known by its look.
 const SKIES := {"rush": "dusk", "boom": "day", "wall": "rain", "ford:rush": "mist", "ford:boom": "dusk", "ford:wall": "night", "snow:rush": "dusk", "snow:boom": "day", "snow:wall": "mist"}
 var mood := "day"; var clear := {}; var rain: MultiMeshInstance3D
 static func hour(id: String, seed_ := 0) -> String: return HOURS.get(id, "day") if id != Expedition.ID else ["day", "dusk", "rain", "night"][absi(seed_) % 4] # mist is kept for the trait that shortens every bow
 func weather(n: String) -> void:
+	n = fit(scene, n)
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
 	mood = n; var m: Dictionary = MOODS[n]; var s: Color = m.get("sun", Color.WHITE); var k: Color = m.get("sky", Color.WHITE); var veil := float(m.get("veil", 0.0)); var h: Color = m.get("haze", Color(0, 0, 0, 0))
 	# soldiers keep half their daylight colours, or red and blue could not be told apart at dusk and in the dark
@@ -153,9 +156,9 @@ func weather(n: String) -> void:
 	for q: ShaderMaterial in paint:
 		q.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); q.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); q.set_shader_parameter("veil", veil); q.set_shader_parameter("soak", float(m.get("wet", 0.0))); q.set_shader_parameter("haze", Vector4(h.r, h.g, h.b, h.a)); q.set_shader_parameter("into", 1.0 if attack else -1.0)
 	if pools: pools.set_shader_parameter("power", {"night": 1.75, "dusk": 1.25, "rain": 1.35}.get(n, 1.0))
-	if (m.has("wet") or scene == "snow") and rain == null:
+	if (m.has("wet") or scene in WINTERS) and rain == null:
 		rain = MultiMeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; var drops := MultiMesh.new(); drops.transform_format = MultiMesh.TRANSFORM_3D; drops.mesh = q; drops.instance_count = 340; drops.custom_aabb = AABB(Vector3(-20, -5, -30), Vector3(40, 20, 45)); rain.multimesh = drops; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)
-	if rain: rain.visible = m.has("wet") or scene == "snow"; rain.material_override.set_shader_parameter("flake", 1.0 if scene == "snow" else 0.0)
+	if rain: rain.visible = m.has("wet") or scene in WINTERS; rain.material_override.set_shader_parameter("flake", 1.0 if scene in WINTERS else 0.0)
 	storm = 5.0; sky_now = k; bolt = 0.0
 ## Far lightning in the rain: the whole sky brightens for a moment, twice, and the thunder comes later. True when it is due to be heard. calm: no flash at all.
 var storm := 5.0; var bolt := 0.0; var roll := 0.0; var sky_now := Color.WHITE; var ambient := 0.0

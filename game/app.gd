@@ -305,7 +305,7 @@ func _step() -> void:
 		fx.event(e); litter.event(e); machines.event(e); sfx.event(e)
 		if e[0] == Sim.Ev.GATE and env.attack: fx.chips(DOOR, 7)
 		if e[0] == Sim.Ev.DEATH and hud and at == At.BATTLE and int(e[4]) != int(env.attack): hud.streak.fell(hud.to_screen(e[1], e[2], 0.5))
-		if at != At.MENU: jolt = maxf(jolt, JOLT.get(int(e[0]), 0.0) * (0.45 if e[0] == Sim.Ev.GATE and env.attack else 1.0))
+		if at != At.MENU: jolt = maxf(jolt, (0.35 if e[0] == Sim.Ev.ART and e[3] != "yue" else JOLT.get(int(e[0]), 0.0)) * (0.45 if e[0] == Sim.Ev.GATE and env.attack else 1.0))
 	b.sim.events.clear()
 	if hud:
 		for e: Dictionary in b.events:

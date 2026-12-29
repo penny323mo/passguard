@@ -47,6 +47,12 @@ func run() -> void:
 	var won_: int = app.save.body.realm_won.size(); a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); a._result(); ok("REQ-195-pays-and-offers", a.prize == 60 and app.save.body.reign.offer.size() == 3 and app.save.body.realm_won.size() == won_)
 	app.go_reign(); app.reign_take(2); ok("REQ-195-taken", app.save.body.reign.gifts.size() == 1); app.save.body.reign.end = "won"; app.go_reign(); app.reign_close(); ok("REQ-195-closed", not app.save.body.has("reign") and app.save.body.reigns == 1)
 	app.go_realm("boom", "", "snow"); ok("REQ-204-the-snow-opens", app.env.scene == "snow" and app.arena.rings.size() == 4 and app.env.rain.visible and not app.sfx.raining); app.go_realm("boom", "", "vale"); ok("REQ-204-and-no-snow-elsewhere", not app.env.rain.visible)
+	app.go_title(); app.start_stage("C03"); ok("REQ-207-winter-on-the-road", app.env.scene == "pine" and app.env.rain.visible and app.env.mood != "rain" and BattleEnv.fit("pine", "rain") == "day" and BattleEnv.fit("forest", "rain") == "rain")
+	for w: String in ["huo", "yue", "su"]:
+		app.b.sim.events.clear(); if w == "huo": app.b.sim.cmd_mend(true, 0.1)
+		elif w == "yue": app.b.sim.cmd_dread(false, 1.0)
+		else: app.b.sim.cmd_rain(2, true)
+		var had: int = app.fx.P.size(); var e: Array = app.b.sim.events[0]; app.fx.event(e); ok("REQ-208-a-skill-is-seen-" + w, e[0] == Sim.Ev.ART and e[3] == w and app.fx.P.size() > had + 5)
 	var sk := Streak.new(); var named := []; sk.rank.connect(func(n: int) -> void: named.append(n)); for i in 7: sk.fell(Vector2(100, 100))
 	ok("REQ-199-few-are-not-counted-aloud", sk.fade == 0.0 and named.is_empty()); for i in 12: sk.fell(Vector2(100, 100))
 	ok("REQ-199-names-are-earned", sk.shown == 19 and named == [1, 2]); sk._process(2.0); sk.fell(Vector2.ZERO); ok("REQ-199-a-pause-ends-it", sk.count == 1 and sk.step == 0 and sk.title == 2); sk.free()

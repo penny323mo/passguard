@@ -24,7 +24,7 @@
    {"t": 60.0, "foes": [["general", 3.0, 1, 1]], "card": "ice", "say": "tip_general"}, 
    {"t": 66.0, "foes": [["light", 1.6, 3, 3], ["light", 4.4, 3, 3]], "card": "hero"}, 
    {"t": 74.0, "foes": [["axe", 3.0, 3, 3]]}]},
- "A03": {"ground": {"F3": "hill", "R5": "rubble"}, "grit": 1.4, "mode": "A", "scene": "forest", "gate": 5, "seed": 103, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": ["ice"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
+ "A03": {"ground": {"F3": "hill", "R5": "rubble"}, "grit": 1.4, "mode": "A", "scene": "pine", "gate": 5, "seed": 103, "due": 20, "start": [["hero", "R2"], ["hero", "R4"]], "hand": ["ice"], "cards": ["hero", "ice", "thunder", "fire", "arcane", "tornado"], "waves": [
    {"t": 0.0, "foes": [["light", 3.0, 3, 2, -5.0]], "card": "arcane"}, 
    {"t": 7.0, "foes": [["giant", 2.0, 1, 1]], "card": "hero"}, 
    {"say": "tip_chord", "t": 13.0, "foes": [["giant", 4.0, 1, 1]], "card": "thunder"}, 
@@ -116,7 +116,7 @@
    {"t": 65.0, "foes": [["general", 2.0, 1, 1]], "card": "guard", "say": "tip_general"}, 
    {"t": 70.0, "foes": [["light", 3.0, 3, 4], ["light", 4.5, 3, 4]], "card": "archer"}, 
    {"t": 78.0, "foes": [["axe", 1.6, 3, 3], ["axe", 4.4, 3, 3]]}]},
- "B03": {"ground": {"R3": "hill", "F3": "well"}, "mode": "B", "scene": "forest", "gate": 5, "seed": 203, "due": 20, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": ["catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
+ "B03": {"ground": {"R3": "hill", "F3": "well"}, "mode": "B", "scene": "pine", "gate": 5, "seed": 203, "due": 20, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": ["catapult"], "cards": ["archer", "guard", "catapult", "cavalry"], "waves": [
    {"t": 0.0, "foes": [["light", 3.0, 3, 3, -5.0]], "card": "guard"}, 
    {"t": 7.0, "foes": [["giant", 2.0, 1, 1]], "card": "archer"}, 
    {"t": 12.0, "foes": [["light", 4.0, 3, 4]], "card": "catapult"}, 
@@ -185,13 +185,13 @@
    {"t": 28.0, "units": [["archer", "R2"]]}, 
    {"t": 55.0, "units": [["guard", "F3"]]}, 
    {"t": 80.0, "units": [["archer", "R4"]]}]},
- "C02": {"mode": "C", "scene": "forest", "gate": 16, "seed": 302, "time": 120, "think": 6, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": [], "deck": ["light", "axe", "drum", "giant", "light", "axe", "light"], "cards": ["light", "axe", "drum", "giant"], "waves": [
+ "C02": {"mode": "C", "scene": "pine", "gate": 16, "seed": 302, "time": 120, "think": 6, "start": [["archer", "R2"], ["archer", "R4"], ["guard", "F3"]], "hand": [], "deck": ["light", "axe", "drum", "giant", "light", "axe", "light"], "cards": ["light", "axe", "drum", "giant"], "waves": [
    {"t": 0.0, "say": "tip_shift"}, 
    {"t": 22.0, "units": [["guard", "F2"]]}, 
    {"t": 45.0, "units": [["archer", "R3"], ["guard", "F4"]]}, 
    {"t": 75.0, "units": [["archer", "R2"], ["archer", "R4"]]}, 
    {"t": 95.0, "units": [["guard", "F3"]]}]},
- "C03": {"mode": "C", "scene": "forest", "gate": 17, "seed": 303, "time": 130, "think": 6, "start": [["hero", "R2", "ice", 1], ["hero", "R4", "thunder", 1], ["guard", "F3"]], "hand": [], "deck": ["light", "rocks", "axe", "giant", "light", "drum", "axe"], "cards": ["light", "rocks", "axe", "giant", "drum"], "waves": [
+ "C03": {"mode": "C", "scene": "pine", "gate": 17, "seed": 303, "time": 130, "think": 6, "start": [["hero", "R2", "ice", 1], ["hero", "R4", "thunder", 1], ["guard", "F3"]], "hand": [], "deck": ["light", "rocks", "axe", "giant", "light", "drum", "axe"], "cards": ["light", "rocks", "axe", "giant", "drum"], "waves": [
    {"t": 0.0, "say": "tip_rocks"}, 
    {"t": 20.0, "units": [["archer", "R3"]]}, 
    {"t": 45.0, "units": [["guard", "F2"], ["guard", "F4"]]}, 

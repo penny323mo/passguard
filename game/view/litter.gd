@@ -40,7 +40,7 @@ func shaft(p: Vector3, from: float) -> void: ## an arrow standing in the ground;
 func arms(kind: int, p: Vector3, foe: bool) -> void:
 	var red := foe != attack; var cloth := Color(0.52, 0.17, 0.12) if red else Color(0.23, 0.33, 0.50); var q := p + Vector3(rng.randfn(0, 0.13), 0, rng.randfn(0, 0.13)); var turn := Basis(Vector3.UP, rng.randf() * TAU); var lean := Basis(Vector3.RIGHT, rng.randf_range(-0.10, 0.10))
 	match kind:
-		Sim.Kind.GUARD, Sim.Kind.GIANT: var s := 1.0 if kind == Sim.Kind.GUARD else 1.55; _put(SHIELD, Transform3D((turn * Basis(Vector3.RIGHT, rng.randf_range(0.05, 0.28))).scaled(Vector3.ONE * s), q + Vector3(0, 0.035 * s, 0)), cloth.darkened(0.42))
+		Sim.Kind.GUARD, Sim.Kind.GIANT: var s := 1.0 if kind == Sim.Kind.GUARD else 1.55; _put(SHIELD, Transform3D((turn * Basis(Vector3.RIGHT, rng.randf_range(0.05, 0.28))).scaled(Vector3.ONE * s), q + Vector3(0, 0.035 * s, 0)), WOOD.lerp(cloth, 0.38).darkened(0.30))
 		Sim.Kind.LIGHT: _put(SWORD, Transform3D((turn * lean).scaled(Vector3.ONE * 0.78), q + Vector3(0, 0.025, 0)), Color.WHITE)
 		Sim.Kind.LANCER: _put(SPEAR, Transform3D(turn, q + Vector3(0, 0.03, 0)), Color.WHITE)
 		Sim.Kind.AXE: _put(AXE, Transform3D(turn * lean, q + Vector3(0, 0.03, 0)), Color.WHITE)
@@ -76,11 +76,11 @@ func _rod(st: SurfaceTool, c: Color, z0: float, z1: float, r0: float, r1: float,
 		_tri(st, c, q[0], q[1], q[2]); _tri(st, c, q[1], q[3], q[2])
 func _new() -> SurfaceTool: var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); return st
 func _shield() -> Mesh:
-	var st := _new(); var iron := Color(0.80, 0.80, 0.82); var rings := [[0.0, 0.062, iron], [0.045, 0.050, iron], [0.055, 0.034, Color(0.95, 0.92, 0.90)], [0.175, 0.012, Color(0.95, 0.92, 0.90)], [0.200, 0.0, Color(0.62, 0.56, 0.50)], [0.205, -0.02, Color(0.4, 0.36, 0.32)]]
+	var st := _new(); var iron := Color(0.80, 0.80, 0.82); var rings := [[0.0, 0.062, iron], [0.045, 0.050, iron], [0.055, 0.034, Color(0.95, 0.92, 0.90)], [0.165, 0.014, Color(0.80, 0.76, 0.72)], [0.172, 0.018, Color(0.36, 0.38, 0.42)], [0.200, 0.0, Color(0.50, 0.52, 0.56)], [0.205, -0.02, Color(0.4, 0.36, 0.32)]]
 	for i in 16:
 		var a := i * TAU / 16.0; var b := (i + 1) * TAU / 16.0
 		for k in rings.size() - 1:
-			var u: Array = rings[k]; var v: Array = rings[k + 1]; var c: Color = v[2]; if k == 2: c = c.darkened([0.0, 0.10, 0.03, 0.14][i % 4]) # painted boards, none quite like the next
+			var u: Array = rings[k]; var v: Array = rings[k + 1]; var c: Color = v[2]; if k == 2: c = c.darkened([0.0, 0.34, 0.08, 0.26, 0.04, 0.40, 0.14, 0.30][i % 8]) # painted boards, none quite like the next
 			var q := [Vector3(cos(a) * u[0], u[1], sin(a) * u[0]), Vector3(cos(b) * u[0], u[1], sin(b) * u[0]), Vector3(cos(a) * v[0], v[1], sin(a) * v[0]), Vector3(cos(b) * v[0], v[1], sin(b) * v[0])]
 			_tri(st, c, q[0], q[1], q[2]); _tri(st, c, q[1], q[3], q[2])
 	return st.commit()

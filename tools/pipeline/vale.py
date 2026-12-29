@@ -122,27 +122,8 @@ for k,(x,d) in enumerate(KEEP):
     o=mesh('hall',[(-.58,-.38,0),(.58,-.38,0),(.58,.38,0),(-.58,.38,0),(-.36,0,.42),(.36,0,.42)],[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],None,False); T_=tiles(o,.62,mat); o.hide_render=True; T_.location=G(0,1.02,-q(-.12)); u=mesh('u',[v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons],under_,False); u.location=G(0,1.0,-q(-.12))
     for sx in(-1,1): m=mesh('win',[(-.045,0,0),(.045,0,0),(.045,0,.16),(0,0,.21),(-.045,0,.16)],[(0,1,2,3,4)],dark,False); m.location=Vector(G(sx*.2,.60,-q(-.12+.306)))
     pole=log((0,1.38,-q(-.12)),(0,2.0,-q(-.12)),.013,oak); V=[(0,0,0),(.42,0,-.02),(.42,0,-.26),(0,0,-.24)]; fl=mesh('fl',V,[(0,1,2,3)],None,False); flagcloth_(fl,OWN_C if k==0 else FOE_C); fl.location=G(.01,1.97,-q(-.12))
-def whiten(m,k_=.94): # snow lies on whatever faces the sky, thicker here and thinner there; feet have worn it off the paths
-    t=m.node_tree; b=next((n for n in t.nodes if n.type=='BSDF_PRINCIPLED'),None)
-    if not b: return
-    N=t.nodes.new; L=t.links.new
-    def math_(op,a,c):
-        q=N('ShaderNodeMath'); q.operation=op; q.use_clamp=True
-        for k,v in enumerate((a,c)): L(v,q.inputs[k]) if hasattr(v,'node') else setattr(q.inputs[k],'default_value',v)
-        return q.outputs[0]
-    def ramp(v,a,c): q=N('ShaderNodeMapRange'); q.interpolation_type='SMOOTHSTEP'; L(v,q.inputs[0]); q.inputs[1].default_value=a; q.inputs[2].default_value=c; return q.outputs[0]
-    ge=N('ShaderNodeNewGeometry'); sx=N('ShaderNodeSeparateXYZ'); L(ge.outputs['Normal'],sx.inputs[0]); nz=N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=2.6; nz.inputs['Detail'].default_value=7; L(ge.outputs['Position'],nz.inputs['Vector']); n2=N('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=.9; n2.inputs['Detail'].default_value=9; L(ge.outputs['Position'],n2.inputs['Vector'])
-    if m.name.startswith('ground'):
-        vc=N('ShaderNodeVertexColor'); vc.layer_name='mix'; sc_=N('ShaderNodeSeparateColor'); L(vc.outputs[0],sc_.inputs[0]); lie=math_('ADD',math_('MULTIPLY',sc_.outputs[1],.95),math_('MULTIPLY',ramp(nz.outputs[0],.50,.66),.62)); lie=math_('MULTIPLY',lie,math_('ADD',.80,math_('MULTIPLY',ramp(n2.outputs[0],.36,.56),.20))); f=math_('SUBTRACT',lie,math_('MULTIPLY',sc_.outputs[2],.35))
-    else: f=math_('MULTIPLY',ramp(sx.outputs[2],.30,.72),ramp(nz.outputs[0],.30,.48))
-    f=math_('MULTIPLY',f,k_); q=N('ShaderNodeMix'); q.data_type='RGBA'; L(f,q.inputs[0]); c=b.inputs['Base Color']
-    if c.links: L(c.links[0].from_socket,q.inputs[6])
-    else: q.inputs[6].default_value=c.default_value[:]
-    q.inputs[7].default_value=(.58,.635,.72,1); L(q.outputs[2],c)
-if SNOW:
-    for m in bpy.data.materials:
-        if m.use_nodes and not any(m.name.startswith(k) for k in ('corn','ore','dark','cutw')): n_=m.name.lower(); whiten(m,.95 if n_.startswith('ground') else .42 if n_.startswith('pave') else .5 if any(k in n_ for k in ('pine','tree','fern','shrub','grass')) else .8)
-
+exec(cut('def whiten(m','# ---- light'))
+if SNOW: winter()
 exec(cut('def exr(tag,sun)','json.dump(dict(')); 
 json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=False,pitch=52),open(f'{OUT}/{KIND}_{SIDE}_{VIEW}.json','w'))
 sc.cycles.transparent_max_bounces=24; e=sl.energy

@@ -269,6 +269,19 @@ func _art(p: Vector3, what: String, left: int) -> void:
 			for k in 4: var q := p + (Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9)) if k else Vector3.ZERO); for j in 2: stand(q + Vector3(0, -0.12, 0), 0.20 + 0.14 * j + 0.06 * k, 3.0, 9.0, Color(0.30, 0.46, 1.0, 1.0) if j == 0 else Color(0.72, 0.76, 1.0, 0.85), BOLT + rng.randi() % 4)
 			lamp(p + Vector3(0, 1.6, 0), Color(0.62, 0.74, 1.0), 8.0, 7.0, 0.4, 0.6); ring(p, Color(0.66, 0.78, 1.0, 0.95), 4.6, 0.4); lay(p, 4.0, 2.0, 2.3, Color(1, 1, 1, 0.95), CRACK); add(p + Vector3(0, 0.6, 0), Vector3.ZERO, 0.25, 3.6, 1.2, Color(0.86, 0.90, 1.0, 1.0), FLARE, 1.0); shatter(p, 10)
 			for i in 26: var a := rng.randf() * TAU; add(p + Vector3(0, 0.3, 0), Vector3(cos(a) * 3.4, rng.randf_range(0.8, 3.0), sin(a) * 3.4), rng.randf_range(0.25, 0.6), 0.13, 0.03, Color(0.78, 0.86, 1.0, 1.0), MOTE, 1.0, 8.0)
+		"huo": # courage: a golden wheel opens under the whole host and light climbs out of it
+			var c := Color(1.0, 0.78, 0.34); lamp(p + Vector3(0, 1.6, 0), c, 8.0, 5.0, 1.1, 0.1); lay(p, 1.5, 2.4, 6.4, Color(c, 0.95), SIGN, 0.2); lay(p, 1.1, 1.2, 3.4, Color(1.0, 0.92, 0.66, 0.8), SIGN, 0.2); ring(p, c, 7.0, 0.8); ring(p, Color(1.0, 0.95, 0.75, 0.8), 4.6, 0.5)
+			for i in 10: var a := i * TAU / 10.0; stand(p + Vector3(cos(a) * 2.2, 0, sin(a) * 1.5), rng.randf_range(0.7, 1.2), 0.9, rng.randf_range(2.6, 4.2), Color(c, 0.55), SHAFT)
+			for i in 46: var a := rng.randf() * TAU; var q := sqrt(rng.randf()); add(p + Vector3(cos(a) * 2.7 * q, 0.1, sin(a) * 1.9 * q), Vector3(0, rng.randf_range(1.0, 2.8), 0), rng.randf_range(0.8, 1.6), 0.17, 0.04, Color(1.0, 0.86, 0.50, 1.0), MOTE, 1.0)
+		"yue": # dread: a black and red wave rolls over the field and the ground splits
+			lamp(p + Vector3(0, 1.6, 0), Color(1.0, 0.10, 0.05), 9.0, 6.0, 0.9, 0.3); ring(p, Color(1.0, 0.16, 0.08, 1.0), 8.5, 0.75); ring(p, Color(1.0, 0.42, 0.22, 0.8), 5.0, 0.45); lay(p, 1.3, 1.6, 5.4, Color(0.95, 0.08, 0.04, 0.95), SIGN, 0.2)
+			for i in 4: lay(p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-2.4, 2.4)), 3.4, 1.5, 1.9, Color(1, 1, 1, 0.9), CRACK)
+			for i in 26: var a := i * TAU / 26.0; add(p + Vector3(cos(a) * 0.6, 0.25, sin(a) * 0.6), Vector3(cos(a) * 4.0, 0.4, sin(a) * 4.0), rng.randf_range(0.7, 1.1), 0.5, 1.5, Color(0.12, 0.04, 0.05, 0.62), SMOKE)
+			for i in 22: var a := rng.randf() * TAU; add(p + Vector3(cos(a), 0.2, sin(a)) * rng.randf_range(0.4, 2.2), Vector3(0, rng.randf_range(0.9, 2.4), 0), rng.randf_range(0.6, 1.2), 0.13, 0.03, Color(1.0, 0.26, 0.12, 1.0), MOTE, 1.0)
+		"su": # the sky darkens with arrows over a whole column
+			lamp(p + Vector3(0, 2.2, 0), Color(1.0, 0.86, 0.60), 7.0, 2.6, 0.7, 0.2)
+			for i in 9: var q := Vector3(p.x, 0.0, -1.0 - i * 1.35); lay(q, 0.9 + 0.05 * i, 1.0, 1.7, Color(1.0, 0.80, 0.45, 0.50), GLOW, 1.0); stand(q, 0.35 + 0.04 * i, 1.3, 5.2, Color(1.0, 0.90, 0.66, 0.42), SHAFT)
+			for i in 44: var q := Vector3(p.x + rng.randf_range(-0.65, 0.65), 0, -rng.randf_range(0.4, 13.0)); var up := rng.randf_range(0.6, 4.6); var lean := Vector3(0.107, 1.0, 0.143); seg(q + lean * (up + 1.8), q + lean * up, 0.07, Color(1.0, 0.93, 0.72, 1.0), rng.randf_range(0.16, 0.42))
 		"market": # warm light out of the ground
 			var c := Color(1.0, 0.80, 0.36); lamp(p + Vector3(0, 0.9, 0), c, 4.4, 2.6, 0.9, 0.1); lay(p, 1.1, 2.0, 4.4, Color(c, 0.9), SIGN, 0.2); ring(p, c, 4.4, 0.7)
 			for i in 20: var a := rng.randf() * TAU; var q := p + Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * 1.9; add(q, Vector3(0, rng.randf_range(0.9, 2.0), 0), rng.randf_range(0.8, 1.4), 0.17, 0.04, Color(1.0, 0.86, 0.50, 1.0), MOTE, 1.0)
