@@ -125,7 +125,7 @@ func _stuff(k: String, s: int) -> Material:
 	stuffs[key] = m; return m
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); app.save.body.realm_seen = true
-	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who); fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock()); app.war.s.gold = int(app.war.s.gold) + prize
+	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who, r.brain.level); fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock(), r.brain.level); app.war.s.gold = int(app.war.s.gold) + prize
 	if won: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
 	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])

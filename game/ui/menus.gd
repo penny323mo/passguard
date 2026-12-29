@@ -232,14 +232,16 @@ func paused() -> void:
 	_new(0.66); back = app.unpause; _head(Tx.t("paused")); gap(20)
 	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["book", book.bind(true), "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 ## The strategy mode: its pause and its last page
-func realms(won: Dictionary, kept: String, land := "vale") -> void:
+func realms(won: Dictionary, kept: String, land := "vale", level := 1) -> void:
 	_new(0.0, 30); _backdrop(0.62); back = app.go_title; _head(Tx.t("realm")); box.add_child(Ui.label(Tx.t("r_how"), 44, Ui.PAPER))
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main"))
 	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 24); box.add_child(hb)
 	for q: String in BattleEnv.REALMS: hb.add_child(_btn(Tx.t("r_land_" + q), app.realm_land.bind(q), "main" if q == land else "plain", Vector2(528, 130), 56))
-	box.add_child(Ui.label(Tx.t("r_land_%s_d" % land), 42, Ui.MUTED))
+	box.add_child(Ui.label(Tx.t("r_land_%s_d" % land), 42, Ui.MUTED)); var hl := HBoxContainer.new(); hl.alignment = BoxContainer.ALIGNMENT_CENTER; hl.add_theme_constant_override("separation", 24); box.add_child(hl)
+	for q in 2: hl.add_child(_btn(Tx.t("r_level_%d" % q), app.realm_rank.bind(q), "main" if q == level else "plain", Vector2(528, 120), 52))
+	box.add_child(Ui.label(Tx.t("r_level_%d_d" % level), 42, Ui.MUTED)); split = box.get_child_count()
 	for f: Array in [["rush", "ic_war"], ["boom", "ic_realm"], ["wall", "ic_stand"]]:
-		var q := _tile(Tx.t("r_foe_" + f[0]), Tx.t("r_foe_%s_d" % f[0]), f[1], app.go_realm.bind(f[0], "", land), "plain", Vector2(1080, 230)); var best: float = won.get(Realm.record(land, f[0]), 0.0); if best > 0.0: q.mark = "%d:%02d" % [int(best) / 60, int(best) % 60]
+		var q := _tile(Tx.t("r_foe_" + f[0]), Tx.t("r_foe_%s_d" % f[0]), f[1], app.go_realm.bind(f[0], "", land), "plain", Vector2(1080, 230)); var best: float = won.get(Realm.record(land, f[0], level), 0.0); if best > 0.0: q.mark = "%d:%02d" % [int(best) / 60, int(best) % 60]
 		box.add_child(q)
 	gap(20); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
 func realm_paused() -> void:

@@ -138,6 +138,8 @@
 | PG-REQ-184 | `tests/arena_tests.gd` REQ-184 | 爭霸：割麥、伐木、採金各有聲音及碎屑；採集地與據點上浮現實際收入；配樂隨戰況轉換（平時、交戰、主城危急） | 自動測試及 Mac 畫面檢查；聲音未有人聽過 | UNVERIFIED |
 | PG-REQ-185 | `tests/realm_tests.gd` REQ-185 | 爭霸：在最剋制敵方現有兵種的可訓練部隊卡上標「剋敵」；敵軍少於兩隊或沒有明顯剋制時不標；引導未完成時不出現 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-186 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-186 | 爭霸第二張圖「渡口」：河流橫隔，步騎只可經兩處淺灘過河，弓手可隔河放箭，據點在淺灘上；選圖會記住，每張圖各有最佳時間；舊規則的未完戰局不能接續時會清除並返回主選單 | 自動測試及 Mac 畫面檢查；真人未玩 | UNVERIFIED |
+| PG-REQ-187 | `tests/realm_tests.gd` REQ-187 | 爭霸：重複下達相同（相距 1.6 內）命令不會令交戰中的部隊停手；新目的地則立即脫離前往 | 自動測試通過 | UNVERIFIED |
+| PG-REQ-188 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-188 | 爭霸兩級難度：初陣（敵方採集 65%、決策較慢、較遲升級及進攻；賞金減半，新玩家預設）與交鋒（敵我條件相同）；選擇會記住，紀錄分開 | 自動測試通過；真人未玩 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

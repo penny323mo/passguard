@@ -117,10 +117,12 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ the strategy mode has a scene of its own: view/arena.gd
 var arena: Arena
-func go_realms() -> void: _menu(); get_viewport().disable_3d = true; menus.realms(save.body.get("realm_won", {}), String(save.body.get("realm", "")), String(save.body.get("realm_land", "vale")))
+func go_realms() -> void: _menu(); get_viewport().disable_3d = true; menus.realms(save.body.get("realm_won", {}), String(save.body.get("realm", "")), String(save.body.get("realm_land", "vale")), realm_level())
+func realm_level() -> int: return int(save.body.get("realm_level", 0))
+func realm_rank(q: int) -> void: save.body.realm_level = q; _store(); go_realms()
 func realm_land(l: String) -> void: save.body.realm_land = l; _store(); go_realms()
-func go_realm(foe := "boom", from := "", land := "vale") -> void:
-	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe, land)
+func go_realm(foe := "boom", from := "", land := "vale", level := -1) -> void:
+	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe, land, level if level >= 0 else realm_level())
 	if r == null: save.body.erase("realm"); _store(); go_title(); return # a war begun under older rules cannot go on
 	if from == "" and not save.body.get("realm_seen", false): r.brain.next = 25.0 # in the first war of all the other side starts late, so that there is time to look round
 	_menu(); show_bot = null; low = 0.0; menus.close(); arena = Arena.new(self, r); add_child(arena)

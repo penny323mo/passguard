@@ -10,7 +10,7 @@ func on_field(a: Arena, x: float, d: float) -> Vector2: return a.hud.spot(x, d) 
 func step(a: Arena, secs: float) -> void: for q in int(secs * 60): if a.r.out == Realm.Out.RUN: a._step()
 func run() -> void:
 	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.set_process(false); app.save = SaveData.new(); app.open_war()
-	app.go_realms(); await process_frame; app.go_realm("wall"); await process_frame; var a: Arena = app.arena; a.set_process(false); var r := a.r; r.brain.next = 1e9 # the computer sits still: this is about the screen
+	app.save.body.realm_level = 1; app.go_realms(); await process_frame; app.go_realm("wall"); await process_frame; var a: Arena = app.arena; a.set_process(false); var r := a.r; r.brain.next = 1e9 # the computer sits still: this is about the screen
 	ok("REQ-178-opens", a.at == Arena.At.PLAY and r.brain.who == "wall" and a.hud.taught == 0)
 	tap(a, a.hud.card(0).get_center()); ok("REQ-178-card-trains", r.waiting(0, "peasant") == 1, str(r.side[0].stock)); tap(a, a.hud.card(6).get_center()); ok("REQ-178-shut-card-refused", r.waiting(0) == 1)
 	step(a, 0.5); a.hud._teach(); ok("REQ-179-lesson-moves-on", a.hud.taught == 1)
@@ -36,4 +36,5 @@ func run() -> void:
 	app.go_realms(); app.realm_land("ford"); ok("REQ-186-land-is-remembered", app.save.body.realm_land == "ford"); app.go_realm("rush", "", "ford"); a = app.arena; a.set_process(false); ok("REQ-186-the-ford-opens", app.env.scene == "ford" and a.r.land == "ford" and a.rings.size() == 2)
 	a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); ok("REQ-186-its-own-record", app.save.body.realm_won.has("ford:rush")); a._result()
 	app.save.body.realm = "bm90IGEgd2Fy"; app.go_realm("", app.save.body.realm); ok("REQ-186-a-war-of-old-rules-is-let-go", app.arena == null and not app.save.body.has("realm"))
+	app.realm_rank(0); app.go_realm("wall"); a = app.arena; a.set_process(false); ok("REQ-188-easy-is-kept-and-used", a.r.brain.level == 0 and app.save.body.realm_level == 0); a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); ok("REQ-188-easy-pays-half-and-has-its-own-record", a.prize == 300 and app.save.body.realm_won.has("wall@0"), str(a.prize))
 	print("ARENA %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

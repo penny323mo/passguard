@@ -48,6 +48,11 @@ func _ground() -> void:
 	v = Realm.new(conf, 9, "wall", "ford"); var me := RealmBrain.new(0, "boom")
 	while v.out == Realm.Out.RUN: me.step(v); v.step(); v.events.clear(); v.notes.clear()
 	ok("REQ-186-a-whole-war-by-the-river", v.out != Realm.Out.RUN and v.side[0].made > 8 and v.side[1].made > 8, "%s by %s at %d s, made %d %d" % [Realm.Out.keys()[v.out], v.why, v.clock(), v.side[0].made, v.side[1].made])
+	var w := Realm.new(conf, 7, "boom"); w.brain.next = 1e9; var z1 := w.muster(0, Sim.Kind.LIGHT); w.send(z1, Vector2(0, 8.0)); for t in 60 * 3: w.step()
+	w.send(z1, Vector2(0.3, 8.0)); ok("REQ-187-the-same-order-again-costs-nothing", w.squads[z1].rush <= 0.0); w.send(z1, Vector2(0, 4.0)); ok("REQ-187-a-new-order-is-obeyed-at-once", w.squads[z1].rush > 0.0)
+	var ez := Realm.new(conf, 7, "boom", "vale", 0); var eq := Realm.new(conf, 7, "boom"); ez.brain.next = 1e9; eq.brain.next = 1e9
+	for t in 60 * 40: ez.step(); eq.step()
+	ok("REQ-188-easy-foe-gathers-less", absf(ez.side[1].mined / eq.side[1].mined - 0.65) < 0.03 and absf(ez.side[0].mined - eq.side[0].mined) < 1.0, "%.2f" % (ez.side[1].mined / eq.side[1].mined)); ok("REQ-188-level-is-kept", Realm.thaw(ez.freeze(), conf).brain.level == 0)
 	var said := []
 	for f: int in [Sim.Kind.LANCER, Sim.Kind.ARCHER, Sim.Kind.LIGHT]: var u := Realm.new(conf, 3, "boom"); (func() -> void: for q: Dictionary in u.squads: if q.side == 1 and q.kind != Sim.Kind.PEASANT: q.dead = true).call(); u.muster(1, f); said.append(u.answer(0)); u.muster(1, f); said.append(u.answer(0))
 	ok("REQ-185-names-the-counter", said == ["", "light", "", "lancer", "", "archer"], str(said))

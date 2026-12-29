@@ -20,7 +20,7 @@ static func kind_id(n: String) -> int: return Kind.PEASANT if n == "peasant" els
 static func kind_name(k: int) -> String: return "peasant" if k == Kind.PEASANT else NAMES[k]
 
 var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a river {half, fords: [x...], wide} lies across the middle and is crossed only where it is shallow
-func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale") -> void:
+func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_ := 1) -> void:
 	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {})
 	K.append(conf.kinds.peasant); rim = 4.0; even = true; gate_infinite = true
 	for k in Kind.size():
@@ -34,18 +34,18 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale") -> voi
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * 3 + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
-	brain = RealmBrain.new(1, foe_); events.clear(); notes.clear()
+	brain = RealmBrain.new(1, foe_, level_); events.clear(); notes.clear()
 
 ## Gold for the war chest of the other modes: the harder the foe the more, and more again the first time. A lost war that was truly fought still pays a little.
-static func prize(conf: Dictionary, who_: String, won: bool, first: bool, secs: float) -> int:
+static func prize(conf: Dictionary, who_: String, won: bool, first: bool, secs: float, level_ := 1) -> int:
 	var P: Dictionary = conf.prize; if not won: return int(P.lost) if secs >= 180.0 else 0
-	return int(P[who_]) + (int(P.first) if first else 0)
+	return int(int(P[who_]) * [0.5, 1.0][level_]) + (int(P.first) if first else 0)
 func advice() -> String: ## the one thing that most held side 0 back, for the page after a lost war
 	if side[0].age < side[1].age: return "age"
 	if side[0].mined < side[1].mined * 0.8: return "mine"
 	if why != "keep": return "sites"
 	return "army" if side[0].made < side[1].made else "home"
-static func record(land_: String, who_: String) -> String: return who_ if land_ == "vale" else land_ + ":" + who_ ## the name a best time is kept under
+static func record(land_: String, who_: String, level_ := 1) -> String: return ("" if land_ == "vale" else land_ + ":") + who_ + ["@0", ""][level_] ## the name a best time is kept under
 func keep_at(s: int) -> Vector2: return Vector2(0, float(R.keep.d) if s == 0 else LONG - float(R.keep.d))
 func clock() -> float: return tick * DT
 func has(s: int, m: String) -> bool: return m in side[s].marks
@@ -137,16 +137,20 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 	to = Vector2(clampf(to.x, -3.7, 3.7), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
 	if nd >= 0 and q.node != nd and crew(nd) + (q.m as Array).size() > int(R.crew): return "crew"
 	if nd >= 0: _gather(id, nd)
-	else: q.node = -1; q.gx = to.x; q.gd = to.y; q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
+	else: q.node = -1; _march_to(q, to)
 	_write(q.side, ["send", id, to.x, to.y]); return ""
 func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round the place
 	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT)
 	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
 	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, -2.2, 2.2)
-	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); var q: Dictionary = squads[l[j]]; q.gx = clampf(to.x + (j % 3 - (here - 1) * 0.5) * 1.45, -3.6, 3.6); q.gd = clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5); q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
+	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); _march_to(squads[l[j]], Vector2(clampf(to.x + (j % 3 - (here - 1) * 0.5) * 1.45, -3.6, 3.6), clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5)))
 	side[s].rally = Vector2(to.x, clampf(to.y - 0.8, 2.6, 8.0) if s == 0 else LONG - clampf(LONG - to.y - 0.8, 2.6, 8.0))
 	_write(s, ["all", to.x, to.y]); return l.size()
+## Men given a new place break off and go; the same order given again, or one hardly different, does not stop a man in the middle of a fight.
+func _march_to(q: Dictionary, to: Vector2) -> void:
+	var far_ := Vector2(q.gx, q.gd).distance_to(to) > 1.6; q.gx = to.x; q.gd = to.y
+	if far_: q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
 func _gather(id: int, nd: int) -> void: var q: Dictionary = squads[id]; q.node = nd; q.gx = nodes[nd].x; q.gd = nodes[nd].d; q.rush = float(R.haste)
 func _write(s: int, c: Array) -> void: if s == 0: log.append([tick] + c)
 func apply(c: Array) -> void: ## a recorded order
@@ -245,7 +249,7 @@ func _labour(i: int, q: Dictionary, r: int) -> void:
 	if _go(i, to, 1.0): return
 	yaw[i] = lerp_angle(yaw[i], atan2(nd.x - x[i], d[i] - nd.d), 0.1)
 	if st[i] != St.ATTACK or st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.ATTACK) # swings his tool
-	var g: float = float(R.gather[nd.what]) * DT * (float(R.marks.market) if has(q.side, "market") else 1.0); g = minf(g, nd.left); nd.left -= g; side[q.side].stock[nd.what] += g; side[q.side].mined += g
+	var g: float = float(R.gather[nd.what]) * DT * (float(R.marks.market) if has(q.side, "market") else 1.0); g *= RealmBrain.LAZY if q.side == 1 and brain.level == 0 else 1.0; g = minf(g, nd.left); nd.left -= g; side[q.side].stock[nd.what] += g; side[q.side].mined += g
 func _spot(q: Dictionary) -> int: # three squads share a node, a third of the ring each
 	var had := []; for o: Dictionary in squads: if not o.dead and not is_same(o, q) and o.node == q.node and o.get("spot_of", -1) == q.node: had.append(o.spot)
 	for j in 3: if not j in had: return j
