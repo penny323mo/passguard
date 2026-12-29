@@ -15,6 +15,9 @@ func run() -> void:
 	tap(a, a.hud.card(0).get_center()); ok("REQ-178-card-trains", r.waiting(0, "peasant") == 1, str(r.side[0].stock)); tap(a, a.hud.card(6).get_center()); ok("REQ-178-shut-card-refused", r.waiting(0) == 1)
 	step(a, 0.5); a.hud._teach(); ok("REQ-179-lesson-moves-on", a.hud.taught == 1)
 	var army := -1; for i in r.squads.size(): if r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.LIGHT: army = i
+	var bd: RealmHud.Badges = a.hud.get_children().filter(func(q: Node) -> bool: return q is RealmHud.Badges)[0]; bd._process(0.1); var armed := 0
+	for q: Dictionary in r.squads: armed += int(not q.dead and q.kind != Sim.Kind.PEASANT)
+	ok("REQ-198-a-badge-for-every-squad", bd.at.size() == armed and armed > 0, "%d %d" % [bd.at.size(), armed])
 	var c := r.centre(army); touch(a, app.cam.unproject_position(Vector3(c.x, 0, -c.y)), true); var got := a.held; a._drop(); ok("REQ-178-finger-finds-squad", got >= 0, str(got))
 	a.held = army; a.index = 0; a.grab = Vector2.ZERO; touch(a, on_field(a, 0.0, 11.0), false); step(a, 16.0); var z: Dictionary = r.sites[1]; ok("REQ-178-drag-takes-ring", z.own == 0, "%s at %s" % [z.own, r.centre(army)]); ok("REQ-178-standard-shown", true if z.own != 0 else (func() -> bool: a._marks(0.0); return a.poles[1].visible).call())
 	r.side[0].stock = [900.0, 900.0, 900.0]; tap(a, a.hud.medal(false).get_center()); ok("REQ-178-age-page", a.hud.choosing); tap(a, a.hud.choice(1).get_center()); ok("REQ-178-landmark-begun", not a.hud.choosing and r.side[0].rise.get("mark", "") == "market", str(r.side[0].rise))

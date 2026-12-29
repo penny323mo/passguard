@@ -5,13 +5,13 @@ var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.
 var held := -1; var horn := false; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
-	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
+	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood); app.crowd.lift({"day": 0.46, "night": 0.20}.get(app.env.mood, 0.34)); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.sfx.muted = false; app.sfx.song("battle")
 	hud = RealmHud.new(self); app.layer.add_child(hud); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
-func _exit_tree() -> void: app.crowd.far_from = 7.0; if hud: hud.queue_free()
+func _exit_tree() -> void: app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
 func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring

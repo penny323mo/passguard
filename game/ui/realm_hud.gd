@@ -5,7 +5,7 @@ const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "
 const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
 func _init(a: Arena) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(btn); add_child(quick)
-	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); gains = Gains.new(self); add_child(gains); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
+	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); gains = Gains.new(self); add_child(gains); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
 func _ready() -> void: _lay()
 func _lay() -> void:
 	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.2); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale
@@ -115,6 +115,41 @@ class Gains extends Control: ## what the hands and the rings have just brought i
 		for e: Array in up:
 			var u: float = e[3] / 1.5; var a := minf(1.0, minf(u * 8.0, (1.0 - u) * 2.5)); var p := h.spot(e[0].x, e[0].y, 0.7) - Vector2(0, (20.0 + 70.0 * sqrt(u)) * h.k); var s := 60.0 * h.k
 			draw_texture_rect(Ui.art(RealmHud.PICS[Realm.STOCK[e[1]]]), Rect2(p.x - s * 1.05, p.y - s * 0.72, s, s), false, Color(1, 1, 1, a)); draw_string_outline(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), int(12 * h.k), Color(0.05, 0.05, 0.07, a * 0.8)); draw_string(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), Color(1.0, 0.95, 0.80, a))
+class Badges extends Control: ## over every squad of soldiers its arm, and how much of it still stands
+	var h: RealmHud; var at := {}
+	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; show_behind_parent = true
+	func _process(dt: float) -> void:
+		var r := h.r; var gap := 50.0 * h.k * 0.9; var ids: Array[int] = []; var to := {}
+		for id in r.squads.size():
+			var q: Dictionary = r.squads[id]; if q.dead or q.kind == Sim.Kind.PEASANT: continue
+			var c := r.centre(id); if c == Vector2.ZERO: continue
+			ids.append(id); to[id] = h.spot(c.x, c.y, 1.25 if q.kind == Sim.Kind.GIANT or q.kind == Sim.Kind.LANCER else 0.95)
+		for turn in 3: # none lies upon another
+			for a in ids.size(): for b in range(a + 1, ids.size()):
+				var v: Vector2 = to[ids[b]] - to[ids[a]]; var l := v.length(); if l >= gap: continue
+				if l < 1.0: v = Vector2(1.0, 0.3)
+				var p := v.normalized() * (gap - l) * 0.5; p.y *= 0.6; to[ids[a]] -= p; to[ids[b]] += p
+		var was := at; at = {}
+		for id in ids: at[id] = (was[id] as Vector2).lerp(to[id], minf(1.0, dt * 9.0)) if was.has(id) else to[id]
+		queue_redraw()
+	func _draw() -> void:
+		if h.choosing: return
+		var r := h.r; var z := 22.0 * h.k
+		for id: int in at:
+			var q: Dictionary = r.squads[id]; if q.dead: continue
+			var s: int = q.side; var c: Vector2 = at[id]; var full := r.max_hp(s, q.kind) * int(q.size); var left := 0.0
+			for i: int in q.m: if r.alive[i]: left += r.hp[i]
+			var f := clampf(left / full, 0.0, 1.0); Ui.disc(self, c + Vector2(0, 2.0), z + 6.0 * h.k, Color(0, 0, 0, 0.45)); Ui.disc(self, c, z + 3.5 * h.k, Color(0.05, 0.06, 0.09))
+			draw_arc(c, z + 0.5 * h.k, -PI * 0.5, -PI * 0.5 + TAU * f, 20, Color("7fd0ff") if s == 0 else Color("ff8a6a"), 5.0 * h.k); Ui.disc(self, c, z - 3.5 * h.k, Color("24508c") if s == 0 else Color("8c2a1c")); _sign(q.kind, c, z * 0.56)
+	func _sign(k: int, c: Vector2, u: float) -> void:
+		var w := Color(1.0, 0.96, 0.86); var b := u * 0.30; var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * u
+		match k:
+			Sim.Kind.LIGHT: draw_line(p.call(-0.8, 0.8), p.call(0.45, -0.45), w, b); draw_colored_polygon(PackedVector2Array([p.call(1.0, -1.0), p.call(0.62, 0.0), p.call(0.0, -0.62)]), w)
+			Sim.Kind.ARCHER: draw_arc(p.call(-0.35, 0.0), u * 0.95, -1.2, 1.2, 10, w, b); draw_line(p.call(0.0, -0.9), p.call(0.0, 0.9), w, b * 0.5); draw_line(p.call(-0.95, 0.0), p.call(0.6, 0.0), w, b * 0.8)
+			Sim.Kind.LANCER: draw_arc(p.call(0.0, -0.1), u * 0.72, PI * 0.80, PI * 2.20, 12, w, b * 1.35); draw_line(p.call(-0.60, 0.30), p.call(-0.42, 0.85), w, b * 1.35); draw_line(p.call(0.60, 0.30), p.call(0.42, 0.85), w, b * 1.35) # a horseshoe
+			Sim.Kind.GUARD: draw_colored_polygon(PackedVector2Array([p.call(-0.75, -0.8), p.call(0.75, -0.8), p.call(0.72, 0.15), p.call(0.0, 1.0), p.call(-0.72, 0.15)]), w)
+			Sim.Kind.CATAPULT: draw_circle(p.call(0.42, -0.45), u * 0.46, w); draw_line(p.call(-0.85, 0.8), p.call(0.25, -0.2), w, b); draw_line(p.call(-0.9, 0.85), p.call(0.9, 0.85), w, b)
+			_: draw_line(p.call(0.0, -0.3), p.call(0.0, 1.0), w, b); draw_rect(Rect2(p.call(-0.8, -0.95), Vector2(1.6, 0.8) * u), w) # the great hammer
 class Aim extends Control: ## the order being given: a string of lights from the men to the place, and what will be done there
 	var h: RealmHud
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE

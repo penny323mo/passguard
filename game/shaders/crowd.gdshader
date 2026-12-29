@@ -14,6 +14,7 @@ uniform vec4 cloth : source_color = vec4(0.0); // a = 1 replaces the blue cloth,
 uniform bool hooded = false; // the archer's hood and cape are of undyed wool, so that he is not one lump of colour from above
 uniform vec3 glow : source_color = vec3(0.0);
 uniform float swap = 0.0; // attack mode: red and blue cloth trade places
+uniform float lift = 0.0; // seen from far above, men need more light and a clear edge against the grass
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float in_field = 0.0;
 varying flat vec4 spot; // rgb = light the ground here throws back up, a = 1 in the sun, 0 under the painted trees
@@ -91,5 +92,5 @@ void fragment() {
 	}
 	ALBEDO *= mix(vec3(0.50, 0.54, 0.62), vec3(1.0), spot.a); vec3 bounce = al * spot.rgb * (1.0 - sky) * smoothstep(1.7, 0.0, high) * (0.25 + 0.75 * spot.a) * (1.0 - o.b);
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = (al + 0.02) * lamp_l * 1.6 + blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03);
+	EMISSION = (al + 0.02) * lamp_l * 1.6 + blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03) + lift * (al * (0.45 + 0.55 * sky) + vec3(0.30, 0.27, 0.22) * f * (0.3 + 0.7 * sky) * spot.a);
 }

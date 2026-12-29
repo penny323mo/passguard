@@ -36,6 +36,8 @@ func stand_on(lit: Dictionary) -> void: ## soldiers darken under the painted tre
 	if is_same(lit, stood): return
 	stood = lit
 	for m in mats: for k in lit: m.set_shader_parameter(k, lit[k])
+func lift(v: float) -> void:
+	for m in mats: m.set_shader_parameter("lift", v)
 func calm(on: bool) -> void:
 	for m in mats: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
