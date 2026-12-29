@@ -58,7 +58,7 @@ func _ground() -> void:
 	po.side[0].stock = [5.0, 5.0, 5.0]; for t in 60 * 11: po.step()
 	ok("REQ-189-a-ruined-side-gets-peasants", po.count(0, Sim.Kind.PEASANT) == 1, "%d" % po.count(0, Sim.Kind.PEASANT)); for t in 60 * 12: po.step()
 	ok("REQ-189-only-one-and-it-earns", po.count(0, Sim.Kind.PEASANT) == 1 and po.side[0].mined > 0.0 and po.side[0].stock[0] < 60.0)
-	var sg := Realm.new(conf, 7, "boom"); sg.brain.next = 1e9; sg.tick = 60 * 179; for z: Dictionary in sg.sites: z.own = 0; z.take = 1.0
+	var sg := Realm.new(conf, 7, "boom"); sg.brain.next = 1e9; sg.tick = 60 * int(sg.R.site.siege) - 60; for z: Dictionary in sg.sites: z.own = 0; z.take = 1.0
 	sg.step(); sg.batter(1, 100.0, Sim.Kind.LIGHT, 0, 15); var h1: float = sg.R.keep.hp - sg.side[1].hp; for t in 70: sg.step()
 	var h2: float = sg.side[1].hp; sg.batter(1, 100.0, Sim.Kind.LIGHT, 0, 15); ok("REQ-190-a-keep-with-no-ring-is-under-siege", sg.side[1].shut and not sg.side[0].shut and absf(h2 - sg.side[1].hp - 2.0 * h1) < 0.01)
 	sg.sites[0].own = -1; for t in 8: sg.step()
@@ -68,7 +68,7 @@ func _ground() -> void:
 		for q: Dictionary in w2.squads: for i: int in q.m: w2.hurt(i, 9e9, w2.x[i], w2.d[i] + 1.0, -1)
 		for j in 3: w2.muster(0, Sim.NAMES.find(kn))
 		w2.send_all(0, w2.keep_at(1) + Vector2(0, -1.9)); for t in 60 * 40: w2.step()
-		ok("REQ-191-%s-harms-the-keep" % kn, w2.side[1].hp < 2600.0 - 60.0, "%.0f" % w2.side[1].hp)
+		ok("REQ-191-%s-harms-the-keep" % kn, w2.side[1].hp < w2.R.keep.hp - 60.0, "%.0f" % w2.side[1].hp)
 	var tr := Realm.new(conf, 7, "boom"); tr.brain.next = 1e9; tr.side[0].stock = [10.0, 300.0, 130.0]
 	ok("REQ-192-gold-buys-food", tr.trade(0, 0) == "" and tr.side[0].stock == [70.0, 300.0, 30.0]); ok("REQ-192-not-without-gold", tr.trade(0, 0) == "gold" and tr.trade(0, 2) == "gold")
 	tr.side[0].stock[2] = 100.0; tr.side[0].marks.append("market"); tr.trade(0, 1); ok("REQ-192-a-market-gives-more", tr.side[0].stock[1] == 380.0)

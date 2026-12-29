@@ -45,7 +45,8 @@ func _buy(r: Realm, P: Dictionary, saving: bool) -> void:
 		if w == "peasant" or r.side[s].age < int(r.R.train[w].age): continue
 		var v: float = 1.0 * float(P.love.get(w, 1.0)); for f: int in foes: v += (r.beats[Sim.NAMES.find(w)][f] - r.beats[f][Sim.NAMES.find(w)]) * float(foes[f]) * EYE[level]
 		v -= r.count(s, Sim.NAMES.find(w)) * 0.35; if w == "catapult": v += 0.9 if r.count(s, Sim.Kind.CATAPULT) < 1 + int(attack) else -2.0
-		if r.lacks(s, r.price(s, w)) != "": v -= 0.8
+		if w == "giant": v += 1.6 if r.count(s, Sim.Kind.GIANT) == 0 else -1.0 # the great ones are worth waiting for
+		if r.lacks(s, r.price(s, w)) != "": v -= 0.8 if not w in ["giant", "catapult"] else 0.2
 		if v > bv or best == "": bv = v; best = w
 	if saving and r.count(s) - r.count(s, Sim.Kind.PEASANT) >= 3: return
 	r.train(s, best)

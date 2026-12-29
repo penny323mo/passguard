@@ -102,7 +102,7 @@
    "scale": 1.0
   },
   "peasant": {
-   "hp": 26,
+   "hp": 44,
    "dmg": 3,
    "period": 1.5,
    "range": 0.45,
@@ -239,11 +239,11 @@
  "ages": [
   {
    "cost": [
-    260,
+    200,
     0,
-    120
+    90
    ],
-   "time": 18,
+   "time": 14,
    "marks": [
     "tower",
     "market"
@@ -251,11 +251,11 @@
   },
   {
    "cost": [
-    450,
+    320,
     0,
-    280
+    200
    ],
-   "time": 26,
+   "time": 20,
    "marks": [
     "foundry",
     "drill"
@@ -263,9 +263,9 @@
   }
  ],
  "gather": [
-  0.62,
-  0.62,
-  0.5
+  0.78,
+  0.78,
+  0.6
  ],
  "crew": 9,
  "mine": 1500,
@@ -316,7 +316,7 @@
   }
  },
  "trade": {"gold": 100, "get": 60, "market": 80},
- "site": {"siege": 180, "siege_hurt": 2.0, "siege_arrows": 0.5, 
+ "site": {"siege": 240, "siege_hurt": 2.0, "siege_arrows": 0.5, 
   "reach": 0.95,
   "take": 4.0,
   "gold": 0.9,
@@ -325,7 +325,7 @@
  },
  "keep": {
   "d": 0.7,
-  "hp": 2600,
+  "hp": 3600,
   "reach": 4.4,
   "arrows": 4,
   "dmg": 8,

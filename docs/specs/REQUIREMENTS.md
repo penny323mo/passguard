@@ -141,7 +141,7 @@
 | PG-REQ-187 | `tests/realm_tests.gd` REQ-187 | 爭霸：重複下達相同（相距 1.6 內）命令不會令交戰中的部隊停手；新目的地則立即脫離前往 | 自動測試通過 | UNVERIFIED |
 | PG-REQ-188 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-188 | 爭霸兩級難度：初陣（敵方採集 65%、決策較慢、較遲升級及進攻；賞金減半，新玩家預設）與交鋒（敵我條件相同）；選擇會記住，紀錄分開 | 自動測試通過；真人未玩 | UNVERIFIED |
 | PG-REQ-189 | `tests/realm_tests.gd` REQ-189 | 爭霸：一方沒有村民又買不起時，主城免費派出一隊（雙方相同），戰局不會卡死 | 自動測試通過 | UNVERIFIED |
-| PG-REQ-190 | `tests/realm_tests.gd` REQ-190 | 爭霸：三分鐘後對方佔盡據點，己方主城即「被圍」：箭少一半、受創加倍；奪回一處即解除 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
+| PG-REQ-190 | `tests/realm_tests.gd` REQ-190 | 爭霸：四分鐘後對方佔盡據點，己方主城即「被圍」：箭少一半、受創加倍；奪回一處即解除 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-191 | `tests/realm_tests.gd` REQ-191、`tests/dangling.py` | 爭霸：每一種士兵奉命攻城時都會傷及主城 | 自動測試通過 | UNVERIFIED |
 | PG-REQ-192 | `tests/realm_tests.gd` REQ-192、`tests/web/realm_whole.mjs` | 爭霸：100 金可換 60 糧或木（有市集換 80），糧木不足而有金時資源欄會提示；新村民自動前往最短缺的資源 | 自動測試及瀏覽器整局試玩 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
