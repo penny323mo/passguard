@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.27：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.28：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,7 +40,9 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一批（已在 `main`，未發佈）
+## v1.5.28：其餘技能特效及 Duo 打橫邊距（EVD-130，PG-REQ-164）
+- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.27。
+- 打橫時選單頁兩邊留約 3% 闊度，不再貼邊。戰前頁（C06）及雨天戰鬥（B02）以 1700×1206、1206×1700、2622×1206 三種模擬比例睇過相，沒有重疊；不是真機結果。
 - 箭雨改為一支支落下並插在地上；龍捲風改為塵土色；戰鼓、回血及震懾不再用霓虹圓圈及光柱（`fx.gd`、`litter.gd`、`twister.gdshader`）。
 
 ## v1.5.27：技能特效近鏡（EVD-129，PG-REQ-163）

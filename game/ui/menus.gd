@@ -19,7 +19,7 @@ func _later() -> void: if not due: due = true; _fit.call_deferred()
 func _fit() -> void:
 	due = false
 	if page == null or not is_instance_valid(page) or page.is_queued_for_deletion(): return
-	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var top := safe.x + 40.0; var low := safe.y + 40.0; var edge := Platform.sides() * vs.x; var room := Vector2(vs.x - 40.0 - edge.x - edge.y, vs.y - top - low)
+	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var top := safe.x + 40.0; var low := safe.y + 40.0; var edge := Platform.sides() * vs.x; var room := Vector2(vs.x - maxf(40.0, vs.x * 0.06 if vs.x > vs.y else 0.0) - edge.x - edge.y, vs.y - top - low)
 	# On a screen turned on its side a page may stand in two columns: it does when that lets everything be drawn larger.
 	var kids := box.get_children() + side.get_children(); var sep := float(box.get_theme_constant("separation")); var hs: Array[float] = []; var wide := 1.0; var sum := -sep
 	for c: Control in kids: var m := c.get_combined_minimum_size() if c.visible else Vector2.ZERO; hs.append(m.y); wide = maxf(wide, m.x); sum += m.y + sep
