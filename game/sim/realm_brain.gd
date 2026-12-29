@@ -1,0 +1,64 @@
+class_name RealmBrain extends RefCounted
+## The computer's side of Realm. It gives the same orders at the same prices as a person and sees only what stands on the field.
+var s := 1; var who := "boom"; var next := 1.0; var attack := false; var seen := 0.0
+const PLAN := {"rush": ["tower", "drill"], "boom": ["market", "foundry"], "wall": ["tower", "foundry"]} ## the landmarks it goes for
+func _init(side_ := 1, who_ := "boom") -> void: s = side_; who = who_
+func step(r: Realm) -> void:
+	if r.clock() < next: return
+	next = r.clock() + 1.0; var P: Dictionary = r.R.foes[who]; var S: Dictionary = r.side[s]
+	_hands(r); var saving := false
+	if S.age < 3 and S.rise.is_empty() and r.clock() > float(P.age[S.age - 1]):
+		saving = r.rise(s, PLAN[who][S.age - 1]) != "" and not _pressed(r)
+	var men := r.count(s, Sim.Kind.PEASANT) + r.waiting(s, "peasant")
+	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0: r.train(s, "peasant")
+	if S.line.army.size() < 2: _buy(r, P, saving)
+	_march(r, P)
+func _pressed(r: Realm) -> bool: return _near(r, r.keep_at(s), 5.0, 1 - s) > 3
+func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:
+	var c := 0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and Vector2(r.x[i], r.d[i]).distance_to(p) < d: c += 1
+	return c
+func _hands(r: Realm) -> void: ## one squad of peasants a second is moved to where the store runs low
+	var S: Dictionary = r.side[s]; var want := [0.42, 0.33, 0.25] if S.age == 1 else [0.42, 0.18, 0.40]; var have := [0, 0, 0]; var all := 0; var idle := -1
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.kind != Sim.Kind.PEASANT: continue
+		all += 1
+		if q.node < 0: idle = id
+		else: have[r.nodes[q.node].what] += 1
+	if all == 0: return
+	var short := 0; var over := 0; var sv := -99.0; var ov := -99.0
+	for w in 3:
+		var g: float = want[w] * all - have[w] + clampf((200.0 - S.stock[w]) / 250.0, -1.5, 0.8); if g > sv: sv = g; short = w
+		if have[w] > 0 and -g > ov: ov = -g; over = w
+	if idle < 0 and sv - (-ov) < 1.6: return
+	if idle < 0: for id in r.squads.size(): var q: Dictionary = r.squads[id]; if not q.dead and q.side == s and q.kind == Sim.Kind.PEASANT and q.node >= 0 and r.nodes[q.node].what == over: idle = id; break
+	for i in r.nodes.size(): if r.nodes[i].side == s and r.nodes[i].what == short and r.nodes[i].left > 0.0: r.send(idle, Vector2(r.nodes[i].x, r.nodes[i].d)); return
+func _buy(r: Realm, P: Dictionary, saving: bool) -> void:
+	var foes := {}; for q: Dictionary in r.squads: if not q.dead and q.side != s and q.kind != Sim.Kind.PEASANT: foes[q.kind] = foes.get(q.kind, 0) + 1
+	var best := ""; var bv := -1.0
+	for w: String in r.R.train:
+		if w == "peasant" or r.side[s].age < int(r.R.train[w].age): continue
+		var v: float = 1.0 * float(P.love.get(w, 1.0)); for f: int in foes: v += (r.beats[Sim.NAMES.find(w)][f] - r.beats[f][Sim.NAMES.find(w)]) * float(foes[f]) * 0.45
+		v -= r.count(s, Sim.NAMES.find(w)) * 0.35; if w == "catapult": v += 0.9 if r.count(s, Sim.Kind.CATAPULT) < 1 + int(attack) else -2.0
+		if r.lacks(s, r.price(s, w)) != "": v -= 0.8
+		if v > bv or best == "": bv = v; best = w
+	if saving and r.count(s) - r.count(s, Sim.Kind.PEASANT) >= 3: return
+	r.train(s, best)
+static func might(r: Realm, who_: int) -> float:
+	var m := 0.0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT: m += {Sim.Kind.LANCER: 1.7, Sim.Kind.GUARD: 1.6, Sim.Kind.GIANT: 5.0, Sim.Kind.CATAPULT: 5.0}.get(r.kind[i], 1.0) * (0.4 + 0.6 * r.hp[i] / r.max_hp(who_, r.kind[i]))
+	return m
+func _march(r: Realm, P: Dictionary) -> void:
+	if r.tick % 180 >= 60: return # a new general order every three seconds
+	var army := r.count(s) - r.count(s, Sim.Kind.PEASANT); if army == 0: return
+	var mine := might(r, s); var his := might(r, 1 - s); var home := r.keep_at(s); var alarm := Vector2.INF; var bv := 6.0
+	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
+	if attack and (mine < his * 0.55 or army < 2): attack = false
+	elif not attack and army >= int(P.army) and mine > his * 1.05: attack = true
+	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return
+	var to := Vector2.INF; var near := 99.0
+	for z: Dictionary in r.sites:
+		if z.own == s: continue
+		var p := Vector2(z.x, z.d); var v := p.distance_to(home) - (3.0 if z.own == 1 - s else 0.0) # what the other side holds must not stay his
+		if v < near and (attack or _near(r, p, 1.8, 1 - s) * 1.1 < mine): near = v; to = p
+	if attack and (to == Vector2.INF or r.side[s].age == 3 and mine > his * 1.5): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
+	if to == Vector2.INF: to = Vector2(0, 8.0) if r.sites[1].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
+	r.send_all(s, to)

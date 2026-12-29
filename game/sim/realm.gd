@@ -1,0 +1,343 @@
+class_name Realm extends Sim
+## The strategy mode (PG-REQ-172 to 177): two keeps on one field, the same rules, prices and orders for both.
+## Side 0 is the player at the near end, side 1 the enemy at the far end (foe = 1). Holds no nodes.
+enum Out { RUN, WIN, LOSE }
+enum Res { FOOD, WOOD, GOLD }
+const LONG := 16.0
+const STOCK: Array[String] = ["food", "wood", "gold"]
+var side: Array = []      ## per side: stock, age, marks, hp, queue of peasants and of soldiers, the age being built
+var nodes: Array = []     ## {what, side, x, d, left}
+var sites: Array = []     ## {x, d, own (-1 nobody), take (-1 to 1: whose hands it is slipping into)}
+var hold := [0.0, 0.0]    ## how long a side has held all three
+var out := Out.RUN; var why := ""
+var log: Array = []       ## orders of the player: [tick, name, ...]
+var notes: Array = []     ## news for the interface: {type, ...}; emptied by the reader
+var R: Dictionary; var brain: RealmBrain
+var beats: Array = []; var walls := PackedFloat32Array()
+
+static func kinds_of(c: Dictionary) -> Array: return c.train.keys()
+static func kind_id(n: String) -> int: return Kind.PEASANT if n == "peasant" else NAMES.find(n)
+static func kind_name(k: int) -> String: return "peasant" if k == Kind.PEASANT else NAMES[k]
+
+func _init(conf: Dictionary, seed_ := 1, foe_ := "boom") -> void:
+	super(conf, seed_); R = conf; K.append(conf.kinds.peasant); rim = 4.0; gate_infinite = true
+	for k in Kind.size():
+		var row := PackedFloat32Array(); row.resize(Kind.size()); row.fill(1.0); var o: Dictionary = R.beats.get(kind_name(k), {})
+		for j: String in o: row[kind_id(j)] = o[j]
+		beats.append(row); walls.append(float(R.walls.get(kind_name(k), 0.5)))
+	for s in 2:
+		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.4) if s == 0 else Vector2(0, LONG - 3.4), "struck": 0.0})
+		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
+	for q: Dictionary in R.sites: sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0})
+	for s in 2:
+		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * 3 + i)
+		for i in int(R.start.light): muster(s, Kind.LIGHT)
+	brain = RealmBrain.new(1, foe_); events.clear(); notes.clear()
+
+func keep_at(s: int) -> Vector2: return Vector2(0, float(R.keep.d) if s == 0 else LONG - float(R.keep.d))
+func clock() -> float: return tick * DT
+func has(s: int, m: String) -> bool: return m in side[s].marks
+func max_hp(s: int, k: int) -> float: return float(K[k].hp) * (float(R.marks.drill_hp) if has(s, "drill") and k != Kind.PEASANT else 1.0)
+
+# ---------------------------------------------------------------- squads
+func off(q: Dictionary, sl: int) -> Vector2: ## place in the ranks, seen from the squad's own side
+	var k: int = q.kind; var many: int = q.size
+	if many == 1: return Vector2.ZERO
+	var cols := 3 if many > 2 else 2; var sp := 0.40 if k != Kind.LANCER and k != Kind.GIANT else 0.62; if k == Kind.GIANT: sp = 0.85
+	var row := sl / cols; var here := mini(cols, many - row * cols)
+	return Vector2((sl % cols - (here - 1) * 0.5) * sp, -row * sp * (1.0 if q.side == 0 else -1.0))
+func muster(s: int, k: int) -> int:
+	var P: Dictionary = R.train[kind_name(k)]; var id := squads.size(); var m: Array[int] = []; var at := keep_at(s); var dir := 1.0 if s == 0 else -1.0
+	var q := {"foe": s == 1, "side": s, "kind": k, "tier": 1, "size": int(P.men), "m": m, "dead": false, "gx": side[s].rally.x, "gd": side[s].rally.y, "node": -1, "rush": 0.0, "lift": false, "cell": -9, "el": El.NONE}
+	for j in int(P.men):
+		var o := off(q, j); var i := spawn(k, s == 1, at.x + o.x, at.y + dir * 0.9 + o.y * 0.5, id, j)
+		if i >= 0: hp[i] = max_hp(s, k); m.append(i)
+	squads.append(q); side[s].made += 1; events.append([Ev.DROP, at.x, at.y + dir, id]); return id
+func count(s: int, k := -1) -> int: ## living squads of a side
+	var c := 0
+	for q: Dictionary in squads: if not q.dead and q.side == s and (k < 0 or q.kind == k): c += 1
+	return c
+func waiting(s: int, n_ := "") -> int:
+	var c := 0; for l: Array in side[s].line.values(): for e: Dictionary in l: c += int(n_ == "" or e.what == n_)
+	return c
+func centre(id: int) -> Vector2:
+	var v := Vector2.ZERO; var m: Array = squads[id].m; var c := 0
+	for i: int in m: if alive[i]: v += Vector2(x[i], d[i]); c += 1
+	return v / maxf(1.0, c)
+func squad_near(p: Vector2, s: int, r := 0.75) -> int: ## the squad under a finger: soldiers before peasants at the same distance
+	var best := -1; var bv := r
+	for i in n:
+		if alive[i] and int(foe[i]) == s:
+			var v := Vector2(x[i], d[i] + 0.15).distance_to(p) + (0.1 if kind[i] == Kind.PEASANT else 0.0)
+			if v < bv: bv = v; best = squad[i]
+	return best
+func node_near(p: Vector2, s: int, r := 1.0) -> int:
+	var best := -1; var bv := r
+	for i in nodes.size(): if nodes[i].side == s and nodes[i].left > 0.0: var v := p.distance_to(Vector2(nodes[i].x, nodes[i].d)); if v < bv: bv = v; best = i
+	return best
+func crew(nd: int) -> int:
+	var c := 0; for q: Dictionary in squads: if not q.dead and q.node == nd: c += (q.m as Array).size()
+	return c
+
+# ---------------------------------------------------------------- orders; each answers "" or why it cannot be done
+func price(s: int, what: String) -> Array:
+	var c: Array = (R.train[what].cost as Array).duplicate()
+	if what == "catapult" and has(s, "foundry"): for i in 3: c[i] = roundf(float(c[i]) * float(R.marks.foundry_cost))
+	return c
+func lacks(s: int, cost: Array) -> String:
+	for i in 3: if side[s].stock[i] < float(cost[i]): return STOCK[i]
+	return ""
+func _pay(s: int, cost: Array, sign_ := -1.0) -> void: for i in 3: side[s].stock[i] += float(cost[i]) * sign_
+func why_not_train(s: int, what: String) -> String:
+	var P: Dictionary = R.train[what]; var l: Array = side[s].line["peasant" if what == "peasant" else "army"]
+	if side[s].age < int(P.age): return "age"
+	if l.size() >= int(R.queue): return "queue"
+	if count(s) + waiting(s) >= int(R.most): return "most"
+	return lacks(s, price(s, what))
+func train(s: int, what: String) -> String:
+	var no := why_not_train(s, what); if no != "": return no
+	var c := price(s, what); _pay(s, c); side[s].line["peasant" if what == "peasant" else "army"].append({"what": what, "t": 0.0, "paid": c}); _write(s, ["train", what]); return ""
+func cancel(s: int, what: String) -> bool: ## the last one of its kind in the line is called off and paid back
+	var l: Array = side[s].line["peasant" if what == "peasant" else "army"]
+	for j in range(l.size() - 1, -1, -1): if l[j].what == what: _pay(s, l[j].paid, 1.0); l.remove_at(j); _write(s, ["cancel", what]); return true
+	return false
+func why_not_rise(s: int, m: String) -> String:
+	var a: int = side[s].age - 1
+	if a >= (R.ages as Array).size() or not side[s].rise.is_empty() or not m in R.ages[a].marks: return "age"
+	return lacks(s, R.ages[a].cost)
+func rise(s: int, m: String) -> String:
+	var no := why_not_rise(s, m); if no != "": return no
+	_pay(s, R.ages[side[s].age - 1].cost); side[s].rise = {"mark": m, "t": 0.0}; _write(s, ["rise", m]); return ""
+func send(id: int, to: Vector2) -> String: ## peasants put on a node work there, everyone else marches and fights what he meets
+	var q: Dictionary = squads[id]; if q.dead: return "dead"
+	to = Vector2(clampf(to.x, -3.7, 3.7), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
+	if nd >= 0 and q.node != nd and crew(nd) + (q.m as Array).size() > int(R.crew): return "crew"
+	if nd >= 0: _gather(id, nd)
+	else: q.node = -1; q.gx = to.x; q.gd = to.y; q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
+	_write(q.side, ["send", id, to.x, to.y]); return ""
+func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round the place
+	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT)
+	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
+	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
+	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, -2.2, 2.2)
+	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); var q: Dictionary = squads[l[j]]; q.gx = clampf(to.x + (j % 3 - (here - 1) * 0.5) * 1.45, -3.6, 3.6); q.gd = clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5); q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
+	if s == 0: side[0].rally = Vector2(to.x, clampf(to.y - 0.8, 2.6, 8.0))
+	_write(s, ["all", to.x, to.y]); return l.size()
+func _gather(id: int, nd: int) -> void: var q: Dictionary = squads[id]; q.node = nd; q.gx = nodes[nd].x; q.gd = nodes[nd].d; q.rush = float(R.haste)
+func _write(s: int, c: Array) -> void: if s == 0: log.append([tick] + c)
+func apply(c: Array) -> void: ## a recorded order
+	match c[1]:
+		"train": train(0, c[2])
+		"cancel": cancel(0, c[2])
+		"rise": rise(0, c[2])
+		"send": send(int(c[2]), Vector2(c[3], c[4]))
+		"all": send_all(0, Vector2(c[2], c[3]))
+
+# ---------------------------------------------------------------- blows
+func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
+	if by >= 0: var s := 1 - int(foe[i]); dmg *= beats[by][kind[i]] * (float(R.marks.tower_dmg) if by == Kind.ARCHER and has(s, "tower") else 1.0) * (float(R.marks.foundry_dmg) if by == Kind.CATAPULT and has(s, "foundry") else 1.0)
+	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
+	if was and not alive[i]: side[foe[i]].lost += 1
+	elif st[i] == St.HIT and kind[i] == Kind.LANCER: _state(i, St.IDLE) # horsemen ride on
+func batter(s: int, dmg: float, by: int, ux: float, ud: float) -> void: ## a blow on the keep of side s
+	if out != Out.RUN: return
+	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by]); events.append([Ev.GATE, ux, ud, 0, s])
+	if clock() - side[s].struck > 12.0: notes.append({"type": "struck", "side": s})
+	side[s].struck = clock()
+	if side[s].hp <= 0.0: _end(1 - s, "keep")
+func _end(s: int, how: String) -> void: if out == Out.RUN: out = Out.WIN if s == 0 else Out.LOSE; why = how; notes.append({"type": "end", "side": s, "why": how})
+func _release(i: int) -> void: alive[i] = 0; used[i] = 0; free.append(i); squads[squad[i]].m.erase(i)
+
+# ---------------------------------------------------------------- step
+func step() -> void:
+	tick += 1
+	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
+	_grid(); _sides_(); _sites_(); _men(); _separate(); _projectiles(); _stones(); _ends()
+	if out == Out.RUN: brain.step(self)
+func _sides_() -> void:
+	for s in 2:
+		var S: Dictionary = side[s]
+		for l: Array in S.line.values():
+			if l.is_empty(): continue
+			l[0].t += DT
+			if l[0].t >= float(R.train[l[0].what].time):
+				var e: Dictionary = l.pop_front(); var id := muster(s, kind_id(e.what)); notes.append({"type": "ready", "side": s, "what": e.what, "id": id})
+				if e.what == "peasant": var nd := _want_node(s); if nd >= 0: _gather(id, nd)
+		if not S.rise.is_empty():
+			S.rise.t += DT
+			if S.rise.t >= float(R.ages[S.age - 1].time): S.marks.append(S.rise.mark); S.age += 1; notes.append({"type": "age", "side": s, "mark": S.rise.mark}); S.rise = {}; if has(s, "drill"): _drill(s)
+		S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
+func _drill(s: int) -> void: for i in n: if alive[i] and int(foe[i]) == s and kind[i] != Kind.PEASANT and side[s].marks[-1] == "drill": hp[i] *= float(R.marks.drill_hp)
+func _want_node(s: int) -> int: ## new peasants go where the fewest hands are
+	var best := -1; var bv := 99
+	for i in nodes.size(): if nodes[i].side == s and nodes[i].left > 0.0: var c := crew(i) + (2 if nodes[i].what == Res.GOLD else 0); if c < bv and crew(i) + 3 <= int(R.crew): bv = c; best = i
+	return best
+func _tower(s: int) -> void: ## the keep's own archers
+	var at := keep_at(s); var c := []; var P: Dictionary = R.keep; S_shot = 0
+	for j in n: if alive[j] and int(foe[j]) != s: var v := Vector2(x[j], d[j]).distance_to(at); if v < float(P.reach): c.append([v, j])
+	if c.is_empty(): side[s].cd = 0.2; return
+	c.sort(); side[s].cd = float(P.period)
+	for q in int(P.arrows) + (int(R.marks.tower_arrows) if has(s, "tower") else 0): var t: int = c[q % c.size()][1]; _shoot(at.x + (q % 5 - 2) * 0.3, at.y, 1.5, t, float(P.dmg), 0)
+var S_shot := 0
+func _shoot(ux: float, ud: float, _h: float, t: int, dmg: float, tier: int) -> void:
+	var l := Vector2(x[t] - ux, d[t] - ud).length()
+	proj.append({"x0": ux, "d0": ud, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.6), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45 if kind[t] != Kind.GIANT else 0.8, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, ux, ud, tier, El.NONE])
+func _sites_() -> void:
+	if tick % 6 == 0:
+		for z: Dictionary in sites:
+			var c := [0, 0]; for i in n: if alive[i] and kind[i] != Kind.PEASANT and Vector2(x[i] - z.x, d[i] - z.d).length() < float(R.site.reach): c[foe[i]] += 1
+			if (c[0] > 0) == (c[1] > 0):
+				if c[0] == 0: z.take = move_toward(z.take, 0.0 if z.own < 0 else (1.0 if z.own == 0 else -1.0), 0.02)
+			else:
+				var s := 0 if c[0] > 0 else 1; z.take = clampf(z.take + (6.0 * DT / float(R.site.take)) * (1.0 if s == 0 else -1.0), -1.0, 1.0)
+				if z.own == 1 - s and z.take * (1.0 if s == 0 else -1.0) >= 0.0: z.own = -1
+				if z.own != s and absf(z.take) >= 0.999: z.own = s; notes.append({"type": "site", "side": s, "id": sites.find(z)}); events.append([Ev.SPOIL, z.x, z.d, 1])
+	for s in 2:
+		var h := 0; for z: Dictionary in sites: h += int(z.own == s)
+		side[s].stock[Res.GOLD] += h * float(R.site.gold) * DT
+		if h == sites.size(): if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
+		hold[s] = hold[s] + DT if h == sites.size() else 0.0
+		if hold[s] >= float(R.site.win): _end(s, "sites")
+
+func _men() -> void:
+	for q: Dictionary in squads:
+		if q.dead: continue
+		q.rush = maxf(0.0, q.rush - DT); var any := false; var s: int = q.side; var work: bool = q.node >= 0; if work and nodes[q.node].left <= 0.0: q.node = _want_node(s); work = q.node >= 0; if work: _gather(squads.find(q), q.node)
+		var ring := 0
+		for i: int in q.m:
+			if not alive[i]: continue
+			any = true; st_t[i] += DT; cd[i] -= DT; ring += 1
+			if st[i] == St.HIT: if st_t[i] < 0.30: continue
+			if st[i] == St.HIT or st[i] == St.BLOCK and st_t[i] > 0.34: _state(i, St.IDLE)
+			if work: _labour(i, q, ring); continue
+			if st[i] == St.ATTACK: _strike(i, q); continue
+			_soldier(i, q)
+		if not any: q.dead = true
+func _labour(i: int, q: Dictionary, r: int) -> void:
+	var nd: Dictionary = nodes[q.node]; var a := (slot[i] + int(q.get("spot", 0)) * 3) * TAU / 9.0 + 0.3; var to := Vector2(nd.x + cos(a) * 0.62, nd.d + sin(a) * 0.62)
+	if r == 1 and not q.has("spot") or q.get("spot_of", -1) != q.node: q.spot = _spot(q); q.spot_of = q.node
+	if _go(i, to, 1.0): return
+	yaw[i] = lerp_angle(yaw[i], atan2(nd.x - x[i], d[i] - nd.d), 0.1)
+	if st[i] != St.ATTACK or st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.ATTACK) # swings his tool
+	var g: float = float(R.gather[nd.what]) * DT * (float(R.marks.market) if has(q.side, "market") else 1.0); g = minf(g, nd.left); nd.left -= g; side[q.side].stock[nd.what] += g; side[q.side].mined += g
+func _spot(q: Dictionary) -> int: # three squads share a node, a third of the ring each
+	var had := []; for o: Dictionary in squads: if not o.dead and not is_same(o, q) and o.node == q.node and o.get("spot_of", -1) == q.node: had.append(o.spot)
+	for j in 3: if not j in had: return j
+	return 0
+func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, round the keeps; false when he stands on it
+	var dx := to.x - x[i]; var dd := to.y - d[i]; var l := sqrt(dx * dx + dd * dd)
+	if l < (0.09 if st[i] == St.MOVE else 0.30): return false
+	var v: float = float(K[kind[i]].speed) * k * (0.96 + 0.08 * float(i % 7) / 6.0); var m := minf(v * DT, l); var vx := dx / l; var vd := dd / l
+	for s in 2:
+		var at := keep_at(s); var ax := x[i] + vx * 0.3 - at.x; var ad := d[i] + vd * 0.3 - at.y
+		if absf(ax) < float(R.keep.wide) and absf(ad) < float(R.keep.deep): vx = signf(ax if absf(ax) > 0.05 else (1.0 if i % 2 else -1.0)); vd = 0.35 * (1.0 if s == 0 else -1.0); break
+	x[i] = clampf(x[i] + vx * m, -4.0, 4.0); d[i] = clampf(d[i] + vd * m, 0.2, LONG - 0.2); spd[i] = v
+	if st[i] != St.MOVE: _state(i, St.MOVE)
+	_turn(i, atan2(vx, -vd), 8.0); return true
+func _seek(i: int, r: float) -> int:
+	if kind[i] != Kind.ARCHER: return _nearest(i, r, 1 - int(foe[i]), 9.0)
+	var best := -1; var bv := 1e9 # archers spread their arrows, and take the kind they are good against first
+	for j in n:
+		if not alive[j] or foe[j] == foe[i]: continue
+		var l := sqrt((x[j] - x[i]) ** 2 + (d[j] - d[i]) ** 2); var v: float = l + 0.4 * ((i + j) % 3) - 0.5 * beats[Kind.ARCHER][kind[j]]
+		if l < r and v < bv: bv = v; best = j
+	return best
+func _soldier(i: int, q: Dictionary) -> void:
+	var k := kind[i]; var P: Dictionary = K[k]; var s: int = q.side; var shoots := k == Kind.ARCHER; var engine := k == Kind.CATAPULT; var reach := float(P.range)
+	var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
+	if q.rush <= 0.0 and (tick + i) % 8 == 0: t = _seek(i, maxf(float(R.sight), reach if not engine else 0.0) if k != Kind.PEASANT else 0.8)
+	tgt[i] = t; var goal := Vector2(q.gx, q.gd) + off(q, slot[i]); var here := Vector2(x[i], d[i])
+	if engine: _engine(i, q, goal); return
+	if t >= 0 and q.rush <= 0.0:
+		var l := here.distance_to(Vector2(x[t], d[t])); var near := reach + float(K[kind[t]].radius) + 0.05
+		if l < near:
+			_face(i, t, 9.0)
+			if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(P.period) * (0.95 + 0.1 * rnd())
+			elif st[i] == St.MOVE: _state(i, St.IDLE if k != Kind.GUARD else St.BRACE)
+			return
+		if here.distance_to(goal) < 4.4 or l < 1.2: _go(i, Vector2(x[t], d[t]), 1.0); return
+	var e := 1 - s; var at := keep_at(e); var gate := Vector2(absf(here.x - at.x) - float(R.keep.wide), absf(here.y - at.y) - float(R.keep.deep)); var gap := Vector2(maxf(0.0, gate.x), maxf(0.0, gate.y)).length()
+	if goal.distance_to(at) < 3.0 and k != Kind.PEASANT and q.rush <= 0.0: # sent against the keep
+		if gap < reach * (0.8 if shoots else 1.0) + 0.12:
+			_turn(i, atan2(at.x - x[i], d[i] - at.y), 7.0); tgt[i] = -1
+			if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(P.period) * (0.95 + 0.1 * rnd())
+			elif st[i] == St.MOVE: _state(i, St.IDLE)
+			return
+		_go(i, Vector2(clampf(x[i], at.x - 1.0, at.x + 1.0), at.y), 1.0); return
+	if _go(i, goal, 1.0): return
+	if st[i] == St.MOVE or st[i] == St.BRACE: _state(i, St.IDLE)
+	_turn(i, PI if s == 0 else 0.0, 4.0)
+func _strike(i: int, q: Dictionary) -> void:
+	var k := kind[i]; var P: Dictionary = K[k]; var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
+	if k == Kind.ARCHER:
+		if t >= 0 and st_t[i] < 0.45: _face(i, t, 12.0)
+		if not fired[i] and st_t[i] >= 0.45:
+			fired[i] = 1
+			if t >= 0: _shoot(x[i] + sin(yaw[i]) * 0.2, d[i] - cos(yaw[i]) * 0.2, 0.5, t, float(P.dmg), 1)
+			elif Vector2(q.gx, q.gd).distance_to(keep_at(1 - q.side)) < 3.0: _at_wall(i, q, float(P.dmg))
+		if st_t[i] >= 1.0: _state(i, St.IDLE)
+		return
+	if k == Kind.CATAPULT: _engine(i, q, Vector2.ZERO); return
+	if t >= 0 and st_t[i] < float(P.contact) * 0.8: _face(i, t, 8.0)
+	if not fired[i] and st_t[i] >= float(P.contact):
+		fired[i] = 1
+		if k == Kind.GIANT:
+			var sx := x[i] + sin(yaw[i]) * 0.7; var sd := d[i] - cos(yaw[i]) * 0.7; events.append([Ev.SLAM, sx, sd, 0]); if t < 0: _at_wall(i, q, float(P.dmg))
+			for j in n: if alive[j] and foe[j] != foe[i] and (x[j] - sx) ** 2 + (d[j] - sd) ** 2 < 0.6: hurt(j, float(P.dmg), x[i], d[i], k, 0.5)
+		elif t >= 0: if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: hurt(t, float(P.dmg), x[i], d[i], k, 0.14 if k != Kind.LANCER else 0.5)
+		elif k != Kind.PEASANT: _at_wall(i, q, float(P.dmg))
+	if st_t[i] >= float(P.total): _state(i, St.IDLE)
+func _at_wall(i: int, q: Dictionary, dmg: float) -> void:
+	var at := keep_at(1 - q.side); if Vector2(x[i], d[i]).distance_to(at) > 5.6: return
+	var px_ := clampf(x[i], at.x - float(R.keep.wide), at.x + float(R.keep.wide)); var pd_ := at.y + float(R.keep.deep) * (1.0 if q.side == 1 else -1.0)
+	if kind[i] == Kind.ARCHER: proj.append({"x0": x[i], "d0": d[i], "x1": px_, "d1": pd_, "t": 0.0, "dur": 0.4, "tgt": i, "gen": -1, "dmg": 0.0, "h1": 1.0, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, x[i], d[i], 1, El.NONE])
+	batter(1 - q.side, dmg, kind[i], px_, pd_)
+func _engine(i: int, q: Dictionary, goal: Vector2) -> void: ## the stone thrower stops to shoot: the keep first when it was sent there, then the thickest crowd
+	var P: Dictionary = K[Kind.CATAPULT]; var here := Vector2(x[i], d[i])
+	if st[i] == St.ATTACK:
+		var o: Vector2 = q.aim; _turn(i, atan2(o.x - x[i], d[i] - o.y), 6.0)
+		if not fired[i] and st_t[i] >= 0.65: fired[i] = 1; stones.append({"x0": x[i] - sin(yaw[i]) * 0.53, "d0": d[i] + cos(yaw[i]) * 0.53, "x1": o.x, "d1": o.y, "t": 0.0, "dur": clampf(o.distance_to(here) / 6.0, 0.55, 1.0), "side": q.side, "wall": q.get("wall", false)}); events.append([Ev.THROW, x[i], d[i], i])
+		if st_t[i] >= 1.3: _state(i, St.IDLE)
+		return
+	if q.rush <= 0.0 and cd[i] <= 0.0:
+		var at := keep_at(1 - q.side); var aim := Vector2.INF; q.wall = false
+		if here.distance_to(at) < float(P.range): aim = at; q.wall = true
+		else:
+			var bv := 0.0
+			for j in n:
+				if not alive[j] or foe[j] == foe[i]: continue
+				var p := Vector2(x[j], d[j]); var l := here.distance_to(p); if l > float(P.range) or l < float(P.min): continue
+				var c := 0.0; for e in n: if alive[e] and foe[e] == foe[j] and absf(x[e] - p.x) < 0.7 and absf(d[e] - p.y) < 0.7: c += 1.0
+				if c > bv: bv = c; aim = p
+		if aim != Vector2.INF: q.aim = aim; _state(i, St.ATTACK); cd[i] = float(P.period); return
+		cd[i] = 0.3
+	if _seek(i, float(P.range) * 0.9) >= 0 and q.rush <= 0.0 or not _go(i, goal, 1.0): if st[i] == St.MOVE: _state(i, St.IDLE)
+func _stones() -> void:
+	var w := 0
+	for p: Dictionary in stones:
+		p.t += DT
+		if p.t < p.dur: stones[w] = p; w += 1; continue
+		events.append([Ev.BOOM, p.x1, p.d1, 0]); var P: Dictionary = K[Kind.CATAPULT]
+		if p.wall: batter(1 - p.side, float(P.dmg) * (float(R.marks.foundry_dmg) if has(p.side, "foundry") else 1.0), Kind.CATAPULT, p.x1, p.d1)
+		for j in n: if alive[j] and int(foe[j]) != p.side and (x[j] - p.x1) ** 2 + (d[j] - p.d1) ** 2 < float(P.splash) ** 2: hurt(j, float(P.dmg), p.x1, p.d1 - 0.05, Kind.CATAPULT, 1.2)
+	stones.resize(w)
+func _ends() -> void:
+	live_foe = 0; live_friend = 0
+	for i in n:
+		if not used[i]: continue
+		flash[i] = maxf(0.0, flash[i] - DT * 6.5)
+		if alive[i]: live_foe += foe[i]; live_friend += 1 - foe[i]; continue
+		st_t[i] += DT; x[i] += kx[i] * DT; d[i] += kd[i] * DT; kx[i] *= 0.9; kd[i] *= 0.9
+		if st_t[i] > CORPSE + 0.6: _release(i)
+	if clock() >= float(R.limit) and out == Out.RUN: # the sun goes down: ground first, then walls
+		var g := [0, 0]; for z: Dictionary in sites: if z.own >= 0: g[z.own] += 1
+		_end((0 if g[0] > g[1] else 1) if g[0] != g[1] else (0 if side[0].hp > side[1].hp else 1), "time")
+
+func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out])
+# ---------------------------------------------------------------- snapshot
+func freeze() -> String:
+	var v := Battle._vars(self, ["cfg", "K", "R", "events", "notes", "beats", "walls", "brain"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "sum": JSON.stringify(R).md5_text(), "sim": v, "brain": Battle._vars(brain, [])}).compress(FileAccess.COMPRESSION_DEFLATE))
+static func thaw(text: String, conf: Dictionary) -> Realm:
+	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
+	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or o.get("sum") != JSON.stringify(conf).md5_text(): return null
+	var r := Realm.new(conf, 1); Battle._put(r, o.sim); Battle._put(r.brain, o.brain); return r

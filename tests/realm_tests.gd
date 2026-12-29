@@ -1,0 +1,47 @@
+extends SceneTree
+## Rules of the strategy mode (PG-REQ-172 to 177).
+var conf: Dictionary; var bad := 0
+func ok(id: String, v: bool, note := "") -> void: print(("PASS " if v else "FAIL ") + id + ("  " + note if note != "" else "")); bad += int(not v)
+func mk(quiet := true, foe := "boom") -> Realm:
+	var r := Realm.new(conf, 5, foe)
+	if quiet: r.brain.next = 1e9
+	return r
+func run(r: Realm, t: float) -> void: for i in int(t * 60): r.step(); r.events.clear()
+func clear(r: Realm) -> void: for q: Dictionary in r.squads: for i: int in q.m.duplicate(): r._release(i)
+func duel(a: int, b: int) -> int: ## what is left when two squads meet: above zero the first has won
+	var r := mk(); clear(r); r.step(); for s in 2: r.side[s].cd = 1e9
+	var p := r.muster(0, a); var q := r.muster(1, b); for i: int in r.squads[p].m: r.d[i] = 6.0
+	for i: int in r.squads[q].m: r.d[i] = 12.0
+	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
+func _init() -> void:
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _match()
+	print("REALM %d failed" % bad); quit(int(bad > 0))
+func _economy() -> void:
+	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
+	var had: Array = r.side[0].stock.duplicate(); var a := r.train(0, "light"); var paid: bool = had[0] - r.side[0].stock[0] == 60.0; var n0 := r.count(0); run(r, 9.2); ok("REQ-173-a-squad-is-paid-for-and-comes", a == "" and paid and r.count(0) == n0 + 1)
+	ok("REQ-173-no-age-no-guards", r.train(0, "guard") == "age"); r.side[0].stock = [0.0, 0.0, 0.0]; ok("REQ-173-no-food-no-men", r.train(0, "peasant") == "food")
+	r.side[0].stock = [900.0, 900.0, 900.0]; r.train(0, "light"); r.train(0, "light"); var m: float = r.side[0].stock[0]; ok("REQ-173-called-off-and-paid-back", r.cancel(0, "light") and r.side[0].stock[0] == m + 60.0)
+	ok("REQ-174-one-landmark-of-two", r.rise(0, "foundry") == "age" and r.rise(0, "market") == "" and r.rise(0, "tower") == "age"); run(r, 18.5); ok("REQ-174-a-new-age", r.side[0].age == 2 and r.has(0, "market") and r.why_not_train(0, "guard") == "")
+	var p: int = r.squads.find_custom(func(q: Dictionary) -> bool: return q.side == 0 and q.kind == Sim.Kind.PEASANT and q.node == 0); r.send(p, Vector2(r.nodes[2].x, r.nodes[2].d)); ok("REQ-172-peasants-change-work", r.squads[p].node == 2); r.send(p, Vector2(0, 4)); ok("REQ-172-and-can-be-called-away", r.squads[p].node == -1)
+	r = mk(); r.side[0].stock = [9000.0, 9000.0, 9000.0]; for i in 60: r.train(0, "peasant"); r.train(0, "light"); run(r, 9.0)
+	ok("REQ-173-no-more-than-the-most", r.count(0) + r.waiting(0) == int(conf.most) and r.crew(0) <= 9 and r.crew(1) <= 9)
+func _war() -> void:
+	var K := Sim.Kind; var l := {"spears-stop-horse": duel(K.LIGHT, K.LANCER), "horse-rides-down-archers": duel(K.LANCER, K.ARCHER), "archers-thin-spears": duel(K.ARCHER, K.LIGHT), "shields-walk-through-arrows": duel(K.GUARD, K.ARCHER)}
+	for k: String in l: ok("REQ-175-" + k, l[k] > 0, str(l[k]))
+	var r := mk(); clear(r); var q := r.muster(0, K.LIGHT); r.send(q, Vector2(2.0, 8.0)); run(r, 14.0); ok("REQ-176-a-squad-goes-where-it-is-sent", r.centre(q).distance_to(Vector2(2.0, 7.8)) < 0.5, str(r.centre(q)))
+	var e := r.muster(1, K.LANCER); for i: int in r.squads[e].m: r.x[i] = 2.0; r.d[i] = 9.0
+	r.send(e, Vector2(2, 8)); run(r, 1.0); r.send(q, Vector2(-3, 3)); run(r, 1.2); ok("REQ-176-it-can-break-off", r.centre(q).y < 7.5 or r.squads[q].dead, str(r.centre(q)))
+	r = mk(); clear(r); r.send(r.muster(0, K.CATAPULT), Vector2(0, 11.5)); r.send(r.muster(0, K.GUARD), Vector2(0, 12.0)); var h: float = r.side[1].hp; run(r, 60.0); ok("REQ-177-walls-fall-to-engines", r.side[1].hp < h - 700.0, "%.0f" % r.side[1].hp)
+	r.side[1].hp = 20.0; run(r, 8.0); ok("REQ-177-a-fallen-keep-ends-it", r.out == Realm.Out.WIN and r.why == "keep")
+func _ground() -> void:
+	var r := mk(); clear(r); for z: Dictionary in r.sites: r.send(r.muster(0, Sim.Kind.LIGHT), Vector2(z.x, z.d + 0.2)); 
+	run(r, 24.0); var held: bool = r.sites.all(func(z: Dictionary) -> bool: return z.own == 0); var g: float = r.side[0].stock[2]; run(r, 5.0); ok("REQ-177-ground-is-taken-and-pays", held and r.side[0].stock[2] > g + 12.0); run(r, 102.0); ok("REQ-177-all-three-for-a-minute-wins", r.out == Realm.Out.WIN and r.why == "sites")
+func _match() -> void: ## a whole war between two computers, then the same again from its picture in the middle
+	for foe: String in ["rush", "boom", "wall"]:
+		var r := mk(false, foe); var us := RealmBrain.new(0, "boom"); var half := ""; var t0 := Time.get_ticks_msec(); var most := 0
+		while r.out == Realm.Out.RUN and r.clock() < 730.0: us.step(r); r.step(); r.events.clear(); r.notes.clear(); most = maxi(most, r.live_foe + r.live_friend); if r.tick == 9000: half = r.freeze()
+		ok("REQ-177-a-whole-war-" + foe, r.out != Realm.Out.RUN and most < Sim.MAXU - 40, "%s by %s at %.0f s, ages %d %d, made %d %d, most %d men, %.0f us a step" % [Realm.Out.keys()[r.out], r.why, r.clock(), r.side[0].age, r.side[1].age, r.side[0].made, r.side[1].made, most, (Time.get_ticks_msec() - t0) * 1000.0 / r.tick])
+		if foe == "boom":
+			if half == "": continue
+			var a := Realm.thaw(half, conf); var b := Realm.thaw(half, conf); for i in 1800: a.step(); b.step(); a.events.clear(); b.events.clear()
+			ok("REQ-177-kept-and-opened-again", a.tick == 10800 and a.state_hash() == b.state_hash())

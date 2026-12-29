@@ -75,7 +75,7 @@
 - **驗收**：規則測試、存檔及重播一致、觸控測試、畫面檢查。平衡由正常遊玩判斷，數值在 `balance.json` 的 `sally` 及 `spoil`。
 
 ## 即時戰略模式「爭霸」
-提案見 [RTS-MODE-PROPOSAL.md](RTS-MODE-PROPOSAL.md)，未批准。
+見 [RTS-MODE-PROPOSAL.md](RTS-MODE-PROPOSAL.md)（DEC-023 已批准）。
 
 ## 次序
 100 至 103、110 至 113、116、117 已實作。114 進行中，達標與否由 Owner 決定。

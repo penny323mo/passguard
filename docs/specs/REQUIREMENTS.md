@@ -123,6 +123,12 @@
 | PG-REQ-169 | `tests/battle_tests.gd` REQ-169 | 敵軍行過物資累計 2 秒會搶走，地面紅圈顯示進度 | 自動測試；Owner 未評審 | UNVERIFIED |
 | PG-REQ-170 | `tests/battle_tests.gd` REQ-170 | 遠征有三件寶物專為出城及物資而設（夜襲營、輜重營、戰利車） | 自動測試；Owner 未評審 | UNVERIFIED |
 | PG-REQ-171 | `tests/battle_tests.gd`、`tests/app_tests.gd` REQ-171；EVD-133 | 攻城方一個按鈕令全軍在弓箭射程外集結，再按一次一齊加速衝鋒；重播一致；守方沒有此按鈕 | 自動測試及 Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
+| PG-REQ-172 | `tests/realm_tests.gd` REQ-172 | 爭霸：村民採集三種資源，可隨時調動 | 規則自動測試通過；畫面未做 | UNVERIFIED |
+| PG-REQ-173 | `tests/realm_tests.gd` REQ-173 | 爭霸：以資源訓練部隊，受時代、上限及隊伍長度限制，可取消退款 | 規則自動測試通過；畫面未做 | UNVERIFIED |
+| PG-REQ-174 | `tests/realm_tests.gd` REQ-174 | 爭霸：三個時代，每次升級二選一地標 | 規則自動測試通過；畫面未做 | UNVERIFIED |
+| PG-REQ-175 | `tests/realm_tests.gd` REQ-175 | 爭霸：槍剋騎、騎剋弓、弓剋槍、盾擋箭 | 規則自動測試通過；畫面未做 | UNVERIFIED |
+| PG-REQ-176 | `tests/realm_tests.gd` REQ-176 | 爭霸：部隊可派往戰場任何位置，亦可脫離戰鬥 | 規則自動測試通過；畫面未做 | UNVERIFIED |
+| PG-REQ-177 | `tests/realm_tests.gd` REQ-177 | 爭霸：以主城、據點或時限分勝負；電腦不作弊；可存檔續玩 | 規則自動測試通過；畫面未做 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

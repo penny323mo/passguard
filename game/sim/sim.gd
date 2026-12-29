@@ -1,7 +1,7 @@
 class_name Sim extends RefCounted
 ## Fixed 60 Hz battle simulation. Holds no nodes. Depth d is the distance from the gate line; world z = -d.
 
-enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
+enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT, PEASANT } ## the last one only in Realm
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
 enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND, PROMOTE, SALLY, RECALL, SPOIL }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
@@ -44,6 +44,7 @@ var kills := 0
 var live_foe := 0
 var live_friend := 0
 var gate_infinite := false
+var rim := 3.1                               # half the width a blow may throw a man
 var us_last := 0.0
 var rng_state := 12345
 var K: Array = []                            # kind parameters
@@ -617,7 +618,7 @@ func _separate() -> void:
 	for i in n:
 		if not alive[i] or st[i] == St.LIFT or st[i] == St.CHARGE: continue
 		if kx[i] != 0.0 or kd[i] != 0.0:
-			x[i] = clampf(x[i] + kx[i] * DT, -3.1, 3.1); d[i] += kd[i] * DT; kx[i] *= 0.88; kd[i] *= 0.88
+			x[i] = clampf(x[i] + kx[i] * DT, -rim, rim); d[i] += kd[i] * DT; kx[i] *= 0.88; kd[i] *= 0.88
 			if absf(kx[i]) + absf(kd[i]) < 0.02: kx[i] = 0.0; kd[i] = 0.0
 		var ri: float = K[kind[i]].radius; var gx := clampi(int((x[i] + 4.2) / GS), 0, GX - 1); var gd := clampi(int((d[i] + 1.8) / GS), 0, GD - 1); var ox := 0.0; var od := 0.0
 		for a in range(maxi(0, gd - 1), mini(GD, gd + 2)):

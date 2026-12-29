@@ -1,0 +1,380 @@
+{
+ "_note": "Realm (RTS mode, PG-REQ-172+). Its own numbers, so tuning it never spoils the replays of the other modes.",
+ "gate_hp": 5,
+ "trial": {
+  "lift_immune": false,
+  "spacing_view": 0.31
+ },
+ "kinds": {
+  "archer": {
+   "hp": 32,
+   "dmg": 7,
+   "period": 1.4,
+   "range": 4.0,
+   "speed": 0.9,
+   "radius": 0.13,
+   "scale": 0.56
+  },
+  "guard": {
+   "hp": 100,
+   "dmg": 11,
+   "period": 1.15,
+   "range": 0.45,
+   "contact": 0.3,
+   "total": 0.8,
+   "speed": 0.8,
+   "radius": 0.145,
+   "scale": 0.56
+  },
+  "lancer": {
+   "hp": 100,
+   "dmg": 17,
+   "period": 1.35,
+   "range": 0.75,
+   "contact": 0.35,
+   "total": 0.9,
+   "speed": 1.95,
+   "radius": 0.27,
+   "scale": 0.56
+  },
+  "light": {
+   "hp": 44,
+   "dmg": 9,
+   "period": 1.2,
+   "range": 0.55,
+   "contact": 0.36,
+   "total": 0.95,
+   "speed": 0.88,
+   "radius": 0.135,
+   "scale": 0.56
+  },
+  "axe": {
+   "hp": 60,
+   "dmg": 18,
+   "period": 1.45,
+   "range": 0.45,
+   "contact": 0.42,
+   "total": 1.1,
+   "speed": 0.8,
+   "radius": 0.15,
+   "scale": 0.585
+  },
+  "giant": {
+   "hp": 330,
+   "dmg": 36,
+   "period": 2.2,
+   "range": 0.85,
+   "contact": 0.8,
+   "total": 1.8,
+   "speed": 0.58,
+   "radius": 0.36,
+   "scale": 0.93
+  },
+  "general": {
+   "hp": 480,
+   "dmg": 55,
+   "period": 2.5,
+   "range": 1.0,
+   "contact": 0.9,
+   "total": 1.55,
+   "speed": 0.5,
+   "radius": 0.34,
+   "scale": 0.86
+  },
+  "hero": {
+   "hp": 90,
+   "dmg": 24,
+   "period": 0.9,
+   "range": 4.0,
+   "speed": 0.9,
+   "radius": 0.16,
+   "scale": 0.68
+  },
+  "catapult": {
+   "hp": 120,
+   "dmg": 30,
+   "period": 3.2,
+   "range": 5.2,
+   "min": 1.4,
+   "splash": 0.8,
+   "speed": 0.45,
+   "radius": 0.36,
+   "scale": 1.0
+  },
+  "peasant": {
+   "hp": 26,
+   "dmg": 3,
+   "period": 1.5,
+   "range": 0.45,
+   "contact": 0.36,
+   "total": 0.95,
+   "speed": 0.92,
+   "radius": 0.135,
+   "scale": 0.56
+  }
+ },
+ "beats": {
+  "light": {
+   "lancer": 2.4,
+   "giant": 1.3
+  },
+  "lancer": {
+   "archer": 1.9,
+   "peasant": 1.6,
+   "catapult": 2.5
+  },
+  "archer": {
+   "light": 1.9,
+   "guard": 0.45,
+   "lancer": 0.7,
+   "catapult": 0.4,
+   "giant": 0.8
+  },
+  "guard": {
+   "light": 1.25,
+   "catapult": 2.0
+  },
+  "catapult": {
+   "guard": 1.6,
+   "archer": 1.3,
+   "giant": 1.3
+  },
+  "giant": {
+   "guard": 1.3
+  },
+  "peasant": {}
+ },
+ "walls": {
+  "archer": 0.25,
+  "light": 0.6,
+  "guard": 0.8,
+  "lancer": 0.45,
+  "giant": 2.2,
+  "catapult": 5.0,
+  "peasant": 0.2
+ },
+ "train": {
+  "peasant": {
+   "men": 3,
+   "cost": [
+    60,
+    0,
+    0
+   ],
+   "time": 8,
+   "age": 1
+  },
+  "light": {
+   "men": 6,
+   "cost": [
+    60,
+    40,
+    0
+   ],
+   "time": 9,
+   "age": 1
+  },
+  "archer": {
+   "men": 5,
+   "cost": [
+    40,
+    75,
+    0
+   ],
+   "time": 10,
+   "age": 1
+  },
+  "lancer": {
+   "men": 4,
+   "cost": [
+    90,
+    0,
+    60
+   ],
+   "time": 12,
+   "age": 1
+  },
+  "guard": {
+   "men": 5,
+   "cost": [
+    90,
+    0,
+    60
+   ],
+   "time": 12,
+   "age": 2
+  },
+  "catapult": {
+   "men": 1,
+   "cost": [
+    0,
+    160,
+    110
+   ],
+   "time": 15,
+   "age": 3
+  },
+  "giant": {
+   "men": 2,
+   "cost": [
+    180,
+    0,
+    110
+   ],
+   "time": 15,
+   "age": 3
+  }
+ },
+ "start": {
+  "stock": [
+   180,
+   140,
+   60
+  ],
+  "peasant": 2,
+  "light": 1
+ },
+ "most": 14,
+ "queue": 5,
+ "ages": [
+  {
+   "cost": [
+    260,
+    0,
+    120
+   ],
+   "time": 18,
+   "marks": [
+    "tower",
+    "market"
+   ]
+  },
+  {
+   "cost": [
+    450,
+    0,
+    280
+   ],
+   "time": 26,
+   "marks": [
+    "foundry",
+    "drill"
+   ]
+  }
+ ],
+ "gather": [
+  0.62,
+  0.62,
+  0.5
+ ],
+ "crew": 9,
+ "mine": 1500,
+ "marks": {
+  "tower_dmg": 1.25,
+  "tower_arrows": 2,
+  "market": 1.22,
+  "foundry_dmg": 1.35,
+  "foundry_cost": 0.65,
+  "drill_hp": 1.2
+ },
+ "nodes": [
+  {
+   "what": 0,
+   "x": -2.7,
+   "d": 2.3
+  },
+  {
+   "what": 1,
+   "x": 2.8,
+   "d": 2.3
+  },
+  {
+   "what": 2,
+   "x": 3.0,
+   "d": 5.0
+  }
+ ],
+ "sites": [
+  {
+   "x": -2.6,
+   "d": 8.8
+  },
+  {
+   "x": 0.0,
+   "d": 8.0
+  },
+  {
+   "x": 2.6,
+   "d": 7.2
+  }
+ ],
+ "site": {
+  "reach": 0.95,
+  "take": 4.0,
+  "gold": 0.9,
+  "win": 100.0
+ },
+ "keep": {
+  "d": 0.7,
+  "hp": 2600,
+  "reach": 4.0,
+  "arrows": 3,
+  "dmg": 8,
+  "period": 1.3,
+  "wide": 1.25,
+  "deep": 0.75
+ },
+ "sight": 4.3,
+ "haste": 1.6,
+ "limit": 720.0,
+ "foes": {
+  "rush": {
+   "peasant": [
+    3,
+    4,
+    5
+   ],
+   "army": 4,
+   "age": [
+    150,
+    330
+   ],
+   "love": {
+    "lancer": 1.5,
+    "light": 1.3
+   }
+  },
+  "boom": {
+   "peasant": [
+    6,
+    7,
+    7
+   ],
+   "army": 7,
+   "age": [
+    85,
+    210
+   ],
+   "love": {
+    "archer": 1.2,
+    "guard": 1.4
+   }
+  },
+  "wall": {
+   "peasant": [
+    4,
+    6,
+    6
+   ],
+   "army": 6,
+   "age": [
+    115,
+    250
+   ],
+   "love": {
+    "archer": 1.5,
+    "light": 1.2
+   }
+  }
+ }
+}
