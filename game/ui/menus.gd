@@ -232,16 +232,19 @@ func paused() -> void:
 	_new(0.66); back = app.unpause; _head(Tx.t("paused")); gap(20)
 	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["book", book.bind(true), "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 ## The strategy mode: its pause and its last page
-func realms(won: Dictionary, kept: String) -> void:
+func realms(won: Dictionary, kept: String, land := "vale") -> void:
 	_new(0.0, 30); _backdrop(0.62); back = app.go_title; _head(Tx.t("realm")); box.add_child(Ui.label(Tx.t("r_how"), 44, Ui.PAPER))
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main"))
+	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 24); box.add_child(hb)
+	for q: String in BattleEnv.REALMS: hb.add_child(_btn(Tx.t("r_land_" + q), app.realm_land.bind(q), "main" if q == land else "plain", Vector2(528, 130), 56))
+	box.add_child(Ui.label(Tx.t("r_land_%s_d" % land), 42, Ui.MUTED))
 	for f: Array in [["rush", "ic_war"], ["boom", "ic_realm"], ["wall", "ic_stand"]]:
-		var q := _tile(Tx.t("r_foe_" + f[0]), Tx.t("r_foe_%s_d" % f[0]), f[1], app.go_realm.bind(f[0]), "plain", Vector2(1080, 230)); if won.has(f[0]): q.mark = "%d:%02d" % [int(won[f[0]]) / 60, int(won[f[0]]) % 60]
+		var q := _tile(Tx.t("r_foe_" + f[0]), Tx.t("r_foe_%s_d" % f[0]), f[1], app.go_realm.bind(f[0], "", land), "plain", Vector2(1080, 230)); var best: float = won.get(Realm.record(land, f[0]), 0.0); if best > 0.0: q.mark = "%d:%02d" % [int(best) / 60, int(best) % 60]
 		box.add_child(q)
 	gap(20); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
 func realm_paused() -> void:
 	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); gap(20); var foe: String = app.arena.r.brain.who
-	for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_realm.bind(foe), "plain"], ["quit", app.go_title, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+	for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_realm.bind(foe, "", app.arena.r.land), "plain"], ["quit", app.go_title, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 const FOES: Array[String] = ["rush", "boom", "wall"]
 func realm_result(r: Realm, prize := 0, fresh := false) -> void:
 	var win := r.out == Realm.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 30); back = app.go_title; var l := Ui.label(Tx.t("r_" + end), 190, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("r_why_%s_%s" % [r.why, end]), 56, Ui.PAPER))
@@ -253,8 +256,8 @@ func realm_result(r: Realm, prize := 0, fresh := false) -> void:
 		var gp := Ui.Plate.new(Vector2(1000, 110), Ui.GOLD); box.add_child(gp); var pu := Purse.new(prize); pu.position = Vector2(40, 0); pu.size = Vector2(300, 110); gp.add_child(pu); pu.pay(); _put(Ui.label(Tx.t("purse_now", int(app.war.s.gold)), 40, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(420, 30), gp)
 	if not win: box.add_child(Ui.label(Tx.t("r_tip_" + r.advice()), 44, Ui.PAPER))
 	gap(30); var at_ := FOES.find(r.brain.who); var on := win and at_ >= 0 and at_ < FOES.size() - 1
-	if on: box.add_child(_btn(Tx.t("r_next", Tx.t("r_foe_" + FOES[at_ + 1])), app.go_realm.bind(FOES[at_ + 1]), "main", Vector2(760, 170), 64))
-	box.add_child(_btn(Tx.t("r_again"), app.go_realm.bind(r.brain.who), "plain" if on else "main", Vector2(760, 170), 70)); box.add_child(_btn(Tx.t("quit"), app.go_title, "plain", Vector2(760, 150), 60))
+	if on: box.add_child(_btn(Tx.t("r_next", Tx.t("r_foe_" + FOES[at_ + 1])), app.go_realm.bind(FOES[at_ + 1], "", r.land), "main", Vector2(760, 170), 64))
+	box.add_child(_btn(Tx.t("r_again"), app.go_realm.bind(r.brain.who, "", r.land), "plain" if on else "main", Vector2(760, 170), 70)); box.add_child(_btn(Tx.t("quit"), app.go_title, "plain", Vector2(760, 150), 60))
 ## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
 const BOOK := [["sally", "book_go", "book_prize", "book_home", "book_rally"], ["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
 func book(from_pause: bool) -> void:

@@ -36,6 +36,18 @@ func _war() -> void:
 func _ground() -> void:
 	var r := mk(); clear(r); for z: Dictionary in r.sites: r.send(r.muster(0, Sim.Kind.LIGHT), Vector2(z.x, z.d + 0.2)); 
 	run(r, 24.0); var held: bool = r.sites.all(func(z: Dictionary) -> bool: return z.own == 0); var g: float = r.side[0].stock[2]; run(r, 5.0); ok("REQ-177-ground-is-taken-and-pays", held and r.side[0].stock[2] > g + 12.0); run(r, 102.0); ok("REQ-177-early-on-ground-does-not-win", r.out == Realm.Out.RUN and r.hold[0] == 0.0); r.tick = int(float(conf.site.from) * 60); run(r, 101.0); ok("REQ-177-all-three-held-late-wins", r.out == Realm.Out.WIN and r.why == "sites")
+	var v := Realm.new(conf, 5, "boom", "ford"); v.brain.next = 1e9; var men := v.muster(0, Sim.Kind.LIGHT); v.send(men, Vector2(0, 11.0)); for i in v.n: if v.foe[i] == 1: v.alive[i] = 0
+	var wet := 0; var crossed := false
+	for t in 60 * 26:
+		v.step(); v.events.clear(); v.notes.clear()
+		for i in v.n: if v.alive[i] and absf(v.d[i] - 8.0) < 0.6 and v._shallow(v.x[i]) == INF: wet += 1
+	crossed = v.centre(men).distance_to(Vector2(0, 11.0)) < 1.0; ok("REQ-186-round-by-the-ford", crossed and wet == 0, "%s wet %d" % [v.centre(men), wet])
+	v = Realm.new(conf, 5, "boom", "ford"); v.brain.next = 1e9; var bow := v.muster(0, Sim.Kind.ARCHER); var pike := v.muster(1, Sim.Kind.LIGHT); v.send(bow, Vector2(0, 6.9)); v.send(pike, Vector2(0, 9.4)); for t in 60 * 22: v.step()
+	ok("REQ-186-bows-reach-over-the-water", v.side[1].lost > 0 and v.side[0].lost == 0, "lost %d / %d" % [v.side[0].lost, v.side[1].lost])
+	v = Realm.new(conf, 5, "boom", "ford"); var line2 := Realm.thaw(v.freeze(), conf); ok("REQ-186-kept-with-its-land", line2 != null and line2.land == "ford" and line2.sites.size() == 2 and not line2.river.is_empty())
+	v = Realm.new(conf, 9, "wall", "ford"); var me := RealmBrain.new(0, "boom")
+	while v.out == Realm.Out.RUN: me.step(v); v.step(); v.events.clear(); v.notes.clear()
+	ok("REQ-186-a-whole-war-by-the-river", v.out != Realm.Out.RUN and v.side[0].made > 8 and v.side[1].made > 8, "%s by %s at %d s, made %d %d" % [Realm.Out.keys()[v.out], v.why, v.clock(), v.side[0].made, v.side[1].made])
 	var said := []
 	for f: int in [Sim.Kind.LANCER, Sim.Kind.ARCHER, Sim.Kind.LIGHT]: var u := Realm.new(conf, 3, "boom"); (func() -> void: for q: Dictionary in u.squads: if q.side == 1 and q.kind != Sim.Kind.PEASANT: q.dead = true).call(); u.muster(1, f); said.append(u.answer(0)); u.muster(1, f); said.append(u.answer(0))
 	ok("REQ-185-names-the-counter", said == ["", "light", "", "lancer", "", "archer"], str(said))

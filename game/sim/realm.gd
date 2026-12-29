@@ -19,8 +19,10 @@ static func kinds_of(c: Dictionary) -> Array: return c.train.keys()
 static func kind_id(n: String) -> int: return Kind.PEASANT if n == "peasant" else NAMES.find(n)
 static func kind_name(k: int) -> String: return "peasant" if k == Kind.PEASANT else NAMES[k]
 
-func _init(conf: Dictionary, seed_ := 1, foe_ := "boom") -> void:
-	super(conf, seed_); R = conf; K.append(conf.kinds.peasant); rim = 4.0; even = true; gate_infinite = true
+var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a river {half, fords: [x...], wide} lies across the middle and is crossed only where it is shallow
+func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale") -> void:
+	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {})
+	K.append(conf.kinds.peasant); rim = 4.0; even = true; gate_infinite = true
 	for k in Kind.size():
 		var row := PackedFloat32Array(); row.resize(Kind.size()); row.fill(1.0); var o: Dictionary = R.beats.get(kind_name(k), {})
 		for j: String in o: row[kind_id(j)] = o[j]
@@ -28,7 +30,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom") -> void:
 	for s in 2:
 		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.4) if s == 0 else Vector2(0, LONG - 3.4), "struck": 0.0})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
-	for q: Dictionary in R.sites: sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0})
+	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * 3 + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
@@ -43,6 +45,7 @@ func advice() -> String: ## the one thing that most held side 0 back, for the pa
 	if side[0].mined < side[1].mined * 0.8: return "mine"
 	if why != "keep": return "sites"
 	return "army" if side[0].made < side[1].made else "home"
+static func record(land_: String, who_: String) -> String: return who_ if land_ == "vale" else land_ + ":" + who_ ## the name a best time is kept under
 func keep_at(s: int) -> Vector2: return Vector2(0, float(R.keep.d) if s == 0 else LONG - float(R.keep.d))
 func clock() -> float: return tick * DT
 func has(s: int, m: String) -> bool: return m in side[s].marks
@@ -173,7 +176,7 @@ func _release(i: int) -> void: alive[i] = 0; used[i] = 0; free.append(i); squads
 func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
-	_grid(); _sides_(); _sites_(); _men(); _separate(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	for s in 2:
@@ -215,8 +218,8 @@ func _sites_() -> void:
 				if z.own == 1 - s and z.take * (1.0 if s == 0 else -1.0) >= 0.0: z.own = -1
 				if z.own != s and absf(z.take) >= 0.999: z.own = s; notes.append({"type": "site", "side": s, "id": sites.find(z)}); events.append([Ev.SPOIL, z.x, z.d, 1])
 	for s in 2:
-		var h := 0; for z: Dictionary in sites: h += int(z.own == s)
-		side[s].stock[Res.GOLD] += h * float(R.site.gold) * DT
+		var h := 0
+		for z: Dictionary in sites: if z.own == s: h += 1; side[s].stock[Res.GOLD] += float(z.pay) * DT
 		if h == sites.size() and clock() >= float(R.site.from): if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
 		hold[s] = hold[s] + DT if h == sites.size() and clock() >= float(R.site.from) else 0.0 # early on the ground only pays; it wins a war that has gone on too long
 		if hold[s] >= float(R.site.win): _end(s, "sites")
@@ -247,7 +250,35 @@ func _spot(q: Dictionary) -> int: # three squads share a node, a third of the ri
 	var had := []; for o: Dictionary in squads: if not o.dead and not is_same(o, q) and o.node == q.node and o.get("spot_of", -1) == q.node: had.append(o.spot)
 	for j in 3: if not j in had: return j
 	return 0
+# ---- the river
+func _shallow(px_: float) -> float: ## the ford this place lies in, or INF
+	for f: float in river.fords: if absf(px_ - f) < float(river.wide): return f
+	return INF
+func _bank(pd_: float) -> int: var o := pd_ - LONG * 0.5; return 0 if absf(o) < float(river.half) else (1 if o > 0.0 else -1) ## near side -1, far side 1, in the water 0
+func parted(a: Vector2, b: Vector2) -> bool: return not river.is_empty() and _bank(a.y) * _bank(b.y) < 0 ## on opposite banks
+func dry(p: Vector2, s: int) -> Vector2: ## nobody can be told to stand in deep water: he stops on his own bank
+	if river.is_empty() or _bank(p.y) != 0 or _shallow(p.x) != INF: return p
+	return Vector2(p.x, LONG * 0.5 + (float(river.half) + 0.15) * (-1.0 if s == 0 else 1.0))
+func _way(p: Vector2, to: Vector2) -> Vector2: ## the next place to walk to when the river lies between: down to the nearest ford, then straight over
+	if river.is_empty(): return to
+	var a := _bank(p.y); var b := _bank(to.y); var here := _shallow(p.x); var w: float = river.wide; var over := float(river.half) + 0.12
+	if a == b and a != 0: return to
+	if a == 0 and here != INF: return to if b == 0 and _shallow(to.x) == here else Vector2(clampf(p.x, here - w * 0.72, here + w * 0.72), LONG * 0.5 + over * (b if b != 0 else (1 if p.y > LONG * 0.5 else -1)))
+	var f := INF; var fv := INF
+	for q: float in river.fords: var v := p.distance_to(Vector2(q, LONG * 0.5)) + Vector2(q, LONG * 0.5).distance_to(to) + (50.0 if b == 0 and _shallow(to.x) != q else 0.0); if v < fv: fv = v; f = q
+	var lane := clampf(p.x, f - w * 0.72, f + w * 0.72)
+	if absf(p.x - f) < w * 0.8: return to if b == 0 else Vector2(lane, LONG * 0.5 + over * b)
+	return Vector2(lane, LONG * 0.5 + over * (a if a != 0 else (1 if p.y > LONG * 0.5 else -1)))
+func _shore() -> void: ## whoever is pushed into deep water is back on the bank or in the shallows at once
+	if river.is_empty(): return
+	for i in n:
+		if not alive[i] or _bank(d[i]) != 0 or _shallow(x[i]) != INF: continue
+		var up := float(river.half) - absf(d[i] - LONG * 0.5); var side_ := INF; var f0 := 0.0
+		for f: float in river.fords: if absf(x[i] - f) - float(river.wide) < side_: side_ = absf(x[i] - f) - float(river.wide); f0 = f
+		if side_ < up: x[i] = f0 + signf(x[i] - f0) * (float(river.wide) - 0.01)
+		else: d[i] = LONG * 0.5 + signf(d[i] - LONG * 0.5) * (float(river.half) + 0.01) if d[i] != LONG * 0.5 else LONG * 0.5 - float(river.half) - 0.01
 func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, round the keeps; false when he stands on it
+	to = _way(Vector2(x[i], d[i]), to)
 	var dx := to.x - x[i]; var dd := to.y - d[i]; var l := sqrt(dx * dx + dd * dd)
 	if l < (0.09 if st[i] == St.MOVE else 0.30): return false
 	var v: float = float(K[kind[i]].speed) * k * (0.96 + 0.08 * float(i % 7) / 6.0); var m := minf(v * DT, l); var vx := dx / l; var vd := dd / l
@@ -269,7 +300,9 @@ func _soldier(i: int, q: Dictionary) -> void:
 	var k := kind[i]; var P: Dictionary = K[k]; var s: int = q.side; var shoots := k == Kind.ARCHER; var engine := k == Kind.CATAPULT; var reach := float(P.range)
 	var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
 	if q.rush <= 0.0 and (tick + i) % 8 == 0: t = _seek(i, maxf(float(R.sight), reach if not engine else 0.0) if k != Kind.PEASANT else 0.8)
-	tgt[i] = t; var goal := Vector2(q.gx, q.gd) + off(q, slot[i]); var here := Vector2(x[i], d[i])
+	var goal := dry(Vector2(q.gx, q.gd) + off(q, slot[i]), s); var here := Vector2(x[i], d[i])
+	if t >= 0 and parted(here, Vector2(x[t], d[t])) and here.distance_to(Vector2(x[t], d[t])) > reach: t = -1 # nobody runs round by the ford after a man on the other bank
+	tgt[i] = t
 	if engine: _engine(i, q, goal); return
 	if t >= 0 and q.rush <= 0.0:
 		var l := here.distance_to(Vector2(x[t], d[t])); var near := reach + float(K[kind[t]].radius) + 0.05
@@ -363,4 +396,4 @@ func freeze() -> String:
 static func thaw(text: String, conf: Dictionary) -> Realm:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or o.get("sum") != JSON.stringify(conf).md5_text(): return null
-	var r := Realm.new(conf, 1); Battle._put(r, o.sim); Battle._put(r.brain, o.brain); return r
+	var r := Realm.new(conf, 1, "boom", String(o.sim.get("land", "vale"))); Battle._put(r, o.sim); Battle._put(r.brain, o.brain); return r

@@ -21,7 +21,7 @@ func _ready() -> void:
 	herald = Herald.new(); layer.add_child(herald); menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
 	if arg.has("tour"): add_child(Tour.new(self, arg))
-	elif arg.has("realm"): go_realm(arg.realm if arg.realm != "1" else "boom")
+	elif arg.has("realm"): go_realm(arg.realm if arg.realm != "1" else "boom", "", arg.get("land", "vale"))
 
 const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
 var herald: Herald; var expected := 0.0; var heard := 0.0; var falls := 0.0; var stir := 0.0; var uproar := 0.0; var tread := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
@@ -117,10 +117,11 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ the strategy mode has a scene of its own: view/arena.gd
 var arena: Arena
-func go_realms() -> void: _menu(); get_viewport().disable_3d = true; menus.realms(save.body.get("realm_won", {}), String(save.body.get("realm", "")))
-func go_realm(foe := "boom", from := "") -> void:
-	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe)
-	if r == null: go_title(); return
+func go_realms() -> void: _menu(); get_viewport().disable_3d = true; menus.realms(save.body.get("realm_won", {}), String(save.body.get("realm", "")), String(save.body.get("realm_land", "vale")))
+func realm_land(l: String) -> void: save.body.realm_land = l; _store(); go_realms()
+func go_realm(foe := "boom", from := "", land := "vale") -> void:
+	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe, land)
+	if r == null: save.body.erase("realm"); _store(); go_title(); return # a war begun under older rules cannot go on
 	if from == "" and not save.body.get("realm_seen", false): r.brain.next = 25.0 # in the first war of all the other side starts late, so that there is time to look round
 	_menu(); show_bot = null; low = 0.0; menus.close(); arena = Arena.new(self, r); add_child(arena)
 static func _realm_conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json"))

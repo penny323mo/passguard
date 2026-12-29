@@ -5,7 +5,7 @@ var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.
 var held := -1; var horn := false; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
-	app.get_viewport().disable_3d = false; app._scene("vale"); app._sides(false); app.env.weather("day"); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
+	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather("day"); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.sfx.muted = false; app.sfx.weather("day"); app.sfx.song("battle")
 	hud = RealmHud.new(self); app.layer.add_child(hud); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
@@ -69,7 +69,7 @@ func _step() -> void:
 const TOIL := ["reap", "chop", "mine"]
 func _toil() -> void:
 	var hit: float = r.K[Sim.Kind.PEASANT].contact; var more: float = float(r.R.marks.market) if r.has(0, "market") else 1.0
-	for z: Dictionary in r.sites: if z.own == 0: _earn(Vector2(z.x, z.d), Realm.Res.GOLD, float(r.R.site.gold) * Sim.DT)
+	for z: Dictionary in r.sites: if z.own == 0: _earn(Vector2(z.x, z.d), Realm.Res.GOLD, float(z.pay) * Sim.DT)
 	for q: Dictionary in r.squads:
 		if q.dead or q.node < 0: continue
 		var nd: Dictionary = r.nodes[q.node]
@@ -125,8 +125,8 @@ func _stuff(k: String, s: int) -> Material:
 	stuffs[key] = m; return m
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); app.save.body.realm_seen = true
-	var had: Dictionary = app.save.body.get("realm_won", {}); fresh = won and not had.has(r.brain.who); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock()); app.war.s.gold = int(app.war.s.gold) + prize
-	if won: had[r.brain.who] = minf(float(had.get(r.brain.who, 9999.0)), r.clock()); app.save.body.realm_won = had
+	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who); fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock()); app.war.s.gold = int(app.war.s.gold) + prize
+	if won: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
 	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
 func _result() -> void: hud.visible = false; app.menus.realm_result(r, prize, fresh)

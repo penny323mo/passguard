@@ -33,4 +33,7 @@ func run() -> void:
 	for n: String in Arena.TOIL: ok("REQ-184-tool-heard-%s" % n, app.sfx.bank[n].size() == 3)
 	a = null; app.go_realm("wall"); a = app.arena; a.set_process(false); r = a.r; r.brain.next = 1e9; r.sites[2].own = 0; r.sites[2].take = 1.0; var had0: float = r.side[0].mined; var shown := [0]; step(a, 12.0); for e: Array in a.hud.gains.up: shown[0] += e[2]
 	ok("REQ-184-income-is-shown-true", shown[0] > 0 and a.hud.gains.up.any(func(e: Array) -> bool: return e[1] == Realm.Res.GOLD) and shown[0] <= r.side[0].mined - had0 + 12.0 * 0.9 + 6.0, "shown %d mined %.1f" % [shown[0], r.side[0].mined - had0])
+	app.go_realms(); app.realm_land("ford"); ok("REQ-186-land-is-remembered", app.save.body.realm_land == "ford"); app.go_realm("rush", "", "ford"); a = app.arena; a.set_process(false); ok("REQ-186-the-ford-opens", app.env.scene == "ford" and a.r.land == "ford" and a.rings.size() == 2)
+	a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); ok("REQ-186-its-own-record", app.save.body.realm_won.has("ford:rush")); a._result()
+	app.save.body.realm = "bm90IGEgd2Fy"; app.go_realm("", app.save.body.realm); ok("REQ-186-a-war-of-old-rules-is-let-go", app.arena == null and not app.save.body.has("realm"))
 	print("ARENA %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

@@ -62,5 +62,5 @@ func _march(r: Realm, P: Dictionary) -> void:
 		if v < near and (attack or _near(r, p, 1.8, 1 - s) * 1.1 < mine): near = v; to = p
 	if attack and (to == Vector2.INF or r.side[s].age == 3 and mine > his * 1.5): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
 	if not attack and army < 3 and r.clock() > 60.0 and _near(r, Vector2(0, 8), 3.5, 1 - s) > 0: to = home + Vector2(0, -3.0 if s == 1 else 3.0) # beaten: gather under the walls before going out again
-	if to == Vector2.INF: to = Vector2(0, 8.0) if r.sites[1].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
+	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
 	r.send_all(s, to)
