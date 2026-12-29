@@ -166,15 +166,15 @@ if KIND=='fort':
         many(base(o,dict(stone=stone,floor=pave,wood=oak,iron=steel,dark=dark)[part]),xf[k])
 elif ATT:
     for _ in range(150 if TALL else 330): x=g.uniform(-half,half) if not TALL else g.uniform(-5,5); z=g.uniform(4.3,z1); T_=(trees,trees2,sears)[int(g.integers(3))]; put(T_[g.integers(len(T_))],x,z,g.uniform(2.,2.7))
+def blocks(name,B,m): # x0,x1,y0,y1,z0,z1: dressed stones with broken edges
+    V=[];F=[]
+    for x0,x1,y0,y1,z0_,z1_ in B:
+        b=min(.035,(x1-x0)*.12,(z1_-z0_)*.12); n=len(V); j=lambda: g.normal()*.006
+        for y,i_ in((y0,0.),(y1-b,0.),(y1,b)): V+=[G(x0+i_+j(),y+j()*.4,z0_+i_+j()),G(x1-i_+j(),y+j()*.4,z0_+i_+j()),G(x1-i_+j(),y+j()*.4,z1_-i_+j()),G(x0+i_+j(),y+j()*.4,z1_-i_+j())]
+        for k in(0,4): F+=[(n+k+q,n+k+4+q,n+k+4+(q+1)%4,n+k+(q+1)%4) for q in range(4)]
+        F.append((n+8,n+11,n+10,n+9))
+    o=mesh(name,V,F,m,False); return o
 if SPAN: # a stone bridge over a deep river: worn slabs, low walls, piers with pointed feet, and rocks along the shore
-    def blocks(name,B,m): # x0,x1,y0,y1,z0,z1: dressed stones with broken edges
-        V=[];F=[]
-        for x0,x1,y0,y1,z0_,z1_ in B:
-            b=min(.035,(x1-x0)*.12,(z1_-z0_)*.12); n=len(V); j=lambda: g.normal()*.006
-            for y,i_ in((y0,0.),(y1-b,0.),(y1,b)): V+=[G(x0+i_+j(),y+j()*.4,z0_+i_+j()),G(x1-i_+j(),y+j()*.4,z0_+i_+j()),G(x1-i_+j(),y+j()*.4,z1_-i_+j()),G(x0+i_+j(),y+j()*.4,z1_-i_+j())]
-            for k in(0,4): F+=[(n+k+q,n+k+4+q,n+k+4+(q+1)%4,n+k+(q+1)%4) for q in range(4)]
-            F.append((n+8,n+11,n+10,n+9))
-        o=mesh(name,V,F,m,False); return o
     DK=2.78; tints=[(1.62,1.46,1.24),(1.42,1.30,1.13),(1.78,1.62,1.38),(1.30,1.22,1.12),(1.55,1.34,1.08)]; lay=[surface('slab%d'%i,'rock_wall_08',.30+.05*i,t_,1.) for i,t_ in enumerate(tints)]; B=[[] for _ in lay]; z=SHORE+.55
     while z>z0:
         l_=g.uniform(.42,.72); x=-DK
@@ -207,6 +207,62 @@ if SPAN: # a stone bridge over a deep river: worn slabs, low walls, piers with p
     for _ in range(26 if TALL else 90): # rocks that break the water, some with a tuft of green
         x=g.uniform(DK+1.2,half)*(1 if g.random()<.5 else -1); z=g.uniform(z0,SHORE-1.6); s_=g.uniform(.5,1.5)*(1. if TALL else 1.3); put(rocks[int(g.integers(len(rocks)))],x,z,s_,y=-1.78,tilt=.3)
         if s_>1.05 and g.random()<.6: put(fern[int(g.integers(len(fern)))],x,z,s_*.6,y=-1.78+s_*.35)
+if NAME=='fort': # a street people live in: a carriageway of great slabs, setts at its sides, kerbs and a gutter; at the foot of the walls barrels, crates, sacks and weeds
+    gs=np.random.default_rng(12); big=[surface('flag%d'%i,'rock_wall_08',.30+.05*i,t_,1.) for i,t_ in enumerate([(1.95,1.74,1.42),(1.70,1.54,1.30),(2.15,1.90,1.52),(1.52,1.42,1.30),(1.85,1.56,1.22)])]; small=[surface('sett%d'%i,'rock_wall_08',.55+.1*i,t_,1.) for i,t_ in enumerate([(1.10,1.02,.92),(.92,.88,.84),(1.26,1.12,.94),(.82,.82,.84)])]; B=[[] for _ in big]; Q=[[] for _ in small]
+    RW=1.36; GU=2.46; z=z1
+    while z>z0: # the carriageway: worn hollow where the wheels run
+        l_=gs.uniform(.40,.66); x=-RW
+        while x<RW-.05:
+            w_=gs.uniform(.40,.92); x1=x+w_ if RW-x-w_>.32 else RW; m_=(x+x1)/2; y=.034+gs.normal()*.006-.010*math.exp(-((abs(m_)-.6)/.22)**2); B[int(gs.integers(len(B)))].append((x+.011,x1-.011,-.3,y,z-l_+.011,z-.011)); x=x1
+        z-=l_
+    for sd in(-1,1):
+        z=z1
+        while z>z0: l_=gs.uniform(.5,.95); B[3].append((*sorted((sd*(RW+.012),sd*(RW+.15))),-.3,.062+gs.normal()*.004,z-l_+.01,z-.01)); z-=l_
+        z=z1; r_=0
+        while z>z0: # setts, a course at a time
+            l_=.185; x=RW+.16+(.09 if r_%2 else 0.)
+            while x<GU-.06:
+                w_=min(gs.uniform(.16,.25),GU-x)
+                if w_>.07 and gs.random()>.012: Q[int(gs.integers(len(Q)))].append((*sorted((sd*(x+.009),sd*(x+w_-.009))),-.3,.030+gs.normal()*.007,z-l_+.009,z-.009))
+                x+=w_
+            z-=l_; r_+=1
+    for i,m_ in enumerate(big): blocks('flags%d'%i,B[i],m_)
+    for i,m_ in enumerate(small): blocks('setts%d'%i,Q[i],m_)
+    dark_oak=timber('cask',(.16,.095,.052)); pale=timber('crate',(.30,.20,.115)); hoop=steel; sack=surface('sack','dirt_aerial_03',1.4,(.92,.80,.60),.5)
+    def turned(prof,n=18): # a body of revolution from (radius, height) pairs
+        V=[(r*math.cos(k*math.tau/n),r*math.sin(k*math.tau/n),y) for r,y in prof for k in range(n)]; F=[(a*n+k,a*n+(k+1)%n,(a+1)*n+(k+1)%n,(a+1)*n+k) for a in range(len(prof)-1) for k in range(n)]+[tuple(range((len(prof)-1)*n,len(prof)*n))]; return V,F
+    def hold(name,V,F,m,smooth=False): o=mesh(name,V,F,m,smooth); o.hide_render=True; return o
+    cask=[hold('cask',*turned([(.135,0),(.160,.10),(.170,.20),(.160,.30),(.135,.40),(.120,.40),(.120,.375)]),dark_oak,False),hold('hoops',[v for y in(.05,.13,.27,.35) for v in turned([(.150+.022*(1-abs(y-.2)/.15*.55),y-.012),(.152+.022*(1-abs(y-.2)/.15*.55),y+.012)])[0]],[tuple(q+k*36 for q in f_) for k in range(4) for f_ in turned([(1,0),(1,1)])[1][:18]],hoop)]
+    slats=[]
+    for sx_ in(-1,1):
+        for k in range(4): slats+=[(sx_*.17,0,.05+k*.088,.022,.36,.078),(0,sx_*.17,.05+k*.088,.36,.022,.078)]
+        for sy_ in(-1,1): slats.append((sx_*.175,sy_*.175,.18,.045,.045,.37))
+    slats+=[(-.135+k*.09,0,.365,.082,.37,.02) for k in range(4)]; V=[];F=[]
+    for x,y,zz,a_,b_,c_ in slats: n=len(V); V+=[(x+i*a_/2,y+j*b_/2,zz+k*c_/2) for k in(-1,1) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]; F+=[tuple(n+q for q in f_) for f_ in((0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7))]
+    crate=[hold('crate',V,F,pale)]; bag=[hold('bag',*turned([(.12,0),(.150,.04),(.145,.14),(.125,.24),(.085,.31),(.035,.35),(.030,.37),(.075,.43)],14),sack,True)]
+    def stand(kit_,x,zz,y=.03,s=1.,tip=0.): m=M4.Translation(Vector(G(x,y,zz)))@rot(gs.random()*math.tau)@M4.Rotation(tip,4,'X')@M4.Scale(s,4); [many(o,[m]) for o in kit_]
+    zz=z1-1.
+    while zz>z0: # nothing stands where men fight: all of it lies beyond the last column
+        sd=1 if gs.random()<.5 else -1; n=int(gs.integers(2,6)); what=gs.random()
+        for k in range(n):
+            x=sd*gs.uniform(2.58,2.84); q=zz-k*.36+gs.normal()*.04; r=gs.random()
+            if what<.4: stand(cask,x,q,s=gs.uniform(.9,1.1))
+            elif what<.75: stand(crate,x,q,s=gs.uniform(.8,1.1)); (stand(crate,x,q,y=.42,s=.75) if r<.35 else None)
+            else: stand(bag,x,q,s=gs.uniform(.85,1.1),tip=gs.normal()*.30)
+        zz-=n*.36+gs.uniform(.5,1.9)
+    def awning(sd,zc,c): # striped cloth on two poles, hung from the wall and sagging a little
+        V=[];C=[];nu,nv=28,10; w_=1.55
+        for j in range(nv+1):
+            for i in range(nu+1): u=i/nu; v=j/nv; V.append(G(sd*(3.02-.62*v),1.12-.30*v-.07*math.sin(v*math.pi)-.035*abs(math.sin(u*math.pi*4))*v,zc+(u-.5)*w_)); k=int(u*12.999)%2; q=c if k else (.20,.165,.115); d_=(.62+.25*gs.random())*(1-.25*v)*(.75+.25*math.sin(u*17+v*5)); C.append((*[x*d_ for x in q],1))
+        o=mesh('awning',V,[(a*(nu+1)+b,a*(nu+1)+b+1,(a+1)*(nu+1)+b+1,(a+1)*(nu+1)+b) for a in range(nv) for b in range(nu)],CLOTH_); at=o.data.color_attributes.new('t','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.array(C,'f4').ravel())
+        for e in(-.5,.5): V,F=turned([(.016,0),(.016,.80)],8); o=mesh('pole',V,F,dark_oak); o.location=G(sd*2.41,0,zc+e*(w_-.06))
+    ga=np.random.default_rng(31)
+    for q in range(-4,8): # between two torches, never two in a row on one side
+        sd=1 if q%2 else -1; zc=-3.75-q*4.+ga.uniform(-.3,.3)
+        if zc<(1. if ATT else -1.): awning(sd,zc,[(.105,.026,.020),(.030,.048,.092),(.115,.070,.026),(.040,.066,.038)][q%4])
+    weeds=kit('grass_medium_01',1.)+kit('fern_02',1.); dim(weeds,(.80,1.0,.55))
+    for _ in range(520):
+        x=(1 if gs.random()<.5 else -1)*gs.uniform(2.55,2.92); put(weeds[int(gs.integers(len(weeds)))],x,gs.uniform(z0,z1),gs.uniform(.18,.50),y=.0)
 FIRES=[] # x, height, z, size: the game lights these again
 if ASH: # the last city burns: heaps of fallen stone against the walls, charred beams, tiles shaken down, soot on everything
     char=timber('char',(.022,.017,.014)); hot,t_,b_=new('hot'); b_.inputs['Base Color'].default_value=(.02,.01,.008,1); b_.inputs['Emission Color'].default_value=(1.,.15,.012,1); b_.inputs['Emission Strength'].default_value=3.2
