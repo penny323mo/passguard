@@ -343,6 +343,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				casting = true; sfx.play("pick"); return
 			var way := hud.way_at(e.position)
 			if way >= 0 and at == At.BATTLE: hud.complain(Tx.t("way_" + hud.WAYS[(0 if b.sim.squads[hud.ripe].kind == Sim.Kind.ARCHER else 2) + way] + "_d")); b.promote(hud.ripe, way == 1); hud.ripe = -1; Platform.vibrate(15); return
+			if hud.rally_box().has_point(e.position):
+				if at == At.BATTLE: var go: bool = b.sim.line > 0.0; b.rally(not go); sfx.play("horn", -2.0 if go else -6.0, 1.1 if go else 0.85); hud.complain(Tx.t("charge_d" if go else "rally_d")); Platform.vibrate(25)
+				if at == At.BATTLE and b.sim.line == 0.0: sfx.play("cheer", -4.0)
+				return
 			if hud.works_box().has_point(e.position): laying = true; grab = e.position; sfx.play("pick"); return
 			var u := hud.card_at(e.position)
 			if u >= 0: hud.sel = u; hud.hold = 0.0; hud.sel_at = e.position; grab = e.position; sfx.play("pick"); return

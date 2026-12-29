@@ -190,7 +190,7 @@ func _init() -> void:
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	_works(); _ground(); _sally(); _supplies(); _raiders(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+	_works(); _ground(); _sally(); _supplies(); _raiders(); _rally_(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 ## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
 func _works() -> void: # PG-REQ-141: what is built on the road
 	var K := Sim.Kind; var gone := [{"t": 170, "foes": [["light", 5, 1, 1]]}]
@@ -297,6 +297,16 @@ func _raiders() -> void: # PG-REQ-170: relics that live by sallies and supplies
 	ok("REQ-170-longer-sallies-more-supplies", z.sally.time > a.sally.time * 1.5 and z.sally.rest < a.sally.rest and z.spoil.every < a.spoil.every and conf.sally.time == a.sally.time)
 	var b: Battle = Siege.make(conf, "B01", stages.B01.duplicate(true), all); for i in b.sim.n: b.sim.hp[i] = 10.0
 	b.charge = 0.0; b.spoil = {"kind": "grain", "x": 0.0, "d": 5.0}; b._take("grain"); ok("REQ-170-plunder-heals", b.sim.hp[0] > 10.0 and b.charge >= 0.25)
+func _rally_() -> void: # PG-REQ-171: an army that gathers before it goes in
+	var s: Siege = Siege.make(conf, "C01", stages.C01.duplicate(true)); var K := Sim.Kind; for q: int in s.sim.mine: for i: int in s.sim.squads[q].m.duplicate(): s.sim._release(i)
+	var early := foe(s, K.LIGHT, 1.0, 6.0); s.rally(true); var a := foe(s, K.LIGHT, 0.0, 9.3); var z := foe(s, K.AXE, -1.0, 9.6); run(s, 5.0)
+	ok("REQ-171-they-gather-at-the-line", absf(s.sim.d[a] - 8.7) < 0.1 and absf(s.sim.d[z] - 8.7) < 0.1 and s.sim.d[early] < 5.0 and s.waiting() == 2, "%.2f %.2f %.2f" % [s.sim.d[a], s.sim.d[z], s.sim.d[early]])
+	var walk: float = s.sim.spd[a] * 2.0; var from: float = s.sim.d[a]; var went := s.rally(false); run(s, 2.2); ok("REQ-171-and-go-in-faster-together", went and from - s.sim.d[a] > walk * 1.15 and not s.rally(false), "%.2f / %.2f" % [from - s.sim.d[a], walk])
+	var r: Siege = Siege.make(conf, "C01", stages.C01.duplicate(true)); r.rally(true); run(r, 6.0); r.play(r.hand[0].uid, -1, 2); run(r, 4.0); r.rally(false); run(r, 4.0); var g: Siege = Siege.make(conf, "C01", stages.C01.duplicate(true)); var at := 0
+	while g.sim.tick < r.sim.tick:
+		while at < r.log.size() and int(r.log[at][0]) <= g.sim.tick: g.apply(r.log[at]); at += 1
+		g.step(); g.sim.events.clear()
+	ok("REQ-171-replay-agrees", r.log.size() == 3 and g.state_hash() == r.state_hash()); ok("REQ-171-defenders-have-no-such-order", not mk([], [], QUIET).rally(true))
 func _supplies() -> void: # PG-REQ-167: something on the road worth going out for
 	var K := Sim.Kind; var b := mk([["guard", "F3"]], [], QUIET); run(b, 12.0); var none: bool = b.spoil.is_empty(); run(b, 2.0); ok("REQ-167-supplies-appear", none and not b.spoil.is_empty() and b.spoil.kind == "chest" and b.spoil.d >= 4.0 and b.spoil.d <= 6.0, str(b.spoil))
 	var had := b.dealt; var x: float = b.spoil.x; var d: float = b.spoil.d; out(b, 2, x, d); run(b, 0.6); var early := b.taken; run(b, 5.0); ok("REQ-167-stand-there-and-have-a-card", early == 0 and b.taken == 1 and b.dealt == had + 1 and b.spoil.is_empty())

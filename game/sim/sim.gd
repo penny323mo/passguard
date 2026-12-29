@@ -219,6 +219,13 @@ func cmd_drum(col: int) -> void:
 		if foe[i] and alive[i] and absf(x[i] - float(col) + 2.0) < 0.75: slow_t[i] = 5.0; slow_k[i] = -0.7
 	events.append([Ev.DRUM, float(col) - 2.0, 5.0, 0])
 ## Three stones from the attackers' engines on one cell.
+## The marching army gathers at a line out of bowshot, and goes in together (PG-REQ-171). Those already past the line fight on.
+var line := 0.0
+func _waits(i: int) -> bool: return line > 0.0 and d[i] <= line and d[i] > line - 0.5
+func cmd_rally(on: bool) -> void:
+	if not on and line > 0.0:
+		for i in n: if alive[i] and foe[i] and d[i] > line - 0.5: slow_t[i] = float(cfg.rally.time); slow_k[i] = -float(cfg.rally.haste); events.append([Ev.DROP, x[i], d[i], i])
+	line = float(cfg.rally.line) if on else 0.0
 func cmd_rocks(c: int) -> void:
 	for j in 3: var o: Vector2 = [Vector2.ZERO, Vector2(-0.34, 0.16), Vector2(0.34, -0.12)][j]; stones.append({"x0": cell_x(c) * 0.6, "d0": 11.0, "x1": cell_x(c) + o.x, "d1": cell_d(c) + o.y, "t": -0.12 * j, "dur": 1.25, "own": true})
 	events.append([Ev.THROW, cell_x(c) * 0.6, 11.0, 0])
@@ -532,6 +539,9 @@ func _foes() -> void:
 			if st_t[i] < 0.36: continue
 			_state(i, St.IDLE)
 		if t < 0 and (tick + i) % 9 == 0 and (d[i] < 4.0 or away): t = _nearest(i, 1.5 if d[i] < 2.8 else 1.25, 0, 0.75 if d[i] > 2.2 else 0.95); tgt[i] = t
+		if t < 0 and line > 0.0 and _waits(i):
+			if st[i] == St.MOVE: _state(i, St.IDLE)
+			_turn(i, 0.0, 3.0); continue
 		var vx := 0.0; var vd := -1.0; var sp := spd[i] * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0)
 		if not works.is_empty():
 			for w: Dictionary in works: if w.kind == OIL and (x[i] - w.x) ** 2 + (d[i] - w.d) ** 2 < float(cfg.works.oil_r) ** 2: sp *= float(cfg.works.oil_slow); break

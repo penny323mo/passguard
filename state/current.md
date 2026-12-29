@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.30：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.31：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,7 +40,9 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一批（已在 `main`，未發佈）
+## v1.5.31：攻城集結與衝鋒、三件遠征寶物（EVD-133，PG-REQ-170、171）
+- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.30。
+- 攻城方按號角令全軍在箭程外集結，再按一次一齊加速衝鋒。難度沒有模擬量度。
 - 遠征新增三件寶物（共 30 件，PG-REQ-170）：夜襲營（出城更久更狠）、輜重營（物資快一倍）、戰利車（奪物資時全軍回復）。平衡未量度。
 - 出城及物資的畫面已以三種模擬比例（Duo 內屏打橫、打直，手機打橫）睇相核對，沒有重疊；不是真機結果。
 

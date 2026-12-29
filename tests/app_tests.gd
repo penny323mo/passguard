@@ -112,7 +112,7 @@ func run() -> void:
 	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
 	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
 	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
-	_endings(app.conf); _commander(app); _uproar(app); _marks(app); _yard(app); _raid(app)
+	_endings(app.conf); _commander(app); _uproar(app); _marks(app); _yard(app); _horn(app); _raid(app)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
 func _endings(conf: Dictionary) -> void:
 	for fell: bool in [true, false]:
@@ -155,6 +155,10 @@ func _marks(app: Node) -> void: # REQ-140: what is about to be hit is shown on t
 	m.danger([], app.b.sim, 0.0); ok("REQ-140-cells-in-danger-glow-until-struck", right and m.cells.all(func(c: Node3D) -> bool: return not c.visible))
 	app.fx.P.clear(); app.fx.event([Sim.Ev.SWEEP, 0.0, 5.0, 0.8]); var arcs: Array = app.fx.P.filter(func(p: Array) -> bool: return p[7] == Fx.SLASH); ok("REQ-140-the-arc-follows-the-blow", arcs.size() == 2 and is_equal_approx(arcs[0][11], fposmod(PI * 1.5 + 0.8, TAU)))
 func _touch(app: Node, p: Vector2, down: bool) -> void: var e := InputEventScreenTouch.new(); e.pressed = down; e.position = p; app._unhandled_input(e)
+func _horn(app: Node) -> void: # REQ-171: one medal gathers the army and sends it in
+	app.start_stage("C01"); app.at = app.At.BATTLE; app._frame(); var p: Vector2 = app.hud.rally_box().get_center(); _touch(app, p, true); _touch(app, p, false); var held: bool = app.b.sim.line > 0.0; _touch(app, p, true); _touch(app, p, false)
+	var clear: bool = not app.hud.rally_box().intersects(app.hud.skill_box()); ok("REQ-171-one-medal-holds-and-sends", held and app.b.sim.line == 0.0 and clear)
+	app.start_stage("B01"); ok("REQ-171-no-medal-for-defenders", not app.hud.rally_box().has_area())
 func _raid(app: Node) -> void: # REQ-166, 167: a squad is dragged out of the gate, and called home with a touch
 	app.save.body.erase("sallied"); app.start_stage("B01"); app.at = app.At.BATTLE; app._frame(); var taught: bool = app.hud.teach; var s: Sim = app.b.sim; var q: int = s.mine.filter(func(k: int) -> bool: return s.squads[k].kind != Sim.Kind.CATAPULT)[0]
 	var from: Vector2 = app.cam.unproject_position(Vector3(s.cell_x(s.squads[q].cell), 0, -s.cell_d(s.squads[q].cell))); var to: Vector2 = app.cam.unproject_position(Vector3(0, 0, -4.6))

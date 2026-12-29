@@ -135,7 +135,7 @@ func _draw() -> void:
 				for z in int(q.etier): Ui.diamond(self, p + Vector2((z - (q.etier - 1) * 0.5) * 20.0, 34), 8, Ui.GOLD)
 	_errand()
 	if not b.boss.is_empty() and not b.boss.dead: _boss()
-	if war: _power()
+	if war: _power(); _rally()
 	if not b.army.is_empty(): _skill()
 	if yard: _works(); _ways()
 	# possible places for the held card
@@ -195,6 +195,19 @@ func _works() -> void:
 	var r := works_box(); var k := r.size.x / 152.0; var have := int(b.labour + 0.001); var beat := 0.5 + 0.5 * sin(t * 4.0); var m: ShaderMaterial = yard.material; m.set_shader_parameter("charge", 1.0 if have >= int(b.sim.cfg.works.most) else maxf(fposmod(b.labour, 1.0), 0.0)); m.set_shader_parameter("beat", beat * 0.5 if have > 0 else 0.0)
 	yard.size = Vector2(r.size.x, r.size.x); yard.position = Vector2(r.position.x, r.position.y + 14.0); yard.modulate = Color.WHITE if have > 0 else Color(0.62, 0.62, 0.66)
 	Ui.text(self, Ui.serif, Tx.t("work_" + Battle.WORKS[work]) + (" ×%d" % have if have > 0 else ""), Vector2(r.get_center().x, r.position.y + r.size.x + 14.0 + 28.0 * k), int(38 * k * (1.0 if not turned else 0.85)), Ui.GOLD if have > 0 else Ui.PAPER, 10)
+## Attack only: one medal that gathers the army and sends it in (PG-REQ-171)
+var horn: ColorRect; var horn_up := false
+func rally_box() -> Rect2: var s := skill_box(); return Rect2(s.position.x, s.position.y - s.size.y - 14.0, s.size.x, s.size.y) if war else Rect2()
+func _rally() -> void:
+	var on := b.sim.line > 0.0; var r := rally_box(); var k := r.size.x / 152.0; var n := war.waiting() if on else 0; var beat := 0.5 + 0.5 * sin(t * 5.0)
+	if horn == null: horn = ColorRect.new(); horn.mouse_filter = Control.MOUSE_FILTER_IGNORE; var g := ShaderMaterial.new(); g.shader = load("res://shaders/medal.gdshader"); horn.material = g; g.set_shader_parameter("part", Vector4(0.0, 0.0, 1.0, 1.0)); add_child(horn); horn_up = not on
+	var m: ShaderMaterial = horn.material
+	if horn_up != on: horn_up = on; m.set_shader_parameter("face", Ui.art("way_blade" if on else "rally"))
+	m.set_shader_parameter("charge", clampf(n / 12.0, 0.0, 1.0) if on else 1.0); m.set_shader_parameter("beat", beat if n >= 6 else 0.0); horn.size = Vector2(r.size.x, r.size.x); horn.position = Vector2(r.position.x, r.position.y + 14.0)
+	Ui.text(self, Ui.serif, (Tx.t("charge") + (" %d" % n if n > 0 else "")) if on else Tx.t("rally"), Vector2(r.get_center().x, r.position.y + r.size.x + 14.0 + 28.0 * k), int(38 * k * (1.0 if not turned else 0.85)), Ui.GOLD if n >= 6 else Ui.PAPER, 10)
+	if on:
+		var a := to_screen(-2.6, b.sim.line - 0.35); var z := to_screen(2.6, b.sim.line - 0.35) # the line they stand at
+		for i in 16: draw_line(a.lerp(z, i / 16.0), a.lerp(z, (i + 0.55) / 16.0), Color(0.45, 0.75, 1.0, 0.28), 5.0, true)
 var orders: ColorRect
 func _power() -> void: # orders: one rectangle with its own shader, so it may change every frame
 	var w := Card.SIZE.x * 3.0 + 68.0 if not turned else Card.SIZE.x * cs + 60.0; var x0 := (size.x * 0.5 if not turned else slot(0).x) - w * 0.5; var y := size.y - low_y + 22.0

@@ -204,6 +204,7 @@ func discard(uid: int) -> bool:
 func lift(q: int) -> bool:
 	if out != Out.RUN or not sim.cmd_lift(q): return false
 	log.append([sim.tick, "lift", q]); return true
+func rally(_on: bool) -> bool: return false # attackers only: siege.gd
 func recall(q: int) -> bool:
 	if out != Out.RUN or q < 0 or q >= sim.squads.size() or sim.squads[q].dead or not Sim.out_now(sim.squads[q]): return false
 	sim.cmd_recall(q); log.append([sim.tick, "recall", q]); return true
@@ -217,6 +218,7 @@ func apply(c: Array) -> void:
 		"drag": drag(c[2], c[3], c[4])
 		"drop": drop(c[2], c[3], c[4])
 		"recall": recall(int(c[2]))
+		"rally": rally(bool(c[2]))
 		"cast": cast(c[2])
 		"build": build(c[2], c[3])
 		"way": promote(int(c[2]), bool(c[3]))

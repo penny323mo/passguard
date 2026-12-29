@@ -100,6 +100,10 @@ func rear(cx: float, r: float) -> float: # a new squad falls in behind the one t
 	for i in sim.n: if sim.foe[i] and sim.alive[i] and absf(sim.x[i] - cx) < 0.62: at = maxf(at, minf(START + 1.7, sim.d[i] + float(sim.K[sim.kind[i]].radius) + r + 0.12))
 	return at
 func discard(_uid: int) -> bool: return false # cards come round again
+func rally(on: bool) -> bool:
+	if out != Out.RUN or on == (sim.line > 0.0): return false
+	sim.cmd_rally(on); log.append([sim.tick, "rally", on]); return true
+func waiting() -> int: return range(sim.n).reduce(func(c: int, i: int) -> int: return c + int(sim.alive[i] and sim.foe[i] and sim.line > 0.0 and sim.d[i] > sim.line - 0.5), 0) # men at the line or behind it
 func lift(_q: int) -> bool: return false
 func stars() -> int: return 0 if out != Out.WIN else (3 if clock() <= float(stage.time) * 0.6 else (2 if clock() <= float(stage.time) * 0.8 else 1))
 func score() -> int: return stars()
