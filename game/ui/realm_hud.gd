@@ -78,7 +78,7 @@ func _draw() -> void:
 	for i in 7: _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.R.ages[S.age - 1].cost) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()
-	if idle >= 0 and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
+	if idle >= 0 and not key.is_empty() and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
 	if line_t > 0.0: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	_show_lesson()
 	if choosing: _choose(S)

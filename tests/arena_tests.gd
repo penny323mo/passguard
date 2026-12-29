@@ -37,4 +37,5 @@ func run() -> void:
 	a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); ok("REQ-186-its-own-record", app.save.body.realm_won.has("ford:rush")); a._result()
 	app.save.body.realm = "bm90IGEgd2Fy"; app.go_realm("", app.save.body.realm); ok("REQ-186-a-war-of-old-rules-is-let-go", app.arena == null and not app.save.body.has("realm"))
 	app.realm_rank(0); app.go_realm("wall"); a = app.arena; a.set_process(false); ok("REQ-188-easy-is-kept-and-used", a.r.brain.level == 0 and app.save.body.realm_level == 0); a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); ok("REQ-188-easy-pays-half-and-has-its-own-record", a.prize == 300 and app.save.body.realm_won.has("wall@0"), str(a.prize))
+	app.go_realms(); app.menus.realm_book(app.go_realms); ok("REQ-193-rules-page-has-every-line", app.menus.box.find_children("*", "Label", true, false).all(func(l: Label) -> bool: return not l.text.begins_with("rb_"))); app.menus.back.call(); ok("REQ-193-and-leads-back", app.menus.box != null)
 	print("ARENA %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

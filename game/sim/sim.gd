@@ -615,25 +615,31 @@ func _charge() -> void:
 						if kind[j] != Kind.GIANT and kind[j] != Kind.GENERAL: kx[j] += sd * 3.4; kd[j] += 2.6
 		if not any: s.dead = true
 
+## The inner loop runs for every pair of neighbours on every step, so nothing in it is looked up twice and a man too far off is dismissed first.
 func _separate() -> void:
+	var rad := PackedFloat64Array(); var top_ := 0.0
+	for k: Dictionary in K: rad.append(float(k.radius)); top_ = maxf(top_, float(k.radius))
 	for i in n:
-		if not alive[i] or st[i] == St.LIFT or st[i] == St.CHARGE: continue
+		var si := st[i]
+		if not alive[i] or si == St.LIFT or si == St.CHARGE: continue
 		if kx[i] != 0.0 or kd[i] != 0.0:
 			x[i] = clampf(x[i] + kx[i] * DT, -rim, rim); d[i] += kd[i] * DT; kx[i] *= 0.88; kd[i] *= 0.88
 			if absf(kx[i]) + absf(kd[i]) < 0.02: kx[i] = 0.0; kd[i] = 0.0
-		var ri: float = K[kind[i]].radius; var gx := clampi(int((x[i] + 4.2) / GS), 0, GX - 1); var gd := clampi(int((d[i] + 1.8) / GS), 0, GD - 1); var ox := 0.0; var od := 0.0
+		var ux := x[i]; var ud := d[i]; var ki := kind[i]; var fi := foe[i]; var ri: float = rad[ki]; var far_ := (ri + top_) * (ri + top_)
+		var gx := clampi(int((ux + 4.2) / GS), 0, GX - 1); var gd := clampi(int((ud + 1.8) / GS), 0, GD - 1); var ox := 0.0; var od := 0.0
 		for a in range(maxi(0, gd - 1), mini(GD, gd + 2)):
 			for b in range(maxi(0, gx - 1), mini(GX, gx + 2)):
 				var j := head[a * GX + b]
 				while j >= 0:
-					if j != i and alive[j] and st[j] != St.CHARGE and st[j] != St.LIFT:
-						var dx := x[i] - x[j]; var dd := d[i] - d[j]; var m: float = ri + float(K[kind[j]].radius); var l2 := dx * dx + dd * dd
-						if not foe[i] and not foe[j] and not even: # comrades close up, but never into one another
+					var dx := ux - x[j]; var dd := ud - d[j]; var l2 := dx * dx + dd * dd
+					if l2 < far_ and j != i and alive[j] and st[j] != St.CHARGE and st[j] != St.LIFT:
+						var kj := kind[j]; var fj := foe[j]; var m: float = ri + rad[kj]
+						if not fi and not fj and not even: # comrades close up, but never into one another
 							if l2 < m * m * 0.36: var o := m * 0.6 - sqrt(l2); ox += (1.0 if dx > 0.0 or dx == 0.0 and i > j else -1.0) * o * 0.4; od += signf(dd) * o * 0.2
 						elif l2 < m * m and l2 > 1e-7:
-							var l := sqrt(l2); var w := 0.5 if foe[i] == foe[j] or even else (0.9 if foe[i] else 0.06)
-							if kind[i] == Kind.GIANT and kind[j] != Kind.GIANT: w *= 0.3
-							elif kind[j] == Kind.GIANT and kind[i] != Kind.GIANT: w = minf(1.0, w * 1.7)
+							var l := sqrt(l2); var w := 0.5 if fi == fj or even else (0.9 if fi else 0.06)
+							if ki == Kind.GIANT and kj != Kind.GIANT: w *= 0.3
+							elif kj == Kind.GIANT and ki != Kind.GIANT: w = minf(1.0, w * 1.7)
 							var p := (m - l) / l * w * 0.45; ox += dx * p; od += dd * p
 					j = nxt[j]
 		x[i] += clampf(ox, -0.03, 0.03); d[i] += clampf(od, -0.03, 0.03)

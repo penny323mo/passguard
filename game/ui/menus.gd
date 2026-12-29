@@ -243,10 +243,11 @@ func realms(won: Dictionary, kept: String, land := "vale", level := 1) -> void:
 	for f: Array in [["rush", "ic_war"], ["boom", "ic_realm"], ["wall", "ic_stand"]]:
 		var q := _tile(Tx.t("r_foe_" + f[0]), Tx.t("r_foe_%s_d" % f[0]), f[1], app.go_realm.bind(f[0], "", land), "plain", Vector2(1080, 230)); var best: float = won.get(Realm.record(land, f[0], level), 0.0); if best > 0.0: q.mark = "%d:%02d" % [int(best) / 60, int(best) % 60]
 		box.add_child(q)
-	gap(20); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
+	gap(20); var hq := HBoxContainer.new(); hq.alignment = BoxContainer.ALIGNMENT_CENTER; hq.add_theme_constant_override("separation", 24); box.add_child(hq)
+	hq.add_child(_btn(Tx.t("rb"), realm_book.bind(app.go_realms), "plain", Vector2(420, 140), 56)); hq.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
 func realm_paused() -> void:
 	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); gap(20); var foe: String = app.arena.r.brain.who
-	for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_realm.bind(foe, "", app.arena.r.land), "plain"], ["quit", app.go_title, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+	for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_realm.bind(foe, "", app.arena.r.land), "plain"], ["rb", realm_book.bind(realm_paused), "plain"], ["quit", app.go_title, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 const FOES: Array[String] = ["rush", "boom", "wall"]
 func realm_result(r: Realm, prize := 0, fresh := false) -> void:
 	var win := r.out == Realm.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 30); back = app.go_title; var l := Ui.label(Tx.t("r_" + end), 190, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("r_why_%s_%s" % [r.why, end]), 56, Ui.PAPER))
@@ -262,6 +263,17 @@ func realm_result(r: Realm, prize := 0, fresh := false) -> void:
 	box.add_child(_btn(Tx.t("r_again"), app.go_realm.bind(r.brain.who, "", r.land), "plain" if on else "main", Vector2(760, 170), 70)); box.add_child(_btn(Tx.t("quit"), app.go_title, "plain", Vector2(760, 150), 60))
 ## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
 const BOOK := [["sally", "book_go", "book_prize", "book_home", "book_rally"], ["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
+const RULES := [["rb_war", "rb_win", "rb_siege", "rb_trade", "rb_home"], ["rb_men", "rb_light", "rb_archer", "rb_lancer", "rb_guard", "rb_catapult", "rb_giant"], ["rb_marks", "rb_tower", "rb_market", "rb_foundry", "rb_drill"]]
+const RULE_PICS := {"rb_win": "ic_war", "rb_siege": "ic_stand", "rb_trade": "res_gold", "rb_home": "rally", "rb_light": "card_light", "rb_archer": "card_archer", "rb_lancer": "card_cavalry", "rb_guard": "card_guard", "rb_catapult": "card_catapult", "rb_giant": "card_giant", "rb_tower": "mark_tower", "rb_market": "mark_market", "rb_foundry": "mark_foundry", "rb_drill": "mark_drill"}
+func realm_book(done: Callable) -> void: ## the rules of the strategy mode on one page
+	_new(0.84, 10); if not app.arena: _backdrop(0.74)
+	back = done; _head(Tx.t("rb")); split = 7
+	for part: Array in RULES:
+		box.add_child(Ui.label(Tx.t(part[0]), 46, Ui.GOLD, true))
+		for k: String in part.slice(1):
+			var t := Tx.t(k).split("："); var p := Ui.Plate.new(Vector2(1080, 116), Color(Ui.GOLD, 0.35)); box.add_child(p); _pic(RULE_PICS[k], Rect2(40, 6, 104, 104), p)
+			_put(Ui.label(t[0], 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(180, 27), p); _put(Ui.label(t[-1], 36, Color(Ui.PAPER, 0.82), false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(352, 34), p)
+	gap(4); box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 120), 54))
 func book(from_pause: bool) -> void:
 	_new(0.84, 12)
 	if not from_pause: _backdrop(0.74)

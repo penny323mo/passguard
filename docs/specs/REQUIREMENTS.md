@@ -144,6 +144,7 @@
 | PG-REQ-190 | `tests/realm_tests.gd` REQ-190 | 爭霸：四分鐘後對方佔盡據點，己方主城即「被圍」：箭少一半、受創加倍；奪回一處即解除 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-191 | `tests/realm_tests.gd` REQ-191、`tests/dangling.py` | 爭霸：每一種士兵奉命攻城時都會傷及主城 | 自動測試通過 | UNVERIFIED |
 | PG-REQ-192 | `tests/realm_tests.gd` REQ-192、`tests/web/realm_whole.mjs` | 爭霸：100 金可換 60 糧或木（有市集換 80），糧木不足而有金時資源欄會提示；新村民自動前往最短缺的資源 | 自動測試及瀏覽器整局試玩 | UNVERIFIED |
+| PG-REQ-193 | `tests/arena_tests.gd` REQ-193 | 爭霸「玩法」頁：戰局規則、六種兵的剋制、四座地標；可由選對手頁及暫停頁打開 | 自動測試及 Mac 畫面檢查（直、橫） | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

@@ -309,10 +309,13 @@ func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, ro
 func _seek(i: int, r: float) -> int:
 	if kind[i] != Kind.ARCHER: return _nearest(i, r, 1 - int(foe[i]), 9.0)
 	var best := -1; var bv := 1e9 # archers spread their arrows, and take the kind they are good against first
+	var ux := x[i]; var ud := d[i]; var fi := foe[i]; var row: Array = beats[Kind.ARCHER]
 	for j in n:
-		if not alive[j] or foe[j] == foe[i]: continue
-		var l := sqrt((x[j] - x[i]) ** 2 + (d[j] - d[i]) ** 2); var v: float = l + 0.4 * ((i + j) % 3) - 0.5 * beats[Kind.ARCHER][kind[j]]
-		if l < r and v < bv: bv = v; best = j
+		if foe[j] == fi or not alive[j]: continue
+		var dd := d[j] - ud; if absf(dd) >= r: continue
+		var dx := x[j] - ux; var l := sqrt(dx * dx + dd * dd); if l >= r: continue
+		var v: float = l + 0.4 * ((i + j) % 3) - 0.5 * float(row[kind[j]])
+		if v < bv: bv = v; best = j
 	return best
 func _soldier(i: int, q: Dictionary) -> void:
 	var k := kind[i]; var P: Dictionary = K[k]; var s: int = q.side; var shoots := k == Kind.ARCHER; var engine := k == Kind.CATAPULT; var reach := float(P.range)
