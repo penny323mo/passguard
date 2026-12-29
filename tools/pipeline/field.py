@@ -32,7 +32,7 @@ def ground():
     def mx(f,a_,b_,mode='MIX'):
         q=t.nodes.new('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type=mode; L(f,q.inputs[0]) if not isinstance(f,float) else setattr(q.inputs[0],'default_value',f); L(a_,q.inputs[6]); L(b_,q.inputs[7]) if not isinstance(b_,tuple) else setattr(q.inputs[7],'default_value',(*b_,1)); return q.outputs[2]
     if SPAN: p=mx(vc.outputs[1],tx_('rock_wall_08',.36,(1.55,1.42,1.22)),tx_('dirt_aerial_03',.30,(1.05,.98,.88))); so_=tx_('brown_mud_leaves_01',.42,(.85,.80,.70)); gg=tx_('leafy_grass',.45,(.60,.74,.42))
-    elif KIND=='forest': p=mx(vc.outputs[1],tx_('park_dirt',.34,(1.22,1.20,1.16)),tx_('dirt_aerial_03',.23,(1.35,1.30,1.22),1.1)); so_=tx_('brown_mud_leaves_01',.42,(.85,.80,.70)); gg=tx_('leafy_grass',.45,(.95,1.12,.62))
+    elif KIND=='forest': q_=(1.22,1.20,1.16) if SNOW else (.98,.93,.86); p=mx(vc.outputs[1],tx_('park_dirt',.34,q_),tx_('dirt_aerial_03',.23,tuple(v*1.09 for v in q_),1.1)); so_=tx_('brown_mud_leaves_01',.42,(.85,.80,.70)); gg=tx_('leafy_grass',.45,(.95,1.12,.62))
     else: p=mx(vc.outputs[1],tx_('rock_wall_08',.36,(1.75,1.50,1.20)),tx_('rock_wall_08',.36,(1.35,1.15,.95))); so_=tx_('dirt_aerial_03',.36,(.75,.68,.60)); gg=tx_('dirt_aerial_03',.30,(.62,.56,.50))
     c=mx(s.outputs[1],mx(s.outputs[0],p,so_),gg); c=mx(s.outputs[2],c,mx(1.,c,(.62,.56,.50),'MULTIPLY')); L(c,bs.inputs['Base Color']); bs.inputs['Roughness'].default_value=.92; bs.inputs['Specular IOR Level'].default_value=.25; bp=t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.8; bp.inputs['Distance'].default_value=.03; L(c,bp.inputs['Height']); L(bp.outputs[0],bs.inputs['Normal']); o.data.materials.append(mt)
 ground()
@@ -263,6 +263,55 @@ if NAME=='fort': # a street people live in: a carriageway of great slabs, setts 
     weeds=kit('grass_medium_01',1.)+kit('fern_02',1.); dim(weeds,(.80,1.0,.55))
     for _ in range(520):
         x=(1 if gs.random()<.5 else -1)*gs.uniform(2.55,2.92); put(weeds[int(gs.integers(len(weeds)))],x,gs.uniform(z0,z1),gs.uniform(.18,.50),y=.0)
+if NAME=='forest': # an old paved road half swallowed by the wood: worn stones in the earth, fallen leaves, a rail fence, flowers in the verge
+    gs=np.random.default_rng(21); go=bpy.data.objects['g']; P_=np.empty(len(go.data.vertices)*3,'f4'); go.data.vertices.foreach_get('co',P_); P_=P_.reshape(-1,3); nx=int(np.argmax(P_[:,1]!=P_[0,1])); st_=float(P_[1,0]-P_[0,0]); HG=P_[:,2].reshape(-1,nx)
+    def lie(x,z): j=np.clip(np.rint((np.asarray(x)+half)/st_).astype(int),0,nx-1); i=np.clip(np.rint((np.asarray(z)-z0)/st_).astype(int),0,len(HG)-1); return HG[i,j]
+    peb=[surface('peb%d'%i,'rock_wall_08',.42+.07*i,t_,1.) for i,t_ in enumerate([(2.35,2.02,1.60),(2.05,1.82,1.50),(2.65,2.25,1.72),(1.85,1.72,1.50),(2.25,1.86,1.40)])]; VV=[[] for _ in peb]; FF=[[] for _ in peb]; sp=.30; n_=0
+    X,Z=np.meshgrid(np.arange(-2.55,2.55,sp),np.arange(z0,z1,sp*.88)); X=X+(np.arange(X.shape[0])%2)[:,None]*sp*.5; X=X.ravel()+gs.normal(size=X.size)*.024; Z=Z.ravel()+gs.normal(size=Z.size)*.024
+    keep=fbm(X+60,Z+60,41,4,.42)*1.5+fbm(X+60,Z+60,42,3,1.7)*.45+.16-np.clip(np.abs(X)-1.5,0,2)*.42; mid=.10*np.sin(Z*.55)+.12*np.sin(Z*.21+2); keep=keep-sum(np.exp(-((X-mid-q)/.11)**2) for q in(-.62,.60))*.30; Y=lie(X,Z)
+    for x,z,k,y in zip(X,Z,keep,Y):
+        if k<gs.uniform(-.12,.16): continue
+        q=int(gs.integers(len(peb))); V=VV[q]; n=len(V); m=9; r=sp*gs.uniform(.47,.57); el=gs.uniform(.84,1.); a0=gs.random()*6.3; w_=r*(1+gs.normal(size=m)*.09); a_=a0+np.arange(m)*math.tau/m; up=y+gs.uniform(-.006,.016)-.012*max(0,.35-k); tx,tz=gs.normal(size=2)*.05
+        for s_,h_ in((1.02,-.08),(1.,-.002),(.90,.012),(.50,.017)):
+            for c_,b_ in zip(w_*np.cos(a_)*s_,w_*np.sin(a_)*s_*el): V.append(G(x+c_,up+h_+c_*tx+b_*tz,z+b_))
+        FF[q]+=[(n+a*m+b,n+a*m+(b+1)%m,n+(a+1)*m+(b+1)%m,n+(a+1)*m+b) for a in range(3) for b in range(m)]+[tuple(range(n+3*m,n+4*m))]; n_+=1
+    for i,m_ in enumerate(peb): mesh('peb',VV[i],FF[i],m_,True)
+    print('stones',n_,flush=True)
+    V=[];F=[];C=[] # leaves, blown together at the sides
+    for _ in range(int((z1-z0)*(110 if TALL else 90))):
+        x=(gs.uniform(-2.6,2.6) if gs.random()<.35 else (1 if gs.random()<.5 else -1)*(2.55-abs(gs.normal())*.45)); z=gs.uniform(z0,z1); y=float(lie(x,z))+.034; s_=gs.uniform(.028,.055); a_=gs.random()*6.3; ca,sa=math.cos(a_),math.sin(a_); n=len(V); c=[(.115,.055,.018),(.16,.095,.025),(.070,.040,.020),(.085,.085,.026)][int(gs.integers(4))]; d_=gs.uniform(.7,1.2)
+        for u,v,h_ in((-1.3,0,.008),(-.4,.62,0),(.5,.5,.002),(1.3,0,.014),(.5,-.5,.002),(-.4,-.62,0)): V.append(G(x+(u*ca-v*sa)*s_,y+h_+gs.random()*.01,z+(u*sa+v*ca)*s_)); C.append((*[q*d_ for q in c],1))
+        F.append(tuple(range(n,n+6)))
+    def tinted(name,V,F,C): o=mesh(name,V,F,CLOTH_,False); at=o.data.color_attributes.new('t','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.array(C,'f4').ravel())
+    tinted('leaves',V,F,C); V=[];F=[];C=[]
+    for _ in range(120 if TALL else 300): # flowers in patches
+        cx=(1 if gs.random()<.5 else -1)*gs.uniform(2.75,3.5 if TALL else 5.5); cz=gs.uniform(z0,z1); c=[(.62,.60,.50),(.55,.38,.05),(.24,.16,.40),(.62,.60,.50)][int(gs.integers(4))]
+        for _ in range(int(gs.integers(4,11))):
+            x=cx+gs.normal()*.13; z=cz+gs.normal()*.16; y=float(lie(x,z))+gs.uniform(.13,.27); r=gs.uniform(.016,.027); n=len(V); V.append(G(x,y+.006,z)); C.append((.45,.28,.03,1))
+            for k in range(10): a_=k*math.tau/10; q=r if k%2 else r*.55; V.append(G(x+math.cos(a_)*q,y,z+math.sin(a_)*q)); C.append((*c,1))
+            F+=[(n,n+1+k,n+1+(k+1)%10) for k in range(10)]
+    tinted('flowers',V,F,C)
+    rail=timber('rail',(.20,.150,.100)); V=[];F=[]
+    def beam(p,q,r): # a split log between two places, thicker in the middle and never quite straight
+        p,q=Vector(G(*p)),Vector(G(*q)); d=(q-p); L_=d.length; d.normalize(); u=d.cross(Vector((0,0,1)) if abs(d.z)<.9 else Vector((1,0,0))); u.normalize(); w_=d.cross(u); n=len(V); bx,by=gs.normal(size=2)*.012; rr=r*(1+gs.normal(size=6)*.16)
+        for s_ in(0,.25,.5,.75,1.):
+            for k in range(6): a_=k*math.tau/6; g_=rr[k]*(1-.18*abs(s_-.5)*2); V.append(tuple(p+d*(L_*s_)+u*(math.cos(a_)*g_+bx*math.sin(s_*math.pi))+w_*(math.sin(a_)*g_+by*math.sin(s_*math.pi))))
+        F.extend([(n+a*6+b,n+a*6+(b+1)%6,n+(a+1)*6+(b+1)%6,n+(a+1)*6+b) for a in range(4) for b in range(6)]+[tuple(range(n,n+6)),tuple(range(n+24,n+30))])
+    gf=np.random.default_rng(8)
+    for sd in(-1,1):
+        z=-1.9; run=0
+        while z>-24.:
+            if run<=0: run=int(gf.integers(2,6)); z-=gf.uniform(1.2,3.2) # gaps, where it has rotted away
+            zz=z-gf.uniform(1.05,1.25); x0,x1=sd*(2.86+gf.normal()*.03),sd*(2.86+gf.normal()*.03); y=float(lie(x0,z)); y1=float(lie(x1,zz)); beam((x0,y-.1,z),(x0+gf.normal()*.03,y+.52,z+gf.normal()*.02),.040)
+            if run==1: beam((x1,y1-.1,zz),(x1+gf.normal()*.06,y1+.50,zz),.040)
+            for h_ in(.22,.43):
+                if gf.random()<.16: beam((x0,y+h_,z),(x0-sd*.12,y+.03,zz+.1),.026)
+                else: beam((x0-sd*.03,y+h_,z+.08),(x1-sd*.03,y1+h_+gf.normal()*.02,zz-.08),.027)
+            z=zz; run-=1
+    mesh('fence',V,F,rail,False); logs=kit('dead_tree_trunk',1.); dim(logs,(.9,.9,.85))
+    for sd,z,s_ in((-1,-5.6,1.5),(1,-10.4,1.7),(-1,-15.2,1.6)): # fallen trunks behind the fence, and stones that count the miles
+        o_=logs[0]; inst(o_,G(sd*3.35,.12,z),(0,0,gs.uniform(1.2,1.9)),s_*o_['k'])
+    for sd,z in((1,-4.6),(-1,-12.2)): blocks('mile',[(sd*2.72-.10,sd*2.72+.10,-.1,.46,z-.07,z+.07),(sd*2.72-.14,sd*2.72+.14,-.1,.06,z-.11,z+.11)],peb[2])
 FIRES=[] # x, height, z, size: the game lights these again
 if ASH: # the last city burns: heaps of fallen stone against the walls, charred beams, tiles shaken down, soot on everything
     char=timber('char',(.022,.017,.014)); hot,t_,b_=new('hot'); b_.inputs['Base Color'].default_value=(.02,.01,.008,1); b_.inputs['Emission Color'].default_value=(1.,.15,.012,1); b_.inputs['Emission Strength'].default_value=3.2
