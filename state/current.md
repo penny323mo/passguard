@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.29：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.30：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,7 +40,9 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一批（已在 `main`，未發佈）
+## v1.5.30：出城指引、敵軍爭奪物資（EVD-132，PG-REQ-168、169）
+- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.29。
+- 敵軍獨自行過物資累計 2 秒會搶走，地面紅圈顯示進度；令新玩法有壓力，不只是著數。難度沒有模擬量度。
 - 出城突擊的手勢指引（PG-REQ-168）：玩家未試過出城時，物資出現即有光點由部隊引向物資；成功出城一次後不再顯示。
 
 ## v1.5.29：出城突擊、搶奪物資（Owner 2026-12-29「玩法要再增加」）；戰場聲音（EVD-131，PG-REQ-165 至 167）

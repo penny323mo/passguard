@@ -73,7 +73,7 @@ func prize(p: Dictionary, hold: float, dt: float) -> void:
 	if not prizes.has(p.kind): prizes[p.kind] = _prize(p.kind)
 	if ring == null: ring = mark(4, Color(1.0, 0.72, 0.28, 0.95))
 	prize_k = minf(1.0, prize_k + dt * 3.0); var r: Node3D = prizes[p.kind]; var up := 1.0 - pow(1.0 - prize_k, 3.0); r.position = Vector3(p.x, 0.0, -p.d); r.scale = Vector3.ONE * (1.05 * (0.6 + 0.4 * up)); r.visible = float(p.left) > 5.0 or fposmod(float(p.left), 0.6) > 0.18 # it blinks when it is nearly gone
-	ring.position = Vector3(p.x, 0.024, -p.d); ring.scale = Vector3(0.82, 1, 0.82); var m: ShaderMaterial = ring.material_override; m.set_shader_parameter("k", clampf(float(p.held) / hold, 0.0, 1.0)); m.set_shader_parameter("col", Color(1.0, 0.30, 0.14, 0.95) if p.met else Color(1.0, 0.72, 0.28, 0.95))
+	ring.position = Vector3(p.x, 0.024, -p.d); ring.scale = Vector3(0.82, 1, 0.82); var m: ShaderMaterial = ring.material_override; m.set_shader_parameter("k", clampf(float(p.held) / hold if float(p.held) > 0.0 else float(p.get("lost", 0.0)) / 2.0, 0.0, 1.0)); m.set_shader_parameter("col", Color(1.0, 0.30, 0.14, 0.95) if p.met or float(p.held) <= 0.0 and float(p.get("lost", 0.0)) > 0.0 else Color(1.0, 0.72, 0.28, 0.95))
 func _part(p: Node3D, n: String) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = parts[n]; m.material_override = mats[n.get_slice("_", 1)]; p.add_child(m); return m
 func _machine() -> Dictionary:
 	var r := Node3D.new(); add_child(r); _part(r, "base_wood"); _part(r, "base_iron"); var arm := Node3D.new(); arm.position = PIVOT; r.add_child(arm)

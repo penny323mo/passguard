@@ -120,6 +120,7 @@
 | PG-REQ-166 | `tests/battle_tests.gd`、`tests/app_tests.gd` REQ-166；EVD-131 | 守方可把一隊兵拖出城外作戰，到時自動回城，輕觸可提早收兵；存檔及重播一致 | 自動測試及 Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-167 | 同上 REQ-167；EVD-131 | 路上出現物資，站住片刻即得，敵人在旁不可取；攻守兩方都有 | 自動測試及 Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-168 | `tests/app_tests.gd` REQ-168；EVD-132 | 未試過出城的玩家看到由部隊到物資的手勢指引，做過一次後不再出現 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
+| PG-REQ-169 | `tests/battle_tests.gd` REQ-169 | 敵軍行過物資累計 2 秒會搶走，地面紅圈顯示進度 | 自動測試；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

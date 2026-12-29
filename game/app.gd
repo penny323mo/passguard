@@ -291,6 +291,7 @@ func _step() -> void:
 				for c: int in b.boss.cells: fx.lamp(Vector3(b.sim.cell_x(c), 0.7, -b.sim.cell_d(c)), Color(1.0, 0.12, 0.04), 1.0, 5.0, Battle.WARN * 1.3, 0.55)
 				sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
 			elif e.type == "spoil": sfx.play("pick", 4.0); hud.say(Tx.t("sally_how") if hud.teach and not b is Siege else Tx.t(("own_" if b is Siege else "") + "spoil_" + e.kind), 4.0 if hud.teach else 2.6)
+			elif e.type == "seized": sfx.play("deny", 3.0); hud.complain(Tx.t("spoil_lost"))
 			elif e.type == "taken": sfx.play("merge", 1.0); Platform.vibrate(25); hud.say(Tx.t(("own_" if b is Siege else "") + "taken_" + e.kind), 1.8)
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)
 			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")

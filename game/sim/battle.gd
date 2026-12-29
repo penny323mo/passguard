@@ -103,8 +103,10 @@ func _spoils() -> void:
 		else: theirs = true
 	spoil.met = ours and theirs
 	if ours and not theirs: spoil.held += DT
+	elif theirs: spoil.held = 0.0; spoil.lost = float(spoil.get("lost", 0.0)) + DT # the enemy is loading it up
 	elif not ours: spoil.held = maxf(0.0, spoil.held - DT); spoil.left -= DT # it is not lost while somebody fights for it
 	if spoil.held >= float(P.pass if attack() else P.hold): _take(spoil.kind); events.append({"type": "taken", "kind": spoil.kind}); sim.events.append([Sim.Ev.SPOIL, spoil.x, spoil.d, 1]); taken += 1; spoil = {}; next_spoil = clock() + float(P.every)
+	elif float(spoil.get("lost", 0.0)) >= float(P.seize): events.append({"type": "seized", "kind": spoil.kind}); sim.events.append([Sim.Ev.SPOIL, spoil.x, spoil.d, 0]); spoil = {}; next_spoil = clock() + float(P.every)
 	elif spoil.left <= 0.0: sim.events.append([Sim.Ev.SPOIL, spoil.x, spoil.d, 0]); spoil = {}; next_spoil = clock() + float(P.every) * 0.5
 func _worth(h: int) -> String: # never something of no use
 	if attack(): return "flag" if h % 2 and not army.is_empty() and charge < 0.8 else "grain"
