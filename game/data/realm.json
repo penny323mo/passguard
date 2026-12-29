@@ -315,6 +315,7 @@
    "sites": [{"x": -2.45, "d": 8.0}, {"x": 2.45, "d": 8.0}]
   }
  },
+ "trade": {"gold": 100, "get": 60, "market": 80},
  "site": {"siege": 180, "siege_hurt": 2.0, "siege_arrows": 0.5, 
   "reach": 0.95,
   "take": 4.0,

@@ -11,6 +11,7 @@ func step(r: Realm) -> void:
 	if r.clock() < next: return
 	next = r.clock() + PACE[level]; var P: Dictionary = r.R.foes[who]; var S: Dictionary = r.side[s]
 	_hands(r); var saving := false
+	if S.stock[2] > 320.0: var low := 0 if S.stock[0] <= S.stock[1] + 40.0 else 1; if S.stock[low] < 200.0: r.trade(s, low)
 	if S.age < 3 and S.rise.is_empty() and r.clock() > float(P.age[S.age - 1]) + RISE[level]:
 		saving = r.rise(s, PLAN[who][S.age - 1]) != "" and not _pressed(r)
 	var men := r.count(s, Sim.Kind.PEASANT) + r.waiting(s, "peasant")

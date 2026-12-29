@@ -132,6 +132,10 @@ func why_not_rise(s: int, m: String) -> String:
 func rise(s: int, m: String) -> String:
 	var no := why_not_rise(s, m); if no != "": return no
 	_pay(s, R.ages[side[s].age - 1].cost); side[s].rise = {"mark": m, "t": 0.0}; _write(s, ["rise", m]); return ""
+func fair(s: int) -> int: return int(R.trade.market if has(s, "market") else R.trade.get) ## what the trade gold buys of food or wood
+func trade(s: int, what: int) -> String:
+	if what == Res.GOLD or side[s].stock[Res.GOLD] < float(R.trade.gold): return "gold"
+	side[s].stock[Res.GOLD] -= float(R.trade.gold); side[s].stock[what] += float(fair(s)); _write(s, ["trade", what]); return ""
 func send(id: int, to: Vector2) -> String: ## peasants put on a node work there, everyone else marches and fights what he meets
 	var q: Dictionary = squads[id]; if q.dead: return "dead"
 	to = Vector2(clampf(to.x, -3.7, 3.7), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
@@ -158,6 +162,7 @@ func apply(c: Array) -> void: ## a recorded order
 		"train": train(0, c[2])
 		"cancel": cancel(0, c[2])
 		"rise": rise(0, c[2])
+		"trade": trade(0, int(c[2]))
 		"send": send(int(c[2]), Vector2(c[3], c[4]))
 		"all": send_all(0, Vector2(c[2], c[3]))
 
@@ -203,9 +208,9 @@ func _sides_() -> void:
 			if S.rise.t >= float(R.ages[S.age - 1].time): S.marks.append(S.rise.mark); S.age += 1; notes.append({"type": "age", "side": s, "mark": S.rise.mark}); S.rise = {}; if has(s, "drill"): _drill(s)
 		S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 func _drill(s: int) -> void: for i in n: if alive[i] and int(foe[i]) == s and kind[i] != Kind.PEASANT and side[s].marks[-1] == "drill": hp[i] *= float(R.marks.drill_hp)
-func _want_node(s: int) -> int: ## new peasants go where the fewest hands are
-	var best := -1; var bv := 99
-	for i in nodes.size(): if nodes[i].side == s and nodes[i].left > 0.0: var c := crew(i) + (2 if nodes[i].what == Res.GOLD else 0); if c < bv and crew(i) + 3 <= int(R.crew): bv = c; best = i
+func _want_node(s: int) -> int: ## new peasants go where the hands and the stores are fewest
+	var best := -1; var bv := 1e9
+	for i in nodes.size(): if nodes[i].side == s and nodes[i].left > 0.0: var c := crew(i) + (2.0 if nodes[i].what == Res.GOLD else 0.0) + minf(side[s].stock[nodes[i].what] / 60.0, 8.0); if c < bv and crew(i) + 3 <= int(R.crew): bv = c; best = i
 	return best
 func _tower(s: int) -> void: ## the keep's own archers
 	var S: Dictionary = side[s]; var at := keep_at(s); var c := []; var P: Dictionary = R.keep; S_shot = 0

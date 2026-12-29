@@ -25,11 +25,15 @@ func _show_lesson() -> void: ## a ring of light round what the lesson is about
 	if taught == 1: var z: Dictionary = r.sites[-1]; c = spot(z.x, z.d); rr = 150.0 * k
 	elif taught == 2: c = medal(false).get_center(); rr = 100.0 * k; if r.lacks(0, r.R.ages[0].cost) != "": return
 	draw_arc(c, rr * (1.0 + 0.07 * sin(t * 5.0)), 0, TAU, 48, Color(1.0, 0.86, 0.45, 0.9), 9.0 * k, true)
+var tips := 0; var tip_t := 20.0 ## how often it was said that gold can be traded
 func pressed(s: String) -> void: down = s
 # ---- where things are
 func card(i: int) -> Rect2:
 	if turned: var cw := 176.0 * k; var ch := 262.0 * k; var x := size.x - 30.0 - Platform.sides().y * size.x - cw * 2.0 - 14.0; return Rect2(x + (i % 2) * (cw + 14.0), size.y - low - (4 - i / 2) * (ch + 12.0), cw, ch)
 	var span := 1206.0 * k; var cw := (span - 40.0 - 6 * 9.0) / 7.0; return Rect2((size.x - span) * 0.5 + 20.0 + i * (cw + 9.0), size.y - low - 236.0 * k, cw, 236.0 * k)
+func bar_() -> Rect2: var x0 := 24.0 + Platform.sides().x * size.x; return Rect2(x0, top, btn.position.x - x0 - 14.0 if not turned else 900.0 * k, 112.0 * k)
+func cell_(i: int) -> Rect2: var q := bar_(); return Rect2(q.position.x + 8.0 + i * q.size.x * 0.225, q.position.y + 6.0, q.size.x * 0.225 - 8.0, q.size.y - 12.0) ## food and wood can be bought by touching them
+func cheap(i: int) -> bool: var K: Array = r.side[0].stock; return K[2] >= float(r.R.trade.gold) and K[i] < 90.0 ## gold lies idle while this runs short
 func medal(right: bool) -> Rect2:
 	var d := 158.0 * k; var x0 := (size.x - 1206.0 * k) * 0.5 + 24.0
 	if turned: x0 = 30.0 + Platform.sides().x * size.x; return Rect2(x0, size.y - low - (d + 60.0 * k) * (1.0 if right else 2.0), d, d)
@@ -39,12 +43,14 @@ func over(p: Vector2) -> String:
 	if choosing: for i in 2: if choice(i).has_point(p): return "mark_" + String(r.R.ages[r.side[0].age - 1].marks[i])
 	for i in 7: if card(i).grow(4).has_point(p): return KINDS[i]
 	if medal(false).grow(14).has_point(p): return "rise"
+	for i in 2: if cell_(i).grow(6).has_point(p): return "buy_%d" % i
 	if medal(true).grow(14).has_point(p): return "all"
 	return ""
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
 # ---- drawing
 func _process(dt: float) -> void:
-	wise_t -= dt
+	wise_t -= dt; tip_t -= dt
+	if tip_t <= 0.0 and tips < 3 and taught > 2 and line_t <= 0.0 and r.side[0].stock[2] >= 200.0 and (cheap(0) or cheap(1)): tips += 1; tip_t = 60.0; say(Tx.t("r_trade", r.fair(0)), 4.0)
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
 	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, _idle() >= 0 and fmod(t, 1.0) < 0.5]
@@ -58,7 +64,9 @@ func _pic(n: String, at: Rect2, c := Color.WHITE) -> void: var a := Ui.art(PICS.
 func _draw() -> void:
 	var S: Dictionary = r.side[0]; var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := btn.position.x - x0 - 14.0 if not turned else 900.0 * k
 	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); var cell := wide * 0.225
+	for i in 2: if cheap(i) or down == "buy_%d" % i: Ui.frame(self, "fr_plain", cell_(i), Color(1.0, 0.86, 0.5) if down != "buy_%d" % i else Color(0.7, 0.7, 0.74), 20.0)
 	for i in 3: _pic(Realm.STOCK[i], Rect2(x0 + 14.0 + i * cell, top + 12.0 * k, 88.0 * k, 88.0 * k)); draw_string(Ui.sans, Vector2(x0 + 104.0 * k + i * cell, top + 72.0 * k), str(int(S.stock[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(50 * k), Ui.PAPER)
+	for i in 2: if cheap(i): Ui.text(self, Ui.sans, "+%d" % r.fair(0), Vector2(cell_(i).end.x - 34.0 * k, top + 34.0 * k), int(32 * k), Ui.GOLD, 8)
 	var full := r.count(0) + r.waiting(0) >= int(r.R.most); Ui.text(self, Ui.sans, "%d/%d" % [r.count(0), int(r.R.most)], Vector2(x0 + wide * 0.765, top + h * 0.5), int(44 * k), Color("ffb09a") if full else Ui.PAPER); Ui.text(self, Ui.serif, Tx.t("r_age_%d" % S.age), Vector2(x0 + wide * 0.91, top + h * 0.5), int(44 * k), Ui.GOLD)
 	for s in 2: # the walls, over each keep
 		var p := spot(0, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k), float(r.side[s].hp) / float(r.R.keep.hp), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)

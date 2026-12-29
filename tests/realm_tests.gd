@@ -69,6 +69,10 @@ func _ground() -> void:
 		for j in 3: w2.muster(0, Sim.NAMES.find(kn))
 		w2.send_all(0, w2.keep_at(1) + Vector2(0, -1.9)); for t in 60 * 40: w2.step()
 		ok("REQ-191-%s-harms-the-keep" % kn, w2.side[1].hp < 2600.0 - 60.0, "%.0f" % w2.side[1].hp)
+	var tr := Realm.new(conf, 7, "boom"); tr.brain.next = 1e9; tr.side[0].stock = [10.0, 300.0, 130.0]
+	ok("REQ-192-gold-buys-food", tr.trade(0, 0) == "" and tr.side[0].stock == [70.0, 300.0, 30.0]); ok("REQ-192-not-without-gold", tr.trade(0, 0) == "gold" and tr.trade(0, 2) == "gold")
+	tr.side[0].stock[2] = 100.0; tr.side[0].marks.append("market"); tr.trade(0, 1); ok("REQ-192-a-market-gives-more", tr.side[0].stock[1] == 380.0)
+	tr.side[0].stock = [500.0, 10.0, 500.0]; ok("REQ-192-new-hands-go-where-it-is-short", tr.nodes[tr._want_node(0)].what == 1)
 	var said := []
 	for f: int in [Sim.Kind.LANCER, Sim.Kind.ARCHER, Sim.Kind.LIGHT]: var u := Realm.new(conf, 3, "boom"); (func() -> void: for q: Dictionary in u.squads: if q.side == 1 and q.kind != Sim.Kind.PEASANT: q.dead = true).call(); u.muster(1, f); said.append(u.answer(0)); u.muster(1, f); said.append(u.answer(0))
 	ok("REQ-185-names-the-counter", said == ["", "light", "", "lancer", "", "archer"], str(said))

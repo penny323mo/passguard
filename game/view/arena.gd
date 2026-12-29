@@ -193,6 +193,7 @@ func _release(p: Vector2) -> void:
 		if was == "rise": hud.choosing = not hud.choosing and r.side[0].age < 3 and r.side[0].rise.is_empty(); app.sfx.play("tap")
 		elif was.begins_with("mark_"):
 			_said(r.rise(0, was.trim_prefix("mark_")), "place"); hud.choosing = r.side[0].rise.is_empty()
+		elif was.begins_with("buy_"): _said(r.trade(0, int(was.trim_prefix("buy_"))), "pick")
 		else: _said(r.train(0, was), "card")
 	elif was == "" and hud.choosing: hud.choosing = false
 	_drop()
