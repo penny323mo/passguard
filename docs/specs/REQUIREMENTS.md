@@ -113,6 +113,7 @@
 | PG-REQ-159 | TST：REQ-159；EVD-126 | 行軍有腳步聲，人多及近則大聲；遠處打鬥較細聲 | 自動測試；未有人試聽 | UNVERIFIED |
 | PG-REQ-160 | TST：REQ-160；EVD-126（出圖時間） | 各關有不同時辰或天氣（晴、霧、黃昏、雨、夜），相鄰兩關不同；只改畫面及聲音；任何天氣下敵我分得清 | 自動測試；Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-161 | EVD-127（戰前頁畫面） | 戰前情報頁以該關戰場及天色作背景，並寫明天色；遠征「大霧」一戰必定有霧 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
+| PG-REQ-162 | EVD-127 | 雨天間中有遠雷：天空微亮，雷聲稍後才到；開啟「減少閃動」時不閃；火把有火星，日間有浮塵，森林夜戰有螢火 | Mac 畫面檢查；雷聲未有人試聽 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

@@ -147,3 +147,15 @@ func weather(n: String) -> void:
 	if m.has("wet") and rain == null:
 		rain = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; rain.mesh = q; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)
 	if rain: rain.visible = m.has("wet")
+	storm = 5.0; sky_now = k; bolt = 0.0
+## Far lightning in the rain: the whole sky brightens for a moment, twice, and the thunder comes later. True when it is due to be heard. calm: no flash at all.
+var storm := 5.0; var bolt := 0.0; var roll := 0.0; var sky_now := Color.WHITE; var ambient := 0.0
+func sky_tick(dt: float, calm: bool) -> bool:
+	if mood != "rain" or dt <= 0.0: return false
+	storm -= dt
+	if storm <= 0.0: storm = rng.randf_range(11.0, 21.0); bolt = 0.0 if calm else 0.55; roll = rng.randf_range(0.9, 1.9); ambient = air.ambient_light_energy
+	if bolt > 0.0:
+		bolt = maxf(0.0, bolt - dt); var f := 1.0 + 0.85 * (bolt / 0.55) * (1.0 if bolt > 0.42 or bolt < 0.30 else 0.15) if bolt > 0.0 else 1.0; air.ambient_light_energy = ambient * f
+		for q: ShaderMaterial in [field, masonry]: q.set_shader_parameter("heaven", Vector3(sky_now.r, sky_now.g, sky_now.b) * f)
+	if roll > 0.0: roll -= dt; return roll <= 0.0
+	return false

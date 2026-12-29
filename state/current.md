@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.24：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.25：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,11 +40,13 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## 下一批（已在 `main`，未發佈）
-- 戰前情報頁改用該關戰場及天色作背景（`menus.gd` 的 `_vista`，PG-REQ-161，EVD-127）；遠征「大霧」一戰顯示霧景。
+## v1.5.25：戰前頁戰場、遠雷及浮塵（EVD-127，PG-REQ-161、162）
+- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.24。
+- 戰前情報頁以該關戰場及天色作背景（`menus.gd` 的 `_vista`）；遠征「大霧」一戰顯示霧景。
+- 雨天有遠雷（`env.gd` 的 `sky_tick`），「減少閃動」時不閃；火星、浮塵及螢火（`fx.gd` 的 `breathe`）。雷聲未有人試聽。
 
 ## v1.5.24：天氣、時辰及戰場痕跡（EVD-126，PG-REQ-158 至 160）
-- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.23。
+- 建置 `06389bec`；兩個網址 13 個檔案一致，各 37 項觸控檢查通過。
 - 各關分晴、霧、黃昏、雨、夜（`env.gd` 的 `MOODS`、`HOURS`），只改畫面及聲音，不改規則。遠征按戰局種子決定。
 - 戰場留下焦土、落箭及跌低兵器（`litter.gd`）；新增行軍腳步聲及雨聲；遠處打鬥較細聲。新聲音未有人試聽。
 - 出圖時間（Mac，四倍手機像素，中位數）：晴 4.9、霧 4.9、夜 5.0、雨 6.3 ms；戰場痕跡全滿時多約 0.25 ms。這不是 iPhone 結果。

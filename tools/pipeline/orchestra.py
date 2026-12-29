@@ -261,3 +261,10 @@ def rainfall(): # rain on leaves, earth and mail: a soft hiss that comes and goe
         m=int(.018*SR); q=np.arange(m)/SR; h=rng.uniform(1400,5200); x=np.sin(2*np.pi*(h+rng.uniform(-9000,9000)*q)*q)*np.exp(-q/rng.uniform(.0012,.0045)); p=rng.uniform(-.8,.8); i=(rng.integers(n)+np.arange(m))%n; o[i]+=x[:,None]*(rng.pareto(2.6)*.10)*np.array([np.sqrt(.5-.5*p),np.sqrt(.5+.5*p)])
     save('rain',np.tanh(o*1.4),.7,True,True)
 if WHAT in('','rain'): rainfall()
+def thunder(): # far off: a dull crack smeared by the hills, then rolls that overtake each other. Built from noise, no recording
+    global rng
+    rng=np.random.default_rng(404); n=int(4.6*SR); t=np.arange(n)/SR; o=np.zeros((n,2))
+    for k,(a,d,g,hi) in enumerate(((0,.35,.8,900),(.18,.9,1.,420),(.75,1.1,.75,300),(1.5,1.3,.55,240),(2.2,1.2,.35,200))):
+        x=band(rng.normal(size=(n,2)),38,hi); e=np.where(t>a,np.minimum((t-a)/(.03+.12*(k>0)),1)*np.exp(-np.maximum(t-a,0)/d),0); w=1+.45*np.sin(2*np.pi*(5.3+k)*t+k*2); o+=x/x.std()*(e*w)[:,None]*g
+    save('thunder',np.tanh(tilt(o,-4,3)/np.abs(o).max()*2.2),.85)
+if WHAT in('','thunder'): thunder()

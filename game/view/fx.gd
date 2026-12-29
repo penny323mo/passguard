@@ -245,6 +245,16 @@ func _death(s: Sim, i: int) -> void: # the element that weakened a soldier shows
 		add(p + Vector3(0, 0.4 * big, 0), Vector3(0, 0.2, 0), 0.5, 0.3 * big, 0.9 * big, Color(0.80, 0.94, 1.0, 0.5), SMOKE); freeze(p, 3, 0.5 * big)
 	elif s.burn_n[i] > 0:
 		for q in 5: add(p + Vector3(rng.randfn(0, 0.12), rng.randf_range(0.2, 0.7) * big, rng.randfn(0, 0.12)), Vector3(0, 0.8, 0), rng.randf_range(0.6, 1.1), 0.34 * big, 0.9 * big, Color(0.13, 0.11, 0.10, 0.6), SMOKE)
+## The air itself: sparks from the torches, fireflies over dark grass, dust in the sun. Few, slow and small, so that they never pass for an effect of the battle.
+func breathe(e: BattleEnv, dt: float) -> void:
+	if dt <= 0.0 or hush < 1.0: return
+	var side := -1.0 if rng.randf() < 0.5 else 1.0
+	if not e.flames.is_empty() and rng.randf() < dt * (5.0 if e.mood in ["night", "dusk"] else 1.5):
+		var f: Vector3 = e.flames[rng.randi() % e.flames.size()]; add(f + Vector3(0, 0.35, 0), Vector3(rng.randfn(-signf(f.x) * 0.18, 0.12), rng.randf_range(0.5, 1.1), rng.randfn(0, 0.15)), rng.randf_range(1.0, 2.0), 0.07, 0.02, Color(1.0, 0.52, 0.16, 0.9), MOTE, 1.0, -0.1)
+	elif e.scene == "forest" and e.mood == "night" and rng.randf() < dt * 3.0:
+		add(Vector3(side * rng.randf_range(2.6, 4.2), rng.randf_range(0.2, 0.9), -rng.randf_range(0.0, 13.0)), Vector3(rng.randfn(0, 0.12), rng.randfn(0, 0.05), rng.randfn(0, 0.12)), rng.randf_range(1.6, 3.0), 0.10, 0.06, Color(0.72, 1.0, 0.30, 0.8), MOTE, 1.0)
+	elif e.scene == "forest" and e.mood in ["day", "dusk"] and rng.randf() < dt * 3.5:
+		add(Vector3(rng.randf_range(-3.0, 3.0), rng.randf_range(0.5, 2.0), -rng.randf_range(0.0, 13.0)), Vector3(rng.randf_range(0.05, 0.22), rng.randfn(0, 0.04), rng.randfn(0, 0.06)), rng.randf_range(2.5, 4.5), 0.045, 0.045, Color(1.0, 0.86, 0.58, 0.40), MOTE, 1.0)
 var clock := 0.0; var lick := {}; var lord_at := Vector3(0, 0, 99)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
 	clock += dt
