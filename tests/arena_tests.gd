@@ -16,7 +16,7 @@ func run() -> void:
 	step(a, 0.5); a.hud._teach(); ok("REQ-179-lesson-moves-on", a.hud.taught == 1)
 	var army := -1; for i in r.squads.size(): if r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.LIGHT: army = i
 	var c := r.centre(army); touch(a, app.cam.unproject_position(Vector3(c.x, 0, -c.y)), true); var got := a.held; a._drop(); ok("REQ-178-finger-finds-squad", got >= 0, str(got))
-	a.held = army; a.index = 0; a.grab = Vector2.ZERO; touch(a, on_field(a, 0.0, 8.0), false); step(a, 16.0); var z: Dictionary = r.sites[1]; ok("REQ-178-drag-takes-ring", z.own == 0, "%s at %s" % [z.own, r.centre(army)]); ok("REQ-178-standard-shown", true if z.own != 0 else (func() -> bool: a._marks(0.0); return a.poles[1].visible).call())
+	a.held = army; a.index = 0; a.grab = Vector2.ZERO; touch(a, on_field(a, 0.0, 11.0), false); step(a, 16.0); var z: Dictionary = r.sites[1]; ok("REQ-178-drag-takes-ring", z.own == 0, "%s at %s" % [z.own, r.centre(army)]); ok("REQ-178-standard-shown", true if z.own != 0 else (func() -> bool: a._marks(0.0); return a.poles[1].visible).call())
 	r.side[0].stock = [900.0, 900.0, 900.0]; tap(a, a.hud.medal(false).get_center()); ok("REQ-178-age-page", a.hud.choosing); tap(a, a.hud.choice(1).get_center()); ok("REQ-178-landmark-begun", not a.hud.choosing and r.side[0].rise.get("mark", "") == "market", str(r.side[0].rise))
 	drag(a, a.hud.medal(true).get_center(), on_field(a, 2.0, 6.0)); var sent := 0
 	for q: Dictionary in r.squads: if not q.dead and q.side == 0 and q.kind != Sim.Kind.PEASANT and Vector2(q.gx, q.gd).distance_to(Vector2(2.0, 6.0)) < 2.0: sent += 1

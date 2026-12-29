@@ -74,7 +74,7 @@ func _draw() -> void:
 		if s: Ui.text(self, Ui.serif, Tx.t("r_age_%d" % r.side[1].age), p + Vector2(0, 40.0 * k), int(32 * k), Color("ffc9b8"), 8)
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
-		var c := Vector2(size.x * 0.5, spot(0, 9.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / float(r.R.site.win), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(float(r.R.site.win) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
+		var c := Vector2(size.x * 0.5, spot(0, Realm.LONG * 0.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / float(r.R.site.win), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(float(r.R.site.win) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	for i in 7: _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()

@@ -61,7 +61,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 	if r.clock() < again: return # a new general order every few seconds
 	again = r.clock() + 2.9
 	var army := r.count(s) - r.count(s, Sim.Kind.PEASANT); if army == 0: return
-	var mine := might(r, s); var his := might(r, 1 - s); var home := r.keep_at(s); var alarm := Vector2.INF; var bv := 6.0
+	var mine := might(r, s); var his := might(r, 1 - s); var home := r.keep_at(s); var alarm := Vector2.INF; var bv := 7.5
 	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
 	if attack and (mine < his * 0.55 or army < 2): attack = false
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * 1.05: attack = true # a keep under siege is struck at with less
@@ -70,10 +70,10 @@ func _march(r: Realm, P: Dictionary) -> void:
 	var to := Vector2.INF; var near := 99.0
 	for z: Dictionary in r.sites:
 		if z.own == s: continue
-		if r.clock() < _open(P) and Vector2(z.x, z.d).distance_to(home) > 8.2: continue # the ring at the other side's door is left alone until the war has begun in earnest
+		if r.clock() < _open(P) and Vector2(z.x, z.d).distance_to(home) > Realm.LONG * 0.5: continue # the ring at the other side's door is left alone until the war has begun in earnest
 		var p := Vector2(z.x, z.d); var v := p.distance_to(home) - (3.0 if z.own == 1 - s else 0.0) # what the other side holds must not stay his
 		if v < near and (attack or _near(r, p, 1.8, 1 - s) * 1.1 < mine): near = v; to = p
 	if attack and (to == Vector2.INF or r.side[s].age == 3 and mine > his * 1.5 or r.side[1 - s].shut and mine > his * 1.2): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
-	if not attack and army < 3 and r.clock() > 60.0 and _near(r, Vector2(0, 8), 3.5, 1 - s) > 0: to = home + Vector2(0, -3.0 if s == 1 else 3.0) # beaten: gather under the walls before going out again
+	if not attack and army < 3 and r.clock() > 60.0 and _near(r, Vector2(0, Realm.LONG * 0.5), 4.5, 1 - s) > 0: to = home + Vector2(0, -3.0 if s == 1 else 3.0) # beaten: gather under the walls before going out again
 	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
 	r.send_all(s, to)

@@ -112,7 +112,7 @@ const PLOT := {"tower": 0, "market": 0, "foundry": 1, "drill": 1}
 var prize := 0; var fresh := false ## what this war paid, and whether this foe was beaten for the first time
 var works: Array = [] # [node, seconds since it was begun, height it rises from]
 func _raise(s: int, m: String, at_once := false) -> void:
-	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 0.75 if far else 0.05)); n.scale = Vector3.ONE * 0.92; var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate()
+	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 1.1 if far else 0.4)); n.scale = Vector3.ONE * 0.92; var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate()
 	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), s); n.add_child(c)
 	g.free(); works.append([n, 9.0 if at_once else 0.0])
 	if not at_once: app.fx.chips(Vector3(n.position.x, 0.4, n.position.z), 14, 1.2); jolt = 0.6
@@ -164,7 +164,7 @@ func _marks(_dt: float) -> void:
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
 	var on := held >= 0 or horn; spot.visible = on and hud.over(finger) == ""
 	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3)
-func goal(p: Vector2) -> Vector2: var g: Vector2 = app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, -3.7, 3.7), clampf(g.y, 1.5, Realm.LONG - 1.5))
+func goal(p: Vector2) -> Vector2: var g: Vector2 = app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - Realm.HALF, Realm.HALF - 0.3), clampf(g.y, 1.5, Realm.LONG - 1.5))
 func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_go"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"

@@ -46,10 +46,10 @@ func sides(on: bool) -> void:
 	gate_new()
 static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
 const REALMS: Array[String] = ["vale", "ford"] ## the fields of the strategy mode
-const VALE := {false: Vector3(0, 21.8, 11.2), true: Vector3(0, 17.2, 6.7)} ## the strategy mode sees the whole valley: upright screens, screens on their side
+const VALE := {false: Vector3(0, 30.0, 15.4), true: Vector3(0, 23.6, 9.2)} ## the strategy mode sees the whole valley: upright screens, screens on their side
 func _place_vale(cam: Camera3D, vs: Vector2) -> void:
-	var on := turned(vs); cam.fov = 38.0; cam.position = VALE[on]; cam.rotation = Vector3(deg_to_rad(-52.0), 0, 0); cam.near = 6.0; sun.directional_shadow_max_distance = 40.0; sun.directional_shadow_fade_start = 0.97
-	air.fog_depth_begin = 24.0; air.fog_depth_end = 44.0; spread = on; _show()
+	var on := turned(vs); cam.fov = 38.0; cam.position = VALE[on]; cam.rotation = Vector3(deg_to_rad(-52.0), 0, 0); cam.near = 8.0; sun.directional_shadow_max_distance = 54.0; sun.directional_shadow_fade_start = 0.97
+	air.fog_depth_begin = 33.0; air.fog_depth_end = 60.0; spread = on; _show()
 func place(cam: Camera3D, vs: Vector2) -> void:
 	if scene in REALMS: _place_vale(cam, vs); return
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.

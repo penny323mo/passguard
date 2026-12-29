@@ -21,7 +21,7 @@ void fragment() {
 		float li = smoothstep(0.50, 0.66, mid * 0.65 + big * 0.35 + up * 0.05) * (0.30 + 0.50 * up); s = mix(s, g * vec3(1.08, 1.08, 0.84), li * 0.8); l = mix(l, s, aged * (1.0 - 0.7 * roof) * (1.0 - leaf));
 	}
 	if (stream > 0.0) { // the painted river runs: light slides along it and breaks on the stones
-		float s = stream * (1.0 - smoothstep(0.62, 0.92, abs(wp.z + 8.0))) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
+		float s = stream * (1.0 - smoothstep(0.62, 0.92, abs(wp.z + 11.0))) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
 		float a1 = texture(noise, vec2(wp.x * 0.16 - TIME * 0.045, wp.z * 0.62)).r, a2 = texture(noise, vec2(wp.x * 0.37 - TIME * 0.085, wp.z * 1.15 + 0.4)).r, slow = texture(noise, vec2(wp.x * 0.07 - TIME * 0.02, wp.z * 0.2)).r;
 		float crest = smoothstep(0.53, 0.66, a1 * 0.55 + a2 * 0.45); l = mix(l, l * vec3(0.85, 1.05, 1.10) + vec3(0.012, 0.022, 0.026) * smoothstep(0.35, 0.7, slow), s); l += s * crest * vec3(0.10, 0.125, 0.13);
 	}

@@ -3,7 +3,7 @@ class_name Realm extends Sim
 ## Side 0 is the player at the near end, side 1 the enemy at the far end (foe = 1). Holds no nodes.
 enum Out { RUN, WIN, LOSE }
 enum Res { FOOD, WOOD, GOLD }
-const LONG := 16.0
+const LONG := 22.0; const HALF := 5.5 ## the field: from keep to keep, and from the middle to the hedge
 const STOCK: Array[String] = ["food", "wood", "gold"]
 var side: Array = []      ## per side: stock, age, marks, hp, queue of peasants and of soldiers, the age being built
 var nodes: Array = []     ## {what, side, x, d, left}
@@ -33,17 +33,17 @@ func toll(s: int) -> Array: return R.ages[mini(side[s].age, R.ages.size()) - 1].
 var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a river {half, fords: [x...], wide} lies across the middle and is crossed only where it is shallow
 func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_ := 1) -> void:
 	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {})
-	K.append(conf.kinds.peasant); rim = 4.0; even = true; gate_infinite = true
+	K.append(conf.kinds.peasant); rim = HALF; even = true; gate_infinite = true
 	for k in Kind.size():
 		var row := PackedFloat32Array(); row.resize(Kind.size()); row.fill(1.0); var o: Dictionary = R.beats.get(kind_name(k), {})
 		for j: String in o: row[kind_id(j)] = o[j]
 		beats.append(row); walls.append(float(R.walls.get(kind_name(k), 0.5)))
 	for s in 2:
-		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.4) if s == 0 else Vector2(0, LONG - 3.4), "struck": 0.0, "shut": false})
+		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	for s in 2:
-		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * 3 + i)
+		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
 	brain = RealmBrain.new(1, foe_, level_); events.clear(); notes.clear()
 
@@ -149,7 +149,7 @@ func trade(s: int, what: int) -> String:
 	side[s].stock[Res.GOLD] -= float(R.trade.gold); side[s].stock[what] += float(fair(s)); _write(s, ["trade", what]); return ""
 func send(id: int, to: Vector2) -> String: ## peasants put on a node work there, everyone else marches and fights what he meets
 	var q: Dictionary = squads[id]; if q.dead: return "dead"
-	to = Vector2(clampf(to.x, -3.7, 3.7), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
+	to = Vector2(clampf(to.x, 0.3 - HALF, HALF - 0.3), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
 	if nd >= 0 and q.node != nd and crew(nd) + (q.m as Array).size() > int(R.crew): return "crew"
 	if nd >= 0: _gather(id, nd)
 	else: q.node = -1; _march_to(q, to)
@@ -159,8 +159,8 @@ func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round 
 	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
 	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, -2.2, 2.2)
-	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); _march_to(squads[l[j]], Vector2(clampf(to.x + (j % 3 - (here - 1) * 0.5) * 1.45, -3.6, 3.6), clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5)))
-	side[s].rally = Vector2(to.x, clampf(to.y - 0.8, 2.6, 8.0) if s == 0 else LONG - clampf(LONG - to.y - 0.8, 2.6, 8.0))
+	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); _march_to(squads[l[j]], Vector2(clampf(to.x + (j % 3 - (here - 1) * 0.5) * 1.45, 0.4 - HALF, HALF - 0.4), clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5)))
+	side[s].rally = Vector2(to.x, clampf(to.y - 0.8, 3.0, LONG * 0.5) if s == 0 else LONG - clampf(LONG - to.y - 0.8, 3.0, LONG * 0.5))
 	_write(s, ["all", to.x, to.y]); return l.size()
 ## Men given a new place break off and go; the same order given again, or one hardly different, does not stop a man in the middle of a fight.
 func _march_to(q: Dictionary, to: Vector2) -> void:
@@ -314,7 +314,7 @@ func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, ro
 	for s in 2:
 		var at := keep_at(s); var ax := x[i] + vx * 0.3 - at.x; var ad := d[i] + vd * 0.3 - at.y
 		if absf(ax) < float(R.keep.wide) and absf(ad) < float(R.keep.deep): vx = signf(ax if absf(ax) > 0.05 else (1.0 if i % 2 else -1.0)); vd = 0.35 * (1.0 if s == 0 else -1.0); break
-	x[i] = clampf(x[i] + vx * m, -4.0, 4.0); d[i] = clampf(d[i] + vd * m, 0.2, LONG - 0.2); spd[i] = v
+	x[i] = clampf(x[i] + vx * m, -HALF, HALF); d[i] = clampf(d[i] + vd * m, 0.2, LONG - 0.2); spd[i] = v
 	if st[i] != St.MOVE: _state(i, St.MOVE)
 	_turn(i, atan2(vx, -vd), 8.0); return true
 func _seek(i: int, r: float) -> int:

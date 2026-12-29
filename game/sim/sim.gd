@@ -8,8 +8,9 @@ enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
 const DT := 1.0 / 60.0
-const GX := 14          # spatial grid, 0.6 cell
-const GD := 34
+const GX := 20          # spatial grid, 0.6 cell
+const GD := 42
+const GO := 6.0         # how far it reaches to each side
 const GS := 0.6
 const CORPSE := 2.0
 
@@ -370,12 +371,12 @@ func _grid() -> void:
 	head.fill(-1)
 	for i in n:
 		if alive[i] and st[i] != St.LIFT:
-			var g := clampi(int((x[i] + 4.2) / GS), 0, GX - 1) + clampi(int((d[i] + 1.8) / GS), 0, GD - 1) * GX
+			var g := clampi(int((x[i] + GO) / GS), 0, GX - 1) + clampi(int((d[i] + 1.8) / GS), 0, GD - 1) * GX
 			nxt[i] = head[g]; head[g] = i
 
 func _nearest(i: int, r: float, want_foe: int, half_w: float) -> int:
 	var b := -1; var bv := r * r; var ux := x[i]; var ud := d[i]
-	var gx0 := clampi(int((ux - r + 4.2) / GS), 0, GX - 1); var gx1 := clampi(int((ux + r + 4.2) / GS), 0, GX - 1)
+	var gx0 := clampi(int((ux - r + GO) / GS), 0, GX - 1); var gx1 := clampi(int((ux + r + GO) / GS), 0, GX - 1)
 	var gd0 := clampi(int((ud - r + 1.8) / GS), 0, GD - 1); var gd1 := clampi(int((ud + r + 1.8) / GS), 0, GD - 1)
 	for gd in range(gd0, gd1 + 1):
 		for gx in range(gx0, gx1 + 1):
@@ -566,7 +567,7 @@ func _foes() -> void:
 		else:
 			vx = clampf((home[i] - x[i]) * 0.8, -0.4, 0.4)
 		# queue behind a comrade who stands still, or slip around him
-		var ax := x[i] + vx * 0.36; var ad := d[i] + vd * (0.62 if big else 0.36); var block := -1; var g := clampi(int((ax + 4.2) / GS), 0, GX - 1) + clampi(int((ad + 1.8) / GS), 0, GD - 1) * GX; var j := head[g]
+		var ax := x[i] + vx * 0.36; var ad := d[i] + vd * (0.62 if big else 0.36); var block := -1; var g := clampi(int((ax + GO) / GS), 0, GX - 1) + clampi(int((ad + 1.8) / GS), 0, GD - 1) * GX; var j := head[g]
 		var rr := (float(P.radius) + 0.13) ** 2
 		while j >= 0:
 			if j != i and foe[j] and (x[j] - ax) ** 2 + (d[j] - ad) ** 2 < rr and (st[j] != St.MOVE or spd[j] < sp * 0.6 and k != kind[j]): block = j; break
@@ -626,7 +627,7 @@ func _separate() -> void:
 			x[i] = clampf(x[i] + kx[i] * DT, -rim, rim); d[i] += kd[i] * DT; kx[i] *= 0.88; kd[i] *= 0.88
 			if absf(kx[i]) + absf(kd[i]) < 0.02: kx[i] = 0.0; kd[i] = 0.0
 		var ux := x[i]; var ud := d[i]; var ki := kind[i]; var fi := foe[i]; var ri: float = rad[ki]; var far_ := (ri + top_) * (ri + top_)
-		var gx := clampi(int((ux + 4.2) / GS), 0, GX - 1); var gd := clampi(int((ud + 1.8) / GS), 0, GD - 1); var ox := 0.0; var od := 0.0
+		var gx := clampi(int((ux + GO) / GS), 0, GX - 1); var gd := clampi(int((ud + 1.8) / GS), 0, GD - 1); var ox := 0.0; var od := 0.0
 		for a in range(maxi(0, gd - 1), mini(GD, gd + 2)):
 			for b in range(maxi(0, gx - 1), mini(GX, gx + 2)):
 				var j := head[a * GX + b]

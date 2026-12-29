@@ -5,18 +5,19 @@ Same light, materials and output as field.py, whose parts it borrows; fieldpack.
 import sys,os; D_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D_)
 src=open(D_+'/field.py').read(); cut=lambda a,b: src[src.index(a):src.index(b)]
 s_=cut('import rt','# ---- the ground'); i=s_.index("TALL=VIEW=='tall'"); j=s_.index('\n',i)
-s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,21.8,11.2]) if TALL else np.array([0,17.2,6.7]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
-s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=9.6 if TALL else 24.; z0,z1=-23.,4.")
+s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,30.0,15.4]) if TALL else np.array([0,23.6,9.2]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
+s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=15. if TALL else 33.; z0,z1=-34.,7.5")
 exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'
-sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=16.
-SITES=[(-2.45,8.),(2.45,8.)] if FORD else [(-2.6,8.8),(0.,8.),(2.6,7.2)]; KEEP=[(0.,.25),(0.,L_-.25)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-2.7,2.3)]),both([(2.8,2.3)]),both([(3.,5.)])
+sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=22.; MID=L_/2
+SITES=[(-3.3,11.),(3.3,11.)] if FORD else [(-3.5,12.),(0.,11.),(3.5,10.)]; KEEP=[(0.,.6),(0.,L_-.6)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-3.1,2.9)]),both([(3.2,2.9)]),both([(3.8,6.3),(-4.2,7.6)])
 def seg(X,D,a,b): a,b=np.array(a),np.array(b); v=b-a; t=np.clip(((X-a[0])*v[0]+(D-a[1])*v[1])/(v@v),0,1); return np.hypot(X-a[0]-t*v[0],D-a[1]-t*v[1])
-PATHS=[((0,1.),(0,15.)),((0,2.6),(-2.7,2.6)),((0,2.6),(2.8,2.6)),((0,13.4),(2.7,13.4)),((0,13.4),(-2.8,13.4)),((2.8,2.6),(3,5)),((-2.8,13.4),(-3,11)),((0,4.6),(2.6,7.2)),((0,4.8),(-2.6,8.8)),((0,11.4),(-2.6,8.8)),((0,11.2),(2.6,7.2))]
-if FORD: PATHS=PATHS[:7]+[((0,4.4),(-2.45,7.2)),((0,4.4),(2.45,7.2)),((0,11.6),(-2.45,8.8)),((0,11.6),(2.45,8.8)),((-2.45,7.),(-2.45,9.)),((2.45,7.),(2.45,9.))]; PATHS[0]=((0,1.),(0,4.6)); PATHS.insert(1,((0,11.4),(0,15.)))
+mir=lambda l: l+[((-a,L_-b),(-c,L_-d)) for (a,b),(c,d) in l]
+HOME=mir([((0,3.2),(-3.1,3.2)),((0,3.2),(3.2,3.2)),((3.2,3.2),(3.8,6.3)),((-3.1,3.2),(-4.2,7.6))])
+PATHS=[((0,1.3),(0,6.4)),((0,15.6),(0,20.7))]+HOME+mir([((0,6.1),(-3.3,10.)),((0,6.1),(3.3,10.)),((3.3,9.9),(3.3,12.1))]) if FORD else [((0,1.3),(0,20.7))]+HOME+mir([((0,6.3),(3.5,10.)),((0,6.6),(-3.5,12.))])
 def wade(X): return np.maximum.reduce([1-sm(.80,1.25,np.abs(X-x)) for x,_ in SITES]) # 1 where the river is shallow
 def flood(X,Z): # 1 in the bed, 0 on the banks
     if not FORD: return np.zeros_like(X)
-    return 1-sm(.50,.86,np.abs(-Z-8.+.10*np.sin(X*1.3)+.06*np.sin(X*3.1+1.)+fbm(X+90,Z+90,41,4,.9)*.16))
+    return 1-sm(.50,.86,np.abs(-Z-MID+.10*np.sin(X*1.3)+.06*np.sin(X*3.1+1.)+fbm(X+90,Z+90,41,4,.9)*.16))
 def bare(X,Z): # 1 on trodden earth, 0 in the grass
     D=-Z; wob=fbm(X+90,Z+90,21,5,.5)*.55+fbm(X+90,Z+90,22,4,1.7)*.25; b=np.zeros_like(X)
     for k,(a,c) in enumerate(PATHS): w=.55 if k==0 or FORD and k==1 else .26; b=np.maximum(b,(1-sm(w*.45,w*1.5,seg(X,D,a,c)+wob*.5))*(1. if k==0 else .75))
@@ -26,37 +27,42 @@ def bare(X,Z): # 1 on trodden earth, 0 in the grass
     for x,d in KEEP: b=np.maximum(b,1-sm(1.6,2.7,np.hypot((X-x)*.85,D-d)+wob*.7))
     return b
 def ground():
-    st=.04 if TALL else .08; xs=np.arange(-half,half+st,st); zs=np.arange(z0,z1+st,st); X,Z=np.meshgrid(xs,zs); X=X.ravel(); Z=Z.ravel(); b=bare(X,Z); gr=1-sm(.25,.62,b); soil=sm(.12,.5,b)*(1-sm(.75,1.,b)); lump=fbm(X+90,Z+90,24,6,.9); foot=np.clip(-fbm(X+90,Z+90,25,3,3.2),0,1)*(1-gr); rut=sum(np.exp(-((X-.10*np.sin(Z*.55)-q)/.075)**2) for q in(-.34,.34))*np.clip(fbm(X+40,Z+40,31,4,.35)*2.2+.55,0,1)*(np.abs(-Z-8)<6.6)
+    st=.04 if TALL else .08; xs=np.arange(-half,half+st,st); zs=np.arange(z0,z1+st,st); X,Z=np.meshgrid(xs,zs); X=X.ravel(); Z=Z.ravel(); b=bare(X,Z); gr=1-sm(.25,.62,b); soil=sm(.12,.5,b)*(1-sm(.75,1.,b)); lump=fbm(X+90,Z+90,24,6,.9); foot=np.clip(-fbm(X+90,Z+90,25,3,3.2),0,1)*(1-gr); rut=sum(np.exp(-((X-.10*np.sin(Z*.55)-q)/.075)**2) for q in(-.34,.34))*np.clip(fbm(X+40,Z+40,31,4,.35)*2.2+.55,0,1)*(np.abs(-Z-MID)<9.2)
     plot=np.zeros_like(X)
     for x,d in CORN: q=np.maximum(np.abs(X-x)/.78,np.abs(-Z-d)/.66); plot=np.maximum(plot,1-sm(.94,1.06,q))
     furrow=np.sin((X)*2*math.pi/.16)*plot; gr=gr*(1-plot); soil=np.maximum(soil*(1-plot),plot)
-    dale=1-(1-sm(.7,2.2,np.abs(-Z-8.)))*(1. if FORD else 0.); h=gr*.05*(1-flood(X,Z))+sm(4.2,7.,np.abs(X))*.4*dale+lump*(.02+.10*gr)-rut*.035-foot*.02+furrow*.028-flood(X,Z)*(.30-wade(X)*(.272-.05*np.clip(fbm(X+60,Z+60,43,3,.7),-1,1)) if FORD else 0.)+fbm(X+7,Z+3,26,4,6.)*.010; n=len(xs); m=len(zs); i=(np.arange(m-1)[:,None]*n+np.arange(n-1)).ravel(); F=np.c_[i,i+n,i+n+1,i+1]
+    dale=1-(1-sm(.7,2.2,np.abs(-Z-MID)))*(1. if FORD else 0.); h=gr*.05*(1-flood(X,Z))+sm(5.7,8.6,np.abs(X))*.4*dale+lump*(.02+.10*gr)-rut*.035-foot*.02+furrow*.028-flood(X,Z)*(.30-wade(X)*(.272-.05*np.clip(fbm(X+60,Z+60,43,3,.7),-1,1)) if FORD else 0.)+fbm(X+7,Z+3,26,4,6.)*.010; n=len(xs); m=len(zs); i=(np.arange(m-1)[:,None]*n+np.arange(n-1)).ravel(); F=np.c_[i,i+n,i+n+1,i+1]
     me=bpy.data.meshes.new('g'); me.from_pydata(np.c_[X,-Z,h].tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); at=me.color_attributes.new('mix','FLOAT_COLOR','POINT'); wear=np.clip(.5+fbm(X+90,Z+90,27,6,.35)*.9,0,1); at.data.foreach_set('color',np.c_[soil,gr,np.clip(rut*.6+foot*.9,0,1),wear].ravel().astype('f4')); o=bpy.data.objects.new('g',me); col.objects.link(o)
     return o
 g_=cut('    mt,t,bs=new(\'ground\')','ground()\nH_=').replace("KIND=='forest'","True").replace("(.95,1.12,.62)","(.62,.84,.44)").replace("(.85,.80,.70)","(.66,.70,.52)"); src_g='def dress(o):\n'+g_; exec(src_g); dress(ground())
-wet=lambda x,z,m=1.05: FORD and abs(-z-8.)<m
-H_=lambda x,z: float(np.interp(abs(x),[4.2,7.],[0,.4]))*(float(np.interp(abs(-z-8.),[.7,2.2],[0,1])) if FORD else 1.)+.02
+wet=lambda x,z,m=1.05: FORD and abs(-z-MID)<m
+H_=lambda x,z: float(np.interp(abs(x),[5.7,8.6],[0,.4]))*(float(np.interp(abs(-z-MID),[.7,2.2],[0,1])) if FORD else 1.)+.02
 exec(cut('# ---- scanned plants','stones=kit(')); stones=kit('rock_moss_set_01',1.)+kit('rock_moss_set_02',1.); boul=kit('namaqualand_boulder_02',1.); grass=kit('grass_medium_01',1.); fern=kit('fern_02',1.); bush=kit('shrub_02',1.)+kit('shrub_04',1.); trees=kit('tree_small_02',1.); trees2=kit('island_tree_02',1.); sears=kit('searsia_lucida',1.); dim(grass,(1.05,1.2,.70)); dim(fern+bush,(1.05,1.2,.80)); dim(trees+trees2+sears,(1.15,1.28,.80))
 one=lambda x,z: float(bare(np.array([x]),np.array([z]))[0]); near=lambda x,d,l,r: any(math.hypot(x-a,d-b)<r for a,b in l)
 area=(z1-z0)*2*half
-for _ in range(int(area*(120 if TALL else 60))): # grass, thin where men walk
-    x=g.uniform(-half,half); z=g.uniform(z0,z1); b=one(x,z); q=.75*(1-min(1.,b*1.7))**2
+n_=int(area*(95 if TALL else 45)); gx_=g.uniform(-half,half,n_); gz_=g.uniform(z0,z1,n_)
+for x,z,b in zip(gx_.tolist(),gz_.tolist(),bare(gx_,gz_).tolist()): # grass, thin where men walk
+    q=.75*(1-min(1.,b*1.7))**2
     if near(x,-z,CORN,.95) or near(x,-z,KEEP,1.5) or wet(x,z,.72): continue
-    if g.random()<q and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.09,.22)*(1.5 if abs(x)>4.4 else 1.))
+    if b<.6 and g.random()<q and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.09,.22)*(1.5 if abs(x)>5.9 else 1.))
 for _ in range(int(area*(6 if TALL else 4))): x=g.uniform(-half,half); z=g.uniform(z0,z1); wet(x,z,.7) or put(stones[g.integers(len(stones))],x,z,.02+.05*g.random()**3,tilt=.8)
 for z in np.arange(z0,z1,.40): # hedge and boulders where the field ends
     if wet(0,z,.95): continue
-    for sd in(-1,1): x=sd*(4.45+abs(g.normal())*.35); o=(fern if g.random()<.5 else bush); put(o[g.integers(len(o))],x,z+g.uniform(-.2,.2),g.uniform(.35,.75)); g.random()<.25 and put(boul[0] if g.random()<.5 else stones[g.integers(len(stones))],sd*(4.35+abs(g.normal())*.3),z,g.uniform(.25,.6),tilt=.3)
+    for sd in(-1,1): x=sd*(5.95+abs(g.normal())*.35); o=(fern if g.random()<.5 else bush); put(o[g.integers(len(o))],x,z+g.uniform(-.2,.2),g.uniform(.35,.75)); g.random()<.25 and put(boul[0] if g.random()<.5 else stones[g.integers(len(stones))],sd*(5.85+abs(g.normal())*.3),z,g.uniform(.25,.6),tilt=.3)
+for _ in range(90): # low plants out on the grass, so that the wide field is not a lawn
+    x=g.uniform(-5.3,5.3); z=-g.uniform(1.5,20.5); d=-z
+    if one(x,z)>.02 or near(x,d,SITES+GOLD+WOOD,1.6) or near(x,d,CORN,1.5) or near(x,d,KEEP,2.6) or wet(x,z,1.2): continue
+    o=fern if g.random()<.7 else bush; put(o[g.integers(len(o))],x,z,g.uniform(.16,.30))
 def tree(x,z,s):
     if wet(x,z,1.25): return
     T=[trees,trees2,sears][int(g.choice([0,1,2],p=[.5,.2,.3]))]; put(T[g.integers(len(T))],x,z,s,tilt=.05)
 for z in np.arange(z0-2,z1+1,1.25):
     for sd in(-1,1):
-        r=5.3; k=0
+        r=6.8; k=0
         while r<half+2.5: tree(sd*(r+g.uniform(-.25,.35)),z+g.uniform(-.5,.5)+(k%2)*.7,g.uniform(1.7,2.3)*(1.12 if k else .85)); r+=1.4; k+=1
-for z in np.arange(-22.5,-17.6,1.2): # and behind the far keep
-    for x in np.arange(-5,5.1,1.3): tree(x+g.uniform(-.3,.3),z,g.uniform(1.7,2.2))
-for x in np.arange(-5,5.1,1.2): tree(x,2.9+g.uniform(-.2,.6),g.uniform(1.4,1.9)) if abs(x)>1.8 else None
+for z in np.arange(-30.5,-23.6,1.2): # and behind the far keep
+    for x in np.arange(-6.5,6.6,1.3): tree(x+g.uniform(-.3,.3),z,g.uniform(1.7,2.2))
+for x in np.arange(-6.6,6.7,1.2): tree(x,2.9+g.uniform(-.2,.6),g.uniform(1.4,1.9)) if abs(x)>1.8 else None
 # ---- what the peasants work at
 corn=[]
 for o in grass: q=o.copy(); q.data=o.data.copy(); q.data.materials.clear(); m=plain_=bpy.data.materials.get('corn')
@@ -83,13 +89,13 @@ for x,d in GOLD:
     for _ in range(46): a_=g.random()*math.tau; r_=.12+.42*g.random(); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.022+.030*g.random(),location=G(x+math.cos(a_)*r_,.10+.34*(1-r_/.6)+.05*g.random(),-(d+math.sin(a_)*r_)),rotation=(g.random()*6,g.random()*6,0)); o=bpy.context.object; o.scale=(1,1.3,.8); o.data.materials.append(gold_)
 if FORD: # the water, the stones it has rolled, reeds along it and gravel where it can be waded
     wt,t_,b_=new('water'); b_.inputs['Base Color'].default_value=(.055,.085,.055,1); b_.inputs['Roughness'].default_value=.10; b_.inputs['IOR'].default_value=1.33; b_.inputs['Transmission Weight'].default_value=.80; N=t_.nodes; nz=N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=5.; nz.inputs['Detail'].default_value=5.; mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(.45,1.6,1.); tc=N.new('ShaderNodeTexCoord'); bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.35; bp.inputs['Distance'].default_value=.05; t_.links.new(tc.outputs['Object'],mp.inputs[0]); t_.links.new(mp.outputs[0],nz.inputs[0]); t_.links.new(nz.outputs[0],bp.inputs['Height']); t_.links.new(bp.outputs[0],b_.inputs['Normal'])
-    o=mesh('water',[(-half,-1.05,0),(half,-1.05,0),(half,1.05,0),(-half,1.05,0)],[(0,1,2,3)],wt,False); o.location=G(0,-.045,-8.)
+    o=mesh('water',[(-half,-1.05,0),(half,-1.05,0),(half,1.05,0),(-half,1.05,0)],[(0,1,2,3)],wt,False); o.location=G(0,-.045,-MID)
     for _ in range(int(half*2*44)):
-        x=g.uniform(-half,half); sd=g.choice([-1,1]); shoal=float(wade(np.array([x]))[0])>.4; v=g.uniform(-.6,.6) if shoal else sd*g.uniform(.44,.80); put(stones[g.integers(len(stones))],x,-(8.+v),(.035+.075*g.random()) if shoal else (.05+.16*g.random()**2),y=-.05 if shoal else -.09,tilt=.8)
+        x=g.uniform(-half,half); sd=g.choice([-1,1]); shoal=float(wade(np.array([x]))[0])>.4; v=g.uniform(-.6,.6) if shoal else sd*g.uniform(.44,.80); put(stones[g.integers(len(stones))],x,-(MID+v),(.035+.075*g.random()) if shoal else (.05+.16*g.random()**2),y=-.05 if shoal else -.09,tilt=.8)
     for _ in range(int(half*2*9)):
-        x=g.uniform(-half,half); sd=g.choice([-1,1]); float(wade(np.array([x]))[0])<.25 and put(grass[g.integers(len(grass))],x,-(8.+sd*g.uniform(.62,.84)),g.uniform(.24,.42),y=-.03)
+        x=g.uniform(-half,half); sd=g.choice([-1,1]); float(wade(np.array([x]))[0])<.25 and put(grass[g.integers(len(grass))],x,-(MID+sd*g.uniform(.62,.84)),g.uniform(.24,.42),y=-.03)
     for x in np.arange(-half,half,1.1):
-        if float(wade(np.array([x]))[0])<.1 and g.random()<.55: put(boul[0],x+g.uniform(-.4,.4),-(8.+g.choice([-1,1])*g.uniform(.5,.78)),g.uniform(.22,.48),y=-.10,tilt=.4)
+        if float(wade(np.array([x]))[0])<.1 and g.random()<.55: put(boul[0],x+g.uniform(-.4,.4),-(MID+g.choice([-1,1])*g.uniform(.5,.78)),g.uniform(.22,.48),y=-.10,tilt=.4)
 for x,d in SITES: # a ring of old stones round a paved floor
     for k in range(9 if FORD else 150):
         r_=.80*math.sqrt(g.random()); a_=g.random()*math.tau; box(x+math.cos(a_)*r_,-.05,-(d+math.sin(a_)*r_),.06+.05*g.random(),.065,.05+.05*g.random(),pave,g.random()*3,.01)
