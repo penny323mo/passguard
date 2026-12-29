@@ -10,7 +10,7 @@ func _init() -> void:
 		for i in 7: if ResourceLoader.exists("res://assets/audio/%s%d.wav" % [n, i]): v.append(load("res://assets/audio/%s%d.wav" % [n, i]))
 		bank[n] = v
 	for i in 16: var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
-	add_child(music); din.stream = load("res://assets/audio/din.wav"); add_child(din); boots.stream = load("res://assets/audio/march.wav"); add_child(boots)
+	add_child(music); din.stream = load("res://assets/audio/din.wav"); add_child(din); boots.stream = load("res://assets/audio/march.wav"); add_child(boots); shower.stream = load("res://assets/audio/rain.wav"); shower.volume_db = -17.0; add_child(shower)
 func play(n: String, vol := 0.0, pitch := 1.0) -> void:
 	if not sound_on or bank.get(n, []).is_empty(): return
 	var now := Time.get_ticks_msec() / 1000.0
@@ -30,10 +30,15 @@ func rumble(want: float, dt: float) -> void:
 	if swell < 0.01: din.stop(); return
 	din.volume_db = -11.0 + linear_to_db(swell)
 	if not din.playing: din.play(randf() * 11.0)
+var shower := AudioStreamPlayer.new(); var raining := false
+func weather(on: bool) -> void: raining = on
 var boots := AudioStreamPlayer.new(); var tread := 0.0
 ## Boots on the road: louder with more men walking and the nearer they are (0 to 1).
 func tramp(want: float, dt: float) -> void:
 	if muted or not sound_on: want = 0.0; tread = 0.0
+	if raining and sound_on and not muted:
+		if not shower.playing: shower.play(randf() * 8.0)
+	elif shower.playing: shower.stop()
 	tread = move_toward(tread, want, dt * 0.8)
 	if tread < 0.02: boots.stop(); return
 	boots.volume_db = -15.0 + linear_to_db(tread)

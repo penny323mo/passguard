@@ -59,7 +59,7 @@ func place(cam: Camera3D, vs: Vector2) -> void:
 			d2 += dist * 0.01
 		cam.position = board - (fwd + up * y) * d2
 	# shade has to reach the far end of the field on every screen: seen from high up, a tall phone is twice as far away as a wide one
-	var last := (Vector3(0, 0, -19.0) - cam.position).dot(fwd); cam.near = cam.position.y * 0.5; sun.directional_shadow_max_distance = last + 1.0; sun.directional_shadow_fade_start = 0.97
+	var last := (Vector3(0, 0, -19.0) - cam.position).dot(fwd); cam.near = cam.position.y * 0.5; sun.directional_shadow_max_distance = last + 1.0; sun.directional_shadow_fade_start = 0.97; air.fog_depth_begin = (Vector3(0, 0, -3.0) - cam.position).length(); air.fog_depth_end = (Vector3(0, 0, -20.0) - cam.position).length()
 	if attack: var turn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -FIELD)); cam.transform = turn * cam.transform
 	set_wide(asp > PHONE_ASPECT); _show()
 var field: ShaderMaterial; var shown := ""; var lit := {} ## lit: the picture of the field and the lens it was drawn through, for the soldiers standing on it
@@ -120,3 +120,27 @@ func _fort() -> void: ## the walls are in the picture; only their torches burn
 	var fire := []; var glow := []
 	for p: Vector3 in flames: fire.append(Transform3D(Basis().scaled(Vector3(0.62, 0.62, 0.62)), p + Vector3(0, 0.24, 0))); glow.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * 3.2), Vector3(p.x - signf(p.x) * 0.35, 0.02, p.z)))
 	for v: Array in [[fire, 0], [glow, 1]]: var qm := QuadMesh.new(); var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/%s.gdshader" % ("flame" if v[1] else "torch")); sm.set_shader_parameter("glow", 1) if v[1] else sm.set_shader_parameter("sheet", load("res://assets/fx_sheet.png")); multi(qm, sm, v[0], false); pools = sm if v[1] else pools
+# ------------------------------------------------------------ the hour and the weather. Looks only: the rules are the same in rain and at night
+## sun and sky: colours that multiply those of a clear day; veil: how far clouds soften the shade; wet: rain; haze: mist, a = how thick at the far end
+const MOODS := {
+	"day": {}, "mist": {"sun": Color(0.70, 0.68, 0.64), "sky": Color(0.98, 1.04, 1.10), "veil": 0.45, "haze": Color(0.40, 0.43, 0.44, 0.78)},
+	"dusk": {"sun": Color(1.10, 0.74, 0.48), "sky": Color(0.74, 0.70, 0.90), "haze": Color(0.42, 0.24, 0.16, 0.30)},
+	"rain": {"sun": Color(0.24, 0.28, 0.32), "sky": Color(1.10, 1.22, 1.36), "veil": 0.75, "wet": 1.0, "men": 1.45, "haze": Color(0.20, 0.23, 0.26, 0.45)},
+	"night": {"sun": Color(0.36, 0.48, 0.74), "sky": Color(0.62, 0.76, 1.12), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)}}
+const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B03": "dusk", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "rain", "C05": "rain", "C06": "night", "E01": "dusk"}
+var mood := "day"; var clear := {}; var rain: MeshInstance3D
+static func hour(id: String, seed_ := 0) -> String: return HOURS.get(id, "day") if id != Expedition.ID else ["day", "mist", "dusk", "rain", "night"][absi(seed_) % 5]
+func weather(n: String) -> void:
+	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
+	mood = n; var m: Dictionary = MOODS[n]; var s: Color = m.get("sun", Color.WHITE); var k: Color = m.get("sky", Color.WHITE); var veil := float(m.get("veil", 0.0)); var h: Color = m.get("haze", Color(0, 0, 0, 0))
+	# soldiers keep half their daylight colours, or red and blue could not be told apart at dusk and in the dark
+	var paint := [field, masonry]; var on_field := s; var over_field := k; var fair := float(m.get("men", 1.0)); s = s.lerp(Color.WHITE * maxf(s.get_luminance(), 0.45), 0.6 if n != "day" else 0.0) * fair; k = k.lerp(Color.WHITE * k.get_luminance(), 0.4) * fair
+	var top := maxf(s.r, maxf(s.g, s.b)); sun.light_color = clear.sun * (s / top); sun.light_energy = float(clear.power) * top; sun.shadow_opacity = float(clear.dark) * (1.0 - 0.35 * veil); sun.shadow_blur = float(clear.blur) * (1.0 + 2.0 * veil)
+	var hi := maxf(k.r, maxf(k.g, k.b)); air.ambient_light_color = clear.sky * (k / hi); air.ambient_light_energy = float(clear.sky_power) * hi * (1.0 + 0.5 * veil)
+	air.fog_enabled = h.a > 0.0; air.fog_light_color = Color(h, 1.0) if h.a > 0.0 else clear.fog; air.fog_density = h.a * 0.55; air.fog_depth_curve = 1.4; s = on_field; k = over_field
+	for q: ShaderMaterial in paint:
+		q.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); q.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); q.set_shader_parameter("veil", veil); q.set_shader_parameter("soak", float(m.get("wet", 0.0))); q.set_shader_parameter("haze", Vector4(h.r, h.g, h.b, h.a)); q.set_shader_parameter("into", 1.0 if attack else -1.0)
+	if pools: pools.set_shader_parameter("power", {"night": 1.75, "dusk": 1.25, "rain": 1.35}.get(n, 1.0))
+	if m.has("wet") and rain == null:
+		rain = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; rain.mesh = q; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)
+	if rain: rain.visible = m.has("wet")

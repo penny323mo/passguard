@@ -80,7 +80,7 @@ func _init() -> void:
 	b.play(b.hand[1].uid, 6, -1); run(b, 1.5); var up := 0; for i: int in b.sim.squads[q2].m: up += b.sim.alive[i]
 	ok("REQ-101-losses-made-good", down == 5 and up == 9 and b.why_not("archer", 6, -1) == "full", "%d then %d" % [down, up])
 	# attack mode (REQ-100)
-	_ranks(conf, stages); _remains(conf, stages)
+	_ranks(conf, stages); _remains(conf, stages); _hours()
 	var w := Siege.make(conf, "C03", stages.C03) as Siege; ok("REQ-100-opening", w.hand.size() == 3 and w.power == 4.0 and w.sim.live_foe == 0)
 	w.power = 1.0; ok("REQ-100-orders-needed", w.play(w.hand[0].uid, -1, 2) == "power" and w.hand.size() == 3); w.power = 10.0
 	var before := w.power; w.hand[0].card = "light"; ok("REQ-100-march", w.play(w.hand[0].uid, -1, 1) == "" and is_equal_approx(w.power, before - 2.0) and w.hand.size() == 3); run(w, 0.1); ok("REQ-100-six-men", w.sim.live_foe == 6)
@@ -267,3 +267,8 @@ func _remains(conf: Dictionary, stages: Dictionary) -> void: # REQ-158: the grou
 	L.clear(); L.shaft(Vector3(0, 0, -1.0), 1.0); ok("REQ-158-squares-clear", L.pools[Litter.ARROW].visible_instance_count == 0)
 	L.refresh(w.sim, 0.1); ok("REQ-158-rules-untouched", w.sim.state_hash() == h); L.free()
 	var x := Sfx.new(); ok("REQ-159-far-is-faint", x.far([Sim.Ev.HIT, 0.0, 12.0]) < -5.0 and x.far([Sim.Ev.HIT, 0.0, 1.0]) == 0.0 and x.far([Sim.Ev.GATE, 0.0, 12.0]) == 0.0 and Sfx.step_of(1.0) > Sfx.step_of(12.0)); x.free()
+func _hours() -> void: # REQ-160: every stage has an hour that exists, and neighbouring stages of one road differ
+	var good := true; var differ := true; var road := ["A01", "A02", "A03", "A04", "A05", "A06"]
+	for r: String in ["A", "B", "C"]: for i in road.size(): var id: String = r + road[i].substr(1); good = good and BattleEnv.MOODS.has(BattleEnv.hour(id)); differ = differ and (i == 0 or BattleEnv.hour(id) != BattleEnv.hour(r + road[i - 1].substr(1)))
+	for q in range(-7, 7): good = good and BattleEnv.MOODS.has(BattleEnv.hour(Expedition.ID, q))
+	ok("REQ-160-hours", good and differ)

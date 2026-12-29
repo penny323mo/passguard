@@ -253,3 +253,11 @@ if WHAT in('','crowd'): crowd()
 if WHAT in('','sfx'): sfx()
 if WHAT in('','variety'): variety()
 if WHAT in('','march'): march()
+def rainfall(): # rain on leaves, earth and mail: a soft hiss that comes and goes, and single near drops. No recording is used
+    global rng
+    rng=np.random.default_rng(77); n=9*SR; f=np.fft.rfftfreq(n,1/SR); g=1/(1+(500/np.maximum(f,1))**3)*1/(1+(f/6500)**2)/np.sqrt(1+f/1800); o=np.stack([np.fft.irfft(np.fft.rfft(rng.normal(size=n))*g,n) for _ in 'lr'],1); t=np.arange(n)/n*2*np.pi
+    o=o/o.std()*.16*(1+.22*np.sin(t+1)+.12*np.sin(3*t))[:,None]
+    for k in range(1500): # each drop is a click that rings for a moment; louder ones are rarer
+        m=int(.018*SR); q=np.arange(m)/SR; h=rng.uniform(1400,5200); x=np.sin(2*np.pi*(h+rng.uniform(-9000,9000)*q)*q)*np.exp(-q/rng.uniform(.0012,.0045)); p=rng.uniform(-.8,.8); i=(rng.integers(n)+np.arange(m))%n; o[i]+=x[:,None]*(rng.pareto(2.6)*.10)*np.array([np.sqrt(.5-.5*p),np.sqrt(.5+.5*p)])
+    save('rain',np.tanh(o*1.4),.7,True,True)
+if WHAT in('','rain'): rainfall()

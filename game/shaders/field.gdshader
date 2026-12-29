@@ -4,6 +4,8 @@ render_mode fog_disabled, specular_disabled, ambient_light_disabled;
 // only the shade of moving things is worked out live. The second picture says how much of the light is left where the sun does not reach.
 #include "res://shaders/lamps.gdshaderinc"
 uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform float paved = 0.0; uniform float earth = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
+// the hour and the weather: colour of the sun and of the sky, how far clouds soften painted shade, wet ground, and mist (a = how thick at the far end)
+uniform vec3 sunny = vec3(1.0); uniform vec3 heaven = vec3(1.0); uniform float veil = 0.0; uniform float soak = 0.0; uniform vec4 haze = vec4(0.0); uniform float into = -1.0;
 varying vec4 q; varying vec3 wp; varying vec3 sunlit; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp, 1.0); wn = mat3(MODEL_MATRIX) * NORMAL; }
 void fragment() {
@@ -33,7 +35,14 @@ void fragment() {
 		float turf = smoothstep(1.5, 2.7, abs(x) + (small - 0.5) * 2.4 + (mid - 0.5) * 1.6); s = mix(s, g * vec3(0.74, 0.80, 0.42), turf * 0.55); l = mix(l, s, soil);
 	}
 	 float fine = texture(dusk, uv).r, soft = texture(dusk, uv, 2.5).r; float a = pow(max(mix(soft, fine, smoothstep(0.08, 0.25, abs(fine - soft))), 0.02), 0.62); // smooth on open ground, sharp where painted shade begins
+	a = mix(a, 0.80, veil * smoothstep(0.10, 0.45, a)); float glint = 0.0; float road = 1.0 - smoothstep(2.5, 3.2, abs(wp.x)); if (live < 0.5) road = 0.0;
+	if (soak > 0.0) { // rain darkens all it soaks; hollows of the road fill, show the sky and are ringed by drops
+		float low = texture(noise, wp.xz * vec2(0.16, 0.11) + 0.63).r * 0.7 + texture(noise, wp.zx * 0.47).r * 0.3; float pool = soak * road * smoothstep(0.55, 0.70, low + (y - 0.18) * -0.25); l *= 1.0 - soak * mix(0.16, 0.26, road); l *= 1.0 - 0.45 * pool;
+		vec2 c = wp.xz * 3.1; vec2 id = floor(c); float rnd = fract(sin(dot(id, vec2(12.9, 78.2))) * 437.5); float age = fract(TIME * 1.3 + rnd); vec2 mid2 = fract(c) - 0.5 - 0.22 * vec2(sin(rnd * 40.0), cos(rnd * 57.0)); float ring = 1.0 - smoothstep(0.0, 0.035, abs(length(mid2) - age * 0.26));
+		glint = pool * pool * (0.075 + 0.16 * smoothstep(0.60, 0.80, low + 0.12 * sin(wp.x * 3.0 + wp.z * 1.3))) + ring * (1.0 - age) * road * soak * mix(0.05, 0.22, pool);
+	}
+	float fogged = 0.0; if (haze.a > 0.0) { float away = clamp((wp.z * into - 1.0) / 13.0, 0.0, 1.0); float drift = texture(noise, wp.xz * 0.045 + vec2(TIME * 0.006, -TIME * 0.004)).r; fogged = clamp(haze.a * (0.12 + 0.88 * away) * (0.55 + 0.9 * drift), 0.0, 0.92); }
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0;
-	EMISSION = l * a * vec3(0.92, 0.98, 1.12) + (l * 0.8 + 0.03) * lamp_light(wp, vec3(0.0, 1.0, 0.0), 0.45); sunlit = l * (1.0 - a);
+	EMISSION = l * a * vec3(0.92, 0.98, 1.12) * heaven + glint * heaven * vec3(0.55, 0.62, 0.72) + (l * 0.8 + 0.03) * lamp_light(wp, vec3(0.0, 1.0, 0.0), 0.45); sunlit = l * (1.0 - a) * sunny * (1.0 - fogged); EMISSION = mix(EMISSION, haze.rgb, fogged);
 }
 void light() { DIFFUSE_LIGHT += sunlit * mix(1.0, clamp((ATTENUATION - 0.2) / 0.8, 0.0, 1.0), live) / PI; } // the sun lets a fifth through its shade for the soldiers; painted shade has none, so neither has theirs on the ground

@@ -35,6 +35,8 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 |---|---|---|
 | 音樂及全部音效（v1.4.0 起） | `tools/pipeline/orchestra.py` 用真實錄音編曲及混音；樂曲自行創作 | 樂器取樣：VSCO 2 Community Edition（github.com/sgossner/VSCO-2-CE，CC0 1.0） |
 | 馬蹄、火、風、碎石、木裂錄音 | Wikimedia Commons：Six Horses Galloping By（CC0）、Fire Crackle（CC0）、Howling wind（CC0）、Assorted gravel rock and stones、Bones breaking wood fire ice crackling、Dry grass burning in open fireplace（後三項 Public domain） | 見左欄 |
+| 行軍腳步聲（`march.wav`） | 由上列碎石錄音及 VSCO 2 CE 手鼓、剎車鼓合成（`orchestra.py march`） | 見左欄 |
+| 雨聲（`rain.wav`） | 程式合成，沒有使用錄音（`orchestra.py rain`） | 自製 |
 | 群眾錄音（v1.5.14 起的廝殺底聲、歡呼、首領低吼） | Wikimedia Commons：360703 eguobyte large-crowd-medium-distance-stereo（CC0）、211146 unfa another-crowd（CC0）、Festival concert people crowd（Public domain）；由 `orchestra.py crowd` 混音，低吼的喉音為合成 | 見左欄 |
 | 工事模型及圖（`stakes.glb`、`oil.png`、`pit.png`、`work_*.png`，v1.5.14 起） | `tools/pipeline/works.py`（Blender） | 自製；材質為 Poly Haven（CC0） |
 | 進化圖示（`way_*.png`，v1.5.14 起） | `tools/pipeline/ways.py`（Blender） | 自製；材質為 Poly Haven（CC0） |

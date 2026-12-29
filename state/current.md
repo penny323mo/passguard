@@ -6,13 +6,13 @@ M1_PRODUCTION
 
 | 項目 | 值 |
 |---|---|
-| 更新 | 2026-12-28 |
+| 更新 | 2026-12-29 |
 | Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
 | Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.22：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.24：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -40,13 +40,17 @@ M1_PRODUCTION
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
-## Checkpoint 2026-12-28（未發佈，線上仍是 v1.5.22）
-Owner 指示做 checkpoint、push，然後停止。以下改動已在 `main`，未建置、未做瀏覽器試玩、未部署：
-- 森林泥路加入車轍、濕土及草邊（`field.gdshader` 的 `earth`）；繪圖開支未量度。
-- 另外四張遠征事件圖（賭客、祭壇、營地、水井）用新材質重畫。
-- 遠征選兵路：揀中的卡由整塊黃底改為金邊深底。
+## v1.5.24：天氣、時辰及戰場痕跡（EVD-126，PG-REQ-158 至 160）
+- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.23。
+- 各關分晴、霧、黃昏、雨、夜（`env.gd` 的 `MOODS`、`HOURS`），只改畫面及聲音，不改規則。遠征按戰局種子決定。
+- 戰場留下焦土、落箭及跌低兵器（`litter.gd`）；新增行軍腳步聲及雨聲；遠處打鬥較細聲。新聲音未有人試聽。
+- 出圖時間（Mac，四倍手機像素，中位數）：晴 4.9、霧 4.9、夜 5.0、雨 6.3 ms；戰場痕跡全滿時多約 0.25 ms。這不是 iPhone 結果。
 
-下次繼續：把 `tools/web_build.sh` 升至 1.5.23，按輕量流程發佈；補 PG-REQ-157 及 EVD-125。
+## v1.5.23：森林路面及事件圖（EVD-125，PG-REQ-157）
+- 建置 `c470ef0c`；兩個網址版本一致，各 37 項觸控檢查通過。
+- 森林路加入車轍、濕土及草邊；四張遠征事件圖重畫；選兵路卡改為金邊深底。
+- 路面效果令出圖時間增加約 0.3 至 0.4 ms（Mac，四倍手機像素）。
+
 V1.0 未完成：Owner 未認可美術、特效及聲音；最新版未在 iPhone 及 Duo 確認；B、C、E01 未在瀏覽器由頭打到結算（Owner 指示不做重度測試）。
 
 ## v1.5.22：要塞地面及火光（EVD-124，PG-REQ-156）
