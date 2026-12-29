@@ -60,7 +60,7 @@ func refresh(s: Sim, dt: float) -> void:
 	clock += dt; tick += dt; holes.clear()
 	for w: Dictionary in s.works: if w.kind == Sim.PIT: holes.append(Vector2(w.x, -w.d))
 	for i in s.n: # when a body goes under, what it carried stays
-		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] > Sim.CORPSE and gone[i] != s.gen[i]:
+		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] > Sim.CORPSE and not s.sunk[i] and gone[i] != s.gen[i]:
 			gone[i] = s.gen[i]; var p := Vector3(s.x[i], 0, -s.d[i]); stain(p, rng.randf_range(0.7, 1.0) * (1.7 if s.kind[i] == Sim.Kind.GIANT else 1.0), TROD, 0.65)
 			if rng.randf() < (1.0 if s.kind[i] == Sim.Kind.GIANT else 0.4): arms(s.kind[i], p, s.foe[i])
 	if tick < 0.05: return

@@ -29,6 +29,7 @@ const BOONS := ["sharp", "tough", "swift", "zeal", "stock"]
 func _init(conf: Dictionary, stage_id: String, st: Dictionary) -> void:
 	id = stage_id; stage = st; sim = Sim.new(conf, int(st.seed)); sim.gate_hp = int(st.gate)
 	sim.bonded = st.mode != "C"; sim.soil.resize(10)
+	sim.brink = st.get("scene", "") == "bridge"
 	if sim.bonded: for z: String in st.get("ground", {}): sim.soil[cell(z)] = SOIL.find(st.ground[z])
 	if st.has("grit"): for k: int in [Sim.Kind.AXE, Sim.Kind.GIANT, Sim.Kind.GENERAL]: sim.K[k] = sim.K[k].duplicate(); sim.K[k].hp = roundf(sim.K[k].hp * float(st.grit)) # tougher men, since the road can be fortified; the light ones still fall to one good arrow
 	if st.mode == "C": return # the garrison and the deck: siege.gd

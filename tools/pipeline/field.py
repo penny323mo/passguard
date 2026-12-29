@@ -1,10 +1,10 @@
 """The battlefield as the camera sees it, path traced: road, grass, stones, trees and the light on them.
-blender -b --factory-startup --python field.py -- <units dir> <out dir> [scale%] [samples] <forest|pine|fort> <def|att> <tall|wide>
+blender -b --factory-startup --python field.py -- <units dir> <out dir> [scale%] [samples] <forest|pine|bridge|fort> <def|att> <tall|wide>
 Writes two linear EXR files: with the sun, and without it. fieldpack.py turns them into the picture the game uses."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import rt
 from rt import *
-rt.AIR[0]=False; KIND,SIDE,VIEW=A[4:7]; NAME=KIND; SNOW=KIND=='pine'; KIND='forest' if SNOW else KIND; ATT=SIDE=='att'; G=lambda x,y,z:(x,-z,y) # game axes to Blender axes
+rt.AIR[0]=False; KIND,SIDE,VIEW=A[4:7]; NAME=KIND; SNOW=KIND=='pine'; SPAN=KIND=='bridge'; KIND='forest' if SNOW or SPAN else KIND; ATT=SIDE=='att'; G=lambda x,y,z:(x,-z,y) # game axes to Blender axes
 g=np.random.default_rng(77 if KIND=='forest' else 78)
 # ---- the game's own camera (BattleEnv.place)
 def view(asp):
@@ -20,17 +20,19 @@ a,b=math.radians(-42),math.radians(238 if ATT else 58); d=np.array([-math.sin(b)
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; bg=next(n for n in w.node_tree.nodes if n.type=='BACKGROUND'); bg.inputs[0].default_value=(.50,.66,1.,1) if KIND=='forest' else (.60,.62,1.,1); bg.inputs[1].default_value=1.25
 # ---- the ground: a trodden road with cart ruts between grassy banks
 def road(x,z): return np.abs(x-.10*np.sin(z*.55))+fbm(x+90,z+90,21,5,.22)*.9+fbm(x+90,z+90,22,4,1.1)*.35
+SHORE=-4.55; bank=lambda x,z: z-(SHORE+.45*np.sin(x*1.3+.6)+.25*np.sin(x*3.1)) # above nought: dry land; below: the river
 def ground():
     st=.045 if TALL else .09; xs=np.arange(-half,half+st,st); zs=np.arange(z0,z1+st,st); X,Z=np.meshgrid(xs,zs); X=X.ravel(); Z=Z.ravel(); e=road(X,Z); sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); gr=sm(2.75,3.35,e); soil=sm(2.2,2.95,e)*(1-gr); mid=.10*np.sin(Z*.55)+.12*np.sin(Z*.21+2)
     rut=sum(np.exp(-((X-mid-q)/.085)**2) for q in(-.62,.60))*np.clip(fbm(X+40,Z+40,31,4,.35)*2.2+.55,0,1)*(1. if KIND=='forest' else .25); lump=fbm(X+90,Z+90,24,6,.9); foot=np.clip(-fbm(X+90,Z+90,25,3,3.2),0,1)*(1-gr)
-    h=gr*.10+sm(3.2,6.,e)*.35+lump*(.03+.14*gr)-rut*.045-foot*.035+fbm(X+7,Z+3,26,4,6.)*.012; n=len(xs); m=len(zs); i=(np.arange(m-1)[:,None]*n+np.arange(n-1)).ravel(); F=np.c_[i,i+n,i+n+1,i+1]
+    h=gr*.10+sm(3.2,6.,e)*.35+lump*(.03+.14*gr)-rut*.045-foot*.035+fbm(X+7,Z+3,26,4,6.)*.012; h=h-(3.4*sm(0.,1.1,-bank(X,Z)) if SPAN else 0.); n=len(xs); m=len(zs); i=(np.arange(m-1)[:,None]*n+np.arange(n-1)).ravel(); F=np.c_[i,i+n,i+n+1,i+1]
     me=bpy.data.meshes.new('g'); me.from_pydata(np.c_[X,-Z,h].tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); at=me.color_attributes.new('mix','FLOAT_COLOR','POINT'); wear=np.clip(.5+fbm(X+90,Z+90,27,6,.35)*.9,0,1); at.data.foreach_set('color',np.c_[soil,gr,np.clip(rut*.6+foot*.9,0,1),wear].ravel().astype('f4')); o=bpy.data.objects.new('g',me); col.objects.link(o)
     mt,t,bs=new('ground'); L=t.links.new; vc=t.nodes.new('ShaderNodeVertexColor'); vc.layer_name='mix'; s=t.nodes.new('ShaderNodeSeparateColor'); L(vc.outputs[0],s.inputs[0]); tc=t.nodes.new('ShaderNodeTexCoord')
     def tx_(name,sc_,tint,rot=0.):
         mp=t.nodes.new('ShaderNodeMapping'); mp.inputs[3].default_value=(sc_,)*3; mp.inputs[2].default_value=(0,0,rot); L(tc.outputs['Object'],mp.inputs[0]); d_=img(t,tex_file(name,'diff'),vec=mp.outputs[0]); q=t.nodes.new('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type='MULTIPLY'; q.inputs[0].default_value=1; L(d_.outputs[0],q.inputs[6]); q.inputs[7].default_value=(*tint,1); return q.outputs[2]
     def mx(f,a_,b_,mode='MIX'):
         q=t.nodes.new('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type=mode; L(f,q.inputs[0]) if not isinstance(f,float) else setattr(q.inputs[0],'default_value',f); L(a_,q.inputs[6]); L(b_,q.inputs[7]) if not isinstance(b_,tuple) else setattr(q.inputs[7],'default_value',(*b_,1)); return q.outputs[2]
-    if KIND=='forest': p=mx(vc.outputs[1],tx_('park_dirt',.34,(1.22,1.20,1.16)),tx_('dirt_aerial_03',.23,(1.35,1.30,1.22),1.1)); so_=tx_('brown_mud_leaves_01',.42,(.85,.80,.70)); gg=tx_('leafy_grass',.45,(.95,1.12,.62))
+    if SPAN: p=mx(vc.outputs[1],tx_('rock_wall_08',.36,(1.55,1.42,1.22)),tx_('dirt_aerial_03',.30,(1.05,.98,.88))); so_=tx_('brown_mud_leaves_01',.42,(.85,.80,.70)); gg=tx_('leafy_grass',.45,(.60,.74,.42))
+    elif KIND=='forest': p=mx(vc.outputs[1],tx_('park_dirt',.34,(1.22,1.20,1.16)),tx_('dirt_aerial_03',.23,(1.35,1.30,1.22),1.1)); so_=tx_('brown_mud_leaves_01',.42,(.85,.80,.70)); gg=tx_('leafy_grass',.45,(.95,1.12,.62))
     else: p=mx(vc.outputs[1],tx_('rock_wall_08',.36,(1.75,1.50,1.20)),tx_('rock_wall_08',.36,(1.35,1.15,.95))); so_=tx_('dirt_aerial_03',.36,(.75,.68,.60)); gg=tx_('dirt_aerial_03',.30,(.62,.56,.50))
     c=mx(s.outputs[1],mx(s.outputs[0],p,so_),gg); c=mx(s.outputs[2],c,mx(1.,c,(.62,.56,.50),'MULTIPLY')); L(c,bs.inputs['Base Color']); bs.inputs['Roughness'].default_value=.92; bs.inputs['Specular IOR Level'].default_value=.25; bp=t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.8; bp.inputs['Distance'].default_value=.03; L(c,bp.inputs['Height']); L(bp.outputs[0],bs.inputs['Normal']); o.data.materials.append(mt)
 ground()
@@ -44,7 +46,9 @@ def kit(name,size,pick=None):
         for q in o.data.materials: # leaves let light through
             if q and any(w_ in q.name.lower() for w_ in('leaf','leaves','grass','fern','shrub','searsia')): pass
     return out
-def put(o,x,z,s,y=None,tilt=.06): inst(o,G(x,(H_(x,z) if y is None else y),z),(g.normal()*tilt,g.normal()*tilt,g.random()*math.tau),s*o['k'])
+def put(o,x,z,s,y=None,tilt=.06):
+    if SPAN and bank(x,z)<.15 and y is None: return
+    inst(o,G(x,(H_(x,z) if y is None else y),z),(g.normal()*tilt,g.normal()*tilt,g.random()*math.tau),s*o['k'])
 def dim(objs,k): # scanned colours lean yellow and bright: bring them to one key
     for o in objs:
         for q in o.data.materials:
@@ -161,6 +165,47 @@ if KIND=='fort':
         many(base(o,dict(stone=stone,floor=pave,wood=oak,iron=steel,dark=dark)[part]),xf[k])
 elif ATT:
     for _ in range(150 if TALL else 330): x=g.uniform(-half,half) if not TALL else g.uniform(-5,5); z=g.uniform(4.3,z1); T_=(trees,trees2,sears)[int(g.integers(3))]; put(T_[g.integers(len(T_))],x,z,g.uniform(2.,2.7))
+if SPAN: # a stone bridge over a deep river: worn slabs, low walls, piers with pointed feet, and rocks along the shore
+    def blocks(name,B,m): # x0,x1,y0,y1,z0,z1: dressed stones with broken edges
+        V=[];F=[]
+        for x0,x1,y0,y1,z0_,z1_ in B:
+            b=min(.035,(x1-x0)*.12,(z1_-z0_)*.12); n=len(V); j=lambda: g.normal()*.006
+            for y,i_ in((y0,0.),(y1-b,0.),(y1,b)): V+=[G(x0+i_+j(),y+j()*.4,z0_+i_+j()),G(x1-i_+j(),y+j()*.4,z0_+i_+j()),G(x1-i_+j(),y+j()*.4,z1_-i_+j()),G(x0+i_+j(),y+j()*.4,z1_-i_+j())]
+            for k in(0,4): F+=[(n+k+q,n+k+4+q,n+k+4+(q+1)%4,n+k+(q+1)%4) for q in range(4)]
+            F.append((n+8,n+11,n+10,n+9))
+        o=mesh(name,V,F,m,False); return o
+    DK=2.78; tints=[(1.62,1.46,1.24),(1.42,1.30,1.13),(1.78,1.62,1.38),(1.30,1.22,1.12),(1.55,1.34,1.08)]; lay=[surface('slab%d'%i,'rock_wall_08',.30+.05*i,t_,1.) for i,t_ in enumerate(tints)]; B=[[] for _ in lay]; z=SHORE+.55
+    while z>z0:
+        l_=g.uniform(.42,.72); x=-DK
+        while x<DK-.05:
+            w_=g.uniform(.45,1.05); x1=x+w_ if DK-x-w_>.35 else DK; y=g.normal()*.007; B[int(g.integers(len(B)))].append((x+.012,x1-.012,-.35,y,z-l_+.012,z-.012)); x=x1
+        z-=l_
+    for i,m_ in enumerate(lay): blocks('deck%d'%i,B[i],m_)
+    W_=[[] for _ in lay]; C_=[]
+    for sd in(-1,1):
+        for row,(y0,y1) in enumerate(((-.9,-.42),(-.42,.05),(.05,.30))):
+            z=SHORE+.7
+            while z>z0: l_=g.uniform(.35,.75); W_[int(g.integers(len(W_)))].append((*sorted((sd*(DK+.01+g.random()*.015),sd*(DK+.27))),y0,y1,z-l_+.01,z-.01)); z-=l_
+        z=SHORE+.75
+        while z>z0: l_=g.uniform(.7,1.1); C_.append((*sorted((sd*(DK-.04),sd*(DK+.33))),.30,.40+g.normal()*.006,z-l_+.008,z-.008)); z-=l_
+        for z in np.arange(SHORE+.6,z0,-4.6): C_+=[(*sorted((sd*(DK-.08),sd*(DK+.38))),.0,.62,z-.24,z+.24),(*sorted((sd*(DK-.14),sd*(DK+.44))),.62,.72,z-.30,z+.30)]
+        for z in np.arange(SHORE-2.0,z0,-4.6): # piers
+            for y0,y1,o_ in((-4.,-1.2,1.25),(-1.2,-.62,1.10),(-.62,-.10,.95)):
+                x0,x1=sd*(DK+.2),sd*(DK+.2+o_*.45); xp=sd*(DK+.2+o_); a_=.85*o_/.95; V=[G(x,y,zz) for y in(y0,y1) for x,zz in((x0,z-a_),(x1,z-a_),(xp,z),(x1,z+a_),(x0,z+a_))]; mesh('pier',V,[(k,(k+1)%5,5+(k+1)%5,5+k) for k in range(5)]+[(5,6,7,8,9)],lay[int(g.integers(5))],False)
+    for i,m_ in enumerate(lay): blocks('wall%d'%i,W_[i],m_)
+    blocks('cope',C_,lay[2])
+    wt,t_,b_=new('water'); N=t_.nodes.new; L=t_.links.new; b_.inputs['Roughness'].default_value=.07; b_.inputs['IOR'].default_value=1.33; tc=N('ShaderNodeTexCoord'); mp=N('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(.55,1.7,1.); L(tc.outputs['Object'],mp.inputs[0])
+    nz=N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=2.6; nz.inputs['Detail'].default_value=7.; nz.inputs['Distortion'].default_value=.5; L(mp.outputs[0],nz.inputs[0]); bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.55; bp.inputs['Distance'].default_value=.12; L(nz.outputs[0],bp.inputs['Height']); L(bp.outputs[0],b_.inputs['Normal'])
+    cr=N('ShaderNodeValToRGB'); e=cr.color_ramp.elements; e[0].position=.36; e[0].color=(.012,.030,.030,1); e[1].position=.66; e[1].color=(.040,.078,.070,1); q=e.new(.76); q.color=(.20,.30,.30,1); L(nz.outputs[0],cr.inputs[0]); L(cr.outputs[0],b_.inputs['Base Color'])
+    mesh('water',[G(-half-6,-1.55,z0-6),G(half+6,-1.55,z0-6),G(half+6,-1.55,SHORE+2),G(-half-6,-1.55,SHORE+2)],[(0,1,2,3)],wt,False)
+    rocks=kit('boulder_01',1.)+boul
+    for x in np.arange(-half,half,.42): # the shore
+        if abs(x)<DK+.35: continue
+        zs=SHORE+.45*math.sin(x*1.3+.6)+.25*math.sin(x*3.1)
+        for k in range(3): o_=(rocks+stones)[int(g.integers(len(rocks+stones)))]; put(o_,x+g.normal()*.15,zs-.15-k*.40+g.normal()*.1,g.uniform(.45,1.0),y=-.25-k*.62,tilt=.5)
+    for _ in range(26 if TALL else 90): # rocks that break the water, some with a tuft of green
+        x=g.uniform(DK+1.2,half)*(1 if g.random()<.5 else -1); z=g.uniform(z0,SHORE-1.6); s_=g.uniform(.5,1.5)*(1. if TALL else 1.3); put(rocks[int(g.integers(len(rocks)))],x,z,s_,y=-1.78,tilt=.3)
+        if s_>1.05 and g.random()<.6: put(fern[int(g.integers(len(fern)))],x,z,s_*.6,y=-1.78+s_*.35)
 def whiten(m,k_=.94): # snow lies on whatever faces the sky, thicker here and thinner there; feet have worn it off the paths
     t=m.node_tree; b=next((n for n in t.nodes if n.type=='BSDF_PRINCIPLED'),None)
     if not b: return

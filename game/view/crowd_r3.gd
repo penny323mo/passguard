@@ -40,7 +40,13 @@ func lift(v: float) -> void:
 	for m in mats: m.set_shader_parameter("lift", v)
 func calm(on: bool) -> void:
 	for m in mats: m.set_shader_parameter("calm", 1.0 if on else 0.0)
+var eye := Vector3(0, 12, 6)
+## The river is only painted on the ground, which hides whatever is under it: a point below is drawn where the eye sees it, on the painting (w = how much smaller).
+static func below(from: Vector3, p: Vector3) -> Vector4:
+	if p.y >= 0.0: return Vector4(p.x, p.y, p.z, 1.0)
+	var k := from.y / (from.y - p.y); var q := from + (p - from) * k; return Vector4(q.x, 0.02, q.z, k)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
+	if is_inside_tree() and get_viewport().get_camera_3d(): eye = get_viewport().get_camera_3d().global_position
 	var t0 := Time.get_ticks_usec()
 	for i in s.n:
 		if s.used[i]: an.update(s, i, dt)
@@ -72,9 +78,14 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if an.cheer and an.glad(s, i) and kd < Sim.Kind.GIANT: py = 0.16 * absf(sin(time * (4.2 + h) + h * 9.0))
 		if s.st[i] == Sim.St.LIFT: py = 0.38 * minf(1.0, s.st_t[i] * 9.0)
 		elif s.st[i] == Sim.St.DEAD and s.st_t[i] > Sim.CORPSE: var u := clampf((s.st_t[i] - Sim.CORPSE) / 0.6, 0.0, 1.0); low = lerpf(1.0, 0.06, smoothstep(0.0, 0.75, u)); py = -0.07 * u * u # the body settles flat before it goes under: no cloth is left standing out of the ground
-		b[o] = c; b[o+1] = -n * sp; b[o+2] = n * cp; b[o+3] = lerpf(s.px[i], s.x[i], alpha) + h2 * loose
+		var ox := 0.0; var oz := 0.0
+		if st == Sim.St.DEAD and s.sunk[i]: # over the wall of the bridge and down to the water
+			var u := s.st_t[i] / Sim.SPLASH; var g := lerpf(s.x[i], 3.75 * (1.0 if s.sunk[i] == 2 else -1.0), minf(u, 1.0)); var f := below(eye, Vector3(g, 2.6 * u - 4.15 * u * u, -s.d[i])); low = 1.0
+			if u >= 1.0: f.w = 0.0001
+			c *= f.w; n *= f.w; sc *= f.w; ox = f.x - s.x[i]; py = f.y; oz = f.z + s.d[i]; pitch = 2.6 * u; cp = cos(pitch); sp = sin(pitch)
+		b[o] = c; b[o+1] = -n * sp; b[o+2] = n * cp; b[o+3] = lerpf(s.px[i], s.x[i], alpha) + h2 * loose + ox
 		b[o+4] = 0.0; b[o+5] = sc * cp * low; b[o+6] = sc * sp * low; b[o+7] = py
-		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose
+		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose + oz
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
 		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r + 4.0 * way; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
 		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and (s.kind[i] < Sim.Kind.LIGHT) == (s.foe[i] == 1) else 0.0)); b[o+19] = minf(0.99, s.flash[i])

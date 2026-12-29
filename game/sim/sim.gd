@@ -3,7 +3,7 @@ class_name Sim extends RefCounted
 
 enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT, PEASANT } ## the last one only in Realm
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND, PROMOTE, SALLY, RECALL, SPOIL, ART }
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND, PROMOTE, SALLY, RECALL, SPOIL, ART, PLUNGE }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
@@ -13,6 +13,14 @@ const GD := 42
 const GO := 6.0         # how far it reaches to each side
 const GS := 0.6
 const CORPSE := 2.0
+## On the bridge (PG-REQ-210) a man who is struck sideways at its edge goes over the wall into the river. Giants and commanders stand firm.
+const SPLASH := 0.8; const SPAN_FROM := 5.2
+var brink := false; var sunk := PackedByteArray() ## sunk: 1 falls to the left, 2 to the right
+func _over(i: int, edge: float, way: float) -> bool:
+	if not brink or not alive[i] or d[i] < SPAN_FROM or absf(x[i]) < edge or signf(x[i]) != way or kind[i] in [Kind.GIANT, Kind.GENERAL, Kind.CATAPULT]: return false
+	sunk[i] = 2 if way > 0.0 else 1; alive[i] = 0; _state(i, St.DEAD); kx[i] = 0.0; kd[i] = 0.0; events.append([Ev.DEATH, x[i], d[i], kind[i], int(foe[i])])
+	if foe[i]: kills += 1; last_dead = Vector2(x[i], d[i])
+	return true
 
 var tick := 0
 var n := 0                                   # high-water mark of unit slots
@@ -58,7 +66,7 @@ var mine: Array[int] = []                    # ids of living friendly squads
 func _init(conf: Dictionary, seed_ := 12345) -> void:
 	cfg = conf; rng_state = seed_; gate_hp = int(conf.gate_hp)
 	for k in NAMES: K.append(conf.kinds[k])
-	for a in [alive, used, foe, fired]: a.resize(MAXU)
+	for a in [alive, used, foe, fired, sunk]: a.resize(MAXU)
 	for a in [kind, squad, slot, st, tgt, gen, var_a, engaged, nxt]: a.resize(MAXU)
 	for a in [x, d, px, pd, yaw, pyaw, hp, st_t, cd, home, spd, flash, kx, kd, delay, slow_t, slow_k, burn_t, burn_d]: a.resize(MAXU)
 	burn_n.resize(MAXU); head.resize(GX * GD)
@@ -84,7 +92,7 @@ func spawn(k: int, is_foe: bool, ux: float, ud: float, sq: int, sl: int) -> int:
 	if i == n:
 		if n >= MAXU: return -1
 		n += 1
-	used[i] = 1; alive[i] = 1; kind[i] = k; foe[i] = 1 if is_foe else 0; squad[i] = sq; slot[i] = sl
+	sunk[i] = 0; used[i] = 1; alive[i] = 1; kind[i] = k; foe[i] = 1 if is_foe else 0; squad[i] = sq; slot[i] = sl
 	x[i] = ux; d[i] = ud; px[i] = ux; pd[i] = ud; yaw[i] = 0.0 if is_foe else PI; pyaw[i] = yaw[i]; hp[i] = K[k].hp
 	st[i] = St.IDLE; st_t[i] = rnd() * 2.0; cd[i] = rnd() * 0.3; tgt[i] = -1; fired[i] = 0; home[i] = ux; gen[i] += 1
 	spd[i] = float(K[k].speed) * (0.96 + 0.08 * rnd()); flash[i] = 0; kx[i] = 0; kd[i] = 0; delay[i] = 0.1 * rnd(); var_a[i] = int(rnd() * 3.0); engaged[i] = 0; slow_t[i] = 0; burn_n[i] = 0
@@ -618,7 +626,7 @@ func _charge() -> void:
 					var dx := x[j] - x[i]; var dd := d[j] - d[i]
 					if absf(dx) < 0.36 + float(K[kind[j]].radius) * 0.5 and dd > -0.2 and dd < minf(0.95, 0.25 + t * 1.6): # the lance comes down during the first strides
 						s.hit[j * 1000 + gen[j]] = true; hurt(j, P.dmg, x[i] + dx * 0.4, d[i], Kind.LANCER, 0.0); var sd := signf(dx) if absf(dx) > 0.02 else (1.0 if j % 2 else -1.0)
-						if kind[j] != Kind.GIANT and kind[j] != Kind.GENERAL: kx[j] += sd * 3.4; kd[j] += 2.6
+						if kind[j] != Kind.GIANT and kind[j] != Kind.GENERAL: kx[j] += sd * 3.4; kd[j] += 2.6; _over(j, 1.35, sd)
 		if not any: s.dead = true
 
 ## The inner loop runs for every pair of neighbours on every step, so nothing in it is looked up twice and a man too far off is dismissed first.
@@ -736,7 +744,7 @@ func _magic() -> void:
 			for j in n:
 				if foe[j] and alive[j] and not v.hit.has(j) and absf(x[j] - (float(v.col) - 2.0)) < 0.55 and d[j] < reach and d[j] > reach - 1.2:
 					v.hit[j] = 1
-					if kind[j] == Kind.GENERAL: continue
+					if kind[j] == Kind.GENERAL or _over(j, 1.3, signf(x[j])): continue
 					kd[j] += 2.2 if kind[j] == Kind.GIANT else 8.8; tgt[j] = -1 # 0.3 and 1.2 cells after damping
 					if kind[j] != Kind.GIANT: _state(j, St.HIT)
 		if v.t < 1.6: vortex[w] = v; w += 1
@@ -781,6 +789,7 @@ func _finish() -> void:
 		flash[i] = maxf(0.0, flash[i] - DT * 6.5)
 		if not alive[i]:
 			st_t[i] += DT; x[i] += kx[i] * DT; d[i] += kd[i] * DT; kx[i] *= 0.9; kd[i] *= 0.9
+			if sunk[i] and st_t[i] >= SPLASH and st_t[i] - DT < SPLASH: events.append([Ev.PLUNGE, 3.75 if sunk[i] == 2 else -3.75, d[i], i])
 			if st_t[i] > CORPSE + 0.6: _release(i)
 			continue
 		if foe[i]:

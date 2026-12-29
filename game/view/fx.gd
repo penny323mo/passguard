@@ -244,6 +244,12 @@ func event(e: Array) -> void:
 			if e[3] in BLADES: swing(p + Vector3(0, h, 0), dir, 1.9 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 1.0)
 			if e[3] == Sim.Kind.LANCER: dust(p, 3, 1.1); thrust(p + Vector3(0, h, 0), dir)
 		Sim.Ev.STEEL: var dir := Vector3(-float(e[4]), 0.0, float(e[5])); spark(p + Vector3(0, 0.55, 0) + dir * 0.22, dir, 4, Color(1.0, 0.86, 0.5)); splinters(p + Vector3(0, 0.55, 0) + dir * 0.24, dir, 6)
+		Sim.Ev.PLUNGE: # a body strikes the river: a white column, drops thrown up, rings that widen
+			var f := CrowdR3.below(get_viewport().get_camera_3d().global_position, Vector3(p.x, -1.55, p.z)); var q := Vector3(f.x, 0.04, f.z); var w := Color(0.86, 0.94, 0.96, 0.9)
+			if absf(clock - wave) > 0.25: wave = clock; lay(q, 1.4, 0.4, 2.0, Color(w, 0.30), SHOCK) # men who fall together share one ring
+			for i in 3: lay(q + Vector3(rng.randfn(0, 0.18), 0, rng.randfn(0, 0.18)), rng.randf_range(0.8, 1.4), 0.4, 1.0, Color(w, 0.42), SMOKE)
+			for i in 6: add(q + Vector3(rng.randfn(0, 0.10), 0.1, 0.0), Vector3(rng.randfn(0, 0.25), rng.randf_range(1.2, 2.4), 0.0), rng.randf_range(0.45, 0.75), 0.30, 0.75, Color(w, 0.62), SMOKE, 0.0, 4.5)
+			for i in 20: var a := rng.randf() * TAU; add(q, Vector3(cos(a) * rng.randf_range(0.3, 1.3), rng.randf_range(1.6, 3.6), sin(a) * 0.7), rng.randf_range(0.5, 0.95), 0.10, 0.05, w, MOTE, 0.3, 6.5)
 		Sim.Ev.DEATH: dust(p, 4 if e[3] != Sim.Kind.GIANT else 10, 1.0 if e[3] != Sim.Kind.GIANT else 1.8)
 		Sim.Ev.SLAM: dust(p, 8, 1.7); lay(p, 2.6, 1.5, 1.7, Color(1, 1, 1, 0.9), CRACK); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.38, 0.4, 2.1, Color(0.85, 0.74, 0.58, 0.26), SHOCK, 0.0, 0.0, true); for i in 9: var a := i * TAU / 9.0 + rng.randf() * 0.5; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.4, Vector3(cos(a) * 2.0, 0.25, sin(a) * 2.0), rng.randf_range(0.5, 0.9), 0.30, 0.95, Color(0.78, 0.63, 0.48, 0.42), SMOKE)
 		Sim.Ev.MERGE: lamp(p + Vector3(0, 0.7, 0), Color(0.45, 0.65, 1.0), 2.8, 1.8, 0.6); stand(p, 0.7, 1.3, 3.0, Color(0.12, 0.42, 1.0, 0.85), SHAFT); lay(p, 0.8, 0.9, 1.9, Color(0.95, 0.56, 0.06, 1.0), SIGN, 0.2); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.50, 0.5, 1.9, Color(0.40, 0.75, 1.0, 0.9), SHOCK, 0.2, 0.0, true); dust(p, 9, 1.0)
@@ -303,12 +309,12 @@ func breathe(e: BattleEnv, dt: float) -> void:
 		add(Vector3(side * rng.randf_range(2.6, 4.2), rng.randf_range(0.2, 0.9), -rng.randf_range(0.0, 13.0)), Vector3(rng.randfn(0, 0.12), rng.randfn(0, 0.05), rng.randfn(0, 0.12)), rng.randf_range(1.6, 3.0), 0.10, 0.06, Color(0.72, 1.0, 0.30, 0.8), MOTE, 1.0)
 	elif e.scene == "forest" and e.mood in ["day", "dusk"] and rng.randf() < dt * 3.5:
 		add(Vector3(rng.randf_range(-3.0, 3.0), rng.randf_range(0.5, 2.0), -rng.randf_range(0.0, 13.0)), Vector3(rng.randf_range(0.05, 0.22), rng.randfn(0, 0.04), rng.randfn(0, 0.06)), rng.randf_range(2.5, 4.5), 0.045, 0.045, Color(1.0, 0.86, 0.58, 0.40), MOTE, 1.0)
-var clock := 0.0; var lick := {}; var lord_at := Vector3(0, 0, 99)
+var wave := -1.0; var clock := 0.0; var lick := {}; var lord_at := Vector3(0, 0, 99)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
 	clock += dt
 	if fallen.size() < Sim.MAXU: fallen.resize(Sim.MAXU); fallen.fill(-1)
 	for i in s.n:
-		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] < 0.1 and fallen[i] != s.gen[i]: fallen[i] = s.gen[i]; _death(s, i)
+		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] < 0.1 and fallen[i] != s.gen[i] and not s.sunk[i]: fallen[i] = s.gen[i]; _death(s, i)
 	lord_at = Vector3(s.x[s.lord], 0, -s.d[s.lord]) if s.lord >= 0 else Vector3(0, 0, 99)
 	if s.lord >= 0 and s.alive[s.lord] and dt > 0.0: # he walks in a red light, and embers rise from him
 		var i := s.lord; var at := Vector3(s.x[i], 0.0, -s.d[i]); if lamps.is_empty() or fmod(clock, 0.30) < dt: lamp(at + Vector3(0, 0.8, 0), Color(1.0, 0.22, 0.07), 2.4, 3.0, 0.6)
@@ -351,7 +357,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	for i in s.n: # gallop dust follows the hooves
 		if s.st[i] == Sim.St.CHARGE and s.alive[i] and rng.randf() < dt * 34.0: dust(Vector3(s.x[i] + rng.randfn(0, 0.08), 0.02, -s.d[i] + 0.4), 1, 1.0)
 	for i in s.n: # a little dust hides the moment a fallen soldier leaves the field
-		var over := s.st[i] == Sim.St.DEAD and s.used[i] and s.kind[i] != Sim.Kind.CATAPULT and s.st_t[i] > Sim.CORPSE + 0.12
+		var over := s.st[i] == Sim.St.DEAD and s.used[i] and s.kind[i] != Sim.Kind.CATAPULT and not s.sunk[i] and s.st_t[i] > Sim.CORPSE + 0.12
 		if over and not settled[i]: for k in 2: add(Vector3(s.x[i] + rng.randfn(0, 0.16), 0.08, -s.d[i] + rng.randfn(0, 0.16)), Vector3(rng.randfn(0, 0.12), 0.10, 0.05), 0.95, 0.35, 0.95, Color(0.76, 0.63, 0.49, 0.34), SMOKE)
 		settled[i] = 1 if over else 0
 	var li := 0

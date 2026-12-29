@@ -160,6 +160,8 @@
 | PG-REQ-206 | `tests/realm_tests.gd` REQ-206 | 修正：號角全軍出擊可直達側邊據點；排陣左右次序按陣營對稱 | 自動測試 | UNVERIFIED |
 | PG-REQ-207 | `tests/arena_tests.gd` REQ-207；`tests/web/stages.test.mjs`（A03、C03） | 雪林場景：守城 A03、B03，進攻 C02、C03，及遠征第三至第五站在積雪山路作戰；落雪，不落雨 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-208 | `tests/arena_tests.gd` REQ-208 | 主將技能「振軍」「懾敵」「箭雨」施放時有全場級特效、音效；只影響畫面，不改規則 | 自動測試及 Mac 畫面 | UNVERIFIED |
+| PG-REQ-209 | `tests/arena_tests.gd` REQ-209；`tests/web/stages.test.mjs`（B04、C04） | 長橋場景：守城 A05、B04、死守 E01，進攻 C04，遠征第六、七站；守軍在橋頭岸上，敵軍過橋；河水流動，有河水聲，雪地有風聲 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
+| PG-REQ-210 | `tests/arena_tests.gd` REQ-210 | 撞落河：長橋上貼橋邊的小兵被騎兵衝鋒或旋風掃中，即翻過石欄落水陣亡；巨漢、主帥及岸上士兵不受影響；只在長橋生效 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

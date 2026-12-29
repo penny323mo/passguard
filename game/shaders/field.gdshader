@@ -25,7 +25,13 @@ void fragment() {
 		s *= 1.0 - 0.30 * side * smoothstep(0.50, 0.72, run) * smoothstep(0.35, 0.60, big); float foot = side * (1.0 - smoothstep(0.05, 0.60, wp.y + (mid - 0.5) * 0.7)); s = mix(s, g * vec3(0.78, 0.78, 0.56), foot * 0.55);
 		float li = smoothstep(0.50, 0.66, mid * 0.65 + big * 0.35 + up * 0.05) * (0.30 + 0.50 * up); s = mix(s, g * vec3(1.08, 1.08, 0.84), li * 0.8); l = mix(l, s, aged * (1.0 - 0.7 * roof) * (1.0 - leaf));
 	}
-	if (stream > 0.0) { // the painted river runs: light slides along it and breaks on the stones
+	if (stream > 1.5) { // the deep river under the bridge: long swells, glints on the crests, white water where the piers part it
+		float s = smoothstep(2.9, 3.4, abs(wp.x)) * smoothstep(-3.6, -4.6, wp.z) * smoothstep(1.15, 1.75, l.b / (l.r + 0.004)); vec2 v = wp.xz * vec2(0.13, 0.42);
+		float a1 = texture(noise, v + vec2(-TIME * 0.030, TIME * 0.006)).r, a2 = texture(noise, v * 2.3 + vec2(-TIME * 0.062, -TIME * 0.011)).r, slow = texture(noise, wp.xz * 0.05 + vec2(-TIME * 0.012, 0.0)).r; float swell = a1 * 0.6 + a2 * 0.4;
+		l = mix(l, l * mix(0.62, 1.30, smoothstep(0.30, 0.68, swell)) * vec3(1.0, 0.98, 0.94), s); l += s * vec3(0.13, 0.16, 0.165) * smoothstep(0.57, 0.66, swell) * smoothstep(0.35, 0.60, slow);
+		l = mix(l, dot(l, vec3(0.3, 0.6, 0.1)) * vec3(0.84, 1.04, 1.06), s * 0.55);
+		float pier = 1.0 - smoothstep(0.0, 0.9, abs(mod(-wp.z - 6.55 + 2.3, 4.6) - 2.3)); float lap = 1.0 - smoothstep(0.0, 1.0, abs(abs(wp.x) - 4.3)); l += s * pier * lap * vec3(0.15, 0.17, 0.17) * smoothstep(0.46, 0.62, a2 * 0.7 + a1 * 0.3);
+	} else if (stream > 0.0) { // the painted river runs: light slides along it and breaks on the stones
 		float s = stream * (1.0 - smoothstep(0.62, 0.92, abs(wp.z + 11.0))) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
 		float a1 = texture(noise, vec2(wp.x * 0.16 - TIME * 0.045, wp.z * 0.62)).r, a2 = texture(noise, vec2(wp.x * 0.37 - TIME * 0.085, wp.z * 1.15 + 0.4)).r, slow = texture(noise, vec2(wp.x * 0.07 - TIME * 0.02, wp.z * 0.2)).r;
 		float crest = smoothstep(0.53, 0.66, a1 * 0.55 + a2 * 0.45); l = mix(l, l * vec3(0.85, 1.05, 1.10) + vec3(0.012, 0.022, 0.026) * smoothstep(0.35, 0.7, slow), s); l += s * crest * vec3(0.10, 0.125, 0.13);

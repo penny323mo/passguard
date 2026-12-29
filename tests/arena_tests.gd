@@ -47,6 +47,18 @@ func run() -> void:
 	var won_: int = app.save.body.realm_won.size(); a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); a._result(); ok("REQ-195-pays-and-offers", a.prize == 60 and app.save.body.reign.offer.size() == 3 and app.save.body.realm_won.size() == won_)
 	app.go_reign(); app.reign_take(2); ok("REQ-195-taken", app.save.body.reign.gifts.size() == 1); app.save.body.reign.end = "won"; app.go_reign(); app.reign_close(); ok("REQ-195-closed", not app.save.body.has("reign") and app.save.body.reigns == 1)
 	app.go_realm("boom", "", "snow"); ok("REQ-204-the-snow-opens", app.env.scene == "snow" and app.arena.rings.size() == 4 and app.env.rain.visible and not app.sfx.raining); app.go_realm("boom", "", "vale"); ok("REQ-204-and-no-snow-elsewhere", not app.env.rain.visible)
+	app.go_title(); app.start_stage("B04"); var bs: Sim = app.b.sim; ok("REQ-209-a-bridge", app.env.scene == "bridge" and bs.brink)
+	for i in 40: app.b.step()
+	bs.events.clear(); var k0 := bs.kills; var edge: int = bs.spawn(Sim.Kind.AXE, true, -1.6, 8.0, -1, 0); var middle: int = bs.spawn(Sim.Kind.AXE, true, 0.0, 8.0, -1, 0); var big: int = bs.spawn(Sim.Kind.GIANT, true, 1.8, 8.0, -1, 0); var ashore: int = bs.spawn(Sim.Kind.AXE, true, -1.6, 4.0, -1, 0)
+	bs.cmd_tornado(0); bs.cmd_tornado(2); bs.cmd_tornado(3); bs.cmd_tornado(4)
+	var splashes := 0
+	for i in 160:
+		bs.step()
+		for e: Array in bs.events: splashes += int(e[0] == Sim.Ev.PLUNGE and absf(e[1]) > 3.0)
+		bs.events.clear()
+	ok("REQ-210-over-the-edge", bs.sunk[edge] == 1 and not bs.alive[edge] and splashes == 1 and bs.kills > k0); ok("REQ-210-the-middle-and-the-big-stand", bs.sunk[middle] == 0 and bs.sunk[big] == 0 and bs.alive[big] == 1); ok("REQ-210-not-on-land", bs.sunk[ashore] == 0)
+	app.go_title(); app.start_stage("B05"); ok("REQ-210-only-on-the-bridge", not app.b.sim.brink)
+	var low: Vector4 = CrowdR3.below(Vector3(0, 12, 0), Vector3(4, -4, -8)); ok("REQ-210-seen-under-water", is_equal_approx(low.x, 3.0) and is_equal_approx(low.w, 0.75))
 	app.go_title(); app.start_stage("C03"); ok("REQ-207-winter-on-the-road", app.env.scene == "pine" and app.env.rain.visible and app.env.mood != "rain" and BattleEnv.fit("pine", "rain") == "day" and BattleEnv.fit("forest", "rain") == "rain")
 	for w: String in ["huo", "yue", "su"]:
 		app.b.sim.events.clear(); if w == "huo": app.b.sim.cmd_mend(true, 0.1)
