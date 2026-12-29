@@ -10,7 +10,7 @@ func _ready() -> void:
 	hud = RealmHud.new(self); app.layer.add_child(hud); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
-	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
+	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
 func _exit_tree() -> void: app.crowd.far_from = 7.0; if hud: hud.queue_free()
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
@@ -22,7 +22,9 @@ func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 	g.free(); n.scale = Vector3.ONE * 1.25; return n
 
 func _process(dt: float) -> void:
-	dt = minf(dt, 0.1); var run := at != At.PAUSE; var n := 0; var rate := float(speed if held < 0 and not horn else 1) * (0.35 if at == At.OVER and over < 1.2 else 1.0)
+	var hd := Platform.hides()
+	if (dt > 1.0 or hd != hides) and not app.arg.has("tour"): pause() # the page was asleep or hidden
+	hides = hd; _pace(dt); dt = minf(dt, 0.1); var run := at != At.PAUSE; var n := 0; var rate := float(speed if held < 0 and not horn else 1) * (0.35 if at == At.OVER and over < 1.2 else 1.0)
 	if run:
 		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
@@ -38,7 +40,13 @@ func _process(dt: float) -> void:
 		snap += dt; if snap > 8.0: keep()
 	elif at == At.OVER:
 		over += dt; if over > 3.0 and over - dt <= 3.0: _result()
-var clash := 0.0; var walk := 0.0
+var hides := Platform.hides(); var ages := PackedFloat32Array(); var span := 0.0
+func _pace(dt: float) -> void: ## once a second the usual frame decides whether the 3D view must give up pixels, as in the other modes
+	if at != At.PLAY: ages.clear(); span = 0.0; return
+	ages.append(dt * 1000.0); span += dt
+	if span < 1.0: return
+	ages.sort(); var mid := ages[ages.size() / 2]; app._adapt(1000.0 / maxf(1.0, mid) if ages.size() > 5 else 60.0, absf(mid - 33.3) < 0.9 and ages[int(ages.size() * 0.95)] < 37.0); ages.clear(); span = 0.0
+var walk := 0.0
 func _noise() -> void:
 	var men := 0; walk = 0.0
 	if at == At.PLAY: for i in r.n: if r.alive[i]: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)

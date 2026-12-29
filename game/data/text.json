@@ -67,7 +67,7 @@
   "realm": "爭霸",
   "r_new": "新", "r_how": "攻破敵方主城，或守住三個據點一百秒",
   "r_foe_rush": "狼騎", "r_foe_rush_d": "早早來攻，專劫村民", "r_foe_wall": "鐵壁", "r_foe_wall_d": "箭樓固守，弓手成陣", "r_foe_boom": "富國", "r_foe_boom_d": "先聚財，後以大軍壓境",
-  "r_learn_0": "按「村民」，多一隊人手採集", "r_learn_1": "拖槍兵到圓圈，佔領據點", "r_learn_2": "儲夠糧食和金，按「升級」",
+  "r_learn_0": "按「村民」，多一隊人手採集", "r_learn_1": "拖槍兵到最近的圓圈，佔領據點", "r_learn_2": "儲夠糧食和金，按「升級」",
   "realm_sub": "採集、升級、佔點、攻城",
   "r_peasant": "村民", "r_light": "槍兵", "r_archer": "弓手", "r_lancer": "騎兵", "r_guard": "盾兵", "r_catapult": "投石砲", "r_giant": "巨漢",
   "r_peasant_d": "採集資源，不會作戰", "r_light_d": "剋騎兵，怕弓手", "r_archer_d": "剋槍兵，怕騎兵", "r_lancer_d": "剋弓手及村民，怕槍兵", "r_guard_d": "擋箭，怕投石", "r_catapult_d": "攻城最快，怕騎兵近身", "r_giant_d": "橫掃步兵，拆牆有力",

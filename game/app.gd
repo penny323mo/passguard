@@ -121,6 +121,7 @@ func go_realms() -> void: _menu(); get_viewport().disable_3d = true; menus.realm
 func go_realm(foe := "boom", from := "") -> void:
 	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe)
 	if r == null: go_title(); return
+	if from == "" and not save.body.get("realm_seen", false): r.brain.next = 25.0 # in the first war of all the other side starts late, so that there is time to look round
 	_menu(); show_bot = null; low = 0.0; menus.close(); arena = Arena.new(self, r); add_child(arena)
 static func _realm_conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json"))
 # ------------------------------------------------------------ battle
@@ -204,7 +205,9 @@ func _notification(w: int) -> void:
 func _process(dt: float) -> void:
 	if b == null: return
 	_pace(dt)
-	if arena: return
+	if arena:
+		if arg.has("probe"): Platform.probe(JSON.stringify(_probe_realm()))
+		return
 	if arg.has("probe"): Platform.probe(JSON.stringify(_probe()))
 	var hd := Platform.hides()
 	if (dt > 1.0 and at == At.BATTLE or hd != hides) and not arg.has("tour"): pause_battle() # the page was asleep or hidden
@@ -254,7 +257,9 @@ func _process(dt: float) -> void:
 var awake := 3.0; var fast := false ## fast: a screen above 60 Hz, where drawing every refresh only makes heat
 func _pace(dt: float) -> void:
 	awake = maxf(0.0, awake - dt); var cap := 62 if fast else 0
-	if awake <= 0.0 and not arg.has("tour"):
+	if arena:
+		if arena.at == Arena.At.PAUSE and awake <= 0.0: cap = 15
+	elif awake <= 0.0 and not arg.has("tour"):
 		if at == At.PAUSE: cap = 15
 		elif at == At.MENU or at == At.OVER and over_t <= 0.0: cap = 30
 	if Engine.max_fps != cap: Engine.max_fps = cap
@@ -415,6 +420,14 @@ func _play_card(p: Vector2) -> void:
 		Platform.vibrate(15)
 	hud.drop_card(u)
 
+func _probe_realm() -> Dictionary: # the strategy mode, for the browser test
+	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
+	var r := arena.r; var h := arena.hud
+	var o := {"screen": "REALM_" + Arena.At.keys()[arena.at], "clock": snappedf(r.clock(), 0.01), "stock": r.side[0].stock, "age": r.side[0].age, "marks": r.side[0].marks, "army": r.count(0), "waiting": r.waiting(0), "sites": r.sites.map(func(z: Dictionary) -> int: return z.own), "lesson": h.taught, "held": arena.held, "choosing": h.choosing, "buttons": {}}
+	o.cards = range(7).map(func(i: int) -> Array: return f.call(h.card(i).get_center())); o.rise = f.call(h.medal(false).get_center()); o.horn = f.call(h.medal(true).get_center()); o.pause = f.call(h.btn.get_global_rect().get_center()); o.rings = r.sites.map(func(z: Dictionary) -> Array: return f.call(h.spot(z.x, z.d))); o.men = {}
+	for i in r.squads.size(): if not r.squads[i].dead and r.squads[i].side == 0: var c: Vector2 = r.centre(i); o.men[str(i)] = [Realm.kind_name(r.squads[i].kind)] + f.call(h.spot(c.x, c.y))
+	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): o.buttons[n.t] = f.call(n.get_global_rect().get_center())
+	return o
 func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch
 	var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [p.x / vs.x, p.y / vs.y]
 	var o := {"screen": At.keys()[at], "clock": snappedf(b.clock(), 0.01), "kills": b.sim.kills, "gate": b.sim.gate_hp, "out": Battle.Out.keys()[b.out], "grab": held >= 0 or hud != null and hud.sel >= 0, "charge": snappedf(b.charge, 0.01), "labour": snappedf(b.labour, 0.01), "works": b.sim.works.size(), "offer": b.offer, "boss": b.boss, "boons": b.boons, "gold": int(war.s.gold), "held_cities": war.s.held.keys(), "lead": war.s.lead, "skill": f.call(hud.skill_box().get_center()) if hud else [0, 0], "hand": b.hand.map(func(h: Dictionary) -> String: return h.card), "squads": {}, "cells": [], "buttons": {}, "power": snappedf((b as Siege).power, 0.1) if b is Siege else 0.0, "lanes": range(5).map(func(c: int) -> Array: return f.call(cam.unproject_position(Vector3(c - 2.0, 0, -6.0)))) if b is Siege else []}

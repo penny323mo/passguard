@@ -22,7 +22,7 @@ func _teach() -> void:
 func _show_lesson() -> void: ## a ring of light round what the lesson is about
 	if taught > 2 or choosing: return
 	var c := card(0).get_center(); var rr := card(0).size.x * 0.62
-	if taught == 1: var z: Dictionary = r.sites[1]; c = spot(z.x, z.d); rr = 150.0 * k
+	if taught == 1: var z: Dictionary = r.sites[2]; c = spot(z.x, z.d); rr = 150.0 * k
 	elif taught == 2: c = medal(false).get_center(); rr = 100.0 * k; if r.lacks(0, r.R.ages[0].cost) != "": return
 	draw_arc(c, rr * (1.0 + 0.07 * sin(t * 5.0)), 0, TAU, 48, Color(1.0, 0.86, 0.45, 0.9), 9.0 * k, true)
 func pressed(s: String) -> void: down = s
