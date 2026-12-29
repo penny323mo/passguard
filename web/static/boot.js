@@ -15,18 +15,41 @@ const PG = window.PG = (() => {
   const meta = () => caches.open(P + 'meta');
   const active = async () => { try { const r = await (await meta()).match(base + '__active'); return r ? r.text() : null; } catch { return null; } };
   const latest = async () => { const r = await fetch('version.json', { cache: 'no-store' }); if (!r.ok) throw Error('version ' + r.status); return r.json(); };
+  const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', wasm: 'application/wasm', png: 'image/png', webmanifest: 'application/manifest+json' };
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  // What the installed version already holds is not fetched again: whole files with the same hash, and the unchanged parts of the package.
+  async function held(v) {
+    try { const n = await active(); if (!n || n === v.version) return null; const c = await caches.open(P + n), l = await c.match(base + '__files'); return l ? { c, files: await l.json() } : null; } catch { return null; }
+  }
+  async function reuse(f, old, count) { // the bytes of f, or null when it has to be fetched whole; the caller checks the hash either way
+    const o = old && old.files.find(x => x.path === f.path), r = o && await old.c.match(base + f.path); if (!r) return null;
+    if (o.sha256 === f.sha256) { count(f.size, 0); return r.arrayBuffer(); }
+    if (!o.parts || !f.parts) return null;
+    const was = await r.blob(), at = new Map(), out = [], need = []; let p = 0; for (const [n, h] of o.parts) { at.set(h, [p, n]); p += n; } p = 0;
+    for (const [n, h] of f.parts) { const k = at.get(h), l = need[need.length - 1]; if (k && k[1] === n) out.push(was.slice(k[0], k[0] + n)); else if (l && l.to === p) l.to += n; else { need.push({ from: p, to: p + n, i: out.length }); out.push(null); } p += n; }
+    const miss = need.reduce((s, x) => s + x.to - x.from, 0); if (p !== f.size || miss > f.size * 0.6) return null;
+    count(f.size - miss, 0);
+    for (const x of need) {
+      const g = await fetch(f.path + '?v=' + v_(f), { cache: 'no-store', headers: { Range: `bytes=${x.from}-${x.to - 1}` } }); if (g.status !== 206 || g.headers.get('Content-Encoding') || !(g.headers.get('Content-Range') || '').endsWith('/' + f.size)) throw Error('no ranges');
+      const b = await g.arrayBuffer(); if (b.byteLength !== x.to - x.from) throw Error('short range'); out[x.i] = b; count(b.byteLength, b.byteLength);
+    }
+    return new Blob(out).arrayBuffer();
+  }
+  const v_ = f => f.sha256.slice(0, 12);
   async function install(v, onProgress) {
-    const c = await caches.open(P + v.version); let done = 0; const total = v.files.reduce((s, f) => s + f.size, 0); log.download_bytes = 0;
+    const old = await held(v); const c = await caches.open(P + v.version); let done = 0; const total = v.files.reduce((s, f) => s + f.size, 0); log.download_bytes = 0;
     for (const f of v.files) {
       if (await c.match(base + f.path)) { done += f.size; onProgress(done / total); continue; }
-      const r = await fetch(f.path + '?v=' + v.version, { cache: 'no-store' }); if (!r.ok) throw Error(f.path + ' ' + r.status);
+      const from = done; let had = null; try { had = await reuse(f, old, (n, got) => { done += n; log.download_bytes += got; onProgress(done / total); }); if (had && hex(await crypto.subtle.digest('SHA-256', had)) !== f.sha256) had = null; } catch (e) { had = null; console.warn('fetching whole', f.path, e.message); }
+      if (had) { await c.put(base + f.path, new Response(had, { headers: { 'Content-Type': TYPE[f.path.split('.').pop()] || 'application/octet-stream' } })); done = from + f.size; continue; }
+      done = from; const r = await fetch(f.path + '?v=' + v.version, { cache: 'no-store' }); if (!r.ok) throw Error(f.path + ' ' + r.status);
       const rd = r.body.getReader(), parts = [];
       for (;;) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); done += value.length; log.download_bytes += value.length; onProgress(done / total); }
       const buf = await new Blob(parts).arrayBuffer();
       if (hex(await crypto.subtle.digest('SHA-256', buf)) !== f.sha256) throw Error('檔案不完整 ' + f.path);
       await c.put(base + f.path, new Response(buf, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }));
     }
+    await c.put(base + '__files', new Response(JSON.stringify(v.files)));
     await (await meta()).put(base + '__active', new Response(v.version));
     for (const k of await caches.keys()) if (k.startsWith(P) && k !== P + 'meta' && k !== P + v.version) await caches.delete(k);
   }
