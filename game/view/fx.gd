@@ -201,6 +201,11 @@ func event(e: Array) -> void:
 		Sim.Ev.DREAD: # dread: a dark breath out of the ground round every man it holds
 			lamp(p + Vector3(0, 0.5, 0), Color(1.0, 0.06, 0.03), 1.8, 1.8, 0.7); lay(p, 0.8, 0.7, 1.5, Color(0.80, 0.05, 0.02, 0.55), GLOW, 1.0)
 			for i in 4: var a := rng.randf() * TAU; add(p + Vector3(cos(a) * 0.22, 0.15 + 0.2 * i, sin(a) * 0.22), Vector3(cos(a) * 0.15, 0.7, sin(a) * 0.15), rng.randf_range(0.7, 1.2), 0.35, 0.95, Color(0.13, 0.05, 0.06, 0.55), SMOKE)
+		Sim.Ev.SPOIL: # carried off, or lost in the dust
+			dust(p, 7, 1.1)
+			if e[3] == 1:
+				lamp(p + Vector3(0, 0.6, 0), Color(1.0, 0.72, 0.30), 2.2, 2.4, 0.7); lay(p, 0.8, 0.8, 1.9, Color(1.0, 0.70, 0.28, 0.55), GLOW, 1.0)
+				for i in 14: var a := rng.randf() * TAU; add(p + Vector3(cos(a) * 0.3, 0.15, sin(a) * 0.3), Vector3(cos(a) * 0.5, rng.randf_range(1.2, 2.6), sin(a) * 0.5), rng.randf_range(0.5, 1.0), 0.15, 0.03, Color(1.0, 0.80, 0.40, 1.0), MOTE, 1.0)
 		Sim.Ev.THROW: dust(p, 6, 0.9)
 		Sim.Ev.BUILD: dust(p, 10, 1.1); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.34, 0.4, 1.7, Color(0.95, 0.85, 0.62, 0.7), SHOCK, 0.2, 0.0, true)
 		Sim.Ev.BREAK:

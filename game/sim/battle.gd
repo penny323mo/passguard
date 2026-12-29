@@ -44,7 +44,7 @@ func waves_left() -> int: return stage.waves.size() - next_wave
 func step() -> void:
 	if out != Out.RUN or not offer.is_empty(): return
 	_lead(); if builds(): labour = minf(float(sim.cfg.works.most), labour + DT / float(sim.cfg.works.time))
-	_waves(); _boss(); sim.step(); _relics(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	_waves(); _boss(); sim.step(); _spoils(); _relics(); _drops(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE:
 			leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
@@ -86,6 +86,40 @@ func _boss() -> void:
 	boss.t -= DT
 	if not boss.thrown and boss.t <= FLIGHT: boss.thrown = true; for c: int in boss.cells: sim.cmd_rocks(c)
 	if boss.t <= -0.2: boss.cells = []; boss.next = clock() + 7.5 - 1.2 * boss.phase
+
+# ---------------------------------------------------------------- supplies lost on the road: whoever stands by them long enough, with no enemy at hand, has them (PG-REQ-166)
+var spoil := {}; var spoils := 0; var next_spoil := -1.0; var taken := 0 ## spoil: {kind, x, d, left, held, met}
+func _spoils() -> void:
+	var P: Dictionary = sim.cfg.spoil
+	if next_spoil < 0.0: next_spoil = float(P.first)
+	if spoil.is_empty():
+		if clock() < next_spoil or not attack() and waves_left() == 0: return
+		var h := absi(hash([int(stage.seed), spoils, "spoil"])); spoils += 1
+		spoil = {"kind": _worth(h >> 8), "x": float(h % 5) - 2.0, "d": 4.0 + float((h >> 4) % 3) if not attack() else 3.6 + 0.8 * float((h >> 4) % 3), "left": float(P.life), "held": 0.0, "met": false}; events.append({"type": "spoil", "kind": spoil.kind}); return
+	var ours := false; var theirs := false; var r2 := float(P.reach) ** 2
+	for i in sim.n:
+		if not sim.alive[i] or sim.st[i] == Sim.St.LIFT or sim.st[i] == Sim.St.CHARGE or (sim.x[i] - spoil.x) ** 2 + (sim.d[i] - spoil.d) ** 2 > r2: continue
+		if bool(sim.foe[i]) == attack(): ours = true
+		else: theirs = true
+	spoil.met = ours and theirs
+	if ours and not theirs: spoil.held += DT
+	elif not ours: spoil.held = maxf(0.0, spoil.held - DT); spoil.left -= DT # it is not lost while somebody fights for it
+	if spoil.held >= float(P.pass if attack() else P.hold): _take(spoil.kind); events.append({"type": "taken", "kind": spoil.kind}); sim.events.append([Sim.Ev.SPOIL, spoil.x, spoil.d, 1]); taken += 1; spoil = {}; next_spoil = clock() + float(P.every)
+	elif spoil.left <= 0.0: sim.events.append([Sim.Ev.SPOIL, spoil.x, spoil.d, 0]); spoil = {}; next_spoil = clock() + float(P.every) * 0.5
+func _worth(h: int) -> String: # never something of no use
+	if attack(): return "flag" if h % 2 and not army.is_empty() and charge < 0.8 else "grain"
+	var l := ["chest", "chest"]
+	if sim.gate_hp < int(stage.gate): l += ["grain", "grain"]
+	if not army.is_empty() and charge < 0.8: l.append("flag")
+	return l[h % l.size()]
+func _take(k: String) -> void:
+	var P: Dictionary = sim.cfg.spoil
+	match k:
+		"flag": charge = minf(1.0, charge + float(P.charge))
+		"grain":
+			if attack(): set("power", minf(10.0, float(get("power")) + float(P.power))) # the attacker's orders: siege.gd
+			else: sim.gate_hp = mini(maxi(int(stage.gate), sim.gate_hp), sim.gate_hp + 1)
+		"chest": var l: Array = stage.waves.filter(func(w: Dictionary) -> bool: return w.has("card")).map(func(w: Dictionary) -> String: return w.card); if not l.is_empty(): _deal(l[absi(hash([int(stage.seed), spoils])) % l.size()], Vector2(spoil.x, spoil.d), "spoil")
 
 func _drops() -> void:
 	## A card appears where its squad fell. If the squad is still there at the due time, or slipped past, it comes anyway, once.
@@ -167,6 +201,9 @@ func discard(uid: int) -> bool:
 func lift(q: int) -> bool:
 	if out != Out.RUN or not sim.cmd_lift(q): return false
 	log.append([sim.tick, "lift", q]); return true
+func recall(q: int) -> bool:
+	if out != Out.RUN or q < 0 or q >= sim.squads.size() or sim.squads[q].dead or not Sim.out_now(sim.squads[q]): return false
+	sim.cmd_recall(q); log.append([sim.tick, "recall", q]); return true
 func drag(q: int, x: float, d: float) -> void: sim.cmd_drag(q, x, d); log.append([sim.tick, "drag", q, x, d])
 func drop(q: int, x: float, d: float) -> int: log.append([sim.tick, "drop", q, x, d]); return sim.cmd_drop(q, x, d)
 func apply(c: Array) -> void:
@@ -176,6 +213,7 @@ func apply(c: Array) -> void:
 		"lift": lift(c[2])
 		"drag": drag(c[2], c[3], c[4])
 		"drop": drop(c[2], c[3], c[4])
+		"recall": recall(int(c[2]))
 		"cast": cast(c[2])
 		"build": build(c[2], c[3])
 		"way": promote(int(c[2]), bool(c[3]))

@@ -40,6 +40,7 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 | 風聲及夜蟲（`air.wav`、`night.wav`） | 程式合成，沒有使用錄音（`orchestra.py air`） | 自製 |
 | 重擊、橫掃、電、火、冰、奧術各兩個變化（`slam1.wav` 等 12 個） | 與原有音效相同的 VSCO 2 CE 及 Wikimedia Commons 錄音重新混合（`orchestra.py blows`） | 與原有音效相同 |
 | 群眾錄音（v1.5.14 起的廝殺底聲、歡呼、首領低吼） | Wikimedia Commons：360703 eguobyte large-crowd-medium-distance-stereo（CC0）、211146 unfa another-crowd（CC0）、Festival concert people crowd（Public domain）；由 `orchestra.py crowd` 混音，低吼的喉音為合成 | 見左欄 |
+| 路上物資（`spoil_grain.glb`、`spoil_chest.glb`、`spoil_flag.glb`、`spoil_chest.png`） | `tools/pipeline/spoils.py`（Blender） | 自製；材質為 Poly Haven（CC0） |
 | 工事模型及圖（`stakes.glb`、`oil.png`、`pit.png`、`work_*.png`，v1.5.14 起） | `tools/pipeline/works.py`（Blender） | 自製；材質為 Poly Haven（CC0） |
 | 進化圖示（`way_*.png`，v1.5.14 起） | `tools/pipeline/ways.py`（Blender） | 自製；材質為 Poly Haven（CC0） |
 | 地形圖（`soil_*.png`，v1.5.14 起） | `tools/pipeline/soils.py`（Blender） | 自製；材質為 Poly Haven（CC0） |

@@ -164,7 +164,7 @@ func _finish() -> void:
 	if not b.stage.has("endless"): gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
 	if not arg.has("tour"): _store()
 func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
-const RULES := "2" ## raise when battle code changes in a way that would alter an old replay
+const RULES := "3" ## raise when battle code changes in a way that would alter an old replay
 var paces := PackedFloat32Array(); var fine := 1.0 ## drawn frames in each second of this battle, and the fewest pixels it fell back to
 func mean_pace() -> float:
 	var sum := 0.0; for v in paces: sum += v
@@ -217,7 +217,7 @@ func _process(dt: float) -> void:
 		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
-	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); litter.refresh(b.sim, vdt); fx.breathe(env, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.danger(b.boss.get("cells", []), b.sim, clampf(1.0 - float(b.boss.get("t", 0.0)) / Battle.WARN, 0.0, 1.0)); machines.refresh(b.sim, a, vdt)
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); litter.refresh(b.sim, vdt); fx.breathe(env, vdt); machines.prize(b.spoil, float(b.sim.cfg.spoil.pass if b is Siege else b.sim.cfg.spoil.hold), vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.danger(b.boss.get("cells", []), b.sim, clampf(1.0 - float(b.boss.get("t", 0.0)) / Battle.WARN, 0.0, 1.0)); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
 		fx.breach(DOOR); sfx.play("breach"); jolt = 1.0
 	if env.sky_tick(vdt, opt.flash) and not sfx.muted: sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
@@ -290,6 +290,8 @@ func _step() -> void:
 			elif e.type == "danger":
 				for c: int in b.boss.cells: fx.lamp(Vector3(b.sim.cell_x(c), 0.7, -b.sim.cell_d(c)), Color(1.0, 0.12, 0.04), 1.0, 5.0, Battle.WARN * 1.3, 0.55)
 				sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
+			elif e.type == "spoil": sfx.play("pick", 4.0); hud.say(Tx.t(("own_" if b is Siege else "") + "spoil_" + e.kind), 2.6)
+			elif e.type == "taken": sfx.play("merge", 1.0); Platform.vibrate(25); hud.say(Tx.t(("own_" if b is Siege else "") + "taken_" + e.kind), 1.8)
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)
 			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")
 			hud.event(e)
@@ -317,6 +319,7 @@ func _tell(c: int) -> void:
 	told = c; if c >= 0 and b.sim.bonded and b.sim.soil[c] > 0: hud.complain(Tx.t("soil_" + Battle.SOIL[b.sim.soil[c]]))
 func _lit(c: int, state := 0.0) -> void: env.grid_mat.set_shader_parameter("lit", Vector4(c % 5, c / 5, state, 0) if c >= 0 else Vector4(-1, -1, 0, 0))
 func _let_go() -> void:
+	machines.sally(Vector2.ZERO, false, false)
 	if held >= 0: var o: int = b.sim.squads[held].origin; b.drop(held, b.sim.cell_x(o), b.sim.cell_d(o)); held = -1
 	casting = false; laying = false; machines.plan(0, -1, false)
 	if hud: hud.sel = -1; hud.hover = -1; hud.hold = 0.0
@@ -343,13 +346,15 @@ func _unhandled_input(e: InputEvent) -> void:
 			var u := hud.card_at(e.position)
 			if u >= 0: hud.sel = u; hud.hold = 0.0; hud.sel_at = e.position; grab = e.position; sfx.play("pick"); return
 			var g := ground(e.position); var q := b.sim.friend_squad_near(g.x, g.y)
+			var o := _outside(g, q); if at == At.BATTLE and o >= 0 and b.recall(o): sfx.play("tap"); hud.complain(Tx.t("sally_back")); return
 			if at == At.BATTLE and q >= 0 and b.lift(q): held = q; sfx.play("pick"); _hover_squad(g)
 		elif laying: _lay(e.position)
 		elif casting: casting = false; machines.aim(-1); cast(_aim_lane(e.position))
 		elif hud.sel >= 0: _play_card(e.position)
 		elif held >= 0:
-			var g := ground(e.position); var r := b.drop(held, g.x, g.y); held = -1; _lit(-1)
-			if r == 0 and b.sim.cell_at(g.x, g.y) < 0: hud.complain(Tx.t("why_move"))
+			var g := ground(e.position); var no := b.sim.why_not_sally(held, g.x, g.y); var r := b.drop(held, g.x, g.y); held = -1; _lit(-1); machines.sally(g, false, false)
+			if r == 0 and b.sim.cell_at(g.x, g.y) < 0: sfx.play("deny"); hud.complain(Tx.t("why_" + no))
+			elif r == 4: Platform.vibrate(25); hud.complain(Tx.t("sally_go"))
 	elif e is InputEventScreenDrag:
 		if laying: _plan(e.position)
 		elif casting: machines.aim(_aim_lane(e.position))
@@ -369,7 +374,11 @@ func cast(col: int) -> void: if b.cast(col): hud.say(Tx.t("skill_" + b.army.lead
 func _hover_squad(g: Vector2) -> void:
 	var c := b.sim.cell_at(g.x, g.y); var st := 0.0
 	if c >= 0: var o := b.sim.squad_at(c, held); st = 1.0 if o >= 0 and b.sim.squads[o].kind == b.sim.squads[held].kind and b.sim.squads[o].tier == 1 and b.sim.squads[held].tier == 1 and b.sim.squads[o].kind in [Sim.Kind.ARCHER, Sim.Kind.GUARD] else 0.0
-	_lit(c, st); _tell(c)
+	_lit(c, st); _tell(c); machines.sally(g, b.sim.why_not_sally(held, g.x, g.y) == "", c < 0 and g.y > 2.0)
+func _outside(g: Vector2, q: int) -> int: # a touch on the squad that is out, or on its empty cell, calls it home
+	var o := b.sim.sallied(); if o < 0 or o == q: return o
+	for i: int in b.sim.squads[o].m: if b.sim.alive[i] and absf(b.sim.x[i] - g.x) < 0.45 and absf(b.sim.d[i] - g.y - 0.2) < 0.6: return o
+	return -1
 func _target(p: Vector2) -> Vector2i: # cell and column under the card; the column cards reach the whole field
 	var g := ground(p + Vector2(0, -40)); return Vector2i(b.sim.cell_at(g.x, g.y), clampi(int(floor(g.x + 2.5)), 0, 4) if absf(g.x) < 2.9 and g.y > -0.3 else -1)
 func _hover_card(p: Vector2) -> void:

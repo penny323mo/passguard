@@ -190,7 +190,7 @@ func _init() -> void:
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	_works(); _ground(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+	_works(); _ground(); _sally(); _supplies(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 ## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
 func _works() -> void: # PG-REQ-141: what is built on the road
 	var K := Sim.Kind; var gone := [{"t": 170, "foes": [["light", 5, 1, 1]]}]
@@ -272,3 +272,30 @@ func _hours() -> void: # REQ-160: every stage has an hour that exists, and neigh
 	for r: String in ["A", "B", "C"]: for i in road.size(): var id: String = r + road[i].substr(1); good = good and BattleEnv.MOODS.has(BattleEnv.hour(id)); differ = differ and (i == 0 or BattleEnv.hour(id) != BattleEnv.hour(r + road[i - 1].substr(1)))
 	for q in range(-7, 7): good = good and BattleEnv.MOODS.has(BattleEnv.hour(Expedition.ID, q))
 	ok("REQ-160-hours", good and differ)
+
+const QUIET := [{"t": 0, "foes": [["light", 5, 1, 1]]}, {"t": 300, "foes": [["light", 5, 1, 1]], "card": "archer"}]
+func out(b: Battle, c: int, x: float, d: float) -> int: var q := b.sim.squad_at(c); return b.drop(q, x, d) if b.lift(q) else -1
+func mid(b: Battle, q: int) -> float: var l: Array = b.sim.squads[q].m.filter(func(i: int) -> bool: return b.sim.alive[i]); return l.reduce(func(a: float, i: int) -> float: return a + b.sim.d[i], 0.0) / maxi(1, l.size())
+func _sally() -> void: # PG-REQ-166: a squad leaves the gate to fight on the road
+	var K := Sim.Kind; var b := mk([["guard", "F3"], ["archer", "F1"], ["catapult", "R5"]], [], QUIET); var g := b.sim.squad_at(2)
+	var no := b.drop(b.sim.squad_at(9), 0.0, 5.0) if b.lift(b.sim.squad_at(9)) else -1; var r := out(b, 2, 0.0, 5.0); var second := out(b, 0, -2.0, 5.0)
+	ok("REQ-166-one-squad-goes-and-stones-stay", no == 0 and r == 4 and second == 0 and b.sim.sallied() == g, "%d %d %d" % [no, r, second])
+	run(b, 1.0); var way := mid(b, g); run(b, 1.5); ok("REQ-166-they-run-there", way > 2.0 and way < 4.9 and absf(mid(b, g) - 5.0) < 0.35, "%.2f %.2f" % [way, mid(b, g)])
+	ok("REQ-166-their-cell-is-kept", b.sim.squad_at(2) == g and not b.lift(g)); run(b, 9.0); ok("REQ-166-home-by-themselves", b.sim.sallied() < 0); run(b, 3.0); ok("REQ-166-back-in-the-cell", absf(mid(b, g) - 1.5) < 0.35, str(mid(b, g)))
+	ok("REQ-166-then-they-rest", out(b, 2, 0.0, 5.0) == 0 and b.sim.squads[g].rest > 0.0); run(b, 12.0); ok("REQ-166-and-go-again", out(b, 2, 0.0, 5.0) == 4); run(b, 1.0); ok("REQ-166-recalled", b.recall(g) and b.sim.sallied() < 0 and not b.recall(g))
+	b = mk([["guard", "F3"]], [], QUIET); var f := foe(b, K.LIGHT, 0.0, 6.4); out(b, 2, 0.0, 5.4); run(b, 9.0); ok("REQ-166-they-fight-out-there", not b.sim.alive[f] and b.sim.kills == 1)
+	b = mk([["guard", "F3"]], [], QUIET); f = foe(b, K.GIANT, 0.0, 6.4); out(b, 2, 0.0, 5.4); run(b, 6.0); var hurt_ := 0; for i in b.sim.n: hurt_ += int(not b.sim.foe[i] and b.sim.hp[i] < 95.0)
+	ok("REQ-166-and-are-fought", hurt_ > 0)
+	b = mk([["guard", "F3"], ["archer", "F2"]], [], QUIET); out(b, 2, 0.0, 5.0); run(b, 2.0); var c := Battle.thaw(b.freeze(), conf, {"A01": b.stage}); run(b, 8.0); var same := c != null; if same: run(c, 8.0); same = c.state_hash() == b.state_hash()
+	var again := mk([["guard", "F3"], ["archer", "F2"]], [], QUIET); var at := 0
+	while again.sim.tick < b.sim.tick:
+		while at < b.log.size() and int(b.log[at][0]) <= again.sim.tick: again.apply(b.log[at]); at += 1
+		again.step(); again.sim.events.clear()
+	ok("REQ-166-save-and-replay-agree", same and again.state_hash() == b.state_hash())
+func _supplies() -> void: # PG-REQ-167: something on the road worth going out for
+	var K := Sim.Kind; var b := mk([["guard", "F3"]], [], QUIET); run(b, 12.0); var none: bool = b.spoil.is_empty(); run(b, 2.0); ok("REQ-167-supplies-appear", none and not b.spoil.is_empty() and b.spoil.kind == "chest" and b.spoil.d >= 4.0 and b.spoil.d <= 6.0, str(b.spoil))
+	var had := b.dealt; var x: float = b.spoil.x; var d: float = b.spoil.d; out(b, 2, x, d); run(b, 0.6); var early := b.taken; run(b, 5.0); ok("REQ-167-stand-there-and-have-a-card", early == 0 and b.taken == 1 and b.dealt == had + 1 and b.spoil.is_empty())
+	b = mk([["guard", "F3"]], [], QUIET); run(b, 14.0); x = b.spoil.x; d = b.spoil.d; b.sim.gate_infinite = true; out(b, 2, x, d); foe(b, K.GIANT, x, d + 0.5); foe(b, K.GIANT, x + 0.2, d + 0.6); run(b, 4.0); ok("REQ-167-not-while-an-enemy-is-there", b.taken == 0 and (b.spoil.is_empty() or b.spoil.held < 1.6))
+	b = mk([], [], QUIET); run(b, 33.0); ok("REQ-167-left-alone-it-is-lost", b.taken == 0 and b.dealt == 0)
+	b = mk([], [], QUIET); b.sim.gate_hp = 3; b.spoil = {"kind": "grain", "x": 0.0, "d": 5.0}; b._take("grain"); var up := b.sim.gate_hp; b.sim.gate_hp = 5; b._take("grain"); ok("REQ-167-grain-mends-the-gate-no-further", up == 4 and b.sim.gate_hp == 5)
+	var s: Siege = Siege.make(conf, "C01", stages.C01.duplicate(true)); run(s, 13.5); var seen: bool = not s.spoil.is_empty() and s.spoil.kind == "grain"; s.power = 1.0; foe(s, K.AXE, s.spoil.x, s.spoil.d); run(s, 0.7); ok("REQ-167-attackers-win-orders", seen and s.taken == 1 and s.power > 5.0, "%.1f" % s.power)

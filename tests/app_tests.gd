@@ -112,7 +112,7 @@ func run() -> void:
 	var film: Image = load("res://assets/fx_sheet.png").get_image(); if film.is_compressed(): film.decompress()
 	var warm := func(px: int, py: int) -> bool: var dab := film.get_pixel(px, py); return dab.a > 0.5 and dab.r > dab.b + 0.2
 	ok("REQ-135-every-fire-reads-the-right-picture", film.get_size() == Vector2i(2048, 2560) and warm.call(64, Fx.FLAME_ROW + 100) and warm.call(8 * 256 - 128, 256 - 128 + 20) and FileAccess.get_file_as_string("res://shaders/torch.gdshader").contains("vec2(0.0, %d.0)" % Fx.FLAME_ROW) and FileAccess.get_file_as_string("res://shaders/fx.gdshaderinc").contains("flame ? %d.0" % Fx.FLAME_ROW))
-	_endings(app.conf); _commander(app); _uproar(app); _marks(app); _yard(app)
+	_endings(app.conf); _commander(app); _uproar(app); _marks(app); _yard(app); _raid(app)
 	print("TOTAL %d FAILED %d" % [total, fails]); app.queue_free(); await process_frame; quit(mini(fails, 100))
 func _endings(conf: Dictionary) -> void:
 	for fell: bool in [true, false]:
@@ -155,6 +155,16 @@ func _marks(app: Node) -> void: # REQ-140: what is about to be hit is shown on t
 	m.danger([], app.b.sim, 0.0); ok("REQ-140-cells-in-danger-glow-until-struck", right and m.cells.all(func(c: Node3D) -> bool: return not c.visible))
 	app.fx.P.clear(); app.fx.event([Sim.Ev.SWEEP, 0.0, 5.0, 0.8]); var arcs: Array = app.fx.P.filter(func(p: Array) -> bool: return p[7] == Fx.SLASH); ok("REQ-140-the-arc-follows-the-blow", arcs.size() == 2 and is_equal_approx(arcs[0][11], fposmod(PI * 1.5 + 0.8, TAU)))
 func _touch(app: Node, p: Vector2, down: bool) -> void: var e := InputEventScreenTouch.new(); e.pressed = down; e.position = p; app._unhandled_input(e)
+func _raid(app: Node) -> void: # REQ-166, 167: a squad is dragged out of the gate, and called home with a touch
+	app.start_stage("B01"); app.at = app.At.BATTLE; app._frame(); var s: Sim = app.b.sim; var q: int = s.mine.filter(func(k: int) -> bool: return s.squads[k].kind != Sim.Kind.CATAPULT)[0]
+	var from: Vector2 = app.cam.unproject_position(Vector3(s.cell_x(s.squads[q].cell), 0, -s.cell_d(s.squads[q].cell))); var to: Vector2 = app.cam.unproject_position(Vector3(0, 0, -4.6))
+	_touch(app, from, true); var m := InputEventScreenDrag.new(); m.position = to; app._unhandled_input(m); var shown: bool = app.held == q and app.machines.spot.visible; _touch(app, to, false)
+	ok("REQ-166-a-drag-sends-them-out", shown and s.sallied() == q and app.held < 0 and not app.machines.spot.visible and absf(s.squads[q].od - 4.6) < 0.2)
+	_touch(app, from, true); _touch(app, from, false); ok("REQ-166-a-touch-calls-them-home", s.sallied() < 0 and app.held < 0)
+	var seen := true
+	for k: String in ["grain", "chest", "flag"]: app.machines.prize({"kind": k, "x": 0.0, "d": 5.0, "left": 9.0, "held": 0.5, "met": false}, 1.6, 0.1); seen = seen and app.machines.prizes[k].visible and app.machines.prizes[k].get_child_count() >= 3 and app.machines.ring.visible
+	app.machines.prize({}, 1.6, 0.1); ok("REQ-167-supplies-are-seen-then-gone", seen and not app.machines.ring.visible and app.machines.prizes.values().all(func(n: Node3D) -> bool: return not n.visible))
+	app.start_stage("B01")
 func _yard(app: Node) -> void: # REQ-141: the engineers' medal under a finger
 	app.start_stage("B01"); app.at = app.At.BATTLE; app._frame(); var h: Hud = app.hud; h._place(); var c: Vector2 = h.works_box().get_center(); var was := h.work
 	_touch(app, c, true); _touch(app, c, false); ok("REQ-141-a-touch-changes-the-work", h.work == (was + 1) % 3 and app.b.sim.works.is_empty() and not app.laying); h.choose(0)
@@ -169,5 +179,5 @@ func _yard(app: Node) -> void: # REQ-141: the engineers' medal under a finger
 	ok("REQ-145-no-cell-throws-a-card-away", kept); ok("REQ-145-the-bin-does", h.tossing(h.bin().get_center())); h.over = 0.1; ok("REQ-145-not-in-passing", not h.tossing(h.bin().get_center())); h.sel = -1; h.over = 0.0
 	var q: int = app.b.sim.mine[0]; app.b.sim.squads[q].tier = 2; app.b.sim.cmd_reinforce(q); app.at = app.At.BATTLE; h.ripe = app.b.ripe(); ok("REQ-144-choices-apart", h.ripe == q and range(2).all(func(i: int) -> bool: return not h.way_box(i).intersects(h.works_box()) and not h.way_box(i).intersects(h.skill_box()) and range(3).all(func(k: int) -> bool: return not h.way_box(i).grow(-6).intersects(Rect2(h.slot(k) - Card.SIZE * h.cs * 0.5, Card.SIZE * h.cs)))))
 	_touch(app, h.way_box(1).get_center(), true); _touch(app, h.way_box(1).get_center(), false); ok("REQ-144-a-touch-chooses", int(app.b.sim.squads[q].get("way", 0)) in [Sim.Way.SWIFT, Sim.Way.WALL] and app.held < 0)
-	app.start_stage("B01"); app.menus.book(true); var said := []; texts(app.menus, said); var page := "\n".join(said); ok("REQ-146-the-book-tells-all", ["拒馬", "火油", "陷坑", "高台", "泉水", "碎石", "盾牆", "掩護", "共鳴", "火箭隊", "連弩隊", "陷陣隊", "鐵壁隊"].all(func(k: String) -> bool: return k in page)); app.menus.close()
+	app.start_stage("B01"); app.menus.book(true); var said := []; texts(app.menus, said); var page := "\n".join(said); ok("REQ-146-the-book-tells-all", ["突擊", "物資", "收兵", "拒馬", "火油", "陷坑", "高台", "泉水", "碎石", "盾牆", "掩護", "共鳴", "火箭隊", "連弩隊", "陷陣隊", "鐵壁隊"].all(func(k: String) -> bool: return k in page)); app.menus.close()
 	app.start_stage("C01"); ok("REQ-141-no-medal-when-attacking", app.hud.yard == null and not app.hud.works_box().has_area())

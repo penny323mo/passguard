@@ -18,6 +18,7 @@ func _init() -> void:
 		if k[0] == "iron": m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 3.5; m.albedo_texture = load("res://assets/env/rock_wall_08_diff_1k.jpg"); m.albedo_color = Color(0.36, 0.34, 0.34) # forged and rusted, not chromed
 		if k[0] != "iron": m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 2.2; m.albedo_texture = load("res://assets/env/%s.jpg" % ("dead_tree_trunk_diff" if k[0] != "stone" else "rock_wall_08_diff_1k")); m.albedo_color = k[1].lightened(0.45)
 		mats[k[0]] = m
+	for k: Array in [["burlap", Color(0.50, 0.40, 0.27), 40.0], ["cloth", Color(0.085, 0.145, 0.27), 26.0]]: var m := ShaderMaterial.new(); m.shader = load("res://shaders/weave.gdshader"); m.set_shader_parameter("dye", k[1]); m.set_shader_parameter("dirt", load("res://assets/env/rock_wall_08_diff_1k.jpg")); m.set_shader_parameter("fine", k[2]); m.set_shader_parameter("badge", 1.0 if k[0] == "cloth" else 0.0); mats[k[0]] = m
 	column = mark(2, Color(0.45, 0.8, 1.0, 0.9)); column.visible = false
 ## One piece of work: stakes are a model, oil and a pit are pictures painted for this camera's angle and laid on the ground.
 func _work(k: int) -> Node3D:
@@ -54,6 +55,25 @@ func plan(k: int, p: int, good: bool) -> void:
 	spot.visible = p >= 0; if p < 0: return
 	spot.position = Vector3(Sim.road_x(p), 0.026, -Sim.road_d(p)); spot.scale = Vector3(0.6, 1, 0.6); spot.material_override.set_shader_parameter("col", Color(0.30, 0.72, 1.0) if good else Color(1.0, 0.2, 0.08)); spot.material_override.set_shader_parameter("k", 0.3)
 	if good: ghost = _work(k); ghost.position = Vector3(Sim.road_x(p), 0.10, -Sim.road_d(p))
+## While a squad is carried over the road: where it would run to (PG-REQ-166)
+func sally(at: Vector2, good: bool, on: bool) -> void:
+	if spot == null: spot = mark(3, Color.WHITE)
+	spot.visible = on; if not on: return
+	spot.position = Vector3(clampf(at.x, -2.0, 2.0), 0.026, -at.y); spot.scale = Vector3(0.62, 1, 0.62); spot.material_override.set_shader_parameter("col", Color(0.30, 0.72, 1.0) if good else Color(1.0, 0.2, 0.08)); spot.material_override.set_shader_parameter("k", 0.3)
+## Supplies on the road (PG-REQ-167): the thing itself, and a ring that fills while it is held
+var prizes := {}; var ring: MeshInstance3D; var prize_k := 0.0
+func _prize(k: String) -> Node3D:
+	var r := Node3D.new(); add_child(r); var g: Node = load("res://assets/env/spoil_%s.glb" % k).instantiate()
+	for m in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = m.mesh; c.material_override = mats[String(m.name).get_slice("_", 1)]; r.add_child(c)
+	g.free(); return r
+func prize(p: Dictionary, hold: float, dt: float) -> void:
+	for k: String in prizes: prizes[k].visible = not p.is_empty() and p.kind == k
+	if ring: ring.visible = not p.is_empty()
+	if p.is_empty(): prize_k = 0.0; return
+	if not prizes.has(p.kind): prizes[p.kind] = _prize(p.kind)
+	if ring == null: ring = mark(4, Color(1.0, 0.72, 0.28, 0.95))
+	prize_k = minf(1.0, prize_k + dt * 3.0); var r: Node3D = prizes[p.kind]; var up := 1.0 - pow(1.0 - prize_k, 3.0); r.position = Vector3(p.x, 0.0, -p.d); r.scale = Vector3.ONE * (1.05 * (0.6 + 0.4 * up)); r.visible = float(p.left) > 5.0 or fposmod(float(p.left), 0.6) > 0.18 # it blinks when it is nearly gone
+	ring.position = Vector3(p.x, 0.024, -p.d); ring.scale = Vector3(0.82, 1, 0.82); var m: ShaderMaterial = ring.material_override; m.set_shader_parameter("k", clampf(float(p.held) / hold, 0.0, 1.0)); m.set_shader_parameter("col", Color(1.0, 0.30, 0.14, 0.95) if p.met else Color(1.0, 0.72, 0.28, 0.95))
 func _part(p: Node3D, n: String) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = parts[n]; m.material_override = mats[n.get_slice("_", 1)]; p.add_child(m); return m
 func _machine() -> Dictionary:
 	var r := Node3D.new(); add_child(r); _part(r, "base_wood"); _part(r, "base_iron"); var arm := Node3D.new(); arm.position = PIVOT; r.add_child(arm)
@@ -87,7 +107,7 @@ func danger(l: Array, s: Sim, k: float) -> void:
 		cells[i].visible = i < l.size()
 		if i < l.size(): cells[i].position = Vector3(s.cell_x(l[i]), 0.028, -s.cell_d(l[i])); cells[i].scale = Vector3(0.62, 1, 0.62); cells[i].material_override.set_shader_parameter("k", k)
 func clear() -> void:
-	plan(0, -1, false); shaken.clear(); _stand([]); for n: Node in floors: n.queue_free()
+	plan(0, -1, false); prize({}, 1.0, 0.0); shaken.clear(); _stand([]); for n: Node in floors: n.queue_free()
 	floors.clear(); floored = null
 	for c: Node3D in cells: c.visible = false
 	for l: Array in live: l[0].visible = false

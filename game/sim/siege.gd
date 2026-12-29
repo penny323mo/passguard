@@ -36,7 +36,7 @@ func left() -> float: return maxf(0.0, float(stage.time) - clock())
 func step() -> void:
 	if out != Out.RUN or not offer.is_empty(): return
 	_lead(); if offers < most() and clock() >= 25.0 + 30.0 * offers: _offer()
-	power = minf(POWER_MAX, power + rate * DT); _enemy(); _storm(); sim.step(); _relics(); peak = maxi(peak, sim.live_foe + sim.live_friend)
+	power = minf(POWER_MAX, power + rate * DT); _enemy(); _storm(); sim.step(); _spoils(); _relics(); peak = maxi(peak, sim.live_foe + sim.live_friend)
 	for e: Array in sim.events:
 		if e[0] == Sim.Ev.GATE: leaks[clampi(int(floor(e[1] + 2.5)), 0, 4)] += int(e[3])
 	if sim.gate_hp <= 0: _end(Out.WIN)

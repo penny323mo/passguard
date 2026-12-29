@@ -231,15 +231,15 @@ func paused() -> void:
 	_new(0.66); back = app.unpause; _head(Tx.t("paused")); gap(20)
 	for b: Array in [["resume", app.unpause, "main"], ["restart", app.restart, "plain"], ["book", book.bind(true), "plain"], ["settings", app.go_settings.bind(true), "plain"], ["quit", app.quit_battle, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 ## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
-const BOOK := [["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
+const BOOK := [["sally", "book_go", "book_prize", "book_home"], ["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
 func book(from_pause: bool) -> void:
 	_new(0.84, 12)
 	if not from_pause: _backdrop(0.74)
-	var done: Callable = app.paused_menu if from_pause else app.go_title; back = done; _head(Tx.t("book")); split = 10
+	var done: Callable = app.paused_menu if from_pause else app.go_title; back = done; _head(Tx.t("book")); split = 14
 	for part: Array in BOOK:
 		box.add_child(Ui.label(Tx.t("book_" + part[0]), 46, Ui.GOLD, true))
 		for k: String in part.slice(1):
-			var t := Tx.t(k).split("："); var p := Ui.Plate.new(Vector2(1080, 128), Color(Ui.GOLD, 0.35)); box.add_child(p); var n: String = k.trim_suffix("_d"); var pics: Array = {"bond_wall": ["card_guard", "card_guard"], "bond_cover": ["card_guard", "card_archer"], "bond_chord": ["el_ice", "el_fire"]}.get(n, [n])
+			var t := Tx.t(k).split("："); var p := Ui.Plate.new(Vector2(1080, 128), Color(Ui.GOLD, 0.35)); box.add_child(p); var n: String = k.trim_suffix("_d"); var pics: Array = {"bond_wall": ["card_guard", "card_guard"], "bond_cover": ["card_guard", "card_archer"], "bond_chord": ["el_ice", "el_fire"], "book_go": ["card_guard"], "book_prize": ["spoil_chest"], "book_home": ["way_wall"]}.get(n, [n])
 			if n.begins_with("soil_"): _pic("../env/" + n, Rect2(34, 6, 116, 116), p)
 			else: for i in pics.size(): _pic(pics[i], Rect2(34, 6, 116, 116) if pics.size() == 1 else Rect2(12 + i * 78, 18, 92, 92), p)
 			_put(Ui.label(t[0], 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(200, 32), p); _put(Ui.label(t[-1] if t.size() > 1 else "", 36, Color(Ui.PAPER, 0.82), false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(372, 40), p)

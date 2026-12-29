@@ -110,4 +110,5 @@ func event(e: Array) -> void:
 		Sim.Ev.BOND: play("merge", -7.0, 1.25)
 		Sim.Ev.PROMOTE: play("merge", 2.0, 0.85); play("horn", -8.0, 1.2)
 		Sim.Ev.FALLIN: play("fall", 3.0, 0.8); play("place", -5.0, 0.7)
+		Sim.Ev.SALLY: play("horn", -5.0, 1.25); play("cheer", -10.0, 1.1)
 		Sim.Ev.BOOM: play("boom", o)

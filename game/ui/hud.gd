@@ -133,6 +133,7 @@ func _draw() -> void:
 			if q.el >= 0:
 				var p := to_screen(s.x[i], s.d[i], top) + Vector2(0, -34); var ec: Color = [Color("2f8fd0"), Color("c08a12"), Color("c2401a"), Color("7a3fc4")][q.el]; Ui.disc(self, p, 34, Color(0.04, 0.05, 0.08, 0.85)); Ui.disc(self, p, 30, ec.darkened(0.25)); draw_texture_rect(Ui.art("el_" + ["ice", "thunder", "fire", "arcane"][q.el]), Rect2(p - Vector2(29, 29), Vector2(58, 58)), false, Color(1.35, 1.35, 1.35))
 				for z in int(q.etier): Ui.diamond(self, p + Vector2((z - (q.etier - 1) * 0.5) * 20.0, 34), 8, Ui.GOLD)
+	_errand()
 	if not b.boss.is_empty() and not b.boss.dead: _boss()
 	if war: _power()
 	if not b.army.is_empty(): _skill()
@@ -145,6 +146,17 @@ func _draw() -> void:
 			if hover >= 0 and bad != "": _cell_poly(hover, Color(1.0, 0.3, 0.2))
 		if hold > 0.15 and war == null:
 			var r := bin(); var on := tossing(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54 if turned else 46, Ui.PAPER if on else Color(Ui.PAPER, 0.7))
+## What lies on the road and how much of it is won, and how long the squad outside will stay (PG-REQ-166, 167)
+func _errand() -> void:
+	var z := b.spoil; var k := 1.35 if turned else 1.0
+	if not z.is_empty():
+		var p := to_screen(z.x, z.d, 1.75 if z.kind == "flag" else 1.05); Ui.text(self, Ui.serif, Tx.t("prize_" + z.kind), p, int(42 * k), Color("ff9a78") if z.met else Ui.GOLD, 12)
+		if z.held > 0.0: _bar(p + Vector2(0, -48 * k), 110.0 * k, float(z.held) / float(b.sim.cfg.spoil.pass if war else b.sim.cfg.spoil.hold), Ui.GOLD if not z.met else Color("e0503a"))
+	var o := b.sim.sallied() if not war else -1
+	if o >= 0:
+		var q: Dictionary = b.sim.squads[o]; var at := Vector2.ZERO; var n := 0
+		for i: int in q.m: if b.sim.alive[i]: at += Vector2(b.sim.x[i], b.sim.d[i]); n += 1
+		if n > 0: at /= n; _bar(to_screen(at.x, at.y, 1.15), 120.0 * k, float(q.out_t) / float(b.sim.cfg.sally.time), Color("5fb4ff"))
 func _boss() -> void:
 	var beat := 0.55 + 0.45 * sin(t * 12.0)
 	if war: return

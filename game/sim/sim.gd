@@ -3,7 +3,7 @@ class_name Sim extends RefCounted
 
 enum Kind { ARCHER, GUARD, LANCER, LIGHT, AXE, GIANT, GENERAL, HERO, CATAPULT }
 enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
-enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND, PROMOTE }
+enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND, PROMOTE, SALLY, RECALL, SPOIL }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420
@@ -118,7 +118,7 @@ func friend_squad_near(wx: float, wd: float) -> int:
 # ---------------------------------------------------------------- commands
 func cmd_lift(id: int) -> bool:
 	var s: Dictionary = squads[id]
-	if s.foe or s.dead or s.lift: return false
+	if s.foe or s.dead or s.lift or out_now(s): return false
 	s.lift = true; s.lift_t = 0.0; s.lx = cell_x(s.cell); s.ld = cell_d(s.cell); s.origin = s.cell
 	for i: int in s.m:
 		if alive[i]: _state(i, St.LIFT); tgt[i] = -1; engaged[i] = 0
@@ -136,7 +136,8 @@ func cmd_drop(id: int, wx: float, wd: float) -> int:
 	if not s.lift: return 0
 	s.lift = false; var c := cell_at(wx, wd); var o := squad_at(c, id) if c >= 0 else -1; var res := 1
 	if s.dead: return 0
-	if c < 0: c = s.origin; res = 0; events.append([Ev.REFUSE, wx, wd, 0])
+	if c < 0 and why_not_sally(id, wx, wd) == "": c = s.origin; res = 4
+	elif c < 0: c = s.origin; res = 0; events.append([Ev.REFUSE, wx, wd, 0])
 	elif s.kind == Kind.CATAPULT and c < 5: c = s.origin; res = 0; events.append([Ev.REFUSE, wx, wd, 0])
 	elif o >= 0 and squads[o].kind == Kind.CATAPULT and s.origin < 5: c = s.origin; res = 0; events.append([Ev.REFUSE, wx, wd, 0])
 	elif o >= 0:
@@ -146,7 +147,22 @@ func cmd_drop(id: int, wx: float, wd: float) -> int:
 	s.cell = c; s.form = 0.0
 	for i: int in s.m:
 		if alive[i]: _state(i, St.IDLE); var q := slot_off(s.tier, slot[i]); s.lx = cell_x(c); s.ld = cell_d(c); x[i] = s.lx + q.x; d[i] = s.ld + q.y; px[i] = x[i]; pd[i] = d[i]
+	if res == 4: s.ox = clampf(wx, -2.0, 2.0); s.od = clampf(wd, float(cfg.sally.near), float(cfg.sally.far)); s.out_t = float(cfg.sally.time); events.append([Ev.SALLY, s.ox, s.od, id]); return res
 	events.append([Ev.DROP, cell_x(c), cell_d(c), id]); return res
+
+# ---------------------------------------------------------------- a sally: one squad at a time runs out to fight on the road, and comes home by itself (PG-REQ-166)
+static func out_now(s: Dictionary) -> bool: return float(s.get("out_t", 0.0)) > 0.0
+func sallied() -> int: # the squad that is out
+	for id in mine: if not squads[id].dead and out_now(squads[id]): return id
+	return -1
+func why_not_sally(id: int, wx: float, wd: float) -> String:
+	var s: Dictionary = squads[id]
+	if not bonded or absf(wx) > 2.6 or wd < float(cfg.sally.near) - 0.4 or wd > float(cfg.sally.far) + 0.6: return "move"
+	if s.kind == Kind.CATAPULT: return "sally_kind"
+	if sallied() >= 0: return "sally_one"
+	return "sally_rest" if float(s.get("rest", 0.0)) > 0.0 else ""
+func cmd_recall(id: int) -> void: squads[id].out_t = 0.0; squads[id].rest = float(cfg.sally.rest); events.append([Ev.RECALL, squads[id].ox, squads[id].od, id])
+func post(s: Dictionary) -> Vector2: return Vector2(s.ox, s.od) if out_now(s) else Vector2(cell_x(s.cell), cell_d(s.cell)) ## where the squad is to stand
 
 func _merge(a: int, b: int) -> void:
 	var s: Dictionary = squads[a]; var t: Dictionary = squads[b]; var mx: float = K[t.kind].hp; var tot := 0.0; var m: Array[int] = []
@@ -236,7 +252,8 @@ func cmd_promote(id: int, second: bool) -> void:
 var soil := PackedInt32Array(); var bonded := false ## the defender's cells only
 func _bonds() -> void:
 	var G: Dictionary = cfg.ground; var at := PackedInt32Array(); at.resize(10); at.fill(-1)
-	for id in mine: var s: Dictionary = squads[id]; if not s.dead and not s.lift and s.cell >= 0 and s.form <= 0.0: at[s.cell] = id
+	for id in mine: var s: Dictionary = squads[id]; if not s.dead and not s.lift and s.cell >= 0 and s.form <= 0.0 and not out_now(s): at[s.cell] = id
+	for id in mine: if out_now(squads[id]): var s: Dictionary = squads[id]; s.bond = 0; s.far = 0.0; s.force = float(cfg.sally.force); s.haste = 1.0; s.ward = 1.0; _trade(s) # away from his ground and his neighbours
 	for c in 10:
 		if at[c] < 0: continue
 		var s: Dictionary = squads[at[c]]; var g := soil[c] if soil.size() == 10 else 0; var shoots: bool = s.kind != Kind.GUARD; var b := 0
@@ -250,13 +267,17 @@ func _bonds() -> void:
 		s.bond = b; s.far = float(G.hill_far) if g == Soil.HILL and shoots else 0.0
 		s.force = (float(G.hill_force) if g == Soil.HILL and shoots else 1.0) * (float(G.chord) if b & Bond.CHORD else 1.0)
 		s.haste = (float(G.rubble) if g == Soil.RUBBLE else 1.0) * (float(G.cover) if b & Bond.COVER else 1.0); s.ward = float(G.wall) if b & Bond.WALL else 1.0
-		match int(s.get("way", 0)):
-			Way.FIRE: s.force *= float(G.fire_force)
-			Way.SWIFT: s.force *= float(G.swift) # each man looses two arrows at a time
-			Way.BLADE: s.force *= float(G.blade); s.haste *= float(G.blade_time)
-			Way.WALL: s.ward *= float(G.bulwark)
+		_trade(s)
 		if g == Soil.WELL and tick % 60 == 0:
 			for i: int in s.m: if alive[i]: hp[i] = maxf(hp[i], minf(hp[i] + K[s.kind].hp * float(G.well), K[s.kind].hp))
+
+func _trade(s: Dictionary) -> void:
+	var G: Dictionary = cfg.ground
+	match int(s.get("way", 0)):
+		Way.FIRE: s.force *= float(G.fire_force)
+		Way.SWIFT: s.force *= float(G.swift) # each man looses two arrows at a time
+		Way.BLADE: s.force *= float(G.blade); s.haste *= float(G.blade_time)
+		Way.WALL: s.ward *= float(G.bulwark)
 
 # ---------------------------------------------------------------- works on the road (PG-REQ-141)
 const STAKES := 0; const OIL := 1; const PIT := 2
@@ -372,7 +393,9 @@ func _friends() -> void:
 	for id in mine:
 		var s: Dictionary = squads[id]
 		if s.dead or s.kind == Kind.LANCER: continue
-		var any := false; var cx := cell_x(s.cell); var cdp := cell_d(s.cell)
+		if s.get("rest", 0.0) > 0.0: s.rest = float(s.rest) - DT
+		if out_now(s): s.out_t = float(s.out_t) - DT; if s.out_t <= 0.0: cmd_recall(id)
+		var any := false; var at := post(s); var cx := at.x; var cdp := at.y
 		if s.lift:
 			s.lift_t += DT
 			if s.lift_t > float(cfg.trial.lift_max): cmd_drop(id, 99, 99); continue
@@ -406,7 +429,7 @@ func _friends() -> void:
 
 func _walk_to(i: int, l: float, dx: float, dd: float, form: float) -> bool:
 	if l < 0.05: return false
-	var v := maxf(1.1, l / maxf(form, 0.12)) if form > 0.0 else 1.1        # finish forming within merge_time
+	var v := maxf(1.1, l / maxf(form, 0.12)) if form > 0.0 else (1.1 if l < 0.6 or not bonded else float(cfg.sally.run))        # finish forming within merge_time
 	var m := minf(v * DT, l); x[i] += dx / l * m; d[i] += dd / l * m
 	if st[i] != St.MOVE: _state(i, St.MOVE)
 	spd[i] = v; _turn(i, atan2(dx, -dd), 14.0); return true
@@ -429,7 +452,7 @@ func _archer(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 
 func _aim(i: int, s: Dictionary, _v: bool) -> int:
 	## nearest to the gate inside range and 1.25 columns; members spread over the leading targets
-	var best := -1; var bv := 1e9; var cx := cell_x(s.cell); var r2: float = (K[s.kind].range + float(s.get("far", 0.0))) ** 2; var lat: float = K[s.kind].lateral
+	var best := -1; var bv := 1e9; var cx := post(s).x; var r2: float = (K[s.kind].range + float(s.get("far", 0.0))) ** 2; var lat: float = K[s.kind].lateral
 	for j in n:
 		if not foe[j] or not alive[j]: continue
 		var dx := x[j] - cx
@@ -448,7 +471,7 @@ func _guard(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 			if t >= 0 and alive[t] and Vector2(x[t] - x[i], d[t] - d[i]).length() < 0.95 + float(K[kind[t]].radius): hurt(t, K[1].dmg * float(s.get("force", 1.0)), x[i], d[i], Kind.GUARD, 0.35)
 		if st_t[i] >= 0.8: _state(i, St.BRACE)
 		return
-	if s.form > 0.0 or l > 0.22:
+	if s.form > 0.0 or l > 0.22 and not (out_now(s) and _met(i)):
 		if _walk_to(i, l, dx, dd, s.form): return
 	if l > 0.01 and l < 0.22: x[i] += dx * 0.08; d[i] += dd * 0.08          # settle without a step
 	if st[i] == St.BLOCK and st_t[i] < 0.34: return
@@ -463,6 +486,9 @@ func _guard(i: int, s: Dictionary, l: float, dx: float, dd: float) -> void:
 		if st[i] != St.IDLE: _state(i, St.IDLE)
 		_turn(i, PI, 5.0)
 
+func _met(i: int) -> bool: # on the way out he fights whoever he runs into
+	if tgt[i] < 0 or not alive[tgt[i]]: tgt[i] = _nearest(i, 0.8, 1, 9.0)
+	return tgt[i] >= 0 and Vector2(x[tgt[i]] - x[i], d[tgt[i]] - d[i]).length() < 0.62 + float(K[kind[tgt[i]]].radius)
 func _refill(s: Dictionary) -> void:
 	## an empty front place is taken by the man behind it, then by a neighbour
 	if s.tier == 1: return
@@ -477,7 +503,7 @@ func _refill(s: Dictionary) -> void:
 		if from >= 0: slot[at[from]] = sl; return
 
 func _foes() -> void:
-	engaged.fill(0)
+	engaged.fill(0); var away := bonded and sallied() >= 0
 	for i in n:
 		if foe[i] and alive[i] and tgt[i] >= 0: engaged[tgt[i]] += 1
 	for i in n:
@@ -505,7 +531,7 @@ func _foes() -> void:
 		if st[i] == St.HIT:
 			if st_t[i] < 0.36: continue
 			_state(i, St.IDLE)
-		if t < 0 and (tick + i) % 9 == 0 and d[i] < 4.0: t = _nearest(i, 1.5 if d[i] < 2.8 else 1.25, 0, 0.75 if d[i] > 2.2 else 0.95); tgt[i] = t
+		if t < 0 and (tick + i) % 9 == 0 and (d[i] < 4.0 or away): t = _nearest(i, 1.5 if d[i] < 2.8 else 1.25, 0, 0.75 if d[i] > 2.2 else 0.95); tgt[i] = t
 		var vx := 0.0; var vd := -1.0; var sp := spd[i] * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0)
 		if not works.is_empty():
 			for w: Dictionary in works: if w.kind == OIL and (x[i] - w.x) ** 2 + (d[i] - w.d) ** 2 < float(cfg.works.oil_r) ** 2: sp *= float(cfg.works.oil_slow); break

@@ -117,6 +117,8 @@
 | PG-REQ-163 | EVD-129（近鏡圖） | 技能特效近看沒有切邊、硬邊圓圈或互相遮蓋；日夜雨天都看得清 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-164 | EVD-130（特效及三種比例圖） | 箭雨、龍捲風、戰鼓、回血及震懾融入戰場；打橫時選單頁不貼屏邊 | Mac 畫面檢查；真機未確認 | UNVERIFIED |
 | PG-REQ-165 | `tests/app_tests.gd` REQ-165 三項 | 技能音效各有三個錄音；短音效不長期佔用發聲位；日、夜、雨各有環境聲 | 自動測試；聽感由 Owner 評審 | UNVERIFIED |
+| PG-REQ-166 | `tests/battle_tests.gd`、`tests/app_tests.gd` REQ-166；EVD-131 | 守方可把一隊兵拖出城外作戰，到時自動回城，輕觸可提早收兵；存檔及重播一致 | 自動測試及 Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
+| PG-REQ-167 | 同上 REQ-167；EVD-131 | 路上出現物資，站住片刻即得，敵人在旁不可取；攻守兩方都有 | 自動測試及 Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

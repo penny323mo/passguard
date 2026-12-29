@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled, blend_premul_alpha;
-// Ground warnings and targets, burnt into the stones rather than drawn on glass. shape: 0 fan, 1 where a stone will land, 2 column, 3 a cell in danger. k = progress 0..1
+// Ground warnings and targets, burnt into the stones rather than drawn on glass. shape: 0 fan, 1 where a stone will land, 2 column, 3 a cell in danger, 4 a place to be held (the ring fills with k). k = progress 0..1
 uniform int shape = 0; uniform vec4 col : source_color = vec4(1.0, 0.25, 0.12, 1.0); uniform float k = 0.0; uniform float half_arc = 0.96; uniform float fade = 1.0; uniform float rim = 1.0;
 varying vec2 at;
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -17,6 +17,8 @@ void fragment() {
 		float q = mix(0.95, 0.66, k); hot = rim * smoothstep(0.07, 0.015, abs(r + (n - 0.5) * 0.07 - q)) * (0.35 + 0.75 * n2) * (0.5 + 0.5 * k);
 	} else if (shape == 2) {
 		float e = 1.0 - abs(p.x) + (n - 0.5) * 0.12; float run = grain(vec2(at.x * 9.0, at.y * 1.5 + k * 9.0)); hot = (smoothstep(0.50, 0.95, run) * 0.75 + 0.10) * smoothstep(0.0, 0.25, e) + 0.9 * smoothstep(0.09, 0.02, abs(e - 0.09)); hot *= smoothstep(-1.0, -0.45, p.y); dark = 0.22 * smoothstep(0.0, 0.2, e) * smoothstep(-1.0, -0.45, p.y);
+	} else if (shape == 4) {
+		float an = fract(atan(p.x, -p.y) / 6.28318 + 1.0); float ring = smoothstep(0.075, 0.03, abs(r + (n - 0.5) * 0.05 - 0.80)); float full = step(an, k); dark = 0.55 * smoothstep(0.16, 0.05, abs(r - 0.80)) + 0.22 * smoothstep(0.95, 0.2, r); hot = ring * (0.30 + 0.25 * n2 + 0.95 * full) + 0.10 * smoothstep(0.8, 0.0, r);
 	} else {
 		float b = 1.0 - max(abs(p.x), abs(p.y)) + (n - 0.5) * 0.10; float in_ = smoothstep(0.10, 0.16, b); float beat = 0.72 + 0.28 * sin(k * k * 60.0); dark = in_ * mix(0.30, 0.72, k); hot = in_ * vein * (0.35 + 0.9 * k) * beat + 1.35 * beat * smoothstep(0.075, 0.02, abs(b - 0.15)) + 0.30 * beat * smoothstep(0.0, 0.15, b) * smoothstep(0.30, 0.15, b);
 	}
