@@ -71,6 +71,7 @@ func _note(e: Dictionary) -> void:
 		"struck": if us: s.play("horn", 0.0, 1.3); hud.say(Tx.t("r_struck"), 2.4, true); Platform.vibrate(40)
 		"age": s.play("enchant" if us else "horn", 0.0, 1.0 if us else 0.7); var n: String = Tx.t("r_age_%d" % r.side[e.side].age); hud.say(Tx.t("r_age_us", n) if us else Tx.t("r_age_foe", [n, Tx.t("r_" + e.mark)]), 3.0, not us); _raise(e.side, e.mark)
 		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("r_site_us" if us else "r_site_foe"), 2.0, not us)
+		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
 		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us" if us else "r_hold_foe"), 3.0, not us)
 		"end": _end(us)
 ## A landmark rises beside its keep, out of the dust.

@@ -235,7 +235,7 @@ func paused() -> void:
 func realms(won: Dictionary, kept: String) -> void:
 	_new(0.0, 30); _backdrop(0.62); back = app.go_title; _head(Tx.t("realm")); box.add_child(Ui.label(Tx.t("r_how"), 44, Ui.PAPER))
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main"))
-	for f: Array in [["rush", "ic_war"], ["wall", "ic_stand"], ["boom", "ic_realm"]]:
+	for f: Array in [["rush", "ic_war"], ["boom", "ic_realm"], ["wall", "ic_stand"]]:
 		var q := _tile(Tx.t("r_foe_" + f[0]), Tx.t("r_foe_%s_d" % f[0]), f[1], app.go_realm.bind(f[0]), "plain", Vector2(1080, 230)); if won.has(f[0]): q.mark = "%d:%02d" % [int(won[f[0]]) / 60, int(won[f[0]]) % 60]
 		box.add_child(q)
 	gap(20); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))

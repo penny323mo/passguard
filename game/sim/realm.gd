@@ -20,7 +20,7 @@ static func kind_id(n: String) -> int: return Kind.PEASANT if n == "peasant" els
 static func kind_name(k: int) -> String: return "peasant" if k == Kind.PEASANT else NAMES[k]
 
 func _init(conf: Dictionary, seed_ := 1, foe_ := "boom") -> void:
-	super(conf, seed_); R = conf; K.append(conf.kinds.peasant); rim = 4.0; gate_infinite = true
+	super(conf, seed_); R = conf; K.append(conf.kinds.peasant); rim = 4.0; even = true; gate_infinite = true
 	for k in Kind.size():
 		var row := PackedFloat32Array(); row.resize(Kind.size()); row.fill(1.0); var o: Dictionary = R.beats.get(kind_name(k), {})
 		for j: String in o: row[kind_id(j)] = o[j]
@@ -121,7 +121,7 @@ func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round 
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
 	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, -2.2, 2.2)
 	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); var q: Dictionary = squads[l[j]]; q.gx = clampf(to.x + (j % 3 - (here - 1) * 0.5) * 1.45, -3.6, 3.6); q.gd = clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5); q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
-	if s == 0: side[0].rally = Vector2(to.x, clampf(to.y - 0.8, 2.6, 8.0))
+	side[s].rally = Vector2(to.x, clampf(to.y - 0.8, 2.6, 8.0) if s == 0 else LONG - clampf(LONG - to.y - 0.8, 2.6, 8.0))
 	_write(s, ["all", to.x, to.y]); return l.size()
 func _gather(id: int, nd: int) -> void: var q: Dictionary = squads[id]; q.node = nd; q.gx = nodes[nd].x; q.gd = nodes[nd].d; q.rush = float(R.haste)
 func _write(s: int, c: Array) -> void: if s == 0: log.append([tick] + c)
@@ -183,6 +183,7 @@ func _shoot(ux: float, ud: float, _h: float, t: int, dmg: float, tier: int) -> v
 	var l := Vector2(x[t] - ux, d[t] - ud).length()
 	proj.append({"x0": ux, "d0": ud, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.6), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45 if kind[t] != Kind.GIANT else 0.8, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, ux, ud, tier, El.NONE])
 func _sites_() -> void:
+	if tick == int(float(R.site.from) / DT): notes.append({"type": "ground", "side": -1})
 	if tick % 6 == 0:
 		for z: Dictionary in sites:
 			var c := [0, 0]; for i in n: if alive[i] and kind[i] != Kind.PEASANT and Vector2(x[i] - z.x, d[i] - z.d).length() < float(R.site.reach): c[foe[i]] += 1
@@ -195,8 +196,8 @@ func _sites_() -> void:
 	for s in 2:
 		var h := 0; for z: Dictionary in sites: h += int(z.own == s)
 		side[s].stock[Res.GOLD] += h * float(R.site.gold) * DT
-		if h == sites.size(): if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
-		hold[s] = hold[s] + DT if h == sites.size() else 0.0
+		if h == sites.size() and clock() >= float(R.site.from): if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
+		hold[s] = hold[s] + DT if h == sites.size() and clock() >= float(R.site.from) else 0.0 # early on the ground only pays; it wins a war that has gone on too long
 		if hold[s] >= float(R.site.win): _end(s, "sites")
 
 func _men() -> void:
@@ -214,7 +215,8 @@ func _men() -> void:
 			_soldier(i, q)
 		if not any: q.dead = true
 func _labour(i: int, q: Dictionary, r: int) -> void:
-	var nd: Dictionary = nodes[q.node]; var a := (slot[i] + int(q.get("spot", 0)) * 3) * TAU / 9.0 + 0.3; var to := Vector2(nd.x + cos(a) * 0.62, nd.d + sin(a) * 0.62)
+	var nd: Dictionary = nodes[q.node]; var a := (slot[i] + int(q.get("spot", 0)) * 3) * TAU / 9.0 + (0.3 if q.side == 0 else 0.3 + PI)
+	var to := Vector2(nd.x + cos(a) * 0.62, nd.d + sin(a) * 0.62)
 	if r == 1 and not q.has("spot") or q.get("spot_of", -1) != q.node: q.spot = _spot(q); q.spot_of = q.node
 	if _go(i, to, 1.0): return
 	yaw[i] = lerp_angle(yaw[i], atan2(nd.x - x[i], d[i] - nd.d), 0.1)

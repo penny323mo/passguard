@@ -44,6 +44,7 @@ var kills := 0
 var live_foe := 0
 var live_friend := 0
 var gate_infinite := false
+var even := false ## both sides jostle and choose their man by the same rule; in the other modes the defenders stand firmer and closer
 var rim := 3.1                               # half the width a blow may throw a man
 var us_last := 0.0
 var rng_state := 12345
@@ -382,7 +383,7 @@ func _nearest(i: int, r: float, want_foe: int, half_w: float) -> int:
 			while j >= 0:
 				if foe[j] == want_foe and st[j] != St.CHARGE:
 					var dx := x[j] - ux; var dd := d[j] - ud; var v := dx * dx + dd * dd
-					if want_foe == 0: v += 0.12 * maxi(0, engaged[j] - 1)     # spread attackers over the line
+					if want_foe == 0 and not even: v += 0.12 * maxi(0, engaged[j] - 1)     # spread attackers over the line
 					if v < bv and absf(dx) < half_w: bv = v; b = j
 				j = nxt[j]
 	return b
@@ -627,10 +628,10 @@ func _separate() -> void:
 				while j >= 0:
 					if j != i and alive[j] and st[j] != St.CHARGE and st[j] != St.LIFT:
 						var dx := x[i] - x[j]; var dd := d[i] - d[j]; var m: float = ri + float(K[kind[j]].radius); var l2 := dx * dx + dd * dd
-						if not foe[i] and not foe[j]: # comrades close up, but never into one another
+						if not foe[i] and not foe[j] and not even: # comrades close up, but never into one another
 							if l2 < m * m * 0.36: var o := m * 0.6 - sqrt(l2); ox += (1.0 if dx > 0.0 or dx == 0.0 and i > j else -1.0) * o * 0.4; od += signf(dd) * o * 0.2
 						elif l2 < m * m and l2 > 1e-7:
-							var l := sqrt(l2); var w := 0.5 if foe[i] == foe[j] else (0.9 if foe[i] else 0.06)
+							var l := sqrt(l2); var w := 0.5 if foe[i] == foe[j] or even else (0.9 if foe[i] else 0.06)
 							if kind[i] == Kind.GIANT and kind[j] != Kind.GIANT: w *= 0.3
 							elif kind[j] == Kind.GIANT and kind[i] != Kind.GIANT: w = minf(1.0, w * 1.7)
 							var p := (m - l) / l * w * 0.45; ox += dx * p; od += dd * p

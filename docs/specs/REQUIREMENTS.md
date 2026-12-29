@@ -133,6 +133,7 @@
 | PG-REQ-179 | `tests/arena_tests.gd` REQ-179 | 爭霸首局以三步引導（訓練、佔點、升級），做到先進下一步 | 自動測試通過 | UNVERIFIED |
 | PG-REQ-180 | `tests/arena_tests.gd` REQ-180 | 爭霸暫停或離開後可由主選單接續同一局 | 自動測試通過 | UNVERIFIED |
 | PG-REQ-181 | `tests/arena_tests.gd` REQ-181 | 爭霸由主選單入口、選對手、開戰至勝負結算；記錄最快勝利時間 | 自動測試通過；真人未玩完整一局 | UNVERIFIED |
+| PG-REQ-182 | `tests/realm_tests.gd` REQ-182、REQ-177 | 爭霸：兩端公平（同兵種對戰不偏任何一方）；據點六分鐘後才可取勝，之前只給金；主城為主要贏法 | 自動測試通過；平衡只有電腦對電腦結果，真人未玩 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
