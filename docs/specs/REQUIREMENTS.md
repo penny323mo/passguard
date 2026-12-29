@@ -153,6 +153,7 @@
 | PG-REQ-199 | `tests/arena_tests.gd` REQ-199 | 連破：短時間內連續擊倒 8、18、32 個敵人，戰場顯示數字及名號，配鼓聲、震動；所有模式適用；「減少閃動」設定下不跳動 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-200 | Mac 畫面檢查 | 守城、進攻各模式：士兵按天色提亮；雨天及夜晚地面調亮；跌落的盾牌不再是純紅圓餅；燒痕及屍土痕重疊不再變成黑漬 | Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-201 | `tests/realm_tests.gd` REQ-201；`tests/web/realm_whole.mjs` | 爭霸箭塔（DEC-025 範圍內擴展）：佔住的據點可用 90 木起箭塔，7 秒落成；射擊走近的敵人，據點被奪所需時間加倍；據點失守時倒下；電腦對手按同一規則起塔 | 自動測試及本機瀏覽器觸控 | UNVERIFIED |
+| PG-REQ-202 | `tests/realm_tests.gd` REQ-202 | 爭霸收尾：電腦對手被圍，且兵力連續 20 秒不足對方 15%，即開城投降；主城受襲時先練兵、後補村民 | 自動測試及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

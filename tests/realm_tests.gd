@@ -63,6 +63,9 @@ func _ground() -> void:
 	var h2: float = sg.side[1].hp; sg.batter(1, 100.0, Sim.Kind.LIGHT, 0, 15); ok("REQ-190-a-keep-with-no-ring-is-under-siege", sg.side[1].shut and not sg.side[0].shut and absf(h2 - sg.side[1].hp - 2.0 * h1) < 0.01)
 	sg.sites[0].own = -1; for t in 8: sg.step()
 	ok("REQ-190-one-ring-back-lifts-it", not sg.side[1].shut)
+	var gu := mk(false); clear(gu); gu.tick = 60 * 250; for z: Dictionary in gu.sites: z.own = 0; z.take = 1.0
+	gu.side[1].stock = [0.0, 0.0, 0.0]; for q in 5: gu.muster(0, Sim.Kind.GUARD)
+	run(gu, 12.0); ok("REQ-202-not-at-once", gu.out == Realm.Out.RUN); run(gu, 25.0); ok("REQ-202-a-broken-foe-gives-up", gu.out == Realm.Out.WIN and gu.why == "yield", gu.why)
 	var gone := []; var left := []
 	for tall in [false, true]: # one ring, with and without a watchtower, against the same squad
 		var fo := mk(); clear(fo); fo.side[0].stock = [0.0, 500.0, 0.0]; var z: Dictionary = fo.sites[1]; ok("REQ-201-only-on-ground-that-is-held", fo.fort(0, 1) == "own"); z.own = 0; z.take = 1.0

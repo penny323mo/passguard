@@ -1,6 +1,6 @@
 class_name RealmBrain extends RefCounted
 ## The computer's side of Realm. It gives the same orders at the same prices as a person and sees only what stands on the field.
-var s := 1; var who := "boom"; var next := 1.0; var attack := false; var seen := 0.0
+var s := 1; var who := "boom"; var next := 1.0; var attack := false; var seen := 0.0; var broken := 0.0 ## how long there has been no hope left
 const PLAN := {"rush": ["tower", "drill"], "boom": ["market", "foundry"], "wall": ["tower", "foundry"]} ## the landmarks it goes for
 ## 0: a first war. It thinks slowly, gathers less (LAZY), rises and attacks late and hardly looks at what it faces. 1: an equal, with nothing given to it that the player has not.
 var level := 1; var again := 0.0 ## when the army may next be sent
@@ -10,12 +10,14 @@ func _open(P: Dictionary) -> float: return float(P.open) + LATE[level]
 func step(r: Realm) -> void:
 	if r.clock() < next: return
 	next = r.clock() + PACE[level]; var P: Dictionary = r.R.foes[who]; var S: Dictionary = r.side[s]
+	broken = broken + PACE[level] if r.side[s].shut and might(r, s) < might(r, 1 - s) * 0.15 else 0.0
+	if broken >= 20.0: r._end(1 - s, "yield"); return # shut in with next to nothing left: the gates are opened (PG-REQ-202)
 	_hands(r); var saving := false
 	if S.stock[2] > 320.0: var low := 0 if S.stock[0] <= S.stock[1] + 40.0 else 1; if S.stock[low] < 200.0: r.trade(s, low)
 	if S.age < 3 and S.rise.is_empty() and r.clock() > float(P.age[S.age - 1]) + RISE[level]:
 		saving = r.rise(s, PLAN[who][S.age - 1]) != "" and not _pressed(r)
 	var men := r.count(s, Sim.Kind.PEASANT) + r.waiting(s, "peasant")
-	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0: r.train(s, "peasant")
+	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
 	_march(r, P)
