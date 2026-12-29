@@ -46,4 +46,7 @@ func run() -> void:
 	app.go_reign(); app.reign_begin(); app.reign_fight(); a = app.arena; a.set_process(false); ok("REQ-195-first-war", a.r.reign == 0 and a.r.brain.who == "rush"); a.pause(); ok("REQ-195-is-kept", Realm.thaw(app.save.body.realm, app._realm_conf()).reign == 0); app.go_reign(); app.go_realm("", app.save.body.realm); a = app.arena; a.set_process(false)
 	var won_: int = app.save.body.realm_won.size(); a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); a._result(); ok("REQ-195-pays-and-offers", a.prize == 60 and app.save.body.reign.offer.size() == 3 and app.save.body.realm_won.size() == won_)
 	app.go_reign(); app.reign_take(2); ok("REQ-195-taken", app.save.body.reign.gifts.size() == 1); app.save.body.reign.end = "won"; app.go_reign(); app.reign_close(); ok("REQ-195-closed", not app.save.body.has("reign") and app.save.body.reigns == 1)
+	var sk := Streak.new(); var named := []; sk.rank.connect(func(n: int) -> void: named.append(n)); for i in 7: sk.fell(Vector2(100, 100))
+	ok("REQ-199-few-are-not-counted-aloud", sk.fade == 0.0 and named.is_empty()); for i in 12: sk.fell(Vector2(100, 100))
+	ok("REQ-199-names-are-earned", sk.shown == 19 and named == [1, 2]); sk._process(2.0); sk.fell(Vector2.ZERO); ok("REQ-199-a-pause-ends-it", sk.count == 1 and sk.step == 0); sk.free()
 	print("ARENA %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

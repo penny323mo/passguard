@@ -150,6 +150,8 @@
 | PG-REQ-196 | Mac 連續畫面檢查 | 爭霸騎兵近戰：馬站定發力，騎手收槍再刺出，命中時刻與規則一致；騎兵之間及與敵兵保持距離 | Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-197 | `tests/realm_tests.gd`、Mac 畫面檢查 | 爭霸戰場加大（Owner：「地圖可以拉大d」「而家太近」）：由 16×8 改為 22×11，鏡頭按比例拉遠；每方多一處較前線的金礦；行軍速度加 15% | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-198 | `tests/arena_tests.gd` REQ-198 | 爭霸每隊士兵頭頂有兵種徽章，圓環顯示剩餘體力，藍為我方、紅為敵方，互不重疊；士兵按天色提亮；草地黑點柔化 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
+| PG-REQ-199 | `tests/arena_tests.gd` REQ-199 | 連破：短時間內連續擊倒 8、18、32 個敵人，戰場顯示數字及名號，配鼓聲、震動；所有模式適用；「減少閃動」設定下不跳動 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
+| PG-REQ-200 | Mac 畫面檢查 | 守城、進攻各模式：士兵按天色提亮；雨天及夜晚地面調亮；跌落的盾牌不再是純紅圓餅；燒痕及屍土痕重疊不再變成黑漬 | Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

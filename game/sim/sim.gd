@@ -355,7 +355,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	if by == -2: events.append([Ev.BURN, x[i], d[i], i])
 	else: events.append([Ev.STEEL if front else Ev.HIT, x[i], d[i], by, dx / l, dd / l, k])
 	if hp[i] <= 0.0:
-		alive[i] = 0; _state(i, St.DEAD); _fall(i); events.append([Ev.DEATH, x[i], d[i], k])
+		alive[i] = 0; _state(i, St.DEAD); _fall(i); events.append([Ev.DEATH, x[i], d[i], k, int(foe[i])])
 		if foe[i]: kills += 1; last_dead = Vector2(x[i], d[i])
 	elif k == Kind.GUARD and st[i] in [St.IDLE, St.BRACE, St.BLOCK]: _state(i, St.BLOCK)
 	elif by != -2 and k in [Kind.LIGHT, Kind.AXE, Kind.LANCER] and st[i] in [St.IDLE, St.MOVE]: _state(i, St.HIT)

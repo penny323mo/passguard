@@ -4,7 +4,7 @@ class_name Litter extends Node3D
 enum { STAIN, ARROW, SHIELD, SWORD, SPEAR, AXE }
 const ROOM := [56, 60, 12, 14, 8, 10]; const LAST := [50.0, 34.0, 46.0, 46.0, 46.0, 46.0]; const GO := 2.5
 const YARD := -2.2
-const BURNT := Color(0.24, 0.21, 0.20); const TROD := Color(0.60, 0.52, 0.47); const SPLIT := Color(0.42, 0.39, 0.38)
+const BURNT := Color(0.36, 0.31, 0.28); const TROD := Color(0.60, 0.52, 0.47); const SPLIT := Color(0.42, 0.39, 0.38)
 var pools: Array[MultiMesh] = []; var held: Array = []; var next := PackedInt32Array(); var rng := RandomNumberGenerator.new(); var clock := 0.0; var tick := 0.0; var mat := ShaderMaterial.new(); var attack := false; var holes: Array[Vector2] = []; var gone := PackedInt32Array()
 func _init(arrow: Mesh) -> void:
 	rng.seed = 5; next.resize(ROOM.size()); gone.resize(Sim.MAXU); gone.fill(-1); mat.shader = load("res://shaders/stain.gdshader"); mat.render_priority = -2
@@ -21,6 +21,9 @@ func ground(noise: Texture2D) -> void: mat.set_shader_parameter("noise", noise)
 func _put(k: int, t: Transform3D, c: Color) -> void:
 	if not attack and t.origin.z > YARD: return # the squares where squads stand and works are read stay clear
 	for w in holes: if Vector2(t.origin.x - w.x, t.origin.z - w.y).length() < 0.62: return
+	if k == STAIN: # one upon another they would turn the ground black
+		var over := 0; for z: Array in held[STAIN]: if clock - float(z[2]) < LAST[STAIN] and Vector2(z[0].origin.x - t.origin.x, z[0].origin.z - t.origin.z).length() < 0.8: over += 1
+		c.a /= 1.0 + 0.9 * over
 	var j := next[k]; next[k] = (j + 1) % int(ROOM[k]); var h: Array = held[k]
 	if j < h.size(): h[j] = [t, c, clock]
 	else: h.append([t, c, clock]); pools[k].visible_instance_count = h.size()
@@ -37,7 +40,7 @@ func shaft(p: Vector3, from: float) -> void: ## an arrow standing in the ground;
 func arms(kind: int, p: Vector3, foe: bool) -> void:
 	var red := foe != attack; var cloth := Color(0.52, 0.17, 0.12) if red else Color(0.23, 0.33, 0.50); var q := p + Vector3(rng.randfn(0, 0.13), 0, rng.randfn(0, 0.13)); var turn := Basis(Vector3.UP, rng.randf() * TAU); var lean := Basis(Vector3.RIGHT, rng.randf_range(-0.10, 0.10))
 	match kind:
-		Sim.Kind.GUARD, Sim.Kind.GIANT: var s := 1.0 if kind == Sim.Kind.GUARD else 1.55; _put(SHIELD, Transform3D((turn * Basis(Vector3.RIGHT, rng.randf_range(0.05, 0.28))).scaled(Vector3.ONE * s), q + Vector3(0, 0.035 * s, 0)), cloth.lightened(0.10))
+		Sim.Kind.GUARD, Sim.Kind.GIANT: var s := 1.0 if kind == Sim.Kind.GUARD else 1.55; _put(SHIELD, Transform3D((turn * Basis(Vector3.RIGHT, rng.randf_range(0.05, 0.28))).scaled(Vector3.ONE * s), q + Vector3(0, 0.035 * s, 0)), cloth.darkened(0.42))
 		Sim.Kind.LIGHT: _put(SWORD, Transform3D((turn * lean).scaled(Vector3.ONE * 0.78), q + Vector3(0, 0.025, 0)), Color.WHITE)
 		Sim.Kind.LANCER: _put(SPEAR, Transform3D(turn, q + Vector3(0, 0.03, 0)), Color.WHITE)
 		Sim.Kind.AXE: _put(AXE, Transform3D(turn * lean, q + Vector3(0, 0.03, 0)), Color.WHITE)
@@ -48,8 +51,8 @@ func event(e: Array) -> void:
 			for k in ROOM.size(): for j in held[k].size():
 				var z: Array = held[k][j]; if Vector2(z[0].origin.x - p.x, z[0].origin.z - p.z).length() < 0.62: z[2] = -999.0; _show(k, j)
 		Sim.Ev.RAIN: for i in 9: shaft(Vector3(p.x + rng.randf_range(-0.6, 0.6), 0, -rng.randf_range(2.4, 13.0)), 1.0)
-		Sim.Ev.FIRE: stain(p, 0.80 if e[3] == 0 else (1.7 if e[3] == 1 else 2.3), BURNT, 0.26 if e[3] == 0 else 0.80)
-		Sim.Ev.ZAP: if e[5] == 1: stain(Vector3(e[3], 0, -float(e[4])), 0.9, BURNT, 0.75)
+		Sim.Ev.FIRE: stain(p, 0.80 if e[3] == 0 else (1.7 if e[3] == 1 else 2.3), BURNT, 0.22 if e[3] == 0 else 0.62)
+		Sim.Ev.ZAP: if e[5] == 1: stain(Vector3(e[3], 0, -float(e[4])), 0.9, BURNT, 0.55)
 		Sim.Ev.BOOM: stain(p, 1.7, SPLIT, 0.45)
 		Sim.Ev.SLAM: stain(p, 1.2, TROD, 0.7)
 		Sim.Ev.HIT: if int(e[6]) < 0 and rng.randf() < 0.30: shaft(p + Vector3(rng.randfn(0, 0.22), 0, rng.randfn(0, 0.22)), 1.0)
@@ -77,7 +80,7 @@ func _shield() -> Mesh:
 	for i in 16:
 		var a := i * TAU / 16.0; var b := (i + 1) * TAU / 16.0
 		for k in rings.size() - 1:
-			var u: Array = rings[k]; var v: Array = rings[k + 1]; var c: Color = v[2]; if k == 2 and i % 4 == 0: c = c.darkened(0.30)
+			var u: Array = rings[k]; var v: Array = rings[k + 1]; var c: Color = v[2]; if k == 2: c = c.darkened([0.0, 0.10, 0.03, 0.14][i % 4]) # painted boards, none quite like the next
 			var q := [Vector3(cos(a) * u[0], u[1], sin(a) * u[0]), Vector3(cos(b) * u[0], u[1], sin(b) * u[0]), Vector3(cos(a) * v[0], v[1], sin(a) * v[0]), Vector3(cos(b) * v[0], v[1], sin(b) * v[0])]
 			_tri(st, c, q[0], q[1], q[2]); _tri(st, c, q[1], q[3], q[2])
 	return st.commit()

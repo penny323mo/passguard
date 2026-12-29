@@ -15,12 +15,13 @@ func _init(battle: Battle, cam_: Camera3D) -> void:
 	btn = Ui.Btn.new("", func() -> void: pause.emit(), "pause", Vector2(112, 112)); add_child(btn); quick = Ui.Btn.new("×1", func() -> void: faster.emit(), "small", Vector2(112, 96), 50); add_child(quick)
 	banner = Ui.label("", 50, Ui.PAPER, true); hint = Ui.label("", 46, Color("ffd9a0")); hint.add_theme_constant_override("outline_size", 14); hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8)); add_child(hint); add_child(banner)
 	for h: Dictionary in b.hand: _make(h, Vector2.INF, 0.0)
-	resized.connect(_place); _place.call_deferred()
+	add_child(streak); resized.connect(_place); _place.call_deferred()
 func _place() -> void:
 	var s := Platform.safe(); top_y = 34.0 + s.x * size.y; low_y = (40.0 if war == null else 112.0) + s.y * size.y * 0.7; var w := _span(); btn.position = Vector2(size.x * 0.5 + w * 0.5 - 112, top_y); btn.size = Vector2(112, 112); quick.position = btn.position + Vector2(0, 126); quick.size = Vector2(112, 96); turned = BattleEnv.turned(size); cs = 1.0; edge = Platform.sides() * size.x + Vector2(48, 48); btn.scale = Vector2.ONE; quick.scale = Vector2.ONE
 	if turned: cs = clampf(((size.y - low_y - top_y - 230.0) / 3.0 - 30.0) / Card.SIZE.y, 1.0, 1.6); btn.scale = Vector2.ONE * 1.5; quick.scale = btn.scale; quick.size = Vector2(112, 112); btn.position = Vector2(slot(0).x + 14.0, top_y); quick.position = Vector2(slot(0).x - 14.0 - 168.0, top_y)
 	# upright, the banner sits beside the speed button, level with it: it covers neither the button nor the men who are just marching in
 	banner.size = Vector2(size.x, 90); banner.position = Vector2(0, top_y + (150 if turned and (war or not b.stage.has("boss")) else (262 if turned else 126))); _seat(); hint.size = Vector2(size.x, 70); hint.position = Vector2(0, slot(0).y - Card.SIZE.y * 0.5 - 118 if not turned else size.y * 0.72)
+var streak := Streak.new()
 var turned := false; var cs := 1.0; var edge := Vector2.ZERO ## a screen on its side: hand in a column at one side, gate and commander at the other
 func _side(hand: bool, half: float) -> float: return size.x - edge.y - half if hand != left_hand else edge.x + half
 func _span() -> float: return minf(size.x - 72.0, 1134.0) if not turned else 960.0

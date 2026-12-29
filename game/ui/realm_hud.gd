@@ -5,7 +5,7 @@ const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "
 const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
 func _init(a: Arena) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(btn); add_child(quick)
-	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); gains = Gains.new(self); add_child(gains); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
+	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); add_child(streak); gains = Gains.new(self); add_child(gains); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
 func _ready() -> void: _lay()
 func _lay() -> void:
 	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.2); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale
@@ -46,6 +46,7 @@ func over(p: Vector2) -> String:
 	for i in 2: if cell_(i).grow(6).has_point(p): return "buy_%d" % i
 	if medal(true).grow(14).has_point(p): return "all"
 	return ""
+var streak := Streak.new()
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
 # ---- drawing
 func _process(dt: float) -> void:

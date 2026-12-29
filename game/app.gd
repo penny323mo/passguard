@@ -112,6 +112,7 @@ func go_settings(from_pause := false) -> void: menus.settings(from_pause)
 func toggle(k: String) -> void:
 	opt[k] = not opt[k]; save.body.settings = opt.duplicate(); _store(); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate; _calm()
 	if hud: hud.reduce = opt.flash; hud.left_hand = opt.hand
+func cheer_on(n: int) -> void: sfx.play("drum", [-5.0, -2.0, 1.0][n - 1], [1.15, 1.0, 0.85][n - 1]); jolt = maxf(jolt, 0.3 * n); Platform.vibrate(12 * n) # many foes down at once
 func _calm() -> void: crowd.calm(opt.flash); fx.calm(opt.flash)
 func _store() -> void: Platform.store_save(save.pack())
 
@@ -137,9 +138,9 @@ func _enter(r: Realm) -> void: _menu(); show_bot = null; low = 0.0; menus.close(
 static func _realm_conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json"))
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
-	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); env.weather("mist" if b.army.get("trait", "") == "fog" else BattleEnv.hour(b.id, int(b.stage.get("seed", 0)))); sfx.weather(env.mood); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); litter.clear(); litter.ground(env.noise); litter.attack = env.attack; acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
+	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); env.weather("mist" if b.army.get("trait", "") == "fog" else BattleEnv.hour(b.id, int(b.stage.get("seed", 0)))); crowd.lift(BattleEnv.LIFT[env.mood]); sfx.weather(env.mood); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); litter.clear(); litter.ground(env.noise); litter.attack = env.attack; acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
-	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.teach = not save.body.get("sallied", false); hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song(_air()); sfx.coming = load("res://assets/audio/music_boss.wav") if b.stage.has("boss") else null; at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
+	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.teach = not save.body.get("sallied", false); hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); hud.streak.calm = opt.flash; hud.streak.rank.connect(cheer_on); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song(_air()); sfx.coming = load("res://assets/audio/music_boss.wav") if b.stage.has("boss") else null; at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
 	if arg.has("ally"): bot = Bot.new(({"E": "control", "B": "siege", "C": "plan"}[run.s.school]) if id == Expedition.ID else "siege", 0.6) # ?ally=1 is for tests
 	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id) if id != Expedition.ID else run.loadout()), true)
@@ -303,6 +304,7 @@ func _step() -> void:
 	for e: Array in b.sim.events:
 		fx.event(e); litter.event(e); machines.event(e); sfx.event(e)
 		if e[0] == Sim.Ev.GATE and env.attack: fx.chips(DOOR, 7)
+		if e[0] == Sim.Ev.DEATH and hud and at == At.BATTLE and int(e[4]) != int(env.attack): hud.streak.fell(hud.to_screen(e[1], e[2], 0.5))
 		if at != At.MENU: jolt = maxf(jolt, JOLT.get(int(e[0]), 0.0) * (0.45 if e[0] == Sim.Ev.GATE and env.attack else 1.0))
 	b.sim.events.clear()
 	if hud:
