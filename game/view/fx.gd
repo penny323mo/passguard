@@ -303,6 +303,11 @@ func _death(s: Sim, i: int) -> void: # the element that weakened a soldier shows
 func breathe(e: BattleEnv, dt: float) -> void:
 	if dt <= 0.0 or hush < 1.0: return
 	var side := -1.0 if rng.randf() < 0.5 else 1.0
+	if not e.heaps.is_empty(): # a burning city: black smoke leans over the walls, sparks climb, ash comes down over everything
+		var h: Vector3 = e.heaps[rng.randi() % e.heaps.size()]
+		if rng.randf() < dt * 7.0: add(h + Vector3(rng.randfn(0, 0.15), 0.9, rng.randfn(0, 0.2)), Vector3(signf(h.x) * rng.randf_range(0.10, 0.35), rng.randf_range(0.6, 1.0), 0.0), rng.randf_range(1.8, 3.0), 0.5, 1.9, Color(0.07, 0.06, 0.06, 0.36), SMOKE)
+		if rng.randf() < dt * 9.0: add(h + Vector3(rng.randfn(0, 0.2), 0.5, rng.randfn(0, 0.2)), Vector3(rng.randfn(-signf(h.x) * 0.25, 0.25), rng.randf_range(0.8, 1.9), rng.randfn(0, 0.2)), rng.randf_range(1.0, 2.2), 0.07, 0.02, Color(1.0, 0.46, 0.12, 1.0), MOTE, 1.0, -0.1)
+		if rng.randf() < dt * 6.0: add(Vector3(rng.randf_range(-3.2, 3.2), rng.randf_range(2.0, 3.4), -rng.randf_range(0.0, 13.0)), Vector3(rng.randf_range(0.05, 0.3), -rng.randf_range(0.35, 0.6), rng.randfn(0, 0.08)), rng.randf_range(3.0, 4.6), 0.05, 0.05, Color(0.62, 0.58, 0.55, 0.55), MOTE)
 	if not e.flames.is_empty() and rng.randf() < dt * (5.0 if e.mood in ["night", "dusk"] else 1.5):
 		var f: Vector3 = e.flames[rng.randi() % e.flames.size()]; add(f + Vector3(0, 0.35, 0), Vector3(rng.randfn(-signf(f.x) * 0.18, 0.12), rng.randf_range(0.5, 1.1), rng.randfn(0, 0.15)), rng.randf_range(1.0, 2.0), 0.07, 0.02, Color(1.0, 0.52, 0.16, 0.9), MOTE, 1.0, -0.1)
 	elif e.scene == "forest" and e.mood == "night" and rng.randf() < dt * 3.0:

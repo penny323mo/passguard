@@ -97,7 +97,7 @@ func weather() -> String: return here().get("trait", "")
 
 # ---------------------------------------------------------------- battles, made from the seed and the place on the map
 func stage() -> Dictionary:
-	var L := int(s.row) + 1; var r := _rng([s.seed, s.row, s.col, "stage"]); var boss: bool = here().t == "boss"; var horde: bool = here().trait == "horde"; var scene := "fort" if L > 7 else "bridge" if L > 5 else ("pine" if L > 2 else "forest")
+	var L := int(s.row) + 1; var r := _rng([s.seed, s.row, s.col, "stage"]); var boss: bool = here().t == "boss"; var horde: bool = here().trait == "horde"; var scene := "ruin" if L > 7 and boss else "fort" if L > 7 else "bridge" if L > 5 else ("pine" if L > 2 else "forest")
 	if s.school == "C": return _assault(L, r, boss, horde, scene)
 	var hero: bool = s.school == "E"; var n := 7 + L / 2 + (2 if boss else 0); var W: Array = []; var t := 0.0; var deal: Array = (["hero", "EL", "EL", "tornado", "hero", "EL", "EL", "EL", "tornado"] if hero else ["guard", "archer", "catapult", "archer", "guard", "cavalry", "guard", "archer", "catapult", "cavalry"]); var els := ["ice", "thunder", "fire", "arcane"]; var main: String = els[r.randi() % 4]
 	for i in n:

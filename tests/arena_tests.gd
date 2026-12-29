@@ -59,6 +59,8 @@ func run() -> void:
 	ok("REQ-210-over-the-edge", bs.sunk[edge] == 1 and not bs.alive[edge] and splashes == 1 and bs.kills > k0); ok("REQ-210-the-middle-and-the-big-stand", bs.sunk[middle] == 0 and bs.sunk[big] == 0 and bs.alive[big] == 1); ok("REQ-210-not-on-land", bs.sunk[ashore] == 0)
 	app.go_title(); app.start_stage("B05"); ok("REQ-210-only-on-the-bridge", not app.b.sim.brink)
 	var low: Vector4 = CrowdR3.below(Vector3(0, 12, 0), Vector3(4, -4, -8)); ok("REQ-210-seen-under-water", is_equal_approx(low.x, 3.0) and is_equal_approx(low.w, 0.75))
+	for id: String in ["A06", "C06"]:
+		app.go_title(); app.start_stage(id); var war: bool = id[0] == "C"; ok("REQ-211-the-last-city-burns-" + id, app.env.scene == "ruin" and app.env.heaps.size() >= 3 and app.env.blazes.att.all(func(q: Node3D) -> bool: return q.visible == war) and app.env.blazes.def.all(func(q: Node3D) -> bool: return q.visible != war))
 	app.go_title(); app.start_stage("C03"); ok("REQ-207-winter-on-the-road", app.env.scene == "pine" and app.env.rain.visible and app.env.mood != "rain" and BattleEnv.fit("pine", "rain") == "day" and BattleEnv.fit("forest", "rain") == "rain")
 	for w: String in ["huo", "yue", "su"]:
 		app.b.sim.events.clear(); if w == "huo": app.b.sim.cmd_mend(true, 0.1)

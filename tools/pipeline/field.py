@@ -1,10 +1,10 @@
 """The battlefield as the camera sees it, path traced: road, grass, stones, trees and the light on them.
-blender -b --factory-startup --python field.py -- <units dir> <out dir> [scale%] [samples] <forest|pine|bridge|fort> <def|att> <tall|wide>
+blender -b --factory-startup --python field.py -- <units dir> <out dir> [scale%] [samples] <forest|pine|bridge|fort|ruin> <def|att> <tall|wide>
 Writes two linear EXR files: with the sun, and without it. fieldpack.py turns them into the picture the game uses."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import rt
 from rt import *
-rt.AIR[0]=False; KIND,SIDE,VIEW=A[4:7]; NAME=KIND; SNOW=KIND=='pine'; SPAN=KIND=='bridge'; KIND='forest' if SNOW or SPAN else KIND; ATT=SIDE=='att'; G=lambda x,y,z:(x,-z,y) # game axes to Blender axes
+rt.AIR[0]=False; KIND,SIDE,VIEW=A[4:7]; NAME=KIND; SNOW=KIND=='pine'; SPAN=KIND=='bridge'; ASH=KIND=='ruin'; KIND='forest' if SNOW or SPAN else 'fort' if ASH else KIND; ATT=SIDE=='att'; G=lambda x,y,z:(x,-z,y) # game axes to Blender axes
 g=np.random.default_rng(77 if KIND=='forest' else 78)
 # ---- the game's own camera (BattleEnv.place)
 def view(asp):
@@ -120,6 +120,7 @@ def tiles(o,size,mat): # rows of slightly uneven, rounded tiles on every slope o
         for r_ in range(int(lo[1]//h_)-1,int(hi[1]//h_)+1):
             for k in range(int(lo[0]//w_)-1,int(hi[0]//w_)+2):
                 a_=(k+.5*(r_%2))*w_; b_=r_*h_; c=np.array([a_,b_+h_*.4]); inside=True; q0=None
+                if ASH and size>1.2 and math.sin(a_*2.3+n[0]*2+.8)+math.sin(b_*2.9+a_*1.4)+.5*math.sin(a_*7+b_*5)>1.05: continue # burnt through
                 for e in range(len(Q)):
                     A_,B_=Q[e],Q[(e+1)%len(Q)]; z=(B_[0]-A_[0])*(c[1]-A_[1])-(B_[1]-A_[1])*(c[0]-A_[0])
                     if abs(z)<1e-9: continue
@@ -206,6 +207,38 @@ if SPAN: # a stone bridge over a deep river: worn slabs, low walls, piers with p
     for _ in range(26 if TALL else 90): # rocks that break the water, some with a tuft of green
         x=g.uniform(DK+1.2,half)*(1 if g.random()<.5 else -1); z=g.uniform(z0,SHORE-1.6); s_=g.uniform(.5,1.5)*(1. if TALL else 1.3); put(rocks[int(g.integers(len(rocks)))],x,z,s_,y=-1.78,tilt=.3)
         if s_>1.05 and g.random()<.6: put(fern[int(g.integers(len(fern)))],x,z,s_*.6,y=-1.78+s_*.35)
+FIRES=[] # x, height, z, size: the game lights these again
+if ASH: # the last city burns: heaps of fallen stone against the walls, charred beams, tiles shaken down, soot on everything
+    char=timber('char',(.022,.017,.014)); hot,t_,b_=new('hot'); b_.inputs['Base Color'].default_value=(.02,.01,.008,1); b_.inputs['Emission Color'].default_value=(1.,.15,.012,1); b_.inputs['Emission Strength'].default_value=3.2
+    CUBE=[(-.5,-.5,-.5),(.5,-.5,-.5),(.5,.5,-.5),(-.5,.5,-.5),(-.5,-.5,.5),(.5,-.5,.5),(.5,.5,.5),(-.5,.5,.5)]; CF=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+    def lump(name,items,m): # each item: x,y,z, three sizes, three turns
+        V=[];F=[]
+        for x,y,z,s3,e3 in items:
+            R=__import__('mathutils').Euler(e3).to_matrix(); n=len(V); c=Vector(G(x,y,z)); V+=[tuple(c+R@Vector([q*s*(1+g.normal()*.10) for q,s in zip(v,s3)])) for v in CUBE]; F+=[tuple(n+k for k in q) for q in CF]
+        return mesh(name,V,F,m,False)
+    tau=math.tau; bricks=[];tl=[];bm=[];em=[]
+    ends=[(sd,z) for sd in(-1,1) for z in(np.arange(-3.6,z0,-3.1) if not ATT else np.arange(-1.6,-16.,-2.7))]
+    if ATT: ends=[(sd,z) for sd in(-1,1) for z in np.arange(-11.5,3.,2.9)]
+    gq=np.random.default_rng(5) # the heaps lie at the same places in the tall and the wide picture
+    for k,(sd,z) in enumerate(ends):
+        z=z+gq.uniform(-.7,.7); big=gq.uniform(.6,1.1); cx=sd*(2.95+.25*gq.random())
+        for _ in range(int(290*big)):
+            q=abs(g.normal())*.50*big; a_=g.random()*tau; x=cx+math.cos(a_)*q*.75; zz=z+math.sin(a_)*q*1.6; y=max(0,.62*big-q*.85)*g.random(); s=g.uniform(.06,.24)
+            if abs(x)>2.35 or g.random()<.18: bricks.append((x,y+s*.25,zz,(s*1.5,s,s*.8),(g.uniform(-.5,.5),g.uniform(-.5,.5),g.random()*tau)))
+        for _ in range(26): tl.append((cx-sd*abs(g.normal())*.35,.03+g.random()*.10,z+g.normal()*.8,(.15,.20,.022),(g.uniform(-.4,.4),g.uniform(-.4,.4),g.random()*tau)))
+        for _ in range(int(g.integers(2,5))): bm.append((cx-sd*g.uniform(0,.15),.20+g.random()*.25,z+g.normal()*.45,(g.uniform(1.0,2.0),.12,.12),(g.uniform(-.25,.25),g.uniform(-.45,.45),g.uniform(-.9,.9)+tau/4)))
+        if k%2==0:
+            FIRES.append((float(cx-sd*.05),.18,float(z),float(big))); L_=bpy.data.lights.new('f','POINT'); L_.energy=55*big; L_.color=(1,.36,.09); L_.shadow_soft_size=.25; lo_=bpy.data.objects.new('f',L_); lo_.location=G(cx-sd*.25,.75,z); col.objects.link(lo_)
+            for _ in range(90): em.append((cx+g.normal()*.25,.10+.25*g.random(),z+g.normal()*.35,(.035,.028,.028),(g.random()*3,g.random()*3,g.random()*3)))
+    for _ in range(int(area*.5) if TALL else 160): x=g.uniform(-2.6,2.6); z=g.uniform(z0,z1); s=g.uniform(.03,.10); bricks.append((x,s*.3,z,(s*1.4,s,s*.8),(g.random(),g.random(),g.random()*tau)))
+    lump('bricks',bricks,stone); lump('tiles',tl,surface('clay','rock_wall_08',1.6,(1.5,.52,.34),.6)); lump('beams',bm,char); lump('embers',em,hot)
+    def soot(m): # black stains that follow no slab, thickest by the walls
+        t=m.node_tree; b=next((n for n in t.nodes if n.type=='BSDF_PRINCIPLED'),None)
+        if not b or not b.inputs['Base Color'].links: return
+        N=t.nodes.new; L=t.links.new; geo=N('ShaderNodeNewGeometry'); nz=N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=.62; nz.inputs['Detail'].default_value=6.; nz.inputs['Roughness'].default_value=.62; L(geo.outputs['Position'],nz.inputs[0]); cr=N('ShaderNodeValToRGB'); e=cr.color_ramp.elements; e[0].position=.40; e[0].color=(.20,.18,.18,1); e[1].position=.60; e[1].color=(.86,.83,.82,1); L(nz.outputs[0],cr.inputs[0])
+        q=N('ShaderNodeMix'); q.data_type='RGBA'; q.blend_type='MULTIPLY'; q.inputs[0].default_value=1; L(b.inputs['Base Color'].links[0].from_socket,q.inputs[6]); L(cr.outputs[0],q.inputs[7]); L(q.outputs[2],b.inputs['Base Color'])
+    for m in list(bpy.data.materials):
+        if m.use_nodes and any(m.name.startswith(k) for k in('ground','wall','pave','tr','gable')): soot(m)
 def whiten(m,k_=.94): # snow lies on whatever faces the sky, thicker here and thinner there; feet have worn it off the paths
     t=m.node_tree; b=next((n for n in t.nodes if n.type=='BSDF_PRINCIPLED'),None)
     if not b: return
@@ -232,7 +265,7 @@ def winter():
 if SNOW: winter()
 def exr(tag,sun):
     sl.energy=sun; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.image_settings.color_depth='16'; shoot(f'{OUT}/{NAME}_{SIDE}_{VIEW}_{tag}.exr',Wd,H,PCT,SPP)
-json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=ATT),open(f'{OUT}/{NAME}_{SIDE}_{VIEW}.json','w'))
+json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=ATT,**(dict(fires=FIRES) if ASH else {})),open(f'{OUT}/{NAME}_{SIDE}_{VIEW}.json','w'))
 sc.cycles.transparent_max_bounces=24; e=sl.energy; exr('sun',e); exr('sky',0.)
 if len(A)>7: # a quick look
     sl.energy=e; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='8'; shoot(f'{OUT}/look_{NAME}_{SIDE}_{VIEW}.png',Wd,H,PCT,SPP)

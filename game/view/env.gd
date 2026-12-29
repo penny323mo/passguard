@@ -14,7 +14,7 @@ func multi(mesh: Mesh, mat: Material, xf: Array, shadow := true) -> void:
 func at(x: float, z: float, s: float, y := 0.0, tilt := 0.0) -> Transform3D: return Transform3D(Basis.from_euler(Vector3(rng.randf_range(-tilt, tilt), rng.randf() * TAU, rng.randf_range(-tilt, tilt))).scaled(Vector3.ONE * s), Vector3(x, y, z))
 var scene := "forest"; var flames: Array = []; var pools: ShaderMaterial ## pools: torchlight on the ground
 func _init(kind := "forest") -> void:
-	scene = kind; var fort := kind == "fort"
+	scene = kind; var fort := kind in ["fort", "ruin"]
 	rng.seed = 20261225
 	var we := WorldEnvironment.new(); var e := Environment.new(); air = e; e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.10, 0.13, 0.09); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.70, 0.76, 0.86); e.ambient_light_energy = 0.41; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.30; e.tonemap_white = 6.0
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color(0.45, 0.58, 0.80); sm.sky_horizon_color = Color(0.92, 0.86, 0.74); sm.ground_bottom_color = Color(0.30, 0.25, 0.18); sm.ground_horizon_color = Color(0.62, 0.54, 0.42); sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY; e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -31,6 +31,7 @@ func _init(kind := "forest") -> void:
 	for part: Array in ([] if kind in REALMS else [["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
 		var n0 := get_child_count(); part[1].call()
 		for i in range(n0, get_child_count()): get_child(i).add_to_group(part[0])
+	if kind == "ruin": for a: String in ["def", "att"]: _blaze(a)
 	var n1 := get_child_count(); _sides()
 	for i in range(n1, get_child_count()): wide.append(get_child(i))
 	set_wide(false)
@@ -46,7 +47,7 @@ func sides(on: bool) -> void:
 	gate_new()
 static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
 const WINTERS: Array[String] = ["snow", "pine"] ## where snow lies and falls, whatever the hour
-static func fit(where: String, n: String) -> String: return "day" if n == "rain" and where in WINTERS else n # it does not rain on snow
+static func fit(where: String, n: String) -> String: return "blaze" if where == "ruin" else "day" if n == "rain" and where in WINTERS else n # it does not rain on snow
 const REALMS: Array[String] = ["vale", "ford", "snow"] ## the fields of the strategy mode
 const VALE := {false: Vector3(0, 30.0, 15.4), true: Vector3(0, 23.6, 9.2)} ## the strategy mode sees the whole valley: upright screens, screens on their side
 func _place_vale(cam: Camera3D, vs: Vector2) -> void:
@@ -75,7 +76,9 @@ var field: ShaderMaterial; var shown := ""; var lit := {} ## lit: the picture of
 func _show() -> void:
 	var n := "%s_%s_%s" % [scene, "att" if attack else "def", "wide" if spread else "tall"]
 	if n == shown: return
-	shown = n; var c: Dictionary = VIEWS.data[n]; var at_ := Transform3D(Basis(Vector3.UP, PI if attack else 0.0) * Basis(Vector3.RIGHT, -deg_to_rad(float(c.get("pitch", PITCH)))), Vector3(c.pos[0], c.pos[1], c.pos[2]))
+	shown = n; var c: Dictionary = VIEWS.data[n]; for a: String in blazes: for q: Node3D in blazes[a]: q.visible = (a == "att") == attack
+	heaps = heap_at.get("att" if attack else "def", [])
+	var at_ := Transform3D(Basis(Vector3.UP, PI if attack else 0.0) * Basis(Vector3.RIGHT, -deg_to_rad(float(c.get("pitch", PITCH)))), Vector3(c.pos[0], c.pos[1], c.pos[2]))
 	var lens := Projection.create_perspective(c.fov, c.asp, 1.0, 90.0) * Projection(at_.affine_inverse()); var pic := _pic(n); var dusk := _pic(n + "_s")
 	lit = {"lens": lens, "plate": pic, "dusk": dusk, "in_field": 1.0}
 	if pools: pools.set_shader_parameter("lens", lens); pools.set_shader_parameter("plate", pic)
@@ -125,6 +128,16 @@ func _castle() -> void:
 		var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = {"stone": st, "wood": gw, "iron": gi, "dark": dk}[n.get_slice("_", 1)]; i.position = Vector3(0, -0.22, 0.62); i.visible = false; add_child(i); gatehouse.append(i); if n.ends_with("dark") or n.ends_with("iron"): i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # behind or on the planks, whose shadow covers theirs
 		ms.erase(n)
 	for n: String in ms: var i := MeshInstance3D.new(); i.mesh = ms[n]; i.material_override = masonry; i.position = Vector3(0, -0.22, 0.62); add_child(i); castle_parts.append(i); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # its shade is in the picture already
+## The last cities burn (PG-REQ-211): real flames over the heaps that were painted alight. heaps: where they are, for smoke and sparks.
+var blazes := {}; var heap_at := {}; var heaps: Array = []
+func _blaze(a: String) -> void:
+	var fire := []; var glow := []; heap_at[a] = []; var n0 := get_child_count()
+	for f: Array in VIEWS.data.get("ruin_%s_tall" % a, {}).get("fires", []):
+		var p := Vector3(f[0] - signf(f[0]) * 0.12, f[1], f[2]); var s := float(f[3]); heap_at[a].append(p)
+		for k in 6: var t: float = s * [0.92, 0.66, 0.58, 0.46, 0.40, 0.34][k]; fire.append(Transform3D(Basis().scaled(Vector3(t * 0.9, t * 1.1, t)), p + Vector3([0.0, 0.16, -0.15, 0.05, -0.08, 0.20][k], t * 0.42 - 0.05, [0.0, 0.34, -0.36, 0.66, -0.68, -0.10][k])))
+		glow.append(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * 4.6 * s), Vector3(p.x - signf(p.x) * 0.55, 0.025, p.z)))
+	var fm := ShaderMaterial.new(); fm.shader = load("res://shaders/flame.gdshader"); fm.set_shader_parameter("sheet", load("res://assets/fx_sheet.png")); fm.set_shader_parameter("power", 0.62); multi(QuadMesh.new(), fm, fire, false); multi(QuadMesh.new(), pools, glow, false)
+	blazes[a] = range(n0, get_child_count()).map(func(i: int) -> Node: return get_child(i))
 func _fort() -> void: ## the walls are in the picture; only their torches burn
 	for q in 6:
 		for side in [-1.0, 1.0]: var kind := "b" if (q + int(side > 0.0)) % 3 == 1 else "a"; flames.append(Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(side * 3.22, 0, -1.75 - q * 4.0)) * Vector3(-0.36, 0.90, 0.0 if kind == "a" else 1.98))
@@ -137,8 +150,9 @@ const MOODS := {
 	"day": {}, "mist": {"sun": Color(0.70, 0.68, 0.64), "sky": Color(0.98, 1.04, 1.10), "veil": 0.45, "haze": Color(0.40, 0.43, 0.44, 0.78)},
 	"dusk": {"sun": Color(1.10, 0.74, 0.48), "sky": Color(0.74, 0.70, 0.90), "haze": Color(0.42, 0.24, 0.16, 0.30)},
 	"rain": {"sun": Color(0.33, 0.38, 0.43), "sky": Color(1.45, 1.58, 1.72), "veil": 0.75, "wet": 1.0, "men": 1.45, "haze": Color(0.20, 0.23, 0.26, 0.45)},
-	"night": {"sun": Color(0.48, 0.62, 0.92), "sky": Color(0.88, 1.04, 1.45), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)}}
-const LIFT := {"day": 0.46, "mist": 0.40, "dusk": 0.40, "rain": 0.38, "night": 0.24} ## how much the men are brightened to stand out from the ground
+	"night": {"sun": Color(0.48, 0.62, 0.92), "sky": Color(0.88, 1.04, 1.45), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)},
+	"blaze": {"sun": Color(1.02, 0.86, 0.74), "sky": Color(1.10, 1.16, 1.30), "veil": 0.30, "men": 1.55, "haze": Color(0.15, 0.095, 0.07, 0.40)}} # night over a burning city: smoke lit from below
+const LIFT := {"day": 0.46, "mist": 0.40, "dusk": 0.40, "rain": 0.38, "night": 0.24, "blaze": 0.46} ## how much the men are brightened to stand out from the ground
 const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "mist", "C05": "rain", "C06": "night", "E01": "dusk"}
 ## The strategy mode: each foe comes in weather of his own, the same every time, so that a field is known by its look.
 const SKIES := {"rush": "dusk", "boom": "day", "wall": "rain", "ford:rush": "mist", "ford:boom": "dusk", "ford:wall": "night", "snow:rush": "dusk", "snow:boom": "day", "snow:wall": "mist"}

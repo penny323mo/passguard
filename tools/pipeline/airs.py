@@ -19,3 +19,8 @@ n=int(SR*1.3); q=np.arange(n)/SR; w=lambda lo,hi: band(lo,hi)[:n]
 x=w(300,3500)*np.exp(-q/.07)*.9+w(90,260)*np.exp(-((q-.10)/.09)**2)*1.1+w(1500,7000)*(np.exp(-((q-.22)/.16)**2)*.35)
 for _ in range(34): a=int(SR*g.uniform(.12,.95)); m=int(SR*g.uniform(.02,.06)); r=np.arange(m)/SR; p=g.uniform(500,1700); x[a:a+m]+=(np.sin(2*np.pi*(p*r+p*5*r*r))*np.hanning(m)*g.uniform(.1,.5)*(1-a/n))[:len(x[a:a+m])]
 x*=np.minimum(1,(n-np.arange(n))/(SR*.2)); N=n; save('splash',x,.8)
+# a city on fire: a low roar that swells, and timber that cracks
+N=SR*10; g=np.random.default_rng(31); x=band(50,160,-.3)*(.45+.5*slow(.7))+band(250,900,-.5)*(.12+.22*slow(1.2)); 
+for _ in range(330):
+    a=int(g.integers(N)); m=int(SR*g.uniform(.002,.016)); k=g.normal(size=m)*np.exp(-np.arange(m)/m*5); x[(a+np.arange(m))%N]+=k*g.uniform(.2,1.)**3*2.6
+save('blaze',np.tanh(x/x.std()*.55),.22)
