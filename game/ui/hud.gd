@@ -147,8 +147,21 @@ func _draw() -> void:
 		if hold > 0.15 and war == null:
 			var r := bin(); var on := tossing(sel_at); Ui.plate(self, r, Color("7a2320") if on else Color(0.18, 0.10, 0.10, 0.9), Color("3a0f0f"), Ui.GOLD if on else Color(0.8, 0.5, 0.4, 0.8), 24.0); Ui.text(self, Ui.serif, Tx.t("discard"), r.get_center(), 54 if turned else 46, Ui.PAPER if on else Color(Ui.PAPER, 0.7))
 ## What lies on the road and how much of it is won, and how long the squad outside will stay (PG-REQ-166, 167)
+var teach := false ## the player has never sent a squad out: show the way until he does
+func _lesson(z: Dictionary) -> void: # dots run from a squad that can go to the thing it can win
+	if b.sim.sallied() >= 0 or sel >= 0: return
+	var best := -1; var bv := 1e9
+	for q: int in b.sim.mine:
+		var s: Dictionary = b.sim.squads[q]; if s.dead or s.lift or s.cell < 0 or b.sim.why_not_sally(q, z.x, z.d) != "": continue
+		var v: float = absf(b.sim.cell_x(s.cell) - z.x) - (0.5 if s.kind == Sim.Kind.GUARD else 0.0); if v < bv: bv = v; best = q
+	if best < 0: return
+	var c: int = b.sim.squads[best].cell; var from := to_screen(b.sim.cell_x(c), b.sim.cell_d(c), 0.3); var to := to_screen(z.x, z.d, 0.1); var mid := (from + to) * 0.5 + Vector2(90.0 if z.x >= b.sim.cell_x(c) else -90.0, 0)
+	for i in 14:
+		var u := fposmod(i / 14.0 + (t * 0.28 if not reduce else 0.0), 1.0); var a := minf(u * 6.0, minf((1.0 - u) * 6.0, 1.0)); var p := from.lerp(mid, u).lerp(mid.lerp(to, u), u); Ui.disc(self, p, 13.0, Color(0.03, 0.05, 0.08, 0.55 * a)); Ui.disc(self, p, 8.5, Color(0.55, 0.85, 1.0, a))
+	_corners(c, Color(0.55, 0.85, 1.0, 0.6 + 0.4 * sin(t * 5.0)))
 func _errand() -> void:
 	var z := b.spoil; var k := 1.35 if turned else 1.0
+	if teach and not war and not z.is_empty(): _lesson(z)
 	if not z.is_empty():
 		var p := to_screen(z.x, z.d, 1.75 if z.kind == "flag" else 1.05); Ui.text(self, Ui.serif, Tx.t("prize_" + z.kind), p, int(42 * k), Color("ff9a78") if z.met else Ui.GOLD, 12)
 		if z.held > 0.0: _bar(p + Vector2(0, -48 * k), 110.0 * k, float(z.held) / float(b.sim.cfg.spoil.pass if war else b.sim.cfg.spoil.hold), Ui.GOLD if not z.met else Color("e0503a"))

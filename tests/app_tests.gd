@@ -156,11 +156,12 @@ func _marks(app: Node) -> void: # REQ-140: what is about to be hit is shown on t
 	app.fx.P.clear(); app.fx.event([Sim.Ev.SWEEP, 0.0, 5.0, 0.8]); var arcs: Array = app.fx.P.filter(func(p: Array) -> bool: return p[7] == Fx.SLASH); ok("REQ-140-the-arc-follows-the-blow", arcs.size() == 2 and is_equal_approx(arcs[0][11], fposmod(PI * 1.5 + 0.8, TAU)))
 func _touch(app: Node, p: Vector2, down: bool) -> void: var e := InputEventScreenTouch.new(); e.pressed = down; e.position = p; app._unhandled_input(e)
 func _raid(app: Node) -> void: # REQ-166, 167: a squad is dragged out of the gate, and called home with a touch
-	app.start_stage("B01"); app.at = app.At.BATTLE; app._frame(); var s: Sim = app.b.sim; var q: int = s.mine.filter(func(k: int) -> bool: return s.squads[k].kind != Sim.Kind.CATAPULT)[0]
+	app.save.body.erase("sallied"); app.start_stage("B01"); app.at = app.At.BATTLE; app._frame(); var taught: bool = app.hud.teach; var s: Sim = app.b.sim; var q: int = s.mine.filter(func(k: int) -> bool: return s.squads[k].kind != Sim.Kind.CATAPULT)[0]
 	var from: Vector2 = app.cam.unproject_position(Vector3(s.cell_x(s.squads[q].cell), 0, -s.cell_d(s.squads[q].cell))); var to: Vector2 = app.cam.unproject_position(Vector3(0, 0, -4.6))
 	_touch(app, from, true); var m := InputEventScreenDrag.new(); m.position = to; app._unhandled_input(m); var shown: bool = app.held == q and app.machines.spot.visible; _touch(app, to, false)
 	ok("REQ-166-a-drag-sends-them-out", shown and s.sallied() == q and app.held < 0 and not app.machines.spot.visible and absf(s.squads[q].od - 4.6) < 0.2)
 	_touch(app, from, true); _touch(app, from, false); ok("REQ-166-a-touch-calls-them-home", s.sallied() < 0 and app.held < 0)
+	var over_: bool = not app.hud.teach; app.start_stage("B01"); ok("REQ-168-shown-until-done-once", taught and over_ and not app.hud.teach)
 	var seen := true
 	for k: String in ["grain", "chest", "flag"]: app.machines.prize({"kind": k, "x": 0.0, "d": 5.0, "left": 9.0, "held": 0.5, "met": false}, 1.6, 0.1); seen = seen and app.machines.prizes[k].visible and app.machines.prizes[k].get_child_count() >= 3 and app.machines.ring.visible
 	app.machines.prize({}, 1.6, 0.1); ok("REQ-167-supplies-are-seen-then-gone", seen and not app.machines.ring.visible and app.machines.prizes.values().all(func(n: Node3D) -> bool: return not n.visible))

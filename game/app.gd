@@ -117,7 +117,7 @@ func _store() -> void: Platform.store_save(save.pack())
 func _open(nb: Battle, counting: bool) -> void:
 	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); env.weather("mist" if b.army.get("trait", "") == "fog" else BattleEnv.hour(b.id, int(b.stage.get("seed", 0)))); sfx.weather(env.mood); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); litter.clear(); litter.ground(env.noise); litter.attack = env.attack; acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
-	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song(_air()); sfx.coming = load("res://assets/audio/music_boss.wav") if b.stage.has("boss") else null; at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
+	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.teach = not save.body.get("sallied", false); hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song(_air()); sfx.coming = load("res://assets/audio/music_boss.wav") if b.stage.has("boss") else null; at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
 	if arg.has("ally"): bot = Bot.new(({"E": "control", "B": "siege", "C": "plan"}[run.s.school]) if id == Expedition.ID else "siege", 0.6) # ?ally=1 is for tests
 	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id) if id != Expedition.ID else run.loadout()), true)
@@ -290,7 +290,7 @@ func _step() -> void:
 			elif e.type == "danger":
 				for c: int in b.boss.cells: fx.lamp(Vector3(b.sim.cell_x(c), 0.7, -b.sim.cell_d(c)), Color(1.0, 0.12, 0.04), 1.0, 5.0, Battle.WARN * 1.3, 0.55)
 				sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
-			elif e.type == "spoil": sfx.play("pick", 4.0); hud.say(Tx.t(("own_" if b is Siege else "") + "spoil_" + e.kind), 2.6)
+			elif e.type == "spoil": sfx.play("pick", 4.0); hud.say(Tx.t("sally_how") if hud.teach and not b is Siege else Tx.t(("own_" if b is Siege else "") + "spoil_" + e.kind), 4.0 if hud.teach else 2.6)
 			elif e.type == "taken": sfx.play("merge", 1.0); Platform.vibrate(25); hud.say(Tx.t(("own_" if b is Siege else "") + "taken_" + e.kind), 1.8)
 			elif e.type == "sortie": sfx.play("horn"); machines.warn_column(e.col)
 			elif e.type == "say" and e.key == "tip_general": sfx.play("horn")
@@ -354,7 +354,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif held >= 0:
 			var g := ground(e.position); var no := b.sim.why_not_sally(held, g.x, g.y); var r := b.drop(held, g.x, g.y); held = -1; _lit(-1); machines.sally(g, false, false)
 			if r == 0 and b.sim.cell_at(g.x, g.y) < 0: sfx.play("deny"); hud.complain(Tx.t("why_" + no))
-			elif r == 4: Platform.vibrate(25); hud.complain(Tx.t("sally_go"))
+			elif r == 4:
+				if hud.teach: hud.teach = false; save.body.sallied = true; _store()
+				Platform.vibrate(25); hud.complain(Tx.t("sally_go"))
 	elif e is InputEventScreenDrag:
 		if laying: _plan(e.position)
 		elif casting: machines.aim(_aim_lane(e.position))
