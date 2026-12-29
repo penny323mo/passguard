@@ -56,7 +56,7 @@ func run() -> void:
 	ok("REQ-126-every-soldier-has-a-shadow", short_.is_empty(), str(short_)); cm.free(); fld.free()
 	var bare: Array[String] = []
 	for pg: Array in [["title", app.go_title], ["preview", app.go_preview.bind("A02")], ["camp", app.go_camp], ["settings", app.go_settings], ["replays", app.go_replays], ["book", app.menus.book.bind(false)], ["run", app.go_run]]: # no page may show the unlit end of the field
-		pg[1].call(); if not root.disable_3d or not app.menus.get_children().any(func(c: Node) -> bool: return c is Menus.Backdrop): bare.append(pg[0])
+		pg[1].call(); if not root.disable_3d or not app.menus.get_children().any(func(c: Node) -> bool: return c is Menus.Backdrop or c is Menus.Vista): bare.append(pg[0])
 	app.go_title(); ok("REQ-129-pages-have-a-picture", bare.is_empty(), str(bare))
 	var hazy: Array[String] = []
 	for we: WorldEnvironment in app.find_children("*", "WorldEnvironment", true, false): if we.environment.fog_enabled: hazy.append(str(we.name))
