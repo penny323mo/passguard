@@ -1,6 +1,6 @@
 shader_type spatial;
 // The tornado: a leaning funnel of dust, its skin torn and spinning.
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, blend_mix;
 uniform float age = 0.0; uniform float layer = 0.0; varying float h;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float vn(vec2 p, float w) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = mod(i.x, w), b = mod(i.x + 1.0, w); return mix(mix(hash(vec2(a, i.y)), hash(vec2(b, i.y)), f.x), mix(hash(vec2(a, i.y + 1.0)), hash(vec2(b, i.y + 1.0)), f.x), f.y); }

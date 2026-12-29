@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled, blend_premul_alpha;
+render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled, blend_premul_alpha;
 // Ground warnings and targets, burnt into the stones rather than drawn on glass. shape: 0 fan, 1 where a stone will land, 2 column, 3 a cell in danger, 4 a place to be held (the ring fills with k). k = progress 0..1
 uniform int shape = 0; uniform vec4 col : source_color = vec4(1.0, 0.25, 0.12, 1.0); uniform float k = 0.0; uniform float half_arc = 0.96; uniform float fade = 1.0; uniform float rim = 1.0;
 varying vec2 at;

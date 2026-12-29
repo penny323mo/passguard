@@ -38,4 +38,6 @@ func run() -> void:
 	app.save.body.realm = "bm90IGEgd2Fy"; app.go_realm("", app.save.body.realm); ok("REQ-186-a-war-of-old-rules-is-let-go", app.arena == null and not app.save.body.has("realm"))
 	app.realm_rank(0); app.go_realm("wall"); a = app.arena; a.set_process(false); ok("REQ-188-easy-is-kept-and-used", a.r.brain.level == 0 and app.save.body.realm_level == 0); a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); ok("REQ-188-easy-pays-half-and-has-its-own-record", a.prize == 300 and app.save.body.realm_won.has("wall@0"), str(a.prize))
 	app.go_realms(); app.menus.realm_book(app.go_realms); ok("REQ-193-rules-page-has-every-line", app.menus.box.find_children("*", "Label", true, false).all(func(l: Label) -> bool: return not l.text.begins_with("rb_"))); app.menus.back.call(); ok("REQ-193-and-leads-back", app.menus.box != null)
+	app.go_realm("wall", "", "vale"); ok("REQ-194-each-foe-has-his-weather", app.env.mood == "rain" and app.sfx.raining); app.go_realm("boom", "", "vale"); ok("REQ-194-and-it-clears", app.env.mood == "day" and not app.sfx.raining)
+	app.go_title(); app.start_stage("A01"); ok("REQ-194-the-campaign-keeps-its-own", app.env.mood == BattleEnv.hour("A01"))
 	print("ARENA %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

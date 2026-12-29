@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_never, shadows_disabled;
+render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
 uniform float shown = 0.0; // 1 while something is being placed; otherwise chalk marks worn into the ground
 uniform vec4 lit = vec4(-1.0); // hovered column, row, state, pulse
 uniform float side[10]; // a squad and the one to its right: 1 shields together, 2 two elements
