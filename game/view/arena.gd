@@ -30,7 +30,7 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v)
+	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = 0.92 * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	beat -= dt
@@ -104,6 +104,21 @@ func pause() -> void: if at == At.PLAY: _drop(); at = At.PAUSE; keep(); app.menu
 func resume() -> void: app.menus.close(); at = At.PLAY
 func faster() -> void: speed = speed % 3 + 1; app.opt.speed = speed; app.save.body.settings = app.opt.duplicate(); app._store(); app.sfx.play("tap")
 
+## A keep under attack shows it: smoke from three quarters down, fire on the roofs from a half, more of both the nearer it is to falling.
+const HEARTHS := [Vector3(0.62, 1.05, 0.10), Vector3(-0.70, 0.95, -0.25), Vector3(0.05, 1.25, 0.0), Vector3(-0.35, 0.75, 0.55), Vector3(0.95, 0.8, 0.45)]
+var glow := 0.0
+func _burning(v: float) -> void:
+	if v <= 0.0: return
+	var fx: Fx = app.fx; glow -= v
+	for s in 2:
+		var left: float = float(r.side[s].hp) / float(r.R.keep.hp); if left >= 0.75: continue
+		var at_ := r.keep_at(s); var base := Vector3(at_.x, 0.0, -at_.y + (0.55 if s == 0 else 0.0)); var many := clampi(int((0.80 - left) * 7.0), 1, HEARTHS.size())
+		for q in many:
+			var p: Vector3 = base + HEARTHS[q]
+			if randf() < v * 5.0: fx.add(p + Vector3(randf_range(-0.1, 0.1), 0.25, 0), Vector3(0.16, randf_range(0.7, 1.1), 0.0), randf_range(1.4, 2.0), 0.35, 1.1, Color(0.13, 0.12, 0.11, 0.42), Fx.SMOKE)
+			if left < 0.5 and randf() < v * 8.0: fx.stand(p + Vector3(randf_range(-0.12, 0.12), -0.08, randf_range(-0.05, 0.08)), randf_range(0.35, 0.6), 0.7, randf_range(0.6, 1.0), Color(1, 1, 1, 1), Fx.FLAME, 0.0)
+		if left < 0.5 and glow <= 0.0: fx.lamp(base + Vector3(0, 1.3, 0.3), Color(1.0, 0.42, 0.10), 2.8, 2.2, 0.4, 0.4)
+	if glow <= 0.0: glow = 0.25
 const DYE := [Color(0.085, 0.145, 0.27), Color(0.30, 0.045, 0.035), Color(0.30, 0.28, 0.24)]
 func _marks(_dt: float) -> void:
 	for i in r.sites.size():
