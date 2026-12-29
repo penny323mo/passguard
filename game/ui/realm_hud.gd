@@ -26,6 +26,15 @@ func _show_lesson() -> void: ## a ring of light round what the lesson is about
 	elif taught == 2: c = medal(false).get_center(); rr = 100.0 * k; if r.lacks(0, r.toll(0)) != "": return
 	draw_arc(c, rr * (1.0 + 0.07 * sin(t * 5.0)), 0, TAU, 48, Color(1.0, 0.86, 0.45, 0.9), 9.0 * k, true)
 var tips := 0; var tip_t := 20.0 ## how often it was said that gold can be traded
+func plan(i: int) -> Vector2: var z: Dictionary = r.sites[i]; return spot(z.x, z.d) + Vector2(118.0 if z.x < 1.0 else -118.0, 62.0) * minf(k, 1.4) ## where the watchtower of a ring is ordered
+func _plans() -> void:
+	for i in r.sites.size():
+		var z: Dictionary = r.sites[i]; var c := plan(i); var q := minf(k, 1.4)
+		if z.own == 0 and z.fort > 0.0 and z.fort < 1.0: Ui.gauge(self, Rect2(spot(z.x, z.d) + Vector2(-60, 70) * q, Vector2(120, 14) * q), z.fort, Ui.GOLD, 3.0)
+		if z.own != 0 or z.fort > 0.0: continue
+		var can := r.why_not_fort(0, i) == ""; var on := down == "fort_%d" % i; var a := 1.0 if can else 0.5
+		draw_circle(c, 56.0 * q, Color(0.03, 0.05, 0.09, 0.86 * a)); draw_arc(c, 56.0 * q, 0, TAU, 40, Color(Ui.GOLD if can else Ui.PAPER, a), (6.0 if on else 4.0) * q, true)
+		_pic("mark_tower", Rect2(c - Vector2(40, 48) * q, Vector2(80, 80) * q), Color(1, 1, 1, a)); Ui.text(self, Ui.sans, str(int(r.R.site.fort.wood)), c + Vector2(0, 44) * q, int(32 * q), Color(Ui.GOLD if can else Color("ffb09a"), a + 0.2), 9)
 func pressed(s: String) -> void: down = s
 # ---- where things are
 func card(i: int) -> Rect2:
@@ -45,6 +54,7 @@ func over(p: Vector2) -> String:
 	if medal(false).grow(14).has_point(p): return "rise"
 	for i in 2: if cell_(i).grow(6).has_point(p): return "buy_%d" % i
 	if medal(true).grow(14).has_point(p): return "all"
+	if w.held < 0 and not w.horn: for i in r.sites.size(): if r.sites[i].own == 0 and r.sites[i].fort <= 0.0 and plan(i).distance_to(p) < 72.0 * minf(k, 1.4): return "fort_%d" % i
 	return ""
 var streak := Streak.new()
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
@@ -54,7 +64,7 @@ func _process(dt: float) -> void:
 	if tip_t <= 0.0 and tips < 3 and taught > 2 and line_t <= 0.0 and r.side[0].stock[2] >= 200.0 and (cheap(0) or cheap(1)): tips += 1; tip_t = 60.0; say(Tx.t("r_trade", r.fair(0)), 4.0)
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, _idle() >= 0 and fmod(t, 1.0) < 0.5]
+	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	aim.visible = w.held >= 0 or w.horn; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
@@ -76,6 +86,7 @@ func _draw() -> void:
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, spot(0, Realm.LONG * 0.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / float(r.R.site.win), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(float(r.R.site.win) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
+	_plans()
 	for i in 7: _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()

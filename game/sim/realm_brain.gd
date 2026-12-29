@@ -17,6 +17,7 @@ func step(r: Realm) -> void:
 	var men := r.count(s, Sim.Kind.PEASANT) + r.waiting(s, "peasant")
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0: r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)
+	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
 	_march(r, P)
 func _pressed(r: Realm) -> bool: return _near(r, r.keep_at(s), 5.0, 1 - s) > 3
 func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:

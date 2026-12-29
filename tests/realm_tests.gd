@@ -63,6 +63,15 @@ func _ground() -> void:
 	var h2: float = sg.side[1].hp; sg.batter(1, 100.0, Sim.Kind.LIGHT, 0, 15); ok("REQ-190-a-keep-with-no-ring-is-under-siege", sg.side[1].shut and not sg.side[0].shut and absf(h2 - sg.side[1].hp - 2.0 * h1) < 0.01)
 	sg.sites[0].own = -1; for t in 8: sg.step()
 	ok("REQ-190-one-ring-back-lifts-it", not sg.side[1].shut)
+	var gone := []; var left := []
+	for tall in [false, true]: # one ring, with and without a watchtower, against the same squad
+		var fo := mk(); clear(fo); fo.side[0].stock = [0.0, 500.0, 0.0]; var z: Dictionary = fo.sites[1]; ok("REQ-201-only-on-ground-that-is-held", fo.fort(0, 1) == "own"); z.own = 0; z.take = 1.0
+		if tall: ok("REQ-201-is-paid-for", fo.fort(0, 1) == "" and fo.side[0].stock[1] == 410.0 and fo.fort(0, 1) == "own"); run(fo, 8.0); ok("REQ-201-is-finished", z.fort == 1.0)
+		var e := fo.muster(1, Sim.Kind.GUARD); for i: int in fo.squads[e].m: fo.x[i] = z.x; fo.d[i] = z.d + 0.3
+		fo.send(e, Vector2(z.x, z.d)); var t0 := fo.clock(); while z.own == 0 and fo.clock() < t0 + 60.0: run(fo, 0.1)
+		gone.append(fo.clock() - t0); var h := 0.0; for i: int in fo.squads[e].m: h += fo.hp[i]
+		left.append(h); fo.step(); ok("REQ-201-falls-with-the-ring", z.own != 0 and z.fort == 0.0)
+	ok("REQ-201-holds-longer-and-hurts", gone[1] > gone[0] * 1.6 and left[1] < left[0], "%.1f %.1f s, hp %.0f %.0f" % (gone + left))
 	for kn: String in ["light", "guard", "lancer", "archer", "giant", "catapult"]: # every kind of soldier sent at a keep does it harm
 		var w2 := Realm.new(conf, 9, "boom"); w2.brain.next = 1e9
 		for q: Dictionary in w2.squads: for i: int in q.m: w2.hurt(i, 9e9, w2.x[i], w2.d[i] + 1.0, -1)

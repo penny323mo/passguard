@@ -41,7 +41,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 	for s in 2:
 		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
-	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
+	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "fort": 0.0, "cd": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
@@ -147,6 +147,27 @@ func fair(s: int) -> int: return int(R.trade.market if has(s, "market") else R.t
 func trade(s: int, what: int) -> String:
 	if what == Res.GOLD or side[s].stock[Res.GOLD] < float(R.trade.gold): return "gold"
 	side[s].stock[Res.GOLD] -= float(R.trade.gold); side[s].stock[what] += float(fair(s)); _write(s, ["trade", what]); return ""
+## A watchtower on a ring that is held (PG-REQ-201): it shoots at who comes near and the ring is lost half as fast. It falls with the ring.
+func why_not_fort(s: int, i: int) -> String:
+	if i < 0 or i >= sites.size() or sites[i].own != s or sites[i].fort > 0.0: return "own"
+	return "wood" if side[s].stock[Res.WOOD] < float(R.site.fort.wood) else ""
+func fort(s: int, i: int) -> String:
+	var no := why_not_fort(s, i); if no != "": return no
+	side[s].stock[Res.WOOD] -= float(R.site.fort.wood); sites[i].fort = 0.001; sites[i].cd = 0.0; _write(s, ["fort", i]); return ""
+func _forts() -> void:
+	var F: Dictionary = R.site.fort
+	for z: Dictionary in sites:
+		if z.fort <= 0.0: continue
+		if z.own < 0: z.fort = 0.0; notes.append({"type": "fort_lost", "side": 0 if z.take < 0.0 else 1, "id": sites.find(z)}); continue
+		if z.fort < 1.0:
+			z.fort = minf(1.0, z.fort + DT / float(F.time))
+			if z.fort >= 1.0: notes.append({"type": "fort", "side": z.own, "id": sites.find(z)})
+			continue
+		z.cd -= DT; if z.cd > 0.0: continue
+		var c := []; for j in n: if alive[j] and int(foe[j]) != z.own: var v := Vector2(x[j], d[j]).distance_to(Vector2(z.x, z.d)); if v < float(F.reach): c.append([v, j])
+		if c.is_empty(): z.cd = 0.2; continue
+		c.sort(); z.cd = float(F.period)
+		for q in int(F.arrows): _shoot(z.x, z.d, 1.2, c[q % c.size()][1], float(F.dmg), 0)
 func send(id: int, to: Vector2) -> String: ## peasants put on a node work there, everyone else marches and fights what he meets
 	var q: Dictionary = squads[id]; if q.dead: return "dead"
 	to = Vector2(clampf(to.x, 0.3 - HALF, HALF - 0.3), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
@@ -174,6 +195,7 @@ func apply(c: Array) -> void: ## a recorded order
 		"cancel": cancel(0, c[2])
 		"rise": rise(0, c[2])
 		"trade": trade(0, int(c[2]))
+		"fort": fort(0, int(c[2]))
 		"send": send(int(c[2]), Vector2(c[3], c[4]))
 		"all": send_all(0, Vector2(c[2], c[3]))
 
@@ -201,7 +223,7 @@ func _release(i: int) -> void: alive[i] = 0; used[i] = 0; free.append(i); squads
 func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
-	_grid(); _sides_(); _sites_(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _forts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	for s in 2:
@@ -242,7 +264,7 @@ func _sites_() -> void:
 			if (c[0] > 0) == (c[1] > 0):
 				if c[0] == 0: z.take = move_toward(z.take, 0.0 if z.own < 0 else (1.0 if z.own == 0 else -1.0), 0.02)
 			else:
-				var s := 0 if c[0] > 0 else 1; z.take = clampf(z.take + (6.0 * DT / float(R.site.take)) * (1.0 if s == 0 else -1.0), -1.0, 1.0)
+				var s := 0 if c[0] > 0 else 1; z.take = clampf(z.take + (6.0 * DT / float(R.site.take)) * (float(R.site.fort.hold) if z.fort >= 1.0 and z.own != s else 1.0) * (1.0 if s == 0 else -1.0), -1.0, 1.0)
 				if z.own == 1 - s and z.take * (1.0 if s == 0 else -1.0) >= 0.0: z.own = -1
 				if z.own != s and absf(z.take) >= 0.999: z.own = s; notes.append({"type": "site", "side": s, "id": sites.find(z)}); events.append([Ev.SPOIL, z.x, z.d, 1])
 	for s in 2:

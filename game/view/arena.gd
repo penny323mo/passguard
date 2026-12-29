@@ -105,6 +105,8 @@ func _note(e: Dictionary) -> void:
 		"struck": if us: s.play("horn", 0.0, 1.3); hud.say(Tx.t("r_struck"), 2.4, true); Platform.vibrate(40)
 		"age": s.play("enchant" if us else "horn", 0.0, 1.0 if us else 0.7); var n: String = Tx.t("r_age_%d" % r.side[e.side].age); hud.say(Tx.t("r_age_us", n) if us else Tx.t("r_age_foe", [n, Tx.t("r_" + e.mark)]), 3.0, not us); _raise(e.side, e.mark)
 		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("r_site_us" if us else "r_site_foe"), 2.0, not us)
+		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
+		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
 		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
 		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us" if us else "r_hold_foe"), 3.0, not us)
 		"end": _end(us)
@@ -117,6 +119,19 @@ func _raise(s: int, m: String, at_once := false) -> void:
 	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), s); n.add_child(c)
 	g.free(); works.append([n, 9.0 if at_once else 0.0])
 	if not at_once: app.fx.chips(Vector3(n.position.x, 0.4, n.position.z), 14, 1.2); jolt = 0.6
+var forts := {} ## ring -> [its watchtower, whose]
+func _fort(i: int, z: Dictionary) -> void:
+	if z.fort <= 0.0:
+		if forts.has(i): (poles[i] as Node3D).position.x = z.x
+		if forts.has(i): var o: Node3D = forts[i]; forts.erase(i); app.fx.chips(o.position + Vector3(0, 0.6, 0), 14, 1.3); jolt = maxf(jolt, 0.6); o.queue_free()
+		return
+	if not forts.has(i):
+		var n := Node3D.new(); add_child(n); n.scale = Vector3.ONE * 0.74; var g: Node = load("res://assets/env/mark_tower.glb").instantiate()
+		for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), z.own); n.add_child(c)
+		g.free(); forts[i] = n
+	(poles[i] as Node3D).position.x = z.x + (0.0 if z.fort <= 0.0 else 0.62) # the standard stands beside it
+	var t: Node3D = forts[i]; t.position = Vector3(z.x, -1.9 * (1.0 - z.fort), -z.d - 0.62)
+	if z.fort < 1.0 and randf() < 0.10: app.fx.chips(Vector3(z.x, 0.1, -z.d - 0.3), 1, 0.5)
 var stuffs := {}
 func _stuff(k: String, s: int) -> Material:
 	var key := k + str(s) if k in ["cloth", "roof"] else k
@@ -161,7 +176,7 @@ func _burning(v: float) -> void:
 const DYE := [Color(0.085, 0.145, 0.27), Color(0.30, 0.045, 0.035), Color(0.30, 0.28, 0.24)]
 func _marks(_dt: float) -> void:
 	for i in r.sites.size():
-		var z: Dictionary = r.sites[i]; var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
+		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
 	var on := held >= 0 or horn; spot.visible = on and hud.over(finger) == ""
 	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3)
@@ -198,6 +213,7 @@ func _release(p: Vector2) -> void:
 		if was == "rise": hud.choosing = not hud.choosing and r.side[0].age < 3 and r.side[0].rise.is_empty(); app.sfx.play("tap")
 		elif was.begins_with("mark_"):
 			_said(r.rise(0, was.trim_prefix("mark_")), "place"); hud.choosing = r.side[0].rise.is_empty()
+		elif was.begins_with("fort_"): _said(r.fort(0, int(was.trim_prefix("fort_"))), "place")
 		elif was.begins_with("buy_"): _said(r.trade(0, int(was.trim_prefix("buy_"))), "pick")
 		else: _said(r.train(0, was), "card")
 	elif was == "" and hud.choosing: hud.choosing = false
