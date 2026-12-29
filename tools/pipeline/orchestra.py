@@ -232,8 +232,24 @@ def variety():
         save(f'clang{i}',wet(mix((dec(rate(a,(1.35,1.75,2.2,1.45)[i-3]),.0005,(.09,.16,.07,.20)[i-3]),0,.85),(dec(rate(g(tri,i),1.1+.25*(i-3)),.0005,.08),.006,.3),(scrape,.02,.30 if i%2 else .55)),.45,.15),.6)
         v=few[at[i-3]:at[i-3]+int(1.6*SR)]; voice=dec(shout(v,(.80,.88,.94,.74)[i-3],1.3)[:int(.5*SR)],.03,.13)
         save(f'fall{i}',mix((nz(voice),0,.55),(dec(rate(g(hand,i),.7*k),.002,.11),.12,1),(dec(rate(loud(rocks,.4,i),1.),.01,.10),.13,.55),(dec(rate(g(anv,i),2.),.001,.04),.16,.10 if i%2 else .2)),.36)
+def march(): # an army on the road: many boots a little out of step, leather and mail over them. Tails wrap round, so the loop has no seam
+    global rng
+    rng=np.random.default_rng(31); rocks=load(C+'Assorted_gravel_rock_and_stones.ogg'); e=(band(rocks,200,7000)**2).mean(1); w=int(.05*SR); m=np.sqrt(np.convolve(e,np.ones(w)/w,'same')); at=[]
+    for i in np.argsort(-m[::w//2])*(w//2): # the liveliest crunches, no two from the same moment
+        if m[i]<m.max()*.9 and SR//4<i<len(m)-SR//2 and all(abs(i-q)>int(.16*SR) for q in at): at.append(i)
+        if len(at)==48: break
+    boots=[nz(dec(band(rocks[i-int(.02*SR):i+int(.13*SR)],140,4200),.012,.035)) for i in at]; drums=[nz(dec(band(load(p)[:int(.16*SR)],45,260),.004,.05)) for p in pick('VSCO 1 Percussion/drums/other/ethnic/giant/hand/*hit_f*.wav')[:6]]; mail=[nz(dec(band(rate(load(p),1.9)[:int(.12*SR)],2600,9000),.004,.030)) for p in pick('VSCO 1 Percussion/varMetal/various/brake_f*.wav')[:6]]
+    beat=.52; n=int(12*beat*SR); o=np.zeros((n,2))
+    def put(x,t,v):
+        i=(int(t*SR)+np.arange(len(x)))%n; pan=rng.uniform(-.7,.7); o[i]+=x*v*np.array([np.sqrt(.5-.5*pan),np.sqrt(.5+.5*pan)])
+    for b in range(12):
+        for q in range(20): put(rate(boots[rng.integers(len(boots))],rng.uniform(.72,1.05)),b*beat+rng.normal(0,.038),rng.uniform(.25,1.)*(1. if b%2 else .85))
+        for q in range(5): put(rate(drums[rng.integers(len(drums))],rng.uniform(.8,1.1)),b*beat+rng.normal(0,.022),rng.uniform(.5,.9))
+        for q in range(6): put(rate(mail[rng.integers(len(mail))],rng.uniform(.9,1.5)),(b+rng.uniform(0,1))*beat,rng.uniform(.02,.07))
+    save('march',np.tanh(tilt(np.concatenate([o,o,o]),-3,2)[n:2*n]/np.percentile(np.abs(o),99.8)*1.2),.8,True,True)
 if WHAT in('','music'): music()
 if WHAT in('','more'): more()
 if WHAT in('','crowd'): crowd()
 if WHAT in('','sfx'): sfx()
 if WHAT in('','variety'): variety()
+if WHAT in('','march'): march()

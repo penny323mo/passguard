@@ -10,7 +10,7 @@ func _init() -> void:
 		for i in 7: if ResourceLoader.exists("res://assets/audio/%s%d.wav" % [n, i]): v.append(load("res://assets/audio/%s%d.wav" % [n, i]))
 		bank[n] = v
 	for i in 16: var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
-	add_child(music); din.stream = load("res://assets/audio/din.wav"); add_child(din)
+	add_child(music); din.stream = load("res://assets/audio/din.wav"); add_child(din); boots.stream = load("res://assets/audio/march.wav"); add_child(boots)
 func play(n: String, vol := 0.0, pitch := 1.0) -> void:
 	if not sound_on or bank.get(n, []).is_empty(): return
 	var now := Time.get_ticks_msec() / 1000.0
@@ -30,6 +30,19 @@ func rumble(want: float, dt: float) -> void:
 	if swell < 0.01: din.stop(); return
 	din.volume_db = -11.0 + linear_to_db(swell)
 	if not din.playing: din.play(randf() * 11.0)
+var boots := AudioStreamPlayer.new(); var tread := 0.0
+## Boots on the road: louder with more men walking and the nearer they are (0 to 1).
+func tramp(want: float, dt: float) -> void:
+	if muted or not sound_on: want = 0.0; tread = 0.0
+	tread = move_toward(tread, want, dt * 0.8)
+	if tread < 0.02: boots.stop(); return
+	boots.volume_db = -15.0 + linear_to_db(tread)
+	if not boots.playing: boots.play(randf() * 6.0)
+## What one walking man adds, by his distance from the listener.
+static func step_of(away: float) -> float: return 1.0 / (18.0 * (1.0 + maxf(0.0, away) * 0.18))
+## A blow at the far end of the field is fainter than one under the wall: up to 8 dB.
+func far(e: Array) -> float: return 0.0 if e.size() < 3 or e[0] in NEAR else -clampf((float(e[2]) + 1.0 if not attack else 10.2 - float(e[2])) - 3.0, 0.0, 10.0) * 0.8
+const NEAR := [Sim.Ev.GATE, Sim.Ev.MERGE, Sim.Ev.DROP, Sim.Ev.LIFT, Sim.Ev.ENCHANT, Sim.Ev.DRUM, Sim.Ev.MEND, Sim.Ev.BUILD, Sim.Ev.BOND, Sim.Ev.PROMOTE, Sim.Ev.WARN, Sim.Ev.REFUSE, Sim.Ev.DREAD]
 ## How loud a fight of this many men is: the first dozen count most.
 static func heat(men: int) -> float: return minf(sqrt(men / 30.0), 1.0) if men > 2 else 0.0
 var coming: AudioStream ## the warlord's piece, read before the battle so that his entrance does not stutter
@@ -52,34 +65,35 @@ func options(sound: bool, mus: bool) -> void:
 	if was != mus or not mus: song(tune)
 func event(e: Array) -> void:
 	if muted: return
+	var o := far(e)
 	match e[0]:
-		Sim.Ev.SHOT: play("bow", 3.0 if e.size() > 4 and e[4] >= 0 else 0.0)
-		Sim.Ev.HIT: play("hit", 4.0 if e[3] == Sim.Kind.LANCER else 0.0)
-		Sim.Ev.STEEL: play("clang")
-		Sim.Ev.DEATH: play("fall", 5.0 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 0.0, 0.7 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 1.0)
-		Sim.Ev.SLAM: play("slam")
-		Sim.Ev.SWEEP: play("sweep"); play("slam", -5.0)
+		Sim.Ev.SHOT: play("bow", o + (3.0 if e.size() > 4 and e[4] >= 0 else 0.0))
+		Sim.Ev.HIT: play("hit", o + (4.0 if e[3] == Sim.Kind.LANCER else 0.0))
+		Sim.Ev.STEEL: play("clang", o)
+		Sim.Ev.DEATH: play("fall", o + (5.0 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 0.0), 0.7 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 1.0)
+		Sim.Ev.SLAM: play("slam", o)
+		Sim.Ev.SWEEP: play("sweep", o); play("slam", o - 5.0)
 		Sim.Ev.GATE: # the alarm bell and the long buzz are for our own gate only
 			if attack: play("ram"); Platform.vibrate(15)
 			else: play("gate"); Platform.vibrate(60)
 		Sim.Ev.CHARGE: play("horn", -3.0); play("hoof"); play("cheer", -6.0)
 		Sim.Ev.MERGE: play("merge")
 		Sim.Ev.DROP: play("place")
-		Sim.Ev.ICE: play("ice")
-		Sim.Ev.ZAP: play("zap")
-		Sim.Ev.FIRE: play("fire", 0.0 if e[3] > 0 else -7.0, 1.0 if e[3] > 0 else 1.25)
-		Sim.Ev.ARCANE: play("arcane")
+		Sim.Ev.ICE: play("ice", o)
+		Sim.Ev.ZAP: play("zap", o)
+		Sim.Ev.FIRE: play("fire", o + (0.0 if e[3] > 0 else -7.0), 1.0 if e[3] > 0 else 1.25)
+		Sim.Ev.ARCANE: play("arcane", o)
 		Sim.Ev.ENCHANT: play("enchant")
-		Sim.Ev.VORTEX: play("wind")
+		Sim.Ev.VORTEX: play("wind", o)
 		Sim.Ev.DRUM: play("drum")
 		Sim.Ev.MEND: play("mend")
 		Sim.Ev.RAIN: play("volley")
 		Sim.Ev.DREAD: play("dread")
 		Sim.Ev.THROW: play("throw")
 		Sim.Ev.BUILD: play("place"); play("throw", -6.0, 0.8)
-		Sim.Ev.BREAK: play("ram", -7.0, 1.3); if e[3] == 1: play("breach", -9.0, 1.4)
-		Sim.Ev.KINDLE: play("fire", 4.0, 0.8)
+		Sim.Ev.BREAK: play("ram", o - 7.0, 1.3); if e[3] == 1: play("breach", o - 9.0, 1.4)
+		Sim.Ev.KINDLE: play("fire", o + 4.0, 0.8)
 		Sim.Ev.BOND: play("merge", -7.0, 1.25)
 		Sim.Ev.PROMOTE: play("merge", 2.0, 0.85); play("horn", -8.0, 1.2)
 		Sim.Ev.FALLIN: play("fall", 3.0, 0.8); play("place", -5.0, 0.7)
-		Sim.Ev.BOOM: play("boom")
+		Sim.Ev.BOOM: play("boom", o)

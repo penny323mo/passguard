@@ -4,7 +4,7 @@ enum At { MENU, COUNT, BATTLE, PAUSE, OVER }
 var arg := {"mode": "play", "out": "", "scale": "1.0", "x": "", "phone": "0", "seed": ""}
 var conf: Dictionary; var stages: Dictionary; var save: SaveData; var opt := {"sound": true, "music": true, "flash": false, "vibrate": true, "shake": true, "hand": false, "speed": 1}
 const DOOR := Vector3(0, 0.1, 0.70) ## the enemy's gate, seen in attack mode
-var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
+var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var litter: Litter; var machines: Machines; var cam: Camera3D; var layer: CanvasLayer; var menus: Menus; var hud: Hud; var sfx: Sfx; var tele := Telemetry.new()
 var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var laying := false; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0; var run: Expedition
 
 func _ready() -> void:
@@ -13,7 +13,7 @@ func _ready() -> void:
 	if arg.mode in ["bench", "demo", "stress"] or arg.has("dense") or arg.has("auto") or arg.has("skip") or not Stress.again.is_empty(): var m: Node3D = Stress.new(); add_child(m); set_process(false); set_process_unhandled_input(false); return
 	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
 	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true); open_war()
-	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
+	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); litter = Litter.new(fx.ar.mesh); add_child(litter); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
 	if arg.has("calm"): opt.flash = true # pictures for FX-03
 	_calm()
 	cam = Camera3D.new(); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); get_viewport().scaling_3d_scale = clampf(float(arg.scale), 0.3, 1.0)
@@ -23,7 +23,7 @@ func _ready() -> void:
 	if arg.has("tour"): add_child(Tour.new(self, arg))
 
 const JOLT := {Sim.Ev.BOOM: 0.55, Sim.Ev.SLAM: 0.45, Sim.Ev.SWEEP: 0.7, Sim.Ev.GATE: 1.0, Sim.Ev.DRUM: 0.2}
-var herald: Herald; var expected := 0.0; var heard := 0.0; var falls := 0.0; var stir := 0.0; var uproar := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
+var herald: Herald; var expected := 0.0; var heard := 0.0; var falls := 0.0; var stir := 0.0; var uproar := 0.0; var tread := 0.0 ## how far the eye is on the enemy commander; seconds left of his fall, seen slowly
 var replay_from := At.OVER; var jolt := 0.0; var over_age := 0.0 ## seconds since the battle was decided
 var scenes := {}; var hides := 0
 func _scene(kind: String) -> void: # built on first use, then kept
@@ -115,7 +115,7 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ battle
 func _open(nb: Battle, counting: bool) -> void:
-	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
+	paces.clear(); fine = get_viewport().scaling_3d_scale; get_viewport().disable_3d = false; casting = false; gain = {}; b = nb; stage_id = b.id; show_bot = null; low = 0.0; _scene(b.stage.get("scene", "forest")); _sides(b.stage.mode == "C"); _frame(); menus.close(); machines.clear(); fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); litter.clear(); litter.ground(env.noise); litter.attack = env.attack; acc = 0.0; held = -1; snap = 0.0; speed = clampi(int(opt.speed), 1, 3); over_t = 0.0; scrim.visible = true; sfx.muted = false
 	if hud: hud.queue_free()
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song(_air()); sfx.coming = load("res://assets/audio/music_boss.wav") if b.stage.has("boss") else null; at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
@@ -205,17 +205,19 @@ func _process(dt: float) -> void:
 		if count <= 0.0: at = At.BATTLE; sfx.play("start"); hud.say(Tx.t("countdown_go"), 1.1)
 	stir -= dt
 	if stir <= 0.0: # a few times a second is enough
-		stir = 0.2; var men := 0
+		stir = 0.2; var men := 0; tread = 0.0
+		if at == At.BATTLE: for i in b.sim.n: if b.sim.alive[i] and (b.sim.st[i] == Sim.St.MOVE or b.sim.st[i] == Sim.St.CHARGE): tread += Sfx.step_of(b.sim.d[i] if not env.attack else 10.2 - b.sim.d[i]) * (3.0 if b.sim.kind[i] == Sim.Kind.GIANT else 1.0)
+		tread = minf(sqrt(tread), 1.0)
 		if at == At.BATTLE: for i in b.sim.n: if b.sim.alive[i] and (b.sim.st[i] == Sim.St.ATTACK or b.sim.st[i] == Sim.St.HIT or b.sim.st[i] == Sim.St.BLOCK or b.sim.st[i] == Sim.St.CHARGE): men += 1
 		uproar = Sfx.heat(men)
-	sfx.rumble(uproar, dt)
+	sfx.rumble(uproar, dt); sfx.tramp(tread, dt)
 	if at == At.BATTLE and b.out == Battle.Out.RUN: sfx.song(_air())
 	var rate := pace_now() * (0.35 if at == At.OVER and b.sim.gate_hp <= 0 and over_age < 0.9 or herald.live() and at == At.BATTLE else 1.0) * (0.4 if falls > 0.0 and at == At.BATTLE else 1.0) # the blow that decides it is seen slowly
 	if run:
 		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
-	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.danger(b.boss.get("cells", []), b.sim, clampf(1.0 - float(b.boss.get("t", 0.0)) / Battle.WARN, 0.0, 1.0)); machines.refresh(b.sim, a, vdt)
+	var a := acc / Sim.DT if run else 1.0; var vdt := dt * rate if run else 0.0; crowd.an.cheer = at == At.OVER and b.sim.gate_hp > 0; crowd.stand_on(env.lit); crowd.refresh(b.sim, a, vdt); fx.refresh(b.sim, a, vdt); litter.refresh(b.sim, vdt); fx.shine(crowd.mats + [env.field, env.masonry], lamps_for(get_viewport().scaling_3d_scale / maxf(0.01, float(arg.scale)))); machines.danger(b.boss.get("cells", []), b.sim, clampf(1.0 - float(b.boss.get("t", 0.0)) / Battle.WARN, 0.0, 1.0)); machines.refresh(b.sim, a, vdt)
 	if env.attack and env.gate_tick(clampf(float(b.sim.gate_hp) / maxf(1.0, float(b.stage.gate)), 0.0, 1.0), vdt): # the gate gives way
 		fx.breach(DOOR); sfx.play("breach"); jolt = 1.0
 	falls = maxf(0.0, falls - dt); _watch(); _ties()
@@ -270,7 +272,7 @@ func _step() -> void:
 	else: Ending.step(b.sim, over_age, env.attack)
 	step_us += Time.get_ticks_usec() - t0
 	for e: Array in b.sim.events:
-		fx.event(e); machines.event(e); sfx.event(e)
+		fx.event(e); litter.event(e); machines.event(e); sfx.event(e)
 		if e[0] == Sim.Ev.GATE and env.attack: fx.chips(DOOR, 7)
 		if at != At.MENU: jolt = maxf(jolt, JOLT.get(int(e[0]), 0.0) * (0.45 if e[0] == Sim.Ev.GATE and env.attack else 1.0))
 	b.sim.events.clear()

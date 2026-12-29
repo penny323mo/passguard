@@ -80,7 +80,7 @@ func _init() -> void:
 	b.play(b.hand[1].uid, 6, -1); run(b, 1.5); var up := 0; for i: int in b.sim.squads[q2].m: up += b.sim.alive[i]
 	ok("REQ-101-losses-made-good", down == 5 and up == 9 and b.why_not("archer", 6, -1) == "full", "%d then %d" % [down, up])
 	# attack mode (REQ-100)
-	_ranks(conf, stages)
+	_ranks(conf, stages); _remains(conf, stages)
 	var w := Siege.make(conf, "C03", stages.C03) as Siege; ok("REQ-100-opening", w.hand.size() == 3 and w.power == 4.0 and w.sim.live_foe == 0)
 	w.power = 1.0; ok("REQ-100-orders-needed", w.play(w.hand[0].uid, -1, 2) == "power" and w.hand.size() == 3); w.power = 10.0
 	var before := w.power; w.hand[0].card = "light"; ok("REQ-100-march", w.play(w.hand[0].uid, -1, 1) == "" and is_equal_approx(w.power, before - 2.0) and w.hand.size() == 3); run(w, 0.1); ok("REQ-100-six-men", w.sim.live_foe == 6)
@@ -259,3 +259,11 @@ func _ranks(conf: Dictionary, stages: Dictionary) -> void: # REQ-155: squads sen
 		for i in range(had, w.sim.n): a = minf(a, w.sim.d[i]); b = maxf(b, w.sim.d[i])
 		low.append(a); high.append(b)
 	ok("REQ-155-ranks", low[1] > high[0] and low[2] > high[1], "%s %s" % [low, high]); w.power = 10.0; w.hand[0].card = "light"; var n0 := w.sim.n; w.play(w.hand[0].uid, -1, 4); ok("REQ-155-free-road", absf(w.sim.d[n0] - Siege.START) < 0.1)
+
+func _remains(conf: Dictionary, stages: Dictionary) -> void: # REQ-158: the ground keeps marks, within bounds, and the rules never notice
+	var w := Battle.new(conf, "A02", stages.A02); var h := w.sim.state_hash(); var L := Litter.new(BoxMesh.new())
+	for i in 300: L.stain(Vector3(0, 0, -6), 1.0, Litter.BURNT, 1.0); L.arms(Sim.Kind.LIGHT, Vector3(0, 0, -6), true)
+	ok("REQ-158-bounded", L.pools[Litter.STAIN].visible_instance_count == Litter.ROOM[Litter.STAIN] and L.pools[Litter.SWORD].visible_instance_count == Litter.ROOM[Litter.SWORD])
+	L.clear(); L.shaft(Vector3(0, 0, -1.0), 1.0); ok("REQ-158-squares-clear", L.pools[Litter.ARROW].visible_instance_count == 0)
+	L.refresh(w.sim, 0.1); ok("REQ-158-rules-untouched", w.sim.state_hash() == h); L.free()
+	var x := Sfx.new(); ok("REQ-159-far-is-faint", x.far([Sim.Ev.HIT, 0.0, 12.0]) < -5.0 and x.far([Sim.Ev.HIT, 0.0, 1.0]) == 0.0 and x.far([Sim.Ev.GATE, 0.0, 12.0]) == 0.0 and Sfx.step_of(1.0) > Sfx.step_of(12.0)); x.free()
