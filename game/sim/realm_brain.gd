@@ -58,13 +58,16 @@ func _buy(r: Realm, P: Dictionary, saving: bool) -> void:
 		if w == "peasant" or r.side[s].age < int(r.R.train[w].age): continue
 		var v: float = 1.0 * float(P.love.get(w, 1.0)); for f: int in foes: v += (r.beats[Sim.NAMES.find(w)][f] - r.beats[f][Sim.NAMES.find(w)]) * float(foes[f]) * EYE[level]
 		v -= r.count(s, Sim.NAMES.find(w)) * 0.35; if w == "catapult": v += 0.9 if r.count(s, Sim.Kind.CATAPULT) < 1 + int(attack) else -2.0
+		if w == "general": # one is enough, and he needs men to lead
+			if r.why_not_train(s, w) == "one" or r.count(s) - r.count(s, Sim.Kind.PEASANT) < 3: continue
+			v += 0.9 + 0.5 * level
 		if w == "giant": v += 1.6 if r.count(s, Sim.Kind.GIANT) == 0 else -1.0 # the great ones are worth waiting for
 		if r.lacks(s, r.price(s, w)) != "": v -= 0.8 if not w in ["giant", "catapult"] else 0.2
 		if v > bv or best == "": bv = v; best = w
 	if saving and r.count(s) - r.count(s, Sim.Kind.PEASANT) >= 3: return
 	r.train(s, best)
 static func might(r: Realm, who_: int) -> float:
-	var m := 0.0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT: m += {Sim.Kind.LANCER: 1.7, Sim.Kind.GUARD: 1.6, Sim.Kind.GIANT: 5.0, Sim.Kind.CATAPULT: 5.0}.get(r.kind[i], 1.0) * (0.4 + 0.6 * r.hp[i] / r.max_hp(who_, r.kind[i]))
+	var m := 0.0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT: m += {Sim.Kind.LANCER: 1.7, Sim.Kind.GUARD: 1.6, Sim.Kind.GIANT: 5.0, Sim.Kind.CATAPULT: 5.0, Sim.Kind.GENERAL: 6.0}.get(r.kind[i], 1.0) * (0.4 + 0.6 * r.hp[i] / r.max_hp(who_, r.kind[i]))
 	return m
 func _weakest(r: Realm) -> Vector2: ## the ring with the fewest of the other side's men about it, the nearer one if equal
 	var to := Vector2.INF; var bv := 1e9

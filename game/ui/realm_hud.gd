@@ -1,8 +1,8 @@
 class_name RealmHud extends Control
 ## What the strategy mode shows over the field: the store, the walls, the training cards, the age and the horn. Redrawn only when something in it has changed.
 var w: Arena; var r: Realm; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var down := ""; var choosing := false; var key := []; var k := 1.0; var turned := false; var t := 0.0; var aim: Aim; var gains: Gains; var wise := ""; var wise_t := 0.0; var top := 34.0; var low := 30.0
-const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "catapult", "giant"]
-const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
+const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "catapult", "giant", "general"]
+const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "general": "card_general", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
 func _init(a: Arena) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(btn); add_child(quick)
 	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); add_child(streak); gains = Gains.new(self); add_child(gains); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
@@ -39,7 +39,7 @@ func pressed(s: String) -> void: down = s
 # ---- where things are
 func card(i: int) -> Rect2:
 	if turned: var cw := 176.0 * k; var ch := 262.0 * k; var x := size.x - 30.0 - Platform.sides().y * size.x - cw * 2.0 - 14.0; return Rect2(x + (i % 2) * (cw + 14.0), size.y - low - (4 - i / 2) * (ch + 12.0), cw, ch)
-	var span := 1206.0 * k; var cw := (span - 40.0 - 6 * 9.0) / 7.0; return Rect2((size.x - span) * 0.5 + 20.0 + i * (cw + 9.0), size.y - low - 236.0 * k, cw, 236.0 * k)
+	var span := 1206.0 * k; var cw := (span - 36.0 - 7 * 7.0) / 8.0; return Rect2((size.x - span) * 0.5 + 18.0 + i * (cw + 7.0), size.y - low - 236.0 * k, cw, 236.0 * k)
 func bar_() -> Rect2: var x0 := 24.0 + Platform.sides().x * size.x; return Rect2(x0, top, btn.position.x - x0 - 14.0 if not turned else 900.0 * k, 112.0 * k)
 func cell_(i: int) -> Rect2: var q := bar_(); return Rect2(q.position.x + 8.0 + i * q.size.x * 0.225, q.position.y + 6.0, q.size.x * 0.225 - 8.0, q.size.y - 12.0) ## food and wood can be bought by touching them
 func cheap(i: int) -> bool: var K: Array = r.side[0].stock; return K[2] >= float(r.R.trade.gold) and K[i] < 90.0 ## gold lies idle while this runs short
@@ -51,7 +51,7 @@ func art(i: int) -> Rect2: var q := medal(i == 1); var s := q.size.x * 0.86; ret
 func choice(i: int) -> Rect2: var cw := 520.0 * minf(k, 1.5); return Rect2(size.x * 0.5 + (i - 1) * (cw + 20.0) + 10.0, size.y * 0.40, cw, 400.0 * minf(k, 1.5))
 func over(p: Vector2) -> String:
 	if choosing: for i in 2: if choice(i).has_point(p): return "mark_" + String(r.R.ages[r.side[0].age - 1].marks[i])
-	for i in 7: if card(i).grow(4).has_point(p): return KINDS[i]
+	for i in KINDS.size(): if card(i).grow(4).has_point(p): return KINDS[i]
 	if medal(false).grow(14).has_point(p): return "rise"
 	for i in 2: if cell_(i).grow(6).has_point(p): return "buy_%d" % i
 	if medal(true).grow(14).has_point(p): return "all"
@@ -89,7 +89,7 @@ func _draw() -> void:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, spot(0, Realm.LONG * 0.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / float(r.R.site.win), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(float(r.R.site.win) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	_plans()
-	for i in 7: _card(i, S)
+	for i in KINDS.size(): _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
 	var A: Dictionary = S.arts
 	for i in A.size(): var m: String = A.keys()[i]; var wait := float(A[m]); _medal(art(i), ART_PICS[m], Tx.t("r_art_" + m), wait <= 0.0, 1.0 - wait / float(r.R.arts.wait) if wait > 0.0 else 0.0, wait > 0.0); if wait > 0.0: Ui.text(self, Ui.sans, str(ceili(wait)), art(i).get_center(), int(54 * k), Ui.PAPER, 12)
@@ -106,6 +106,7 @@ func _card(i: int, S: Dictionary) -> void:
 	var what := KINDS[i]; var q := card(i); var P: Dictionary = r.R.train[what]; var shut: bool = S.age < int(P.age); var cost := r.price(0, what); var poor := r.lacks(0, cost) != ""; var f := q.size.x / 155.0; var tone := Color(0.42, 0.43, 0.48) if shut else (Color(0.70, 0.70, 0.74) if poor or down == what else Color.WHITE)
 	Ui.frame(self, "fr_plain", q, tone, 26.0 * f); var s := q.size.x * 0.98; _pic(what, Rect2(q.position.x + (q.size.x - s) * 0.5, q.position.y + 2.0 * f, s, s), Color(tone, 0.55 if shut else 1.0)); Ui.text(self, Ui.serif, Tx.t("r_" + what), q.position + Vector2(q.size.x * 0.5, 164.0 * f), int(36 * f), Ui.PAPER if not shut else Ui.MUTED, 8)
 	if shut: Ui.text(self, Ui.sans, Tx.t("r_age_%d" % int(P.age)), q.position + Vector2(q.size.x * 0.5, 206.0 * f), int(28 * f), Ui.MUTED); return
+	if what == "general" and r.chiefs[0] >= 0: Ui.text(self, Ui.sans, Tx.t("r_here"), q.position + Vector2(q.size.x * 0.5, 206.0 * f), int(30 * f), Ui.GOLD); return
 	var l := []; for j in 3: if cost[j] > 0: l.append(j)
 	for j in l.size(): var x := q.position.x + q.size.x * (0.27 + 0.48 * j if l.size() > 1 else 0.5); var no: bool = S.stock[l[j]] < cost[l[j]]; _pic(Realm.STOCK[l[j]], Rect2(x - 38.0 * f, q.position.y + 187.0 * f, 36.0 * f, 36.0 * f)); Ui.text(self, Ui.sans, str(int(cost[l[j]])), Vector2(x + 16.0 * f, q.position.y + 206.0 * f), int((28 if cost[l[j]] < 100 else 24) * f), Color("ff9c86") if no else Ui.PAPER)
 	if what == wise: # it beats what the enemy has now
@@ -141,7 +142,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or q.kind == Sim.Kind.PEASANT: continue
 			var c := r.centre(id); if c == Vector2.ZERO: continue
-			ids.append(id); to[id] = h.spot(c.x, c.y, 1.25 if q.kind == Sim.Kind.GIANT or q.kind == Sim.Kind.LANCER else 0.95)
+			ids.append(id); to[id] = h.spot(c.x, c.y, 1.25 if q.kind in [Sim.Kind.GIANT, Sim.Kind.LANCER, Sim.Kind.GENERAL] else 0.95)
 		for turn in 3: # none lies upon another
 			for a in ids.size(): for b in range(a + 1, ids.size()):
 				var v: Vector2 = to[ids[b]] - to[ids[a]]; var l := v.length(); if l >= gap: continue
@@ -167,6 +168,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			Sim.Kind.LANCER: draw_arc(p.call(0.0, -0.1), u * 0.72, PI * 0.80, PI * 2.20, 12, w, b * 1.35); draw_line(p.call(-0.60, 0.30), p.call(-0.42, 0.85), w, b * 1.35); draw_line(p.call(0.60, 0.30), p.call(0.42, 0.85), w, b * 1.35) # a horseshoe
 			Sim.Kind.GUARD: draw_colored_polygon(PackedVector2Array([p.call(-0.75, -0.8), p.call(0.75, -0.8), p.call(0.72, 0.15), p.call(0.0, 1.0), p.call(-0.72, 0.15)]), w)
 			Sim.Kind.CATAPULT: draw_circle(p.call(0.42, -0.45), u * 0.46, w); draw_line(p.call(-0.85, 0.8), p.call(0.25, -0.2), w, b); draw_line(p.call(-0.9, 0.85), p.call(0.9, 0.85), w, b)
+			Sim.Kind.GENERAL: draw_colored_polygon(PackedVector2Array([p.call(-0.95, 0.75), p.call(-1.0, -0.6), p.call(-0.45, 0.0), p.call(0.0, -1.0), p.call(0.45, 0.0), p.call(1.0, -0.6), p.call(0.95, 0.75)]), w) # a crown
 			_: draw_line(p.call(0.0, -0.3), p.call(0.0, 1.0), w, b); draw_rect(Rect2(p.call(-0.8, -0.95), Vector2(1.6, 0.8) * u), w) # the great hammer
 class Aim extends Control: ## the order being given: a string of lights from the men to the place, and what will be done there
 	var h: RealmHud

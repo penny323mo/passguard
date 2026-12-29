@@ -71,13 +71,13 @@
    "scale": 0.93
   },
   "general": {
-   "hp": 480,
-   "dmg": 55,
-   "period": 2.5,
+   "hp": 420,
+   "dmg": 30,
+   "period": 2.4,
    "range": 1.0,
    "contact": 0.9,
    "total": 1.55,
-   "speed": 0.57,
+   "speed": 0.86,
    "radius": 0.34,
    "scale": 0.86
   },
@@ -151,6 +151,7 @@
   "lancer": 0.18,
   "giant": 2.2,
   "catapult": 5.0,
+  "general": 1.2,
   "peasant": 0.2
  },
  "train": {
@@ -223,8 +224,10 @@
    ],
    "time": 15,
    "age": 3
-  }
+  },
+  "general": {"men": 1, "cost": [160, 0, 120], "time": 18, "age": 2}
  },
+ "lead": {"r": 2.4, "edge": 1.2, "ward": 0.85, "bounty": 100, "arc": 130, "reach": 1.35},
  "start": {
   "stock": [
    180,

@@ -76,6 +76,12 @@ func muster(s: int, k: int) -> int:
 		var o := off(q, j); var i := spawn(k, s == 1, at.x + o.x, at.y + dir * 0.9 + o.y * 0.5, id, j)
 		if i >= 0: hp[i] = max_hp(s, k); m.append(i)
 	squads.append(q); side[s].made += 1; events.append([Ev.DROP, at.x, at.y + dir, id]); return id
+## The commander (PG-REQ-213): one to a side. Men near him strike harder and bear more; whoever brings him down is paid for it.
+func chief(s: int) -> int: ## the living commander of a side, or -1
+	for i in n: if alive[i] and kind[i] == Kind.GENERAL and int(foe[i]) == s: return i
+	return -1
+func led(s: int, p: Vector2) -> bool: var l: int = chiefs[s]; return l >= 0 and alive[l] and Vector2(x[l], d[l]).distance_to(p) < float(R.lead.r)
+var chiefs := [-1, -1]
 func count(s: int, k := -1) -> int: ## living squads of a side
 	var c := 0
 	for q: Dictionary in squads: if not q.dead and q.side == s and (k < 0 or q.kind == k): c += 1
@@ -87,7 +93,7 @@ func answer(s: int) -> String:
 	if all < 2: return ""
 	var best := ""; var bv := 0.35
 	for w: String in R.train:
-		if w == "peasant" or side[s].age < int(R.train[w].age): continue
+		if w in ["peasant", "general"] or side[s].age < int(R.train[w].age): continue
 		var k := kind_id(w); var v := 0.0
 		for f: int in has_: v += (beats[k][f] - beats[f][k]) * has_[f] / float(all)
 		if v > bv: bv = v; best = w
@@ -127,6 +133,7 @@ func _pay(s: int, cost: Array, sign_ := -1.0) -> void: for i in 3: side[s].stock
 func why_not_train(s: int, what: String) -> String:
 	var P: Dictionary = R.train[what]; var l: Array = side[s].line["peasant" if what == "peasant" else "army"]
 	if side[s].age < int(P.age): return "age"
+	if what == "general" and (chief(s) >= 0 or waiting(s, what) > 0): return "one"
 	if l.size() >= int(R.queue): return "queue"
 	if count(s) + waiting(s) >= int(R.most): return "most"
 	return lacks(s, price(s, what))
@@ -167,7 +174,7 @@ func _arts() -> void:
 		for i in n:
 			if not alive[i] or (int(foe[i]) == z.s) != (z.what == "market") or Vector2(x[i] - z.x, d[i] - z.d).length() > float(P.r): continue
 			if z.what == "market": hp[i] = minf(max_hp(z.s, kind[i]), hp[i] + max_hp(z.s, kind[i]) * float(P.heal)); events.append([Ev.MEND, x[i], d[i], i]); continue
-			var big := 0.5 if kind[i] == Kind.GIANT or kind[i] == Kind.CATAPULT else 1.0
+			var big := 0.5 if kind[i] in [Kind.GIANT, Kind.CATAPULT, Kind.GENERAL] else 1.0
 			if z.what == "tower": slow_t[i] = float(P.slow); slow_k[i] = float(P.k) * big; events.append([Ev.ICE, x[i], d[i], i])
 			elif z.what == "drill": slow_t[i] = float(P.stun) * big; slow_k[i] = 1.0; cd[i] = maxf(cd[i], float(P.stun) * big); events.append([Ev.ZAP, z.x, z.d, x[i], d[i], 0])
 			elif z.what == "foundry": burn_n[i] = int(P.ticks); burn_t[i] = 0.5; burn_d[i] = float(P.burn)
@@ -203,7 +210,7 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 	_write(q.side, ["send", id, to.x, to.y]); return ""
 func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round the place
 	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT)
-	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
+	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.GENERAL, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
 	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, 1.9 - HALF, HALF - 1.9)
 	for j in l.size(): var row := j / 3; var here := mini(3, l.size() - row * 3); _march_to(squads[l[j]], Vector2(clampf(to.x + dir * (j % 3 - (here - 1) * 0.5) * 1.45, 0.4 - HALF, HALF - 0.4), clampf(to.y - dir * row * 1.0, 1.5, LONG - 1.5)))
@@ -228,9 +235,11 @@ func apply(c: Array) -> void: ## a recorded order
 
 # ---------------------------------------------------------------- blows
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
-	if by >= 0: var s := 1 - int(foe[i]); dmg *= (1.0 + gift(s, "edge")) * beats[by][kind[i]] * (float(R.marks.tower_dmg) if by == Kind.ARCHER and has(s, "tower") else 1.0) * (float(R.marks.foundry_dmg) if by == Kind.CATAPULT and has(s, "foundry") else 1.0)
+	if by >= 0: var s := 1 - int(foe[i]); dmg *= (1.0 + gift(s, "edge")) * beats[by][kind[i]] * (float(R.marks.tower_dmg) if by == Kind.ARCHER and has(s, "tower") else 1.0) * (float(R.marks.foundry_dmg) if by == Kind.CATAPULT and has(s, "foundry") else 1.0) * (float(R.lead.edge) if led(s, Vector2(fx, fd)) else 1.0); dmg *= float(R.lead.ward) if led(1 - s, Vector2(x[i], d[i])) else 1.0
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
-	if was and not alive[i]: side[foe[i]].lost += 1
+	if was and not alive[i]:
+		var own := int(foe[i]); side[own].lost += 1
+		if kind[i] == Kind.GENERAL: chiefs[own] = -1; side[1 - own].stock[Res.GOLD] += float(R.lead.bounty); notes.append({"type": "lord_fell", "side": own})
 	elif st[i] == St.HIT and kind[i] == Kind.LANCER: _state(i, St.IDLE) # horsemen ride on
 ## A side that holds no ring while the other holds them all is under siege: its keep shoots half as much and suffers twice.
 func sieged(s: int) -> bool:
@@ -250,6 +259,7 @@ func _release(i: int) -> void: alive[i] = 0; used[i] = 0; free.append(i); squads
 func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
+	for s in 2: chiefs[s] = chief(s)
 	_grid(); _sides_(); _sites_(); _forts(); _arts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
@@ -285,7 +295,7 @@ func _tower(s: int) -> void: ## the keep's own archers
 var S_shot := 0
 func _shoot(ux: float, ud: float, _h: float, t: int, dmg: float, tier: int) -> void:
 	var l := Vector2(x[t] - ux, d[t] - ud).length()
-	proj.append({"x0": ux, "d0": ud, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.6), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45 if kind[t] != Kind.GIANT else 0.8, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, ux, ud, tier, El.NONE])
+	proj.append({"x0": ux, "d0": ud, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.6), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.8, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, ux, ud, tier, El.NONE])
 func _sites_() -> void:
 	if tick == int(float(R.site.from) / DT): notes.append({"type": "ground", "side": -1})
 	if tick % 6 == 0:
@@ -424,6 +434,9 @@ func _strike(i: int, q: Dictionary) -> void:
 		if k == Kind.GIANT:
 			var sx := x[i] + sin(yaw[i]) * 0.7; var sd := d[i] - cos(yaw[i]) * 0.7; events.append([Ev.SLAM, sx, sd, 0]); if t < 0: _at_wall(i, q, float(P.dmg))
 			for j in n: if alive[j] and foe[j] != foe[i] and (x[j] - sx) ** 2 + (d[j] - sd) ** 2 < 0.6: hurt(j, float(P.dmg), x[i], d[i], k, 0.5)
+		elif k == Kind.GENERAL:
+			events.append([Ev.SWEEP, x[i], d[i], yaw[i]]); if t < 0: _at_wall(i, q, float(P.dmg))
+			for j in n: if alive[j] and foe[j] != foe[i]: var v := Vector2(x[j] - x[i], d[j] - d[i]); if v.length() < float(R.lead.reach) and absf(angle_difference(yaw[i], atan2(v.x, -v.y))) < deg_to_rad(float(R.lead.arc) * 0.5): hurt(j, float(P.dmg), x[i], d[i], k, 0.4)
 		elif t >= 0:
 			if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: hurt(t, float(P.dmg), x[i], d[i], k, 0.14 if k != Kind.LANCER else 0.5)
 		elif k != Kind.PEASANT: _at_wall(i, q, float(P.dmg))

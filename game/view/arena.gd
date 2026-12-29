@@ -98,7 +98,10 @@ func _air(men: int) -> String:
 func _note(e: Dictionary) -> void:
 	var us: bool = e.side == 0; var s: Sfx = app.sfx
 	match e.type:
-		"ready": if us: s.play("place", -4.0); hud.say(Tx.t("r_ready", Tx.t("r_" + e.what)), 1.4)
+		"lord_fell": s.play("breach" if us else "cheer", -3.0, 1.1); hud.say(Tx.t("r_lord_us" if us else "r_lord_foe", int(r.R.lead.bounty)), 3.0, us); jolt = maxf(jolt, 0.7)
+		"ready":
+			if e.what == "general": s.play("horn", -2.0, 1.1 if us else 0.75); hud.say(Tx.t("r_lord_come" if us else "r_lord_foe_come"), 2.6, not us)
+			elif us: s.play("place", -4.0); hud.say(Tx.t("r_ready", Tx.t("r_" + e.what)), 1.4)
 		"shut": s.play("horn", 0.0, 0.8); hud.say(Tx.t("r_shut_us" if us else "r_shut_foe"), 3.5, us)
 		"free": if us: s.play("cheer", -4.0); hud.say(Tx.t("r_free"), 2.4)
 		"alms": if us: s.play("drum", -4.0); hud.say(Tx.t("r_alms"), 3.0)
@@ -140,7 +143,7 @@ func _stuff(k: String, s: int) -> Material:
 	if stuffs.has(key): return stuffs[key]
 	var m: Material
 	match k:
-		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s] * (0.85 if s == 0 else 0.42)); m.set_shader_parameter("badge", 0.0)
+		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s] * (0.85 if s == 0 else 1.1)); m.set_shader_parameter("badge", 0.0)
 		"roof": m = app.machines.mats.stone.duplicate(); m.albedo_color = Color(0.40, 0.66, 1.25) if s == 0 else Color(0.90, 0.36, 0.30)
 		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
 		_: m = app.machines.mats[k]
@@ -180,6 +183,9 @@ func _marks(_dt: float) -> void:
 	for i in r.sites.size():
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
+	for s in 2: # the ground a commander holds sway over
+		if halos.size() <= s: var h: MeshInstance3D = app.machines.mark(4, Color(0.42, 0.70, 1.0, 0.55) if s == 0 else Color(1.0, 0.34, 0.16, 0.55)); h.reparent(self); h.scale = Vector3.ONE * float(r.R.lead.r); halos.append(h)
+		var l := r.chief(s); halos[s].visible = l >= 0; if l >= 0: halos[s].position = Vector3(r.x[l], 0.032, -r.d[l])
 	for i in maxi(r.spells.size(), warns.size()): # where an art is about to come down
 		if i >= warns.size(): var w: MeshInstance3D = app.machines.mark(1, Color.WHITE); w.reparent(self); warns.append(w)
 		warns[i].visible = i < r.spells.size(); if not warns[i].visible: continue
@@ -189,6 +195,7 @@ func _marks(_dt: float) -> void:
 	var on := held >= 0 or horn or skill != ""; spot.visible = on and hud.over(finger) == ""
 	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3); if skill != "": spot.scale = Vector3(1, 1, 1) * float(r.R.arts[skill].r); spot.material_override.set_shader_parameter("col", ART_TINT[skill])
 func goal(p: Vector2) -> Vector2: var g: Vector2 = app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - Realm.HALF, Realm.HALF - 0.3), clampf(g.y, 1.5, Realm.LONG - 1.5))
+var halos: Array[MeshInstance3D] = []
 const ART_TINT := {"tower": Color(0.40, 0.80, 1.0), "foundry": Color(1.0, 0.50, 0.12), "drill": Color(0.62, 0.66, 1.0), "market": Color(1.0, 0.82, 0.38)}
 func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if skill != "": return "r_art_" + skill

@@ -164,6 +164,7 @@
 | PG-REQ-210 | `tests/arena_tests.gd` REQ-210 | 撞落河：長橋上貼橋邊的小兵被騎兵衝鋒或旋風掃中，即翻過石欄落水陣亡；巨漢、主帥及岸上士兵不受影響；只在長橋生效 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-211 | `tests/arena_tests.gd` REQ-211；`tests/web/stages.test.mjs`（A06、C06） | 焚城場景：三場首領戰 A06、B06、C06 及遠征末段首領戰；瓦頂燒穿、碎石、火堆、黑煙、飛灰及火聲；火焰位置與底圖一致，不進入可擺兵的格 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-212 | `tests/web/update.test.mjs` REQ-212、W06 | 更新時只下載有變的檔案及遊戲包內有變的部分；砌合後核對整個檔案的 SHA-256；主機不支援分段或核對不符時改為完整下載；舊版本在完成前照常可玩 | 自動測試（本機 Chrome）；WebKit 及 Chromium 對 GitHub Pages 的分段下載已核對 | UNVERIFIED |
+| PG-REQ-213 | `tests/realm_tests.gd` REQ-213；`tests/web/realm_whole.mjs` | 爭霸主將：城鎮時代起可請，每方同時只有一位；揮砍成扇形，圈內我軍攻擊多兩成、受創少一成半；陣亡則對方得 100 金，可再請；敵方同樣規則 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

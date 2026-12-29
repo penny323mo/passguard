@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -92,7 +92,7 @@ func _ground() -> void:
 		gone.append(fo.clock() - t0); var h := 0.0; for i: int in fo.squads[e].m: h += fo.hp[i]
 		left.append(h); fo.step(); ok("REQ-201-falls-with-the-ring", z.own != 0 and z.fort == 0.0)
 	ok("REQ-201-holds-longer-and-hurts", gone[1] > gone[0] * 1.6 and left[1] < left[0], "%.1f %.1f s, hp %.0f %.0f" % (gone + left))
-	for kn: String in ["light", "guard", "lancer", "archer", "giant", "catapult"]: # every kind of soldier sent at a keep does it harm
+	for kn: String in ["light", "guard", "lancer", "archer", "giant", "catapult", "general"]: # every kind of soldier sent at a keep does it harm
 		var w2 := Realm.new(conf, 9, "boom"); w2.brain.next = 1e9
 		for q: Dictionary in w2.squads: for i: int in q.m: w2.hurt(i, 9e9, w2.x[i], w2.d[i] + 1.0, -1)
 		for j in 3: w2.muster(0, Sim.NAMES.find(kn))
@@ -131,3 +131,12 @@ func _match() -> void: ## a whole war between two computers, then the same again
 			if half == "": continue
 			var a := Realm.thaw(half, conf); var b := Realm.thaw(half, conf); for i in 1800: a.step(); b.step(); a.events.clear(); b.events.clear()
 			ok("REQ-177-kept-and-opened-again", a.tick == 10800 and a.state_hash() == b.state_hash())
+func _lord() -> void: ## the commander (PG-REQ-213)
+	var r := mk(); clear(r); r.step(); r.side[0].stock = [900.0, 900.0, 900.0]; ok("REQ-213-only-from-the-second-age", r.train(0, "general") == "age"); r.side[0].age = 2
+	ok("REQ-213-only-one", r.train(0, "general") == "" and r.train(0, "general") == "one"); run(r, 19.0); var l := r.chief(0); ok("REQ-213-he-comes", l >= 0 and r.chief(1) < 0 and r.train(0, "general") == "one")
+	var hit := func(near: bool) -> Array: # what a guard deals and bears beside his commander, and without him
+		var a := r.spawn(Sim.Kind.LIGHT, false, r.x[l] + (0.8 if near else 4.5), r.d[l], 0, 0); var b := r.spawn(Sim.Kind.GIANT, true, r.x[a], r.d[a] + 0.5, 0, 0); r.hp[a] = 1000.0; r.hp[b] = 1000.0
+		r.hurt(b, 100.0, r.x[a], r.d[a], Sim.Kind.LIGHT); r.hurt(a, 100.0, r.x[b], r.d[b], Sim.Kind.GIANT); var o := [1000.0 - r.hp[b], 1000.0 - r.hp[a]]; for i: int in [a, b]: r.alive[i] = 0; r.used[i] = 0; r.free.append(i)
+		return o
+	var w: Array = hit.call(true); var o: Array = hit.call(false); ok("REQ-213-men-near-him-strike-harder-and-bear-more", absf(w[0] / o[0] - 1.2) < 0.02 and absf(w[1] / o[1] - 0.85) < 0.02, "%s %s" % [w, o])
+	var g: float = r.side[1].stock[2]; r.hurt(l, 9999.0, r.x[l], r.d[l] + 1.0, Sim.Kind.GUARD); ok("REQ-213-his-fall-is-paid-for", r.chief(0) < 0 and r.side[1].stock[2] == g + 100.0 and r.why_not_train(0, "general") == "")
