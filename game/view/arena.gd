@@ -97,6 +97,9 @@ func _note(e: Dictionary) -> void:
 	var us: bool = e.side == 0; var s: Sfx = app.sfx
 	match e.type:
 		"ready": if us: s.play("place", -4.0); hud.say(Tx.t("r_ready", Tx.t("r_" + e.what)), 1.4)
+		"shut": s.play("horn", 0.0, 0.8); hud.say(Tx.t("r_shut_us" if us else "r_shut_foe"), 3.5, us)
+		"free": if us: s.play("cheer", -4.0); hud.say(Tx.t("r_free"), 2.4)
+		"alms": if us: s.play("drum", -4.0); hud.say(Tx.t("r_alms"), 3.0)
 		"struck": if us: s.play("horn", 0.0, 1.3); hud.say(Tx.t("r_struck"), 2.4, true); Platform.vibrate(40)
 		"age": s.play("enchant" if us else "horn", 0.0, 1.0 if us else 0.7); var n: String = Tx.t("r_age_%d" % r.side[e.side].age); hud.say(Tx.t("r_age_us", n) if us else Tx.t("r_age_foe", [n, Tx.t("r_" + e.mark)]), 3.0, not us); _raise(e.side, e.mark)
 		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("r_site_us" if us else "r_site_foe"), 2.0, not us)

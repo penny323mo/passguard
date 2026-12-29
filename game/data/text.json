@@ -77,7 +77,7 @@
   "r_all": "全軍", "r_home": "全軍回城", "r_all_d": "按住號角拖到戰場，全軍出動",
   "r_no_age": "要先升級時代", "r_no_queue": "訓練隊伍已滿", "r_no_most": "部隊已達上限", "r_no_food": "糧食不足", "r_no_wood": "木材不足", "r_no_gold": "金不足", "r_no_crew": "這裡已夠人手",
   "r_food": "採糧", "r_wood": "伐木", "r_gold": "採金", "r_go": "前往", "r_take": "佔點", "r_storm": "攻城",
-  "r_ready": "%s到齊", "r_struck": "主城受襲！", "r_age_us": "已進入%s時代", "r_age_foe": "敵方進入%s時代，建成%s", "r_site_us": "佔得據點", "r_site_foe": "敵方奪去據點", "r_hold_us": "據點盡得，守住一百秒即勝", "r_hold_foe": "敵方盡佔據點，快去奪回！", "r_idle": "村民閒置",
+  "r_ready": "%s到齊", "r_struck": "主城受襲！", "r_shut": "被圍", "r_shut_us": "據點盡失，主城被圍！奪回一處即可解圍", "r_shut_foe": "敵城被圍：箭少一半，受創加倍，攻城！", "r_free": "已解圍", "r_alms": "村民盡失，主城免費派出一隊", "r_age_us": "已進入%s時代", "r_age_foe": "敵方進入%s時代，建成%s", "r_site_us": "佔得據點", "r_site_foe": "敵方奪去據點", "r_hold_us": "據點盡得，守住一百秒即勝", "r_hold_foe": "敵方盡佔據點，快去奪回！", "r_idle": "村民閒置",
   "r_win": "天下歸心", "r_lose": "主城陷落", "r_why_keep_win": "攻破敵方主城", "r_why_sites_win": "守住全部據點", "r_why_time_win": "時限到，佔地較多", "r_why_keep_lose": "主城被攻破", "r_why_sites_lose": "敵方守住全部據點", "r_why_time_lose": "時限到，佔地較少",
   "r_mined": "採集", "r_made": "部隊", "r_again": "再戰", "r_next": "挑戰%s", "r_level_0": "初陣", "r_level_1": "交鋒", "r_level_0_d": "敵軍採集慢，遲些才進攻；勝利賞金減半", "r_level_1_d": "敵我條件完全相同", "r_land_vale": "山谷", "r_land_ford": "渡口", "r_land_vale_d": "開闊谷地，三個據點，騎兵來去自如", "r_land_ford_d": "大河攔路，只有兩處淺灘可過，弓手能隔河放箭", "r_wise": "剋敵", "r_first": "首次戰勝%s", "r_tip_age": "敵方先升時代。早些儲糧和金，按「升級」", "r_tip_mine": "採集落後。開局多訓練兩隊村民", "r_tip_sites": "據點失守。六分鐘後要保住至少一個", "r_tip_army": "兵力不足。資源不要囤積，不斷訓練部隊", "r_tip_home": "留一隊兵守在主城箭程內，借城防迎敵", "r_start": "拖村民去採集，拖部隊去佔點",
   "sally_go": "出城突擊！",

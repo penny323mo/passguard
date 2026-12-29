@@ -28,7 +28,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 		for j: String in o: row[kind_id(j)] = o[j]
 		beats.append(row); walls.append(float(R.walls.get(kind_name(k), 0.5)))
 	for s in 2:
-		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.4) if s == 0 else Vector2(0, LONG - 3.4), "struck": 0.0})
+		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.4) if s == 0 else Vector2(0, LONG - 3.4), "struck": 0.0, "shut": false})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	for s in 2:
@@ -167,9 +167,14 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
 	if was and not alive[i]: side[foe[i]].lost += 1
 	elif st[i] == St.HIT and kind[i] == Kind.LANCER: _state(i, St.IDLE) # horsemen ride on
+## A side that holds no ring while the other holds them all is under siege: its keep shoots half as much and suffers twice.
+func sieged(s: int) -> bool:
+	if clock() < float(R.site.siege): return false
+	for z: Dictionary in sites: if z.own != 1 - s: return false
+	return true
 func batter(s: int, dmg: float, by: int, ux: float, ud: float) -> void: ## a blow on the keep of side s
 	if out != Out.RUN: return
-	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by]); events.append([Ev.GATE, ux, ud, 0, s])
+	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by] * (float(R.site.siege_hurt) if side[s].shut else 1.0)); events.append([Ev.GATE, ux, ud, 0, s])
 	if clock() - side[s].struck > 12.0: notes.append({"type": "struck", "side": s})
 	side[s].struck = clock()
 	if side[s].hp <= 0.0: _end(1 - s, "keep")
@@ -185,6 +190,8 @@ func step() -> void:
 func _sides_() -> void:
 	for s in 2:
 		var S: Dictionary = side[s]
+		if tick % 60 == 0 and S.line.peasant.is_empty() and count(s, Kind.PEASANT) == 0 and lacks(s, price(s, "peasant")) != "": # nobody left to gather and nothing to pay with: the keep sends out its own people, so no war is ever stuck
+			S.line.peasant.append({"what": "peasant", "t": 0.0, "paid": [0, 0, 0]}); notes.append({"type": "alms", "side": s})
 		for l: Array in S.line.values():
 			if l.is_empty(): continue
 			l[0].t += DT
@@ -201,11 +208,12 @@ func _want_node(s: int) -> int: ## new peasants go where the fewest hands are
 	for i in nodes.size(): if nodes[i].side == s and nodes[i].left > 0.0: var c := crew(i) + (2 if nodes[i].what == Res.GOLD else 0); if c < bv and crew(i) + 3 <= int(R.crew): bv = c; best = i
 	return best
 func _tower(s: int) -> void: ## the keep's own archers
-	var at := keep_at(s); var c := []; var P: Dictionary = R.keep; S_shot = 0
+	var S: Dictionary = side[s]; var at := keep_at(s); var c := []; var P: Dictionary = R.keep; S_shot = 0
 	for j in n: if alive[j] and int(foe[j]) != s: var v := Vector2(x[j], d[j]).distance_to(at); if v < float(P.reach): c.append([v, j])
 	if c.is_empty(): side[s].cd = 0.2; return
 	c.sort(); side[s].cd = float(P.period)
-	for q in int(P.arrows) + (int(R.marks.tower_arrows) if has(s, "tower") else 0): var t: int = c[q % c.size()][1]; _shoot(at.x + (q % 5 - 2) * 0.3, at.y, 1.5, t, float(P.dmg), 0)
+	var many := int(P.arrows) + (int(R.marks.tower_arrows) if has(s, "tower") else 0); if S.shut: many = ceili(many * float(R.site.siege_arrows))
+	for q in many: var t: int = c[q % c.size()][1]; _shoot(at.x + (q % 5 - 2) * 0.3, at.y, 1.5, t, float(P.dmg), 0)
 var S_shot := 0
 func _shoot(ux: float, ud: float, _h: float, t: int, dmg: float, tier: int) -> void:
 	var l := Vector2(x[t] - ux, d[t] - ud).length()
@@ -222,6 +230,7 @@ func _sites_() -> void:
 				if z.own == 1 - s and z.take * (1.0 if s == 0 else -1.0) >= 0.0: z.own = -1
 				if z.own != s and absf(z.take) >= 0.999: z.own = s; notes.append({"type": "site", "side": s, "id": sites.find(z)}); events.append([Ev.SPOIL, z.x, z.d, 1])
 	for s in 2:
+		if sieged(s) != side[s].shut: side[s].shut = not side[s].shut; notes.append({"type": "shut" if side[s].shut else "free", "side": s})
 		var h := 0
 		for z: Dictionary in sites: if z.own == s: h += 1; side[s].stock[Res.GOLD] += float(z.pay) * DT
 		if h == sites.size() and clock() >= float(R.site.from): if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
@@ -344,7 +353,8 @@ func _strike(i: int, q: Dictionary) -> void:
 		if k == Kind.GIANT:
 			var sx := x[i] + sin(yaw[i]) * 0.7; var sd := d[i] - cos(yaw[i]) * 0.7; events.append([Ev.SLAM, sx, sd, 0]); if t < 0: _at_wall(i, q, float(P.dmg))
 			for j in n: if alive[j] and foe[j] != foe[i] and (x[j] - sx) ** 2 + (d[j] - sd) ** 2 < 0.6: hurt(j, float(P.dmg), x[i], d[i], k, 0.5)
-		elif t >= 0: if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: hurt(t, float(P.dmg), x[i], d[i], k, 0.14 if k != Kind.LANCER else 0.5)
+		elif t >= 0:
+			if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: hurt(t, float(P.dmg), x[i], d[i], k, 0.14 if k != Kind.LANCER else 0.5)
 		elif k != Kind.PEASANT: _at_wall(i, q, float(P.dmg))
 	if st_t[i] >= float(P.total): _state(i, St.IDLE)
 func _at_wall(i: int, q: Dictionary, dmg: float) -> void:

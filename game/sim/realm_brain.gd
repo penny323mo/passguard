@@ -22,7 +22,8 @@ func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:
 	var c := 0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and Vector2(r.x[i], r.d[i]).distance_to(p) < d: c += 1
 	return c
 func _hands(r: Realm) -> void: ## one squad of peasants a second is moved to where the store runs low
-	var S: Dictionary = r.side[s]; var want := [0.42, 0.33, 0.25] if S.age == 1 else [0.42, 0.18, 0.40]; var have := [0, 0, 0]; var all := 0; var idle := -1
+	var S: Dictionary = r.side[s]; var want := [0.42, 0.33, 0.25] if S.age == 1 else [0.42, 0.18, 0.40]; if S.stock[2] > 260.0: want = [0.64, 0.36, 0.0] # the rings pay enough gold
+	var have := [0, 0, 0]; var all := 0; var idle := -1
 	for id in r.squads.size():
 		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.kind != Sim.Kind.PEASANT: continue
 		all += 1
@@ -33,7 +34,7 @@ func _hands(r: Realm) -> void: ## one squad of peasants a second is moved to whe
 	for w in 3:
 		var g: float = want[w] * all - have[w] + clampf((200.0 - S.stock[w]) / 250.0, -1.5, 0.8); if g > sv: sv = g; short = w
 		if have[w] > 0 and -g > ov: ov = -g; over = w
-	if idle < 0 and sv - (-ov) < 1.6: return
+	if idle < 0 and sv + ov < (1.6 if S.stock[2] <= 260.0 else 1.0): return
 	if idle < 0: for id in r.squads.size(): var q: Dictionary = r.squads[id]; if not q.dead and q.side == s and q.kind == Sim.Kind.PEASANT and q.node >= 0 and r.nodes[q.node].what == over: idle = id; break
 	for i in r.nodes.size(): if r.nodes[i].side == s and r.nodes[i].what == short and r.nodes[i].left > 0.0: r.send(idle, Vector2(r.nodes[i].x, r.nodes[i].d)); return
 func _buy(r: Realm, P: Dictionary, saving: bool) -> void:
@@ -50,6 +51,10 @@ func _buy(r: Realm, P: Dictionary, saving: bool) -> void:
 static func might(r: Realm, who_: int) -> float:
 	var m := 0.0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT: m += {Sim.Kind.LANCER: 1.7, Sim.Kind.GUARD: 1.6, Sim.Kind.GIANT: 5.0, Sim.Kind.CATAPULT: 5.0}.get(r.kind[i], 1.0) * (0.4 + 0.6 * r.hp[i] / r.max_hp(who_, r.kind[i]))
 	return m
+func _weakest(r: Realm) -> Vector2: ## the ring with the fewest of the other side's men about it, the nearer one if equal
+	var to := Vector2.INF; var bv := 1e9
+	for z: Dictionary in r.sites: var p := Vector2(z.x, z.d); var v := _near(r, p, 2.2, 1 - s) + p.distance_to(r.keep_at(s)) * 0.2; if v < bv: bv = v; to = p
+	return to
 func _march(r: Realm, P: Dictionary) -> void:
 	if r.clock() < again: return # a new general order every few seconds
 	again = r.clock() + 2.9
@@ -57,7 +62,8 @@ func _march(r: Realm, P: Dictionary) -> void:
 	var mine := might(r, s); var his := might(r, 1 - s); var home := r.keep_at(s); var alarm := Vector2.INF; var bv := 6.0
 	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
 	if attack and (mine < his * 0.55 or army < 2): attack = false
-	elif not attack and r.clock() > _open(P) and army >= int(P.army) and mine > his * 1.05: attack = true
+	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * 1.05: attack = true # a keep under siege is struck at with less
+	if r.hold[1 - s] > [45.0, 20.0][level] or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
 	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return
 	var to := Vector2.INF; var near := 99.0
 	for z: Dictionary in r.sites:
@@ -65,7 +71,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 		if r.clock() < _open(P) and Vector2(z.x, z.d).distance_to(home) > 8.2: continue # the ring at the other side's door is left alone until the war has begun in earnest
 		var p := Vector2(z.x, z.d); var v := p.distance_to(home) - (3.0 if z.own == 1 - s else 0.0) # what the other side holds must not stay his
 		if v < near and (attack or _near(r, p, 1.8, 1 - s) * 1.1 < mine): near = v; to = p
-	if attack and (to == Vector2.INF or r.side[s].age == 3 and mine > his * 1.5): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
+	if attack and (to == Vector2.INF or r.side[s].age == 3 and mine > his * 1.5 or r.side[1 - s].shut and mine > his * 1.2): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
 	if not attack and army < 3 and r.clock() > 60.0 and _near(r, Vector2(0, 8), 3.5, 1 - s) > 0: to = home + Vector2(0, -3.0 if s == 1 else 3.0) # beaten: gather under the walls before going out again
 	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
 	r.send_all(s, to)

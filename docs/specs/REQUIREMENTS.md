@@ -140,6 +140,9 @@
 | PG-REQ-186 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-186 | 爭霸第二張圖「渡口」：河流橫隔，步騎只可經兩處淺灘過河，弓手可隔河放箭，據點在淺灘上；選圖會記住，每張圖各有最佳時間；舊規則的未完戰局不能接續時會清除並返回主選單 | 自動測試及 Mac 畫面檢查；真人未玩 | UNVERIFIED |
 | PG-REQ-187 | `tests/realm_tests.gd` REQ-187 | 爭霸：重複下達相同（相距 1.6 內）命令不會令交戰中的部隊停手；新目的地則立即脫離前往 | 自動測試通過 | UNVERIFIED |
 | PG-REQ-188 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-188 | 爭霸兩級難度：初陣（敵方採集 65%、決策較慢、較遲升級及進攻；賞金減半，新玩家預設）與交鋒（敵我條件相同）；選擇會記住，紀錄分開 | 自動測試通過；真人未玩 | UNVERIFIED |
+| PG-REQ-189 | `tests/realm_tests.gd` REQ-189 | 爭霸：一方沒有村民又買不起時，主城免費派出一隊（雙方相同），戰局不會卡死 | 自動測試通過 | UNVERIFIED |
+| PG-REQ-190 | `tests/realm_tests.gd` REQ-190 | 爭霸：三分鐘後對方佔盡據點，己方主城即「被圍」：箭少一半、受創加倍；奪回一處即解除 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
+| PG-REQ-191 | `tests/realm_tests.gd` REQ-191、`tests/dangling.py` | 爭霸：每一種士兵奉命攻城時都會傷及主城 | 自動測試通過 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

@@ -146,9 +146,9 @@
  },
  "walls": {
   "archer": 0.25,
-  "light": 0.6,
-  "guard": 0.8,
-  "lancer": 0.45,
+  "light": 0.36,
+  "guard": 0.35,
+  "lancer": 0.18,
   "giant": 2.2,
   "catapult": 5.0,
   "peasant": 0.2
@@ -315,7 +315,7 @@
    "sites": [{"x": -2.45, "d": 8.0}, {"x": 2.45, "d": 8.0}]
   }
  },
- "site": {
+ "site": {"siege": 180, "siege_hurt": 2.0, "siege_arrows": 0.5, 
   "reach": 0.95,
   "take": 4.0,
   "gold": 0.9,

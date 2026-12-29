@@ -53,6 +53,22 @@ func _ground() -> void:
 	var ez := Realm.new(conf, 7, "boom", "vale", 0); var eq := Realm.new(conf, 7, "boom"); ez.brain.next = 1e9; eq.brain.next = 1e9
 	for t in 60 * 40: ez.step(); eq.step()
 	ok("REQ-188-easy-foe-gathers-less", absf(ez.side[1].mined / eq.side[1].mined - 0.65) < 0.03 and absf(ez.side[0].mined - eq.side[0].mined) < 1.0, "%.2f" % (ez.side[1].mined / eq.side[1].mined)); ok("REQ-188-level-is-kept", Realm.thaw(ez.freeze(), conf).brain.level == 0)
+	var po := Realm.new(conf, 7, "boom"); po.brain.next = 1e9
+	for q: Dictionary in po.squads: if q.side == 0 and q.kind == Sim.Kind.PEASANT: for i: int in q.m: po.hurt(i, 9e9, po.x[i], po.d[i] + 1.0, -1)
+	po.side[0].stock = [5.0, 5.0, 5.0]; for t in 60 * 11: po.step()
+	ok("REQ-189-a-ruined-side-gets-peasants", po.count(0, Sim.Kind.PEASANT) == 1, "%d" % po.count(0, Sim.Kind.PEASANT)); for t in 60 * 12: po.step()
+	ok("REQ-189-only-one-and-it-earns", po.count(0, Sim.Kind.PEASANT) == 1 and po.side[0].mined > 0.0 and po.side[0].stock[0] < 60.0)
+	var sg := Realm.new(conf, 7, "boom"); sg.brain.next = 1e9; sg.tick = 60 * 179; for z: Dictionary in sg.sites: z.own = 0; z.take = 1.0
+	sg.step(); sg.batter(1, 100.0, Sim.Kind.LIGHT, 0, 15); var h1: float = sg.R.keep.hp - sg.side[1].hp; for t in 70: sg.step()
+	var h2: float = sg.side[1].hp; sg.batter(1, 100.0, Sim.Kind.LIGHT, 0, 15); ok("REQ-190-a-keep-with-no-ring-is-under-siege", sg.side[1].shut and not sg.side[0].shut and absf(h2 - sg.side[1].hp - 2.0 * h1) < 0.01)
+	sg.sites[0].own = -1; for t in 8: sg.step()
+	ok("REQ-190-one-ring-back-lifts-it", not sg.side[1].shut)
+	for kn: String in ["light", "guard", "lancer", "archer", "giant", "catapult"]: # every kind of soldier sent at a keep does it harm
+		var w2 := Realm.new(conf, 9, "boom"); w2.brain.next = 1e9
+		for q: Dictionary in w2.squads: for i: int in q.m: w2.hurt(i, 9e9, w2.x[i], w2.d[i] + 1.0, -1)
+		for j in 3: w2.muster(0, Sim.NAMES.find(kn))
+		w2.send_all(0, w2.keep_at(1) + Vector2(0, -1.9)); for t in 60 * 40: w2.step()
+		ok("REQ-191-%s-harms-the-keep" % kn, w2.side[1].hp < 2600.0 - 60.0, "%.0f" % w2.side[1].hp)
 	var said := []
 	for f: int in [Sim.Kind.LANCER, Sim.Kind.ARCHER, Sim.Kind.LIGHT]: var u := Realm.new(conf, 3, "boom"); (func() -> void: for q: Dictionary in u.squads: if q.side == 1 and q.kind != Sim.Kind.PEASANT: q.dead = true).call(); u.muster(1, f); said.append(u.answer(0)); u.muster(1, f); said.append(u.answer(0))
 	ok("REQ-185-names-the-counter", said == ["", "light", "", "lancer", "", "archer"], str(said))

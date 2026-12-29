@@ -117,7 +117,9 @@ func _bot() -> void:
 		else: _touch(g, true, true)
 		return
 	if clock > bot.charge: _best_charge(); bot.charge = clock + 9.0
-	elif clock > bot.help: bot.help = clock + 2.0; if sim.live_friend < 30: _reserve(bot.n % 2); bot.n += 1
+	elif clock > bot.help:
+		bot.help = clock + 2.0
+		if sim.live_friend < 30: _reserve(bot.n % 2); bot.n += 1
 	elif clock > bot.next:
 		var own := {}; for id: int in sim.mine: if not sim.squads[id].dead and sim.squads[id].kind != 2: own[sim.squads[id].cell] = sim.squads[id]
 		for a: int in own: # merge equal small squads first
