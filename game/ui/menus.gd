@@ -48,9 +48,9 @@ func _put(l: Control, at: Vector2, p: Control) -> void: l.position = at; p.add_c
 
 func _backdrop(shade := 0.0) -> void: # the key picture fills the screen whatever its shape, and breathes a little
 	var f := Backdrop.new(shade); f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
-func _vista(st: Dictionary, id: String, shade: float) -> void: # the field of this very stage, at its own hour
+func _vista(st: Dictionary, id: String, shade: float, fog := false) -> void: # the field of this very stage, at its own hour
 	var f := Vista.new(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/vista.gdshader"); f.material = m; f.at = "%s_%s_" % [st.get("scene", "forest"), "att" if st.mode == "C" else "def"]; m.set_shader_parameter("shade", shade)
-	var h: Dictionary = BattleEnv.MOODS[BattleEnv.hour(id, int(st.get("seed", 0)))]; var s: Color = h.get("sun", Color.WHITE); var k: Color = h.get("sky", Color.WHITE); var z: Color = h.get("haze", Color(0, 0, 0, 0))
+	var h: Dictionary = BattleEnv.MOODS["mist" if fog else BattleEnv.hour(id, int(st.get("seed", 0)))]; var s: Color = h.get("sun", Color.WHITE); var k: Color = h.get("sky", Color.WHITE); var z: Color = h.get("haze", Color(0, 0, 0, 0))
 	m.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); m.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); m.set_shader_parameter("haze", Vector4(z.r, z.g, z.b, z.a)); m.set_shader_parameter("soak", float(h.get("wet", 0.0)))
 	f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0
 class Vista extends Control:
@@ -122,7 +122,7 @@ func run_event(e: Expedition) -> void:
 	for o: String in e.options(): var b := _btn(Tx.t("do_" + o), func() -> void: app.run_do(e.answer.bind(o)), "plain", Vector2(1000, 170), 52); b.name = "do_" + o; b.disabled = not e.can(o); box.add_child(b)
 	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54))
 func run_fight(e: Expedition) -> void:
-	var n := e.here(); var st: Dictionary = app.stages[Expedition.ID]; _new(0.0, 26); _backdrop(0.62); back = app.go_title; box.add_child(RunUi.Gate.new(e)); box.add_child(Scene.new("ev_" + (n.t if n.t in ["elite", "boss"] else "fight"))); _head(Tx.t("node_" + n.t)); box.add_child(Ui.label(Tx.t("trait_%s_d" % n["trait"]) if n["trait"] != "" else Tx.t("node_%s_d%s" % [n.t, "_c" if e.s.school == "C" and n.t == "boss" else ""]), 44, Color("ffb79a") if n["trait"] != "" else Ui.PAPER))
+	var n := e.here(); var st: Dictionary = app.stages[Expedition.ID]; _new(0.0, 26); _vista(st, Expedition.ID, 0.30, n["trait"] == "fog"); back = app.go_title; box.add_child(RunUi.Gate.new(e)); box.add_child(Scene.new("ev_" + (n.t if n.t in ["elite", "boss"] else "fight"))); _head(Tx.t("node_" + n.t)); box.add_child(Ui.label(Tx.t("trait_%s_d" % n["trait"]) if n["trait"] != "" else Tx.t("node_%s_d%s" % [n.t, "_c" if e.s.school == "C" and n.t == "boss" else ""]), 44, Color("ffb79a") if n["trait"] != "" else Ui.PAPER))
 	if int(e.s.get("worn", 0)) > 0: box.add_child(Ui.label(Tx.t("worn", int(e.s.worn)), 42, Ui.GOLD))
 	var cnt := {}; for w: Dictionary in st.waves: for f: Array in w.get("foes", []): cnt[f[0]] = int(cnt.get(f[0], 0)) + int(f[2]) * int(f[3])
 	if st.mode == "C": for u: Array in st.start: cnt[u[0]] = int(cnt.get(u[0], 0)) + (1 if u[0] in ["hero", "catapult"] else (9 if u.size() > 2 and not u[2] is String else 3))

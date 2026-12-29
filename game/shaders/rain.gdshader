@@ -1,14 +1,11 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
-// Rain before the eye: two curtains, the near one long and quick. A sheet over the whole view, in the picture but under the cards
-uniform float calm = 0.0; varying vec2 at;
-void vertex() { at = VERTEX.xy * 2.0; POSITION = vec4(at, 0.5, 1.0); }
-float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4571.3); }
-void fragment() {
-	float asp = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y; vec2 p = vec2(at.x * asp, at.y); p.x += p.y * 0.10; float s = 0.0;
-	for (int i = 0; i < 2; i++) {
-		float k = float(i); vec2 g = vec2(p.x * (26.0 + 15.0 * k) + k * 7.7, p.y * (1.5 + 0.7 * k)); float c = floor(g.x), u = h(vec2(c, k)); g.y += TIME * (5.2 - 0.9 * k) * (0.85 + 0.3 * u) + u * 91.0;
-		float r = h(vec2(c, floor(g.y) + k * 13.0)); vec2 f = fract(g); float x = abs(f.x - 0.25 - 0.5 * fract(u * 17.0)); s += step(0.42, r) * (1.0 - smoothstep(0.02, 0.09, x)) * smoothstep(0.0, 0.10, f.y) * (1.0 - smoothstep(0.10, 0.36 - 0.05 * k, f.y)) * (0.60 - 0.13 * k);
-	}
-	ALBEDO = vec3(0.62, 0.70, 0.80) * s * 0.34 * (1.0 - 0.5 * calm);
+// Rain before the eye: some hundred thin streaks placed straight on the screen, so that only the pixels of the streaks cost anything
+varying float bright;
+float h(float p) { return fract(sin(p * 127.1) * 43758.5453); }
+void vertex() {
+	float id = float(INSTANCE_ID) + 1.0, near = h(id * 1.7); float fall = TIME * mix(1.5, 2.6, near) + h(id * 3.1) * 7.0; float turn = floor(fall); // a new place each time it falls
+	float asp = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y; float tall = mix(0.07, 0.20, near); vec2 at = vec2(h(id + turn * 17.3) * 2.3 - 1.15, 1.25 - fract(fall) * 2.5);
+	vec2 v = VERTEX.xy; at.y += v.y * tall; at.x += (v.x * mix(2.6, 4.6, near) / 1100.0 + v.y * tall * 0.10) / asp; bright = mix(0.14, 0.38, near); POSITION = vec4(at, 0.5, 1.0);
 }
+void fragment() { float x = 1.0 - abs(UV.x * 2.0 - 1.0); ALBEDO = vec3(0.62, 0.70, 0.80) * bright * x * smoothstep(1.0, 0.75, UV.y) * smoothstep(0.0, 0.8, UV.y); }

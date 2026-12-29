@@ -131,7 +131,7 @@ const MOODS := {
 	"rain": {"sun": Color(0.24, 0.28, 0.32), "sky": Color(1.10, 1.22, 1.36), "veil": 0.75, "wet": 1.0, "men": 1.45, "haze": Color(0.20, 0.23, 0.26, 0.45)},
 	"night": {"sun": Color(0.36, 0.48, 0.74), "sky": Color(0.62, 0.76, 1.12), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)}}
 const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B03": "dusk", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "rain", "C05": "rain", "C06": "night", "E01": "dusk"}
-var mood := "day"; var clear := {}; var rain: MeshInstance3D
+var mood := "day"; var clear := {}; var rain: MultiMeshInstance3D
 static func hour(id: String, seed_ := 0) -> String: return HOURS.get(id, "day") if id != Expedition.ID else ["day", "dusk", "rain", "night"][absi(seed_) % 4] # mist is kept for the trait that shortens every bow
 func weather(n: String) -> void:
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
@@ -145,7 +145,7 @@ func weather(n: String) -> void:
 		q.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); q.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); q.set_shader_parameter("veil", veil); q.set_shader_parameter("soak", float(m.get("wet", 0.0))); q.set_shader_parameter("haze", Vector4(h.r, h.g, h.b, h.a)); q.set_shader_parameter("into", 1.0 if attack else -1.0)
 	if pools: pools.set_shader_parameter("power", {"night": 1.75, "dusk": 1.25, "rain": 1.35}.get(n, 1.0))
 	if m.has("wet") and rain == null:
-		rain = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; rain.mesh = q; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)
+		rain = MultiMeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; var drops := MultiMesh.new(); drops.transform_format = MultiMesh.TRANSFORM_3D; drops.mesh = q; drops.instance_count = 340; drops.custom_aabb = AABB(Vector3(-20, -5, -30), Vector3(40, 20, 45)); rain.multimesh = drops; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)
 	if rain: rain.visible = m.has("wet")
 	storm = 5.0; sky_now = k; bolt = 0.0
 ## Far lightning in the rain: the whole sky brightens for a moment, twice, and the thunder comes later. True when it is due to be heard. calm: no flash at all.

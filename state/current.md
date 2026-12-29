@@ -12,7 +12,7 @@ M1_PRODUCTION
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |
 | M1 | v1.0.0 已發佈：兩個模式各六關、林道及石堡兩個場景；iPhone 驗收未完成 |
 | 已批准需求 | 見 REQUIREMENTS.md |
-| 遊戲程式 | v1.5.25：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
+| 遊戲程式 | v1.5.26：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
 | Vercel | https://passguard-dun-xi.vercel.app/ |
@@ -39,6 +39,11 @@ M1_PRODUCTION
 
 ## 測試靜音（2026-12-27）
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
+
+## v1.5.26：較輕的雨（EVD-128）
+- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.25。
+- 雨由全屏計算改為 340 條雨絲。改為 260 條時量度：雨關比晴天多 0.6 ms（原為 1.4 ms；Mac，四倍手機像素）；加至 340 條後未再量度。這不是 iPhone 結果。
+- 遠征戰前頁亦以該戰的戰場及天色作背景。
 
 ## v1.5.25：戰前頁戰場、遠雷及浮塵（EVD-127，PG-REQ-161、162）
 - 建置 `b5c2eab2`；線上核對紀錄在 `../evidence/m1/v1.5.25/`。可回復版本 v1.5.24。
