@@ -15,7 +15,7 @@ M1_PRODUCTION
 | 遊戲程式 | v1.5.31：戰役十八城、三場首領戰、無盡死守、遠征及今日遠征 |
 | Git | `main`；Public（DEC-013）：https://github.com/penny323mo/passguard |
 | GitHub Pages | https://penny323mo.github.io/passguard/ |
-| Vercel | https://passguard-dun-xi.vercel.app/ （2026-12-29 起因免費流量用盡暫停，見 BLOCKED） |
+| Vercel | 暫停使用（DEC-024）；免費流量用盡，帳戶顯示 2027-01-28 解封 |
 | Supabase | 雲端暫緩（DEC-015）；本機設計及測試保留 |
 
 ## Phase 1 文件
@@ -52,7 +52,7 @@ M1_PRODUCTION
 - 未知：難度及平衡（只有電腦對電腦的結果）、iPhone 幀率、聲音未有人聽過。
 
 ## v1.5.31：攻城集結與衝鋒、三件遠征寶物（EVD-133，PG-REQ-170、171）
-- 建置 `0a367d09`。GitHub Pages 已上線 1.5.31。**Vercel 未能更新及驗證**（見下），故此 Release 保留為 Pre-release，不算完成雙平台發佈。可回復版本 v1.5.30。
+- 建置 `0a367d09`。**已發佈為正式版（只在 GitHub Pages，DEC-024）**：13 個檔案與 `version.json` 一致，觸控檢查 37 項通過（早前一次 `P01-touch-response` 不合格，P95 269 ms，當時 Mac 正在渲染；重跑通過，原因未證實）。可回復版本 v1.5.30。
 
 ### BLOCKED：Vercel 帳戶暫停（2026-12-29 17:03）
 - Vercel 回 HTTP 402 `DEPLOYMENT_DISABLED`。帳戶資料：`FAIR_USE_LIMITS_EXCEEDED`，原因 `fastDataTransfer`（免費流量用盡），顯示解封時間 2027-01-28 17:03。是整個帳戶暫停，同一帳戶的其他專案網址亦回 402。

@@ -57,6 +57,8 @@ GitHub repo 及 push、CI、GitHub Pages、Vercel Preview。Supabase 雲端部�
 
 DEC-013：Owner 已把 repo 改為 **Public**，並要求 GitHub Pages 及 Vercel 雙平台公開連結。因此任何提交都會公開：不可包含參考影片、對照片、個人資料或憑證。兩個平台只發佈同一個 `v*` release 的檔案。
 
+DEC-024（2026-12-29）：Owner 指示暫時只發佈到 GitHub Pages。不部署、不檢查 Vercel；`tools/promote_release.sh <tag>` 預設只驗證 GitHub Pages。
+
 ## 平台分離
 `game/sim/` 及存檔格式不可呼叫瀏覽器。平台功能只經 `game/platform/platform.gd`。
 
