@@ -108,6 +108,7 @@
 | PG-REQ-154 | EVD-122（攻城畫面） | 城門、城牆及屋頂屬同一座舊城：有水漬、苔痕及褪色；攻城關我方藍布不呈粉藍 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-155 | TST：`tests/battle_tests.gd` REQ-155；EVD-123 | 攻城關同一路連續出兵時，後隊排在前隊後面入場，不重疊；軍力不足的卡仍看得清兵種 | 自動測試；Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-156 | EVD-124（要塞畫面及出圖時間） | 要塞地面不見重複圖案，士兵與地面分得清；火把照亮石面而非蓋上色霧 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
+| PG-REQ-157 | EVD-125（森林路面及出圖時間） | 森林路面看得出有人車走過：有車轍、濕土及草邊；遠征事件圖與戰場材質一致；選兵路時揀中的卡文字清楚 | Mac 畫面檢查；Owner 未評審 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
