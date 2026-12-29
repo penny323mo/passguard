@@ -41,7 +41,7 @@ M1_PRODUCTION
 - Owner 指示：自動化測試不可發聲。Godot、Chrome、Playwright 只經靜音啟動器（見 AGENTS.md）。改後系統音訊紀錄 0 次播放；玩家版有聲。
 
 ## v1.5.25：戰前頁戰場、遠雷及浮塵（EVD-127，PG-REQ-161、162）
-- 發佈結果以 GitHub Release 為準。可回復版本 v1.5.24。
+- 建置 `b5c2eab2`；線上核對紀錄在 `../evidence/m1/v1.5.25/`。可回復版本 v1.5.24。
 - 戰前情報頁以該關戰場及天色作背景（`menus.gd` 的 `_vista`）；遠征「大霧」一戰顯示霧景。
 - 雨天有遠雷（`env.gd` 的 `sky_tick`），「減少閃動」時不閃；火星、浮塵及螢火（`fx.gd` 的 `breathe`）。雷聲未有人試聽。
 
