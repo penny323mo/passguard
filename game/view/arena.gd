@@ -118,7 +118,7 @@ func _stuff(k: String, s: int) -> Material:
 	if stuffs.has(key): return stuffs[key]
 	var m: Material
 	match k:
-		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s]); m.set_shader_parameter("badge", 0.0)
+		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s] * (0.85 if s == 0 else 0.42)); m.set_shader_parameter("badge", 0.0)
 		"roof": m = app.machines.mats.stone.duplicate(); m.albedo_color = Color(0.40, 0.66, 1.25) if s == 0 else Color(0.90, 0.36, 0.30)
 		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
 		_: m = app.machines.mats[k]

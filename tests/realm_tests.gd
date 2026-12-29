@@ -36,6 +36,9 @@ func _war() -> void:
 func _ground() -> void:
 	var r := mk(); clear(r); for z: Dictionary in r.sites: r.send(r.muster(0, Sim.Kind.LIGHT), Vector2(z.x, z.d + 0.2)); 
 	run(r, 24.0); var held: bool = r.sites.all(func(z: Dictionary) -> bool: return z.own == 0); var g: float = r.side[0].stock[2]; run(r, 5.0); ok("REQ-177-ground-is-taken-and-pays", held and r.side[0].stock[2] > g + 12.0); run(r, 102.0); ok("REQ-177-early-on-ground-does-not-win", r.out == Realm.Out.RUN and r.hold[0] == 0.0); r.tick = int(float(conf.site.from) * 60); run(r, 101.0); ok("REQ-177-all-three-held-late-wins", r.out == Realm.Out.WIN and r.why == "sites")
+	var said := []
+	for f: int in [Sim.Kind.LANCER, Sim.Kind.ARCHER, Sim.Kind.LIGHT]: var u := Realm.new(conf, 3, "boom"); (func() -> void: for q: Dictionary in u.squads: if q.side == 1 and q.kind != Sim.Kind.PEASANT: q.dead = true).call(); u.muster(1, f); said.append(u.answer(0)); u.muster(1, f); said.append(u.answer(0))
+	ok("REQ-185-names-the-counter", said == ["", "light", "", "lancer", "", "archer"], str(said))
 	for k in [Sim.Kind.LIGHT, Sim.Kind.LANCER, Sim.Kind.ARCHER, Sim.Kind.GUARD]: var gap := duel(k, k); ok("REQ-182-neither-end-is-favoured-%s" % Realm.kind_name(k), absi(gap) <= 3, str(gap))
 func _match() -> void: ## a whole war between two computers, then the same again from its picture in the middle
 	for foe: String in ["rush", "boom", "wall"]:

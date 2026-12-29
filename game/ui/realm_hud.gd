@@ -1,6 +1,6 @@
 class_name RealmHud extends Control
 ## What the strategy mode shows over the field: the store, the walls, the training cards, the age and the horn. Redrawn only when something in it has changed.
-var w: Arena; var r: Realm; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var down := ""; var choosing := false; var key := []; var k := 1.0; var turned := false; var t := 0.0; var aim: Aim; var gains: Gains; var top := 34.0; var low := 30.0
+var w: Arena; var r: Realm; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var down := ""; var choosing := false; var key := []; var k := 1.0; var turned := false; var t := 0.0; var aim: Aim; var gains: Gains; var wise := ""; var wise_t := 0.0; var top := 34.0; var low := 30.0
 const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "catapult", "giant"]
 const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
 func _init(a: Arena) -> void:
@@ -44,8 +44,10 @@ func over(p: Vector2) -> String:
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
 # ---- drawing
 func _process(dt: float) -> void:
+	wise_t -= dt
+	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, _idle() >= 0 and fmod(t, 1.0) < 0.5]
+	var S: Dictionary = r.side[0]; var now := [size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, _idle() >= 0 and fmod(t, 1.0) < 0.5]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	aim.visible = w.held >= 0 or w.horn; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
@@ -81,6 +83,8 @@ func _card(i: int, S: Dictionary) -> void:
 	if shut: Ui.text(self, Ui.sans, Tx.t("r_age_%d" % int(P.age)), q.position + Vector2(q.size.x * 0.5, 206.0 * f), int(28 * f), Ui.MUTED); return
 	var l := []; for j in 3: if cost[j] > 0: l.append(j)
 	for j in l.size(): var x := q.position.x + q.size.x * (0.27 + 0.48 * j if l.size() > 1 else 0.5); var no: bool = S.stock[l[j]] < cost[l[j]]; _pic(Realm.STOCK[l[j]], Rect2(x - 38.0 * f, q.position.y + 187.0 * f, 36.0 * f, 36.0 * f)); Ui.text(self, Ui.sans, str(int(cost[l[j]])), Vector2(x + 16.0 * f, q.position.y + 206.0 * f), int((28 if cost[l[j]] < 100 else 24) * f), Color("ff9c86") if no else Ui.PAPER)
+	if what == wise: # it beats what the enemy has now
+		var g := Rect2(q.position.x + 8.0 * f, q.position.y + 8.0 * f, 74.0 * f, 38.0 * f); draw_rect(g.grow(2.0 * f), Color(0.05, 0.04, 0.02, 0.8)); draw_rect(g, Color("e2b64c")); Ui.text(self, Ui.serif, Tx.t("r_wise"), g.get_center(), int(30 * f), Color("2a1a06"))
 	var n := r.waiting(0, what); var row: Array = S.line["peasant" if what == "peasant" else "army"]
 	if n > 0: Ui.disc(self, q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), 25.0 * f, Ui.RED); Ui.text(self, Ui.sans, str(n), q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), int(34 * f), Color.WHITE)
 	if not row.is_empty() and row[0].what == what: Ui.gauge(self, Rect2(q.position.x + 12.0 * f, q.position.y + 134.0 * f, q.size.x - 24.0 * f, 9.0 * f), _part(row), Ui.GOLD, 2.0)

@@ -66,6 +66,18 @@ func count(s: int, k := -1) -> int: ## living squads of a side
 	var c := 0
 	for q: Dictionary in squads: if not q.dead and q.side == s and (k < 0 or q.kind == k): c += 1
 	return c
+## The troop side s can train now that does best against the soldiers the other side has in the field; "" while there are too few of them or nothing stands out.
+func answer(s: int) -> String:
+	var has_ := {}; var all := 0
+	for q: Dictionary in squads: if not q.dead and q.side != s and q.kind != Kind.PEASANT: has_[q.kind] = has_.get(q.kind, 0) + 1; all += 1
+	if all < 2: return ""
+	var best := ""; var bv := 0.35
+	for w: String in R.train:
+		if w == "peasant" or side[s].age < int(R.train[w].age): continue
+		var k := kind_id(w); var v := 0.0
+		for f: int in has_: v += (beats[k][f] - beats[f][k]) * has_[f] / float(all)
+		if v > bv: bv = v; best = w
+	return best
 func waiting(s: int, n_ := "") -> int:
 	var c := 0; for l: Array in side[s].line.values(): for e: Dictionary in l: c += int(n_ == "" or e.what == n_)
 	return c
