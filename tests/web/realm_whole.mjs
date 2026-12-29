@@ -9,7 +9,7 @@ const tap = async q => { await p.touchscreen.touchStart(q[0] * W, q[1] * H); awa
 const drag = async (a, c) => { await p.touchscreen.touchStart(a[0] * W, a[1] * H); await wait(60); for (let i = 1; i <= 6; i++) { await p.touchscreen.touchMove((a[0] + (c[0] - a[0]) * i / 6) * W, (a[1] + (c[1] - a[1]) * i / 6) * H + 20 * i / 6); await wait(20); } await p.touchscreen.touchEnd(); await wait(150); };
 const press = async k => { for (let i = 0; i < 40; i++) { const q = ((await st()).buttons || {})[k]; if (q) return tap(q); await wait(150); } ok('button ' + k, false); };
 try {
-  await p.goto(url + '?probe=1', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await press('爭霸'); await press('富國'); await wait(1500);
+  await p.goto(url + '?probe=1', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await press('爭霸'); if (process.env.LAND) { await press(process.env.LAND); await wait(400); } await press('富國'); await wait(1500);
   let s = await st(), c0 = s.clock, t0 = Date.now(), n = 0, last = 0, storm = false, traded = 0, rises = 0, best = 1; await tap([.934, .075]); await tap([.934, .075]); await wait(2000); s = await st(); console.log(`speed check: ${(s.clock - c0).toFixed(1)} game s in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   while (Date.now() - t0 < 330000) {
     s = await st(); if (s.screen !== 'REALM_PLAY') break; n++; best = Math.max(best, s.age);
