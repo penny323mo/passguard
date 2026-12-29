@@ -190,7 +190,7 @@ func _init() -> void:
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	_works(); _ground(); _sally(); _supplies(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+	_works(); _ground(); _sally(); _supplies(); _raiders(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 ## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
 func _works() -> void: # PG-REQ-141: what is built on the road
 	var K := Sim.Kind; var gone := [{"t": 170, "foes": [["light", 5, 1, 1]]}]
@@ -292,6 +292,11 @@ func _sally() -> void: # PG-REQ-166: a squad leaves the gate to fight on the roa
 		while at < b.log.size() and int(b.log[at][0]) <= again.sim.tick: again.apply(b.log[at]); at += 1
 		again.step(); again.sim.events.clear()
 	ok("REQ-166-save-and-replay-agree", same and again.state_hash() == b.state_hash())
+func _raiders() -> void: # PG-REQ-170: relics that live by sallies and supplies
+	var none := {"lead": "huo", "lv": {}, "relics": []}; var all := {"lead": "huo", "lv": {}, "relics": ["raiders", "caravan", "plunder"]}; var a := Campaign.trained(conf, none, false); var z := Campaign.trained(conf, all, false)
+	ok("REQ-170-longer-sallies-more-supplies", z.sally.time > a.sally.time * 1.5 and z.sally.rest < a.sally.rest and z.spoil.every < a.spoil.every and conf.sally.time == a.sally.time)
+	var b: Battle = Siege.make(conf, "B01", stages.B01.duplicate(true), all); for i in b.sim.n: b.sim.hp[i] = 10.0
+	b.charge = 0.0; b.spoil = {"kind": "grain", "x": 0.0, "d": 5.0}; b._take("grain"); ok("REQ-170-plunder-heals", b.sim.hp[0] > 10.0 and b.charge >= 0.25)
 func _supplies() -> void: # PG-REQ-167: something on the road worth going out for
 	var K := Sim.Kind; var b := mk([["guard", "F3"]], [], QUIET); run(b, 12.0); var none: bool = b.spoil.is_empty(); run(b, 2.0); ok("REQ-167-supplies-appear", none and not b.spoil.is_empty() and b.spoil.kind == "chest" and b.spoil.d >= 4.0 and b.spoil.d <= 6.0, str(b.spoil))
 	var had := b.dealt; var x: float = b.spoil.x; var d: float = b.spoil.d; out(b, 2, x, d); run(b, 0.6); var early := b.taken; run(b, 5.0); ok("REQ-167-stand-there-and-have-a-card", early == 0 and b.taken == 1 and b.dealt == had + 1 and b.spoil.is_empty())

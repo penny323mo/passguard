@@ -6,7 +6,7 @@ const SCHOOLS := {"E": ["hero", "prism"], "B": ["archer", "repeater"], "C": ["li
 ## relic: [schools it can turn up for, picture]
 const RELICS := {
 	"banner": ["EBC", "ic_run"], "plate": ["EBC", "ic_elite"], "swift": ["EBC", "card_cavalry"], "tiger": ["EBC", "lead"], "salve": ["EBC", "ic_rest"], "blood": ["EBC", "ic_boss"], "grain": ["EBC", "card_stores"], "counsel": ["EBC", "ic_log"], "storm": ["EBC", "card_archer"],
-	"powder": ["EB", "card_rocks"], "frost": ["EB", "el_ice"],
+	"powder": ["EB", "card_rocks"], "frost": ["EB", "el_ice"], "raiders": ["EB", "way_blade"], "caravan": ["EBC", "spoil_grain"], "plunder": ["EBC", "spoil_flag"],
 	"repeater": ["B", "card_archer"], "spikes": ["B", "card_guard"], "twin": ["B", "card_catapult"], "reserve": ["B", "card_guard"], "hoof": ["B", "card_cavalry"],
 	"third": ["E", "card_hero"], "prism": ["E", "el_arcane"], "shatter": ["E", "el_ice"], "wildfire": ["E", "el_fire"], "gale": ["E", "el_tornado"],
 	"vanguard": ["C", "card_light"], "orders": ["C", "ic_war"], "ram": ["C", "ic_stand"], "martyr": ["C", "card_axe"], "bargain": ["C", "card_giant"], "wardrum": ["C", "card_drum"]}
@@ -137,6 +137,8 @@ static func arm(c: Dictionary, l: Dictionary, attack: bool) -> void:
 	for k: String in mine:
 		var P: Dictionary = c.kinds[k]; P.hp = roundf(P.hp * up * (1.22 if "plate" in R else 1.0)); var hit := up * (1.18 if "banner" in R else 1.0); P.dmg *= hit; if P.has("dmg9"): P.dmg9 *= hit
 		if "swift" in R: P.period *= 0.86; P.speed *= 1.12
+	if "raiders" in R: c.sally.time *= 1.6; c.sally.rest *= 0.5; c.sally.force *= 1.25
+	if "caravan" in R: c.spoil.first *= 0.6; c.spoil.every *= 0.5
 	if "repeater" in R: c.kinds.archer.period *= 0.72
 	if "twin" in R: c.kinds.catapult.period *= 0.62; c.kinds.catapult.splash *= 1.25
 	if "hoof" in R: c.kinds.lancer.dmg *= 1.5

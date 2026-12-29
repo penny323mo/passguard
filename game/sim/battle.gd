@@ -116,6 +116,7 @@ func _worth(h: int) -> String: # never something of no use
 	return l[h % l.size()]
 func _take(k: String) -> void:
 	var P: Dictionary = sim.cfg.spoil
+	if has("plunder"): sim.cmd_mend(attack(), 0.25); charge = minf(1.0, charge + 0.25)
 	match k:
 		"flag": charge = minf(1.0, charge + float(P.charge))
 		"grain":
