@@ -73,6 +73,22 @@ func _ground() -> void:
 	ok("REQ-192-gold-buys-food", tr.trade(0, 0) == "" and tr.side[0].stock == [70.0, 300.0, 30.0]); ok("REQ-192-not-without-gold", tr.trade(0, 0) == "gold" and tr.trade(0, 2) == "gold")
 	tr.side[0].stock[2] = 100.0; tr.side[0].marks.append("market"); tr.trade(0, 1); ok("REQ-192-a-market-gives-more", tr.side[0].stock[1] == 380.0)
 	tr.side[0].stock = [500.0, 10.0, 500.0]; ok("REQ-192-new-hands-go-where-it-is-short", tr.nodes[tr._want_node(0)].what == 1)
+	# a reign: six wars, gifts and flags
+	var S := Reign.begin(conf, 5); ok("REQ-195-begins", Reign.war(conf, S)[0] == "rush" and S.flags == 3 and Reign.theirs(conf, S).is_empty())
+	ok("REQ-195-a-lost-war-costs-a-flag", Reign.over(conf, S, false, 100.0) == 0 and S.flags == 2 and S.step == 0 and S.offer.is_empty())
+	ok("REQ-195-a-won-war-offers-three", Reign.over(conf, S, true, 200.0) == 60 and S.step == 1 and S.offer.size() == 3); var g1: String = S.offer[1]; Reign.take(S, 1); ok("REQ-195-one-is-taken", S.gifts == [g1] and S.offer.is_empty())
+	while S.end == "": Reign.over(conf, S, true, 100.0); Reign.take(S, 0)
+	ok("REQ-195-ends-won", S.end == "won" and S.gifts.size() == 5 and Reign.over(conf, S, true, 1.0) == 0); var seen_ := {}; for gn: String in S.gifts: seen_[gn] = 1
+	ok("REQ-195-no-gift-twice", seen_.size() == 5); var T := Reign.begin(conf, 5); for j in 3: Reign.over(conf, T, false, 1.0)
+	ok("REQ-195-ends-lost", T.end == "lost"); T = Reign.begin(conf, 5); T.step = 5; ok("REQ-195-the-last-foe-has-three", Reign.theirs(conf, T).size() == 3 and Reign.raise(conf, T, 3).gifts[1].size() == 3)
+	var all_: Array = conf.reign.gifts.keys(); var p0 := Realm.new(conf, 3, "boom"); var p1 := Realm.new(conf, 3, "boom"); p1.grant(0, all_); p0.brain.next = 1e9; p1.brain.next = 1e9
+	ok("REQ-195-gifts-count", p1.side[0].hp == 4680.0 and p1.side[0].stock[0] == p0.side[0].stock[0] + 120.0 and p1.count(0) == p0.count(0) + 2 and p1.toll(0)[0] == 150.0 and p1.toll(1)[0] == 200.0 and absf(p1.max_hp(0, Sim.Kind.GUARD) / p1.max_hp(1, Sim.Kind.GUARD) - 1.15) < 0.001)
+	p0.side[0].stock[0] = 500.0; p1.side[0].stock[0] = 500.0; p0.train(0, "light"); p1.train(0, "light"); for t in 60 * 8: p0.step(); p1.step()
+	ok("REQ-195-drill", p0.waiting(0) == 1 and p1.waiting(0) == 0)
+	var p2 := Realm.new(conf, 3, "boom"); var p3 := Realm.new(conf, 3, "boom"); p3.grant(0, ["till"]); p2.brain.next = 1e9; p3.brain.next = 1e9
+	for t in 60 * 8: p2.step(); p3.step()
+	ok("REQ-195-till", absf(p3.side[0].mined / p2.side[0].mined - 1.15) < 0.01, "%.3f" % (p3.side[0].mined / p2.side[0].mined))
+	var th := Realm.thaw(p1.freeze(), conf); ok("REQ-195-gifts-are-kept", th.gifts[0].size() == 10 and th.side[0].full == 4680.0 and th.reign == -1)
 	var said := []
 	for f: int in [Sim.Kind.LANCER, Sim.Kind.ARCHER, Sim.Kind.LIGHT]: var u := Realm.new(conf, 3, "boom"); (func() -> void: for q: Dictionary in u.squads: if q.side == 1 and q.kind != Sim.Kind.PEASANT: q.dead = true).call(); u.muster(1, f); said.append(u.answer(0)); u.muster(1, f); said.append(u.answer(0))
 	ok("REQ-185-names-the-counter", said == ["", "light", "", "lancer", "", "archer"], str(said))

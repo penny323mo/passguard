@@ -44,6 +44,9 @@ func _head(t: String) -> void: box.add_child(Ui.label(t, 92, Ui.PAPER, true)); b
 func _btn(t: String, fn: Callable, kind := "plain", sz := Vector2(700, 150), fs := 60) -> Ui.Btn: var b := Ui.Btn.new(t, func() -> void: app.sfx.play("tap"); fn.call(), kind, sz, fs); return b
 func _pic(n: String, r: Rect2, p: Control, a := 1.0) -> void:
 	var t := TextureRect.new(); t.texture = Ui.art(n); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.position = r.position; t.size = r.size; t.modulate.a = a; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(t)
+func _trim(n: String, r: Rect2, p: Control, a := 1.0) -> void: ## the same without the empty border of the picture, and in a better light
+	_pic(n, r, p, a); var t: TextureRect = p.get_child(-1); var im := t.texture.get_image(); if im.is_compressed(): im.decompress()
+	var q := AtlasTexture.new(); q.atlas = t.texture; q.region = im.get_used_rect(); t.texture = q; t.modulate = Color(1.7, 1.7, 1.7, a)
 func _put(l: Control, at: Vector2, p: Control) -> void: l.position = at; p.add_child(l)
 
 func _backdrop(shade := 0.0) -> void: # the key picture fills the screen whatever its shape, and breathes a little
@@ -235,6 +238,7 @@ func paused() -> void:
 func realms(won: Dictionary, kept: String, land := "vale", level := 1) -> void:
 	_new(0.0, 30); _backdrop(0.62); back = app.go_title; _head(Tx.t("realm")); box.add_child(Ui.label(Tx.t("r_how"), 44, Ui.PAPER))
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main"))
+	box.add_child(_tile(Tx.t("reign"), Tx.t("reign_sub"), "ic_realm", app.go_reign, "main" if kept == "" else "plain"))
 	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 24); box.add_child(hb)
 	for q: String in BattleEnv.REALMS: hb.add_child(_btn(Tx.t("r_land_" + q), app.realm_land.bind(q), "main" if q == land else "plain", Vector2(528, 130), 56))
 	box.add_child(Ui.label(Tx.t("r_land_%s_d" % land), 42, Ui.MUTED)); var hl := HBoxContainer.new(); hl.alignment = BoxContainer.ALIGNMENT_CENTER; hl.add_theme_constant_override("separation", 24); box.add_child(hl)
@@ -245,8 +249,49 @@ func realms(won: Dictionary, kept: String, land := "vale", level := 1) -> void:
 		box.add_child(q)
 	gap(20); var hq := HBoxContainer.new(); hq.alignment = BoxContainer.ALIGNMENT_CENTER; hq.add_theme_constant_override("separation", 24); box.add_child(hq)
 	hq.add_child(_btn(Tx.t("rb"), realm_book.bind(app.go_realms), "plain", Vector2(420, 140), 56)); hq.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
+const GIFT_PICS := {"till": "res_food", "mail": "card_guard", "edge": "way_blade", "stone": "way_wall", "store": "spoil_chest", "arrows": "mark_tower", "drill": "mark_drill", "tax": "res_gold", "road": "mark_market", "van": "spoil_flag"}
+func _gift_row(l: Array, head: String, c: Color) -> void: ## small pictures with their names, five to a row
+	if l.is_empty(): return
+	box.add_child(Ui.label(Tx.t(head), 44, c, true)); var row: HBoxContainer
+	for i in l.size():
+		if i % 5 == 0: row = HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 16); box.add_child(row)
+		var p := Ui.Plate.new(Vector2(200, 190), Color(c, 0.5)); row.add_child(p); _trim(GIFT_PICS[l[i]], Rect2(45, 14, 110, 104), p) if GIFT_PICS[l[i]].begins_with("spoil") else _pic(GIFT_PICS[l[i]], Rect2(45, 10, 110, 110), p); var t := Ui.label(Tx.t("g_" + l[i]), 40, Ui.PAPER, true); t.size = Vector2(200, 50); _put(t, Vector2(0, 126), p)
+class Road extends Control: ## the six wars of a reign: won, next, still to come
+	var at: int; var many: int
+	func _init(a: int, m: int) -> void: at = a; many = m; custom_minimum_size = Vector2(1080, 150); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var gap_ := size.x / many; var y := 66.0
+		draw_line(Vector2(gap_ * 0.5, y), Vector2(size.x - gap_ * 0.5, y), Color(Ui.PAPER, 0.25), 8.0); if at > 0: draw_line(Vector2(gap_ * 0.5, y), Vector2(gap_ * (minf(at, many - 1) + 0.5), y), Ui.GOLD, 8.0)
+		for i in many:
+			var c := Vector2(gap_ * (i + 0.5), y); var r := 46.0 if i == at else 36.0
+			draw_circle(c, r, Color(0.08, 0.11, 0.19)); draw_arc(c, r, 0, TAU, 40, Ui.GOLD if i <= at else Color(Ui.PAPER, 0.35), 6.0, true)
+			if i < at: draw_polyline(PackedVector2Array([c + Vector2(-16, 0), c + Vector2(-4, 13), c + Vector2(18, -13)]), Ui.GOLD, 8.0, true)
+			else: Ui.text(self, Ui.serif, str(i + 1), c, 44, Ui.PAPER if i == at else Color(Ui.PAPER, 0.45))
+func reign(S: Dictionary, kept: String) -> void:
+	_new(0.0, 24); _backdrop(0.68); back = app.go_realms; _head(Tx.t("reign")); var R: Dictionary = app._realm_conf()
+	if S.is_empty():
+		for k: String in ["reign_how_1", "reign_how_2", "reign_how_3"]: box.add_child(Ui.label(Tx.t(k), 46, Ui.PAPER))
+		if int(app.save.body.get("reigns", 0)) > 0: box.add_child(Ui.label(Tx.t("reign_done", int(app.save.body.reigns)), 46, Ui.GOLD, true))
+		gap(20); box.add_child(_btn(Tx.t("reign_begin"), app.reign_begin, "main", Vector2(760, 170), 68)); box.add_child(_btn(Tx.t("back"), app.go_realms, "plain", Vector2(420, 140), 56)); return
+	var many: int = R.reign.road.size(); box.add_child(Road.new(int(S.step), many)); var secs := int(S.time)
+	if S.end != "":
+		box.add_child(Ui.label(Tx.t("reign_" + S.end), 110, Color("f7dc94") if S.end == "won" else Color("e08a78"), true)); box.add_child(Ui.label(Tx.t("reign_tally", [int(S.step), secs / 60, secs % 60]), 48, Ui.PAPER)); _gift_row(S.gifts, "reign_ours", Ui.GOLD)
+		gap(20); box.add_child(_btn(Tx.t("reign_leave"), app.reign_close, "main", Vector2(760, 170), 64)); return
+	if not S.offer.is_empty():
+		box.add_child(Ui.label(Tx.t("reign_pick"), 56, Ui.GOLD, true)); split = box.get_child_count()
+		for i in S.offer.size(): box.add_child(_tile(Tx.t("g_" + S.offer[i]), Tx.t("g_%s_d" % S.offer[i]), GIFT_PICS[S.offer[i]], func() -> void: app.sfx.play("enchant"); app.reign_take(i), "plain", Vector2(1080, 230)))
+		_gift_row(S.gifts, "reign_ours", Ui.GOLD); return
+	var w := Reign.war(R, S); var fl := HBoxContainer.new(); fl.alignment = BoxContainer.ALIGNMENT_CENTER; fl.add_theme_constant_override("separation", 10); box.add_child(fl)
+	for i in int(R.reign.flags): var p := Control.new(); p.custom_minimum_size = Vector2(120, 130); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; fl.add_child(p); _trim("spoil_flag", Rect2(0, 0, 120, 130), p, 1.0 if i < int(S.flags) else 0.18)
+	box.add_child(Ui.label(Tx.t("reign_flags", int(S.flags)), 42, Ui.MUTED)); _gift_row(S.gifts, "reign_ours", Ui.GOLD); split = box.get_child_count()
+	box.add_child(Ui.label(Tx.t("reign_next", [int(S.step) + 1, Tx.t("r_land_" + w[1]), Tx.t("r_foe_" + w[0])]), 66, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("r_foe_%s_d" % w[0]) + "　" + Tx.t("r_level_%d" % int(w[2])), 44, Ui.MUTED)); _gift_row(Reign.theirs(R, S), "reign_theirs", Color("f0937e"))
+	gap(20); var on: Realm = Realm.thaw(kept, R) if kept != "" else null; var mine := on != null and on.reign == int(S.step)
+	box.add_child(_btn(Tx.t("resume_battle" if mine else "fight"), app.go_realm.bind("", kept) if mine else app.reign_fight, "main", Vector2(760, 180), 76)); box.add_child(_btn(Tx.t("back"), app.go_realms, "plain", Vector2(420, 140), 56))
 func realm_paused() -> void:
 	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); gap(20); var foe: String = app.arena.r.brain.who
+	if app.arena.r.reign >= 0:
+		for b: Array in [["resume", app.arena.resume, "main"], ["rb", realm_book.bind(realm_paused), "plain"], ["quit", app.go_reign, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+		return
 	for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_realm.bind(foe, "", app.arena.r.land), "plain"], ["rb", realm_book.bind(realm_paused), "plain"], ["quit", app.go_title, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 const FOES: Array[String] = ["rush", "boom", "wall"]
 func realm_result(r: Realm, prize := 0, fresh := false) -> void:
@@ -258,6 +303,9 @@ func realm_result(r: Realm, prize := 0, fresh := false) -> void:
 	if prize > 0:
 		var gp := Ui.Plate.new(Vector2(1000, 110), Ui.GOLD); box.add_child(gp); var pu := Purse.new(prize); pu.position = Vector2(40, 0); pu.size = Vector2(300, 110); gp.add_child(pu); pu.pay(); _put(Ui.label(Tx.t("purse_now", int(app.war.s.gold)), 40, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(420, 30), gp)
 	if not win: box.add_child(Ui.label(Tx.t("r_tip_" + r.advice()), 44, Ui.PAPER))
+	if r.reign >= 0:
+		var S: Dictionary = app.save.body.get("reign", {}); if not win and not S.is_empty(): box.add_child(Ui.label(Tx.t("reign_flags", int(S.flags)), 48, Color("f0937e")))
+		gap(30); back = app.go_reign; box.add_child(_btn(Tx.t("reign_on"), app.go_reign, "main", Vector2(760, 170), 68)); return
 	gap(30); var at_ := FOES.find(r.brain.who); var on := win and at_ >= 0 and at_ < FOES.size() - 1
 	if on: box.add_child(_btn(Tx.t("r_next", Tx.t("r_foe_" + FOES[at_ + 1])), app.go_realm.bind(FOES[at_ + 1], "", r.land), "main", Vector2(760, 170), 64))
 	box.add_child(_btn(Tx.t("r_again"), app.go_realm.bind(r.brain.who, "", r.land), "plain" if on else "main", Vector2(760, 170), 70)); box.add_child(_btn(Tx.t("quit"), app.go_title, "plain", Vector2(760, 150), 60))

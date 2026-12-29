@@ -70,7 +70,7 @@ func _step() -> void:
 const TOIL := ["reap", "chop", "mine"]
 func _toil() -> void:
 	var hit: float = r.K[Sim.Kind.PEASANT].contact; var more: float = float(r.R.marks.market) if r.has(0, "market") else 1.0
-	for z: Dictionary in r.sites: if z.own == 0: _earn(Vector2(z.x, z.d), Realm.Res.GOLD, float(z.pay) * Sim.DT)
+	for z: Dictionary in r.sites: if z.own == 0: _earn(Vector2(z.x, z.d), Realm.Res.GOLD, float(z.pay) * (1.0 + r.gift(0, "road")) * Sim.DT)
 	for q: Dictionary in r.squads:
 		if q.dead or q.node < 0: continue
 		var nd: Dictionary = r.nodes[q.node]
@@ -92,7 +92,7 @@ func _earn(at_: Vector2, what: int, much: float) -> void:
 var calm := 99.0
 func _air(men: int) -> String:
 	calm = 0.0 if men >= 8 else calm + 0.2
-	if minf(r.side[0].hp, r.side[1].hp) < float(r.R.keep.hp) * 0.35: return "boss"
+	if minf(r.side[0].hp / r.side[0].full, r.side[1].hp / r.side[1].full) < 0.35: return "boss"
 	return "siege" if calm < 12.0 else "battle"
 func _note(e: Dictionary) -> void:
 	var us: bool = e.side == 0; var s: Sfx = app.sfx
@@ -129,8 +129,11 @@ func _stuff(k: String, s: int) -> Material:
 	stuffs[key] = m; return m
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); app.save.body.realm_seen = true
-	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who, r.brain.level); fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock(), r.brain.level); app.war.s.gold = int(app.war.s.gold) + prize
-	if won: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
+	if r.reign >= 0: prize = app.reign_over(won, r.clock()); fresh = false
+	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who, r.brain.level); 
+	if r.reign < 0: fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock(), r.brain.level)
+	app.war.s.gold = int(app.war.s.gold) + prize
+	if won and r.reign < 0: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
 	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
 func _result() -> void: hud.visible = false; app.menus.realm_result(r, prize, fresh)
@@ -146,7 +149,7 @@ func _burning(v: float) -> void:
 	if v <= 0.0: return
 	var fx: Fx = app.fx; glow -= v
 	for s in 2:
-		var left: float = float(r.side[s].hp) / float(r.R.keep.hp); if left >= 0.75: continue
+		var left: float = float(r.side[s].hp) / float(r.side[s].full); if left >= 0.75: continue
 		var at_ := r.keep_at(s); var base := Vector3(at_.x, 0.0, -at_.y + (0.55 if s == 0 else 0.0)); var many := clampi(int((0.80 - left) * 7.0), 1, HEARTHS.size())
 		for q in many:
 			var p: Vector3 = base + HEARTHS[q]

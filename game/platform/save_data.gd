@@ -48,5 +48,7 @@ static func merge(a: SaveData, b: SaveData) -> SaveData:
 		var had: Dictionary = o.body.get("runs", {}); var now: Dictionary = s.body.runs.duplicate(true)
 		for k: String in ["tier", "won", "best"]: now[k] = maxi(int(now.get(k, 0)), int(had.get(k, 0)))
 		o.body.runs = now
+	if late.body.has("reign"): o.body.reign = late.body.reign.duplicate(true)
+	if a.body.has("reigns") or b.body.has("reigns"): o.body.reigns = maxi(int(a.body.get("reigns", 0)), int(b.body.get("reigns", 0)))
 	if late.body.has("realm"): o.body.realm = late.body.realm
 	o.body.progress.unlocked = u.keys(); o.body.progress.unlocked.sort(); return o

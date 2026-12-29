@@ -30,11 +30,11 @@
    "hp": 100,
    "dmg": 17,
    "period": 1.35,
-   "range": 0.75,
+   "range": 0.9,
    "contact": 0.35,
    "total": 0.9,
    "speed": 1.95,
-   "radius": 0.27,
+   "radius": 0.36,
    "scale": 0.56
   },
   "light": {
@@ -315,6 +315,7 @@
    "sites": [{"x": -2.45, "d": 8.0}, {"x": 2.45, "d": 8.0}]
   }
  },
+ "reign": {"flags": 3, "road": [["rush", "vale", 0], ["rush", "ford", 0], ["boom", "vale", 0], ["boom", "ford", 1], ["wall", "vale", 1], ["wall", "ford", 1]], "theirs": [0, 0, 1, 1, 2, 3], "pay": [60, 80, 100, 130, 160, 200], "crown": 600, "gifts": {"till": 0.15, "mail": 0.15, "edge": 0.12, "stone": 0.3, "store": 120, "arrows": 2, "drill": 0.25, "tax": 0.25, "road": 0.4, "van": 1}},
  "trade": {"gold": 100, "get": 60, "market": 80},
  "site": {"siege": 240, "siege_hurt": 2.0, "siege_arrows": 0.5, 
   "reach": 0.95,

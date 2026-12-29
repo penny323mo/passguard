@@ -1,0 +1,23 @@
+class_name Reign extends RefCounted
+## A reign (PG-REQ-195): six wars of the strategy mode one after another. Each one won gives a choice of three gifts that last to the end; each one lost costs a flag; without flags the reign is over.
+## Plain data in, plain data out: the state is a dictionary kept in the save.
+static func begin(R: Dictionary, seed_: int) -> Dictionary:
+	return {"seed": seed_, "step": 0, "flags": int(R.reign.flags), "gifts": [], "offer": [], "end": "", "time": 0.0}
+static func war(R: Dictionary, S: Dictionary) -> Array: return R.reign.road[mini(int(S.step), R.reign.road.size() - 1)] ## [foe, land, level]
+static func _pick(R: Dictionary, seed_: int, many: int, not_: Array) -> Array:
+	var l: Array = R.reign.gifts.keys().filter(func(k: String) -> bool: return not k in not_); var g := RandomNumberGenerator.new(); g.seed = seed_; var o := []
+	while o.size() < many and not l.is_empty(): o.append(l.pop_at(g.randi() % l.size()))
+	return o
+static func theirs(R: Dictionary, S: Dictionary) -> Array: return _pick(R, int(S.seed) * 7 + 3, int(R.reign.theirs[mini(int(S.step), R.reign.theirs.size() - 1)]), []) ## the other side is known before the war, and only adds to what it had
+static func over(R: Dictionary, S: Dictionary, won: bool, secs: float) -> int: ## the war is decided: what it pays
+	if S.end != "": return 0
+	S.time = float(S.time) + secs
+	if not won:
+		S.flags = int(S.flags) - 1; if int(S.flags) <= 0: S.end = "lost"
+		return 0
+	var pay := int(R.reign.pay[int(S.step)]); S.step = int(S.step) + 1
+	if int(S.step) >= R.reign.road.size(): S.end = "won"; return pay + int(R.reign.crown)
+	S.offer = _pick(R, int(S.seed) * 31 + int(S.step), 3, S.gifts); return pay
+static func take(S: Dictionary, i: int) -> void: if i >= 0 and i < S.offer.size(): S.gifts.append(S.offer[i]); S.offer = []
+static func raise(conf: Dictionary, S: Dictionary, seed_: int) -> Realm: ## the next war, both sides with what they have been given
+	var w := war(conf, S); var r := Realm.new(conf, seed_, w[0], w[1], int(w[2])); r.reign = int(S.step); r.grant(0, S.gifts); r.grant(1, theirs(conf, S)); return r

@@ -146,6 +146,8 @@
 | PG-REQ-192 | `tests/realm_tests.gd` REQ-192、`tests/web/realm_whole.mjs` | 爭霸：100 金可換 60 糧或木（有市集換 80），糧木不足而有金時資源欄會提示；新村民自動前往最短缺的資源 | 自動測試及瀏覽器整局試玩 | UNVERIFIED |
 | PG-REQ-193 | `tests/arena_tests.gd` REQ-193 | 爭霸「玩法」頁：戰局規則、六種兵的剋制、四座地標；可由選對手頁及暫停頁打開 | 自動測試及 Mac 畫面檢查（直、橫） | UNVERIFIED |
 | PG-REQ-194 | `tests/arena_tests.gd` REQ-194 | 爭霸：每張圖的每個對手有固定天色（黃昏、晴、雨、霧、夜），只改畫面及聲音，不改規則 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
+| PG-REQ-195 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-195 | 爭霸「霸業」：連戰六場，每勝一場三項國策選一（共十項，整段有效）；敗一場失一面軍旗，三面失盡即終；後段敵人亦有國策；可中途離開及接續 | 自動測試及 Mac 畫面檢查 | UNVERIFIED |
+| PG-REQ-196 | Mac 連續畫面檢查 | 爭霸騎兵近戰：馬站定發力，騎手收槍再刺出，命中時刻與規則一致；騎兵之間及與敵兵保持距離 | Mac 畫面檢查 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

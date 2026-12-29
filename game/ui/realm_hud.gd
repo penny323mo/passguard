@@ -23,7 +23,7 @@ func _show_lesson() -> void: ## a ring of light round what the lesson is about
 	if taught > 2 or choosing: return
 	var c := card(0).get_center(); var rr := card(0).size.x * 0.62
 	if taught == 1: var z: Dictionary = r.sites[-1]; c = spot(z.x, z.d); rr = 150.0 * k
-	elif taught == 2: c = medal(false).get_center(); rr = 100.0 * k; if r.lacks(0, r.R.ages[0].cost) != "": return
+	elif taught == 2: c = medal(false).get_center(); rr = 100.0 * k; if r.lacks(0, r.toll(0)) != "": return
 	draw_arc(c, rr * (1.0 + 0.07 * sin(t * 5.0)), 0, TAU, 48, Color(1.0, 0.86, 0.45, 0.9), 9.0 * k, true)
 var tips := 0; var tip_t := 20.0 ## how often it was said that gold can be traded
 func pressed(s: String) -> void: down = s
@@ -69,14 +69,14 @@ func _draw() -> void:
 	for i in 2: if cheap(i): Ui.text(self, Ui.sans, "+%d" % r.fair(0), Vector2(cell_(i).end.x - 34.0 * k, top + 34.0 * k), int(32 * k), Ui.GOLD, 8)
 	var full := r.count(0) + r.waiting(0) >= int(r.R.most); Ui.text(self, Ui.sans, "%d/%d" % [r.count(0), int(r.R.most)], Vector2(x0 + wide * 0.765, top + h * 0.5), int(44 * k), Color("ffb09a") if full else Ui.PAPER); Ui.text(self, Ui.serif, Tx.t("r_age_%d" % S.age), Vector2(x0 + wide * 0.91, top + h * 0.5), int(44 * k), Ui.GOLD)
 	for s in 2: # the walls, over each keep
-		var p := spot(0, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k), float(r.side[s].hp) / float(r.R.keep.hp), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
+		var p := spot(0, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k), float(r.side[s].hp) / float(r.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
 		if r.side[s].shut: Ui.text(self, Ui.serif, Tx.t("r_shut"), p + Vector2(0, -30.0 * k), int(38 * k), Color("ff8a5c") if s == 0 else Ui.GOLD, 10)
 		if s: Ui.text(self, Ui.serif, Tx.t("r_age_%d" % r.side[1].age), p + Vector2(0, 40.0 * k), int(32 * k), Color("ffc9b8"), 8)
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, spot(0, 9.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / float(r.R.site.win), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(float(r.R.site.win) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	for i in 7: _card(i, S)
-	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.R.ages[S.age - 1].cost) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
+	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()
 	if idle >= 0 and not key.is_empty() and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
 	if line_t > 0.0: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
@@ -98,9 +98,9 @@ func _card(i: int, S: Dictionary) -> void:
 	if n > 0: Ui.disc(self, q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), 25.0 * f, Ui.RED); Ui.text(self, Ui.sans, str(n), q.position + Vector2(q.size.x - 20.0 * f, 22.0 * f), int(34 * f), Color.WHITE)
 	if not row.is_empty() and row[0].what == what: Ui.gauge(self, Rect2(q.position.x + 12.0 * f, q.position.y + 134.0 * f, q.size.x - 24.0 * f, 9.0 * f), _part(row), Ui.GOLD, 2.0)
 func _choose(S: Dictionary) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.45)); var a: Dictionary = r.R.ages[S.age - 1]; var f := minf(k, 1.5); Ui.text(self, Ui.serif, Tx.t("r_rise_head", Tx.t("r_age_%d" % (S.age + 1))), Vector2(size.x * 0.5, choice(0).position.y - 130.0 * f), int(60 * f), Ui.PAPER, 14)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.45)); var a: Dictionary = r.R.ages[S.age - 1]; var due := r.toll(0); var f := minf(k, 1.5); Ui.text(self, Ui.serif, Tx.t("r_rise_head", Tx.t("r_age_%d" % (S.age + 1))), Vector2(size.x * 0.5, choice(0).position.y - 130.0 * f), int(60 * f), Ui.PAPER, 14)
 	var c := Vector2(size.x * 0.5 - 170.0 * f, choice(0).position.y - 56.0 * f)
-	for j in 3: if a.cost[j] > 0: _pic(Realm.STOCK[j], Rect2(c.x, c.y - 32.0 * f, 64.0 * f, 64.0 * f)); Ui.text(self, Ui.sans, str(int(a.cost[j])), c + Vector2(115.0, 0) * f, int(46 * f), Color("ff9c86") if S.stock[j] < a.cost[j] else Ui.PAPER, 8); c.x += 200.0 * f
+	for j in 3: if due[j] > 0: _pic(Realm.STOCK[j], Rect2(c.x, c.y - 32.0 * f, 64.0 * f, 64.0 * f)); Ui.text(self, Ui.sans, str(int(due[j])), c + Vector2(115.0, 0) * f, int(46 * f), Color("ff9c86") if S.stock[j] < due[j] else Ui.PAPER, 8); c.x += 200.0 * f
 	for i in 2: var m: String = a.marks[i]; var q := choice(i); Ui.frame(self, "fr_gold" if false else "fr_plain", q, Color(0.7, 0.7, 0.74) if down == "mark_" + m else Color.WHITE); _pic(m, Rect2(q.get_center().x - 105.0 * f, q.position.y + 16.0 * f, 210.0 * f, 210.0 * f)); Ui.text(self, Ui.serif, Tx.t("r_" + m), q.position + Vector2(q.size.x * 0.5, 258.0 * f), int(56 * f), Ui.GOLD); var parts := Ui.even(Tx.t("r_" + m + "_d"), 12).split("\n"); for j in parts.size(): Ui.text(self, Ui.sans, parts[j], q.position + Vector2(q.size.x * 0.5, (312.0 + j * 42.0) * f), int(34 * f), Ui.PAPER)
 class Gains extends Control: ## what the hands and the rings have just brought in, rising from the place and fading
 	var h: RealmHud; var up: Array = [] # [place, kind of store, amount, age]

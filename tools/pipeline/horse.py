@@ -46,7 +46,7 @@ def horse_world(p):
 SEAT=None
 def solve_all(c):
     H,Rb,R0=horse_world(c['h']); s=R0(SEAT)-SEAT; r=dict(c['r']); base=[m for m in solve(r)]; G=mat(Rb,s+SEAT-Rb@SEAT); return [G@m for m in base]+H
-RB=dict(C.RIDE)
+RB=dict(C.RIDE); PITCH=float(os.environ.get('PITCH','-1'))
 def gait(period,amp,offs,bounce,pitch,rider,fps=60,neck=0,seatlag=.0):
     n=int(round(period*fps)); o=[]
     for f in range(n):
@@ -60,7 +60,16 @@ def build_clips():
     for f in range(n): w=2*math.pi*f/n; L=dict(still); L['fr']=(max(0,math.sin(w))*16,-max(0,math.sin(w))*34,-20*max(0,math.sin(w))); idle.append(dict(h=dict(z=.004*math.sin(2*w),legs=L,neck=4*math.sin(w),head=-3*math.sin(w+.7),tail=5*math.sin(2*w),tail2=8*math.sin(2*w-1)),r=dict(up,sr=np.array(up['sr'])+[0,1.2*math.sin(2*w),0])))
     four=dict(bl=.0,fl=.25,br=.5,fr=.75); gal=dict(br=.0,bl=.12,fr=.34,fl=.48)
     d={'idle':(idle,True,{}),'walk':(gait(1.0,.42,four,.012,1.2,up),True,{'speed':1.7}),'gallop':(gait(.46,1.0,gal,.075,6.5,lance,neck=14),True,{'speed':7.}),
-       'attack':(gait(.46,1.0,gal,.075,6.5,dict(lance,ar=(-.24,-.22,-.16)),neck=14),True,{'contact':.1})}
+       }
+    # attack: the horse stands its ground, gathers itself, lifts its forehand and drives in; the rider draws the couched lance back and thrusts at .35 s. First and last frame are the same guard, held between two blows.
+    ready=dict(RB,sr=(4,16,0),hd=(-2,-12,0),ar=(-.29,.04,-.18),pr=(.08,-1,.02),prx=(1,0,0),er=(-.9,.6,.1)); draw=dict(ready,sr=(-8,-20,0),hd=(4,18,0),ar=(-.30,.24,-.12),pr=(.10,-1,.06)); stab=dict(ready,sr=(20,36,0),hd=(-12,-28,0),ar=(-.16,-.50,-.10),pr=(.04,-1,-.10))
+    R=keyed([(0,{}),(.20,draw),(.26,draw),(.35,stab),(.46,stab),(.80,ready)],.90,ready); at=[]
+    ease=lambda t,k:next((a[1]+(b[1]-a[1])*(lambda q:q*q*(3-2*q))((t-a[0])/(b[0]-a[0])) for a,b in zip(k,k[1:]) if t<=b[0]),k[-1][1])
+    for f,r in enumerate(R):
+        t=f/60; back=ease(t,[(0,0),(.20,1),(.35,0),(1,0)]); hit=ease(t,[(0,0),(.22,0),(.35,1),(.48,.8),(.80,0),(1,0)]); L={l:(0,0,0) for l in still}
+        L['fr']=(34*back+10*hit,-62*back,-34*back); L['fl']=(12*back+14*hit,-26*back,-14*back); L['bl']=(8*back-12*hit,8*back,0); L['br']=(6*back-9*hit,6*back,0)
+        at.append(dict(h=dict(y=.05*back-.10*hit,z=.02*back-.015*hit,pitch=PITCH*(7*back-3*hit),legs=L,neck=-10*back+12*hit,head=8*back-8*hit,tail=-8*hit,tail2=14*hit),r=r))
+    d['attack']=(at,False,{'contact':.35})
     # death: horse folds and rolls, rider is thrown to the side
     o=[]
     for f in range(73):

@@ -22,8 +22,9 @@ func want(s: Sim, i: int) -> String:
 		Sim.St.BLOCK: return "block" if s.kind[i] == Sim.Kind.GUARD else "hit"
 		Sim.St.DEAD: return ["death_a", "death_b", "death_c"][s.var_a[i] % 3]
 		Sim.St.CHARGE: return "walk" if s.st_t[i] < 0.35 else "gallop"
-	return "idle"
+	return "attack" if _guarding(s, i) else "idle"
 
+func _guarding(s: Sim, i: int) -> bool: return s.even and s.kind[i] == Sim.Kind.LANCER and s.st[i] == Sim.St.IDLE and s.cd[i] > 0.0 # between two blows the lance stays down
 func update(s: Sim, i: int, dt: float) -> void:
 	var A: UnitAssets = assets[s.kind[i]]; if A == null: return
 	var w := want(s, i); var restart := s.st[i] == Sim.St.ATTACK and s.st_t[i] < st_prev[i]; st_prev[i] = s.st_t[i]
@@ -37,6 +38,7 @@ func update(s: Sim, i: int, dt: float) -> void:
 	elif w == "gallop" and s.st[i] == Sim.St.MOVE: rate = s.spd[i] / (7.0 * float(s.K[s.kind[i]].scale)) * 1.25
 	t[i] += dt * rate; var tt := t[i]
 	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i] - (0.07 * (s.var_a[i] / 3) if s.st[i] == Sim.St.DEAD else 0.0))   # hit frames stay locked to the simulation
+	if _guarding(s, i): tt = float(c.dur)
 	if glad(s, i): tt = float(c.dur) * 0.32 * (0.5 - 0.5 * cos(t[i] * (6.0 + i % 3) + i))
 	var fr: float = tt * float(c.fps); var last_f: float = c.frames - 1
 	row[i] = float(c.start) + (fmod(fr, last_f) if c.loop else minf(fr, last_f))

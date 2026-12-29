@@ -138,6 +138,11 @@ func lightning(a: Vector3, b: Vector3) -> void:
 	for fork in 3:
 		var p := line[rng.randi_range(2, line.size() - 4)]; var way := (b - a) * 0.16 + Vector3(rng.randfn(0, 0.22), rng.randf_range(-0.10, 0.30), rng.randfn(0, 0.22))
 		for i in 4: var q := p + way * 0.5 + Vector3(rng.randfn(0, 0.05), rng.randfn(0, 0.05), rng.randfn(0, 0.05)); seg(p, q, 0.20 - 0.04 * i, blue, 0.17, 4.0); p = q
+## The path of a lance: a straight pale line through the man it strikes, thickest at the point.
+func thrust(p: Vector3, dir: Vector3) -> void:
+	if segs.size() > 200: return
+	p += (cam.global_position - p).normalized() * 0.7; var w := Vector3(dir.x, 0.0, dir.z).normalized(); if w == Vector3.ZERO: return
+	for i in 4: seg(p + w * (-0.75 + 0.28 * i), p + w * (-0.47 + 0.28 * i), 0.05 + 0.035 * i, Color(1.0, 0.86, 0.62, 0.16 + 0.2 * i), 0.12 + 0.02 * i, 4.0)
 ## The path of a blade: a pale crescent drawn across the man it strikes, k = size of the weapon.
 func swing(p: Vector3, dir: Vector3, k: float) -> void:
 	if segs.size() > 200: return
@@ -236,7 +241,7 @@ func event(e: Array) -> void:
 			if e[3] == -1: dust(p, 2, 0.6)
 			else: spark(p + Vector3(0, h, 0) - dir * 0.10, dir, 4 if e[3] != Sim.Kind.LANCER else 8, Color(1.0, 0.62, 0.25))
 			if e[3] in BLADES: swing(p + Vector3(0, h, 0), dir, 1.9 if e[3] == Sim.Kind.GIANT or e[3] == Sim.Kind.GENERAL else 1.0)
-			if e[3] == Sim.Kind.LANCER: dust(p, 3, 1.1)
+			if e[3] == Sim.Kind.LANCER: dust(p, 3, 1.1); thrust(p + Vector3(0, h, 0), dir)
 		Sim.Ev.STEEL: var dir := Vector3(-float(e[4]), 0.0, float(e[5])); spark(p + Vector3(0, 0.55, 0) + dir * 0.22, dir, 4, Color(1.0, 0.86, 0.5)); splinters(p + Vector3(0, 0.55, 0) + dir * 0.24, dir, 6)
 		Sim.Ev.DEATH: dust(p, 4 if e[3] != Sim.Kind.GIANT else 10, 1.0 if e[3] != Sim.Kind.GIANT else 1.8)
 		Sim.Ev.SLAM: dust(p, 8, 1.7); lay(p, 2.6, 1.5, 1.7, Color(1, 1, 1, 0.9), CRACK); add(p + Vector3(0, 0.05, 0), Vector3.ZERO, 0.38, 0.4, 2.1, Color(0.85, 0.74, 0.58, 0.26), SHOCK, 0.0, 0.0, true); for i in 9: var a := i * TAU / 9.0 + rng.randf() * 0.5; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.4, Vector3(cos(a) * 2.0, 0.25, sin(a) * 2.0), rng.randf_range(0.5, 0.9), 0.30, 0.95, Color(0.78, 0.63, 0.48, 0.42), SMOKE)

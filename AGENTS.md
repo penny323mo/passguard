@@ -59,6 +59,8 @@ DEC-013：Owner 已把 repo 改為 **Public**，並要求 GitHub Pages 及 Verce
 
 DEC-024（2026-12-29）：Owner 指示暫時只發佈到 GitHub Pages。不部署、不檢查 Vercel；`tools/promote_release.sh <tag>` 預設只驗證 GitHub Pages。
 
+DEC-026（2026-12-29）：V1.0 只需 GitHub Pages 一個網址，不需要全關卡重跑。
+
 ## 平台分離
 `game/sim/` 及存檔格式不可呼叫瀏覽器。平台功能只經 `game/platform/platform.gd`。
 
