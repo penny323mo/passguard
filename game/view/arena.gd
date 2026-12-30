@@ -45,7 +45,7 @@ func _process(dt: float) -> void:
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
 	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v)
 	for w: Array in works:
-		if w[1] < 2.0: w[1] += v; w[0].scale.y = 0.92 * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
+		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
 	beat -= dt
 	if beat <= 0.0: beat = 0.2; _noise()
@@ -136,11 +136,16 @@ func _note(e: Dictionary) -> void:
 		"end": _end(us)
 ## A landmark rises beside its keep, out of the dust.
 const PLOT := {"tower": 0, "market": 0, "foundry": 1, "drill": 1}
+const BULK := {"tower": 0.70, "market": 0.84, "foundry": 0.80, "drill": 0.92} ## none stands higher than the keep it belongs to
+func _coat(stripes: float) -> ShaderMaterial: var c := ShaderMaterial.new(); c.shader = load("res://shaders/coat.gdshader"); c.set_shader_parameter("noise", app.env.noise); c.set_shader_parameter("stripes", stripes); c.set_shader_parameter("snow", 1.0 if r.land == "snow" else 0.0); return c
+func _yard(n: Node3D) -> void: ## it does not rise with the walls: it is there from the first spadeful
+	var y := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2.3, 2.2); y.mesh = p; var m := ShaderMaterial.new(); m.shader = load("res://shaders/yard.gdshader"); m.set_shader_parameter("noise", app.env.noise); m.render_priority = -1; y.material_override = m; y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(y); y.position = n.position + Vector3(0.16 * signf(n.position.x), 0.012, 0)
 var prize := 0; var fresh := false ## what this war paid, and whether this foe was beaten for the first time
 var works: Array = [] # [node, seconds since it was begun, height it rises from]
 func _raise(s: int, m: String, at_once := false) -> void:
-	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 1.1 if far else 0.4)); n.scale = Vector3.ONE * 0.92; var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate()
+	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 1.1 if far else 0.4)); n.scale = Vector3.ONE * float(BULK[m]); var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate(); _yard(n)
 	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), s); n.add_child(c)
+	if m == "market": for c: Node in n.get_children(): if c is MeshInstance3D and c.material_override == _stuff("cloth", s): c.material_override = c.material_override.duplicate(); c.material_override.next_pass = _coat(1.0)
 	g.free(); works.append([n, 9.0 if at_once else 0.0])
 	if not at_once: app.fx.chips(Vector3(n.position.x, 0.4, n.position.z), 14, 1.2); jolt = 0.6
 var forts := {} ## ring -> [its watchtower, whose]
@@ -188,6 +193,7 @@ func _stuff(k: String, s: int) -> Material:
 		"hide": m = StandardMaterial3D.new(); m.albedo_color = Color(0.150, 0.095, 0.062); m.roughness = 0.86
 		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
 		_: m = app.machines.mats[k]
+	if r.land == "snow" and k != "ember": m = m.duplicate(); m.next_pass = _coat(0.0)
 	stuffs[key] = m; return m
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); app.save.body.realm_seen = true
