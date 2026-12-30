@@ -263,7 +263,7 @@ func _end(won: bool) -> void:
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
 func _result() -> void: hud.visible = false; app.menus.realm_result(r, prize, fresh, shields)
 func keep() -> void: snap = 0.0; if r.out == Realm.Out.RUN and not app.arg.has("tour"): app.save.body.realm = r.freeze(); app._store()
-func pause() -> void: if at == At.PLAY: _drop(); at = At.PAUSE; keep(); app.menus.realm_paused()
+func pause() -> void: if at == At.PLAY: _drop(); at = At.PAUSE; hud.line_t = 0.0; hud.line.visible = false; hud.queue_redraw(); keep(); app.menus.realm_paused()
 func resume() -> void: app.menus.close(); at = At.PLAY
 func faster() -> void: speed = speed % 3 + 1; app.opt.speed = speed; app.save.body.settings = app.opt.duplicate(); app._store(); app.sfx.play("tap")
 

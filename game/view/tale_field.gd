@@ -57,7 +57,9 @@ func _road(v: float) -> void:
 		if randf() < v * 4.0: app.fx.lamp(o + Vector3(0, 0.9, 0), Color(1.0, 0.48, 0.12), 4.2 * big + 0.8, 2.6 * big, 0.5, 0.35)
 func _exit_tree() -> void: super(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
 func _ring(c: Color, s: float) -> MeshInstance3D: var m: MeshInstance3D = app.machines.mark(4, c); m.reparent(self); m.scale = Vector3(s, 1, s); m.visible = false; return m
-func _opening() -> void: hud.say(Tx.t("w_goal_rings" if t.goal.type == "hold" else "w_goal_" + t.goal.type, hud.aim_of()) if t.war != "H1" else Tx.t("t_learn_0"), 4.5); app.sfx.play("horn", -3.0)
+func _opening() -> void:
+	if t.rule != "": hud.say(Tx.t("t_rule_" + t.rule), 4.5); app.sfx.play("horn", -3.0, 0.8); return
+	hud.say(Tx.t("w_goal_rings" if t.goal.type == "hold" else "w_goal_" + t.goal.type, hud.aim_of()) if t.war != "H1" else Tx.t("t_learn_0"), 4.5); app.sfx.play("horn", -3.0)
 func _next_line() -> void:
 	talk.pop_front(); app.sfx.play("tap"); hud.key = []
 	if talk.is_empty(): t.hush = false; _opening()
@@ -121,6 +123,7 @@ func _release(p: Vector2) -> void:
 		if what == "": _cast(pick, _target(p))
 		elif what == was: _cast(pick, t.aim_for(pick))
 	elif was.begins_with("skill_") and was == what: var i := int(was.trim_prefix("skill_")); var no := t.why_not(i); app.sfx.play("deny"); hud.say(Tx.t("t_no_" + no, int(t.H.skills[i].at) if no == "level" else null), 1.5, true)
+	elif was == "purse" and was == what and t.rule == "bare": app.sfx.play("deny"); hud.say(Tx.t("t_rule_bare"), 1.6, true)
 	elif was == "purse" and was == what: browse(true)
 	elif was.begins_with("mate_") and was == what: _hand(int(was.trim_prefix("mate_")))
 	elif was == "gather" and was == what: _call()
@@ -145,6 +148,7 @@ func _note(e: Dictionary) -> void:
 		"down" when not e.led: s.play("deny"); hud.say(Tx.t("t_mate_down", Tx.t("lead_" + e.who)), 1.8, true)
 		"risen" when not e.led: pass
 		"lead": _drop(); s.play("pick"); Platform.vibrate(15); hud.say(Tx.t("t_led", Tx.t("lead_" + e.who)), 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 2.4, 0.45)
+		"down" when t.out != Realm.Out.RUN: s.play("breach", -3.0, 1.1); jolt = 0.8
 		"down": s.play("breach", -3.0, 1.1); hud.say(Tx.t("t_down"), 2.4, true); jolt = 0.8; Platform.vibrate(60); _drop()
 		"risen": s.play("horn", -3.0, 1.15); hud.say(Tx.t("t_risen"), 1.8)
 		"lord_art": s.play("dread", -4.0); hud.say(Tx.t("t_great_" + t.tale.lord) if e.great else Tx.t("t_dodge"), 1.6, true); if e.great: jolt = maxf(jolt, 0.5)
@@ -191,4 +195,4 @@ func _end(won: bool) -> void:
 	if t.why == "keep": var p := t.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
 func _result() -> void: hud.visible = false; app.menus.tale_result(t, prize, fresh, shields)
 func keep() -> void: snap = 0.0; if t.out == Realm.Out.RUN and not app.arg.has("tour"): app.save.body.tale_war = t.freeze(); app._store()
-func pause() -> void: if at == At.PLAY: _drop(); (hud as TaleHud).shop = false; t.hush = not talk.is_empty(); at = At.PAUSE; keep(); app.menus.tale_paused(t)
+func pause() -> void: if at == At.PLAY: _drop(); (hud as TaleHud).shop = false; t.hush = not talk.is_empty(); at = At.PAUSE; hud.line_t = 0.0; hud.line.visible = false; hud.queue_redraw(); keep(); app.menus.tale_paused(t)

@@ -92,7 +92,7 @@ func _mates() -> void: ## those who fight for themselves: a tap on one, and the 
 func _skill(i: int) -> void:
 	var S: Dictionary = t_.H.skills[i]; var c := disc(i); var rr := rad(); var no := t_.why_not(i); var shut := no == "level"; var hot := no == ""; var on := down == "skill_%d" % i
 	Ui.disc(self, c, rr + 6.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Ui.GOLD if hot else Color(0.36, 0.32, 0.26)); Ui.disc(self, c, rr * 0.91, Color("35568c") if on else (Color("24406e") if hot else Color("1a2130"))); var s := rr * 1.42; _pic(SKILL_PICS[S.id], Rect2(c - Vector2.ONE * s * 0.5, Vector2.ONE * s), Color(1, 1, 1, 1.0) if hot else Color(0.55, 0.58, 0.66, 0.35 if shut else 0.8))
-	var cd := float(S.cd) * (1.0 - minf(0.5, t_.perk("cool"))); var left: float = t_.cool[i]
+	var cd := t_.wait_of(S); var left: float = t_.cool[i]
 	if left > 0.0:
 		var pts := PackedVector2Array([c]); var a := TAU * clampf(left / cd, 0.0, 1.0); for q in 25: var u := -PI * 0.5 - a * q / 24.0; pts.append(c + Vector2(cos(u), sin(u)) * rr * 0.91)
 		if a > 0.05: draw_colored_polygon(pts, Color(0.02, 0.03, 0.06, 0.66))

@@ -147,7 +147,7 @@ func _enter(r: Realm) -> void: _menu(); show_bot = null; low = 0.0; menus.close(
 # ------------------------------------------------------------ the hero story: sim/tale.gd, view/tale_field.gd
 func go_tales(hero := "") -> void: _menu(); get_viewport().disable_3d = true; var T := Tale.conf(); var f := Tale.front(T, save.body); menus.tales(T, hero if hero != "" else String(Tale.war_of(T, f if f != "" else "P4").hero))
 func go_tale_page(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.tale_page(Tale.conf(), id)
-func go_tale(id: String) -> void: var T := Tale.conf(); if Tale.open(T, save.body, id): _enter(Tale.new(_realm_conf(), T, id, randi() & 0x3fffffff))
+func go_tale(id: String, again := false) -> void: var T := Tale.conf(); if Tale.open(T, save.body, id): _enter(Tale.new(_realm_conf(), T, id, randi() & 0x3fffffff, again and Tale.won(save.body, id)))
 func wake_tale() -> void:
 	var r := Tale.wake(String(save.body.get("tale_war", "")), _realm_conf(), Tale.conf()) if save.body.get("tale_war", "") != "" else null
 	if r == null: save.body.erase("tale_war"); _store(); go_tales(); return # begun under older rules

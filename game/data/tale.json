@@ -279,8 +279,7 @@
   }
  },
  "wars": [
-  {
-   "id": "H1",
+  {"id": "H1", "rule": "tide",
    "hero": "huo",
    "land": "rift",
    "sky": "day",
@@ -316,8 +315,7 @@
     "前哨破了，但放火的人不在這裏"
    ]
   },
-  {
-   "id": "H2",
+  {"id": "H2", "rule": "wrath",
    "hero": "huo",
    "land": "mesa",
    "sky": "dusk",
@@ -349,8 +347,7 @@
     "咳……你以為是我的主意？去問問大江對岸"
    ]
   },
-  {
-   "id": "H3",
+  {"id": "H3", "rule": "bare",
    "hero": "huo",
    "land": "rift",
    "sky": "night",
@@ -389,8 +386,7 @@
     "lancer"
    ]
   },
-  {
-   "id": "H4",
+  {"id": "H4", "rule": "once",
    "hero": "huo",
    "land": "mesa",
    "sky": "mist",
@@ -422,8 +418,7 @@
     "都回來了……將軍，營裏有封信，寫着大江水師"
    ]
   },
-  {
-   "id": "X1",
+  {"id": "X1", "rule": "nest",
    "hero": "su",
    "land": "rift",
    "sky": "day",
@@ -460,8 +455,7 @@
     "箭羽是白的。師兄果然在這裏"
    ]
   },
-  {
-   "id": "X2",
+  {"id": "X2", "rule": "slow",
    "hero": "su",
    "land": "rift",
    "sky": "rain",
@@ -496,8 +490,7 @@
     "archer"
    ]
   },
-  {
-   "id": "X3",
+  {"id": "X3", "rule": "tide",
    "hero": "su",
    "land": "crag",
    "sky": "dusk",
@@ -537,8 +530,7 @@
     "lancer"
    ]
   },
-  {
-   "id": "X4",
+  {"id": "X4", "rule": "bare",
    "hero": "su",
    "land": "mesa",
    "sky": "night",
@@ -570,8 +562,7 @@
     "雪嶺上那個人……姓雷。替我還他一箭"
    ]
   },
-  {
-   "id": "Y1",
+  {"id": "Y1", "rule": "wrath",
    "hero": "yue",
    "land": "crag",
    "sky": "day",
@@ -606,8 +597,7 @@
     "guard"
    ]
   },
-  {
-   "id": "Y2",
+  {"id": "Y2", "rule": "bare",
    "hero": "yue",
    "land": "crag",
    "sky": "mist",
@@ -647,8 +637,7 @@
     "lancer"
    ]
   },
-  {
-   "id": "Y3",
+  {"id": "Y3", "rule": "once",
    "hero": "yue",
    "land": "mesa",
    "sky": "rain",
@@ -688,8 +677,7 @@
     "lancer"
    ]
   },
-  {
-   "id": "Y4",
+  {"id": "Y4", "rule": "slow",
    "hero": "yue",
    "land": "crag",
    "sky": "dusk",
@@ -728,16 +716,17 @@
    ],
    "keep": 0.45
   },
-  {"id": "Z1", "hero": "all", "team": ["huo", "su", "yue"], "land": "rift", "sky": "dusk", "goal": {"type": "hold", "secs": 25, "n": 4}, "par": 420, "pay": 500, "hard": 3, "might": 1.15, "lord": "fire", "lords": ["fire"], "more": ["light", "archer"], "in": [["elder", "北庭破了，潰兵卻聚到江邊來"], ["su", "四處據點，一個人守不來"], ["yue", "那就三個人守"], ["huo", "分頭去。誰吃緊，就喊一聲"]], "out": ["huo", "以前是我守一道門，如今是三個人守一條江"]},
-  {"id": "Z2", "hero": "all", "team": ["huo", "su", "yue"], "land": "crag", "sky": "night", "goal": {"type": "last", "secs": 300}, "par": 9, "pay": 560, "hard": 4, "might": 1.35, "lord": "frost", "lords": ["frost", "thunder"], "more": ["guard", "archer"], "in": [["scout", "雪嶺四面都是火把！"], ["yue", "他們想趁夜把我們埋在這裏"], ["su", "我看得見每一支火把"], ["huo", "背靠背，撐到天亮"]], "out": ["su", "天亮了。火把都滅了，我們還在"]},
-  {"id": "Z3", "hero": "all", "team": ["huo", "su", "yue"], "land": "mesa", "sky": "mist", "goal": {"type": "duel", "n": 3}, "par": 420, "pay": 620, "hard": 4, "might": 1.35, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["lancer"], "in": [["fire", "三個對三個，公平得很"], ["huo", "你幾時講過公平？"], ["frost", "師妹，今日不放箭在樹上了"], ["su", "我也不會射偏"]], "out": ["yue", "三個舊人，今日都送走了"]},
-  {"id": "Z4", "hero": "all", "team": ["huo", "su", "yue"], "land": "rift", "sky": "rain", "goal": {"type": "keep"}, "par": 660, "pay": 900, "hard": 5, "might": 1.45, "lord": "thunder", "lords": ["thunder", "fire", "frost"], "more": ["guard", "lancer"], "keep": 0.8, "in": [["elder", "最後一座城，城裏的人都等着"], ["huo", "三路進，城下見"], ["su", "慢的那個請酒"], ["yue", "那我走中間"]], "out": ["elder", "後來的人說，那年天上多了三顆星"]},
-  {"id": "P1", "hero": "road", "by": "huo", "land": "rift", "sky": "day", "goal": {"type": "escort", "to": [14.6, 16.6], "n": 3, "hp": 520, "pace": 0.5, "traps": 3, "raid": 13}, "par": 300, "pay": 420, "hard": 2, "might": 1.0, "lord": "", "in": [["elder", "仗打完了，雪嶺的人卻還未過冬"], ["huo", "糧車由我送。誰在草裏等着？"], ["scout", "潰兵。他們也餓"], ["huo", "先趕走，再分他們一碗"]], "out": ["huo", "頭一車到了。路，總要有人先走一次"]},
-  {"id": "P2", "hero": "road", "by": "su", "land": "mesa", "sky": "dusk", "goal": {"type": "bring", "n": 15, "men": ["guard", "archer", "light"]}, "par": 210, "pay": 460, "hard": 2, "might": 1.0, "lord": "frost", "in": [["elder", "山寨裏還關着人，有我女兒"], ["su", "有幾個山寨？"], ["elder", "四個。他們見到你的箭，自會往家裏跑"], ["su", "那就只管跑，後面有我"]], "out": ["elder", "回來了……一個，兩個，她在那裏"]},
-  {"id": "P3", "hero": "road", "by": "yue", "land": "crag", "sky": "night", "goal": {"type": "burn", "n": 4, "secs": 240, "torch": 6, "men": ["guard", "archer", "guard", "light"]}, "par": 160, "pay": 500, "hard": 3, "might": 1.1, "lord": "thunder", "more": ["light"], "in": [["scout", "北庭餘部藏糧過冬，開春便要再來"], ["yue", "藏在哪裏？"], ["scout", "四處山寨。天亮前燒不盡，他們就搬走"], ["yue", "三十年前我封門，今晚我點燈"]], "out": ["yue", "四處火都亮了。這一次，沒有人困在裏面"]},
-  {"id": "P4", "hero": "road", "team": ["huo", "su", "yue"], "land": "crag", "sky": "mist", "goal": {"type": "escort", "to": [-14.8, 21.6], "n": 3, "hp": 900, "pace": 0.5, "traps": 4, "raid": 9}, "par": 340, "pay": 1000, "hard": 4, "might": 1.3, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["light", "lancer"], "in": [["elder", "最後三車，車上是雪嶺的孩子"], ["fire", "留下車，放你們走"], ["su", "他還是老樣子"], ["huo", "一人看前，一人看後，一人看着車"]], "out": ["elder", "關門開着，燈也亮着。都到家了"]}
+  {"id": "Z1", "rule": "nest", "hero": "all", "team": ["huo", "su", "yue"], "land": "rift", "sky": "dusk", "goal": {"type": "hold", "secs": 25, "n": 4}, "par": 420, "pay": 500, "hard": 3, "might": 1.15, "lord": "fire", "lords": ["fire"], "more": ["light", "archer"], "in": [["elder", "北庭破了，潰兵卻聚到江邊來"], ["su", "四處據點，一個人守不來"], ["yue", "那就三個人守"], ["huo", "分頭去。誰吃緊，就喊一聲"]], "out": ["huo", "以前是我守一道門，如今是三個人守一條江"]},
+  {"id": "Z2", "rule": "wrath", "hero": "all", "team": ["huo", "su", "yue"], "land": "crag", "sky": "night", "goal": {"type": "last", "secs": 300}, "par": 9, "pay": 560, "hard": 4, "might": 1.35, "lord": "frost", "lords": ["frost", "thunder"], "more": ["guard", "archer"], "in": [["scout", "雪嶺四面都是火把！"], ["yue", "他們想趁夜把我們埋在這裏"], ["su", "我看得見每一支火把"], ["huo", "背靠背，撐到天亮"]], "out": ["su", "天亮了。火把都滅了，我們還在"]},
+  {"id": "Z3", "rule": "once", "hero": "all", "team": ["huo", "su", "yue"], "land": "mesa", "sky": "mist", "goal": {"type": "duel", "n": 3}, "par": 420, "pay": 620, "hard": 4, "might": 1.35, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["lancer"], "in": [["fire", "三個對三個，公平得很"], ["huo", "你幾時講過公平？"], ["frost", "師妹，今日不放箭在樹上了"], ["su", "我也不會射偏"]], "out": ["yue", "三個舊人，今日都送走了"]},
+  {"id": "Z4", "rule": "tide", "hero": "all", "team": ["huo", "su", "yue"], "land": "rift", "sky": "rain", "goal": {"type": "keep"}, "par": 660, "pay": 900, "hard": 5, "might": 1.45, "lord": "thunder", "lords": ["thunder", "fire", "frost"], "more": ["guard", "lancer"], "keep": 0.8, "in": [["elder", "最後一座城，城裏的人都等着"], ["huo", "三路進，城下見"], ["su", "慢的那個請酒"], ["yue", "那我走中間"]], "out": ["elder", "後來的人說，那年天上多了三顆星"]},
+  {"id": "P1", "rule": "once", "hero": "road", "by": "huo", "land": "rift", "sky": "day", "goal": {"type": "escort", "to": [14.6, 16.6], "n": 3, "hp": 520, "pace": 0.5, "traps": 3, "raid": 13}, "par": 300, "pay": 420, "hard": 2, "might": 1.0, "lord": "", "in": [["elder", "仗打完了，雪嶺的人卻還未過冬"], ["huo", "糧車由我送。誰在草裏等着？"], ["scout", "潰兵。他們也餓"], ["huo", "先趕走，再分他們一碗"]], "out": ["huo", "頭一車到了。路，總要有人先走一次"]},
+  {"id": "P2", "rule": "slow", "hero": "road", "by": "su", "land": "mesa", "sky": "dusk", "goal": {"type": "bring", "n": 15, "men": ["guard", "archer", "light"]}, "par": 210, "pay": 460, "hard": 2, "might": 1.0, "lord": "frost", "in": [["elder", "山寨裏還關着人，有我女兒"], ["su", "有幾個山寨？"], ["elder", "四個。他們見到你的箭，自會往家裏跑"], ["su", "那就只管跑，後面有我"]], "out": ["elder", "回來了……一個，兩個，她在那裏"]},
+  {"id": "P3", "rule": "bare", "hero": "road", "by": "yue", "land": "crag", "sky": "night", "goal": {"type": "burn", "n": 4, "secs": 240, "torch": 6, "men": ["guard", "archer", "guard", "light"]}, "par": 160, "pay": 500, "hard": 3, "might": 1.1, "lord": "thunder", "more": ["light"], "in": [["scout", "北庭餘部藏糧過冬，開春便要再來"], ["yue", "藏在哪裏？"], ["scout", "四處山寨。天亮前燒不盡，他們就搬走"], ["yue", "三十年前我封門，今晚我點燈"]], "out": ["yue", "四處火都亮了。這一次，沒有人困在裏面"]},
+  {"id": "P4", "rule": "tide", "hero": "road", "team": ["huo", "su", "yue"], "land": "crag", "sky": "mist", "goal": {"type": "escort", "to": [-14.8, 21.6], "n": 3, "hp": 900, "pace": 0.5, "traps": 4, "raid": 9}, "par": 340, "pay": 1000, "hard": 4, "might": 1.3, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["light", "lancer"], "in": [["elder", "最後三車，車上是雪嶺的孩子"], ["fire", "留下車，放你們走"], ["su", "他還是老樣子"], ["huo", "一人看前，一人看後，一人看着車"]], "out": ["elder", "關門開着，燈也亮着。都到家了"]}
  ],
- "chief": {"first": 75, "back": 120, "men": ["giant", "guard"], "hp": 1.5, "xp": 100, "silver": 120, "secs": 60, "more": 0.25, "gift": ["catapult", "giant"]},
+ "trial": {"might": 1.2, "slow": 1.6, "chief": 40, "pay": 0.6, "again": 0.15},
+  "chief": {"first": 75, "back": 120, "men": ["giant", "guard"], "hp": 1.5, "xp": 100, "silver": 120, "secs": 60, "more": 0.25, "gift": ["catapult", "giant"]},
   "gear": {"start": 130, "slots": 3, "wait": 0.5, "near": 8.0, "camp": 60, "site": 25, "kill": {"light": 2, "archer": 3, "guard": 4, "lancer": 5, "giant": 15, "catapult": 12, "general": 55}, "items": {
     "blade": {"price": [120, 260], "gives": {"dmg": 0.16}, "every": 3, "r": 1.4, "k": 0.7},
     "mail": {"price": [120, 260], "gives": {"hp": 0.14, "tough": 0.06}, "below": 0.35, "secs": 3.0, "again": 40.0, "cut": 0.65},

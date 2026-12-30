@@ -89,6 +89,16 @@ func run() -> void:
 	# the screen
 	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.set_process(false); app.save = SaveData.new(); app.open_war()
 	app.go_tales(); await process_frame; app.go_tale_page("H1"); await process_frame; app.go_tale("H2"); ok("REQ-248-shut-stays-shut", app.arena == null)
+	# REQ-271: a won war fought again under a rule of its own
+	var bad_ := []
+	for w: Dictionary in T.wars: if not tx.has("t_rule_" + w.rule) or w.rule == "wrath" and w.lord == "": bad_.append(w.id)
+	ok("REQ-271-every-war-has-its-rule", bad_.is_empty(), str(bad_)); var q1 := Tale.new(c, T, "H3", 3, true); q1.silver = 999.0; ok("REQ-271-bare", q1.buy("blade") == "bare" and q1.gear.is_empty() and Tale.new(c, T, "H3", 3).rule == "")
+	var q2 := Tale.new(c, T, "H4", 3, true); q2.hurt(q2.me, 99999.0, 0.0, 0.0, Sim.Kind.LIGHT); ok("REQ-271-once", q2.out == Realm.Out.LOSE and q2.why == "once")
+	var q3 := Tale.new(c, T, "H2", 3, true); ok("REQ-271-wrath", q3.raged and float(q3.tale.might) > 0.85); var q4 := Tale.new(c, T, "X1", 3, true); ok("REQ-271-nest", q4.dens[0].ids.size() == 2 * Tale.new(c, T, "X1", 3).dens[0].ids.size())
+	var q5 := Tale.new(c, T, "X2", 3, true); ok("REQ-271-slow", q5.wait_of(q5.H.skills[0]) > float(q5.H.skills[0].cd) * 1.5)
+	var q6 := Tale.new(c, T, "H1", 3, true); var q7 := Tale.new(c, T, "H1", 3); steps(q6, 12.0); steps(q7, 12.0); ok("REQ-271-tide", q6.count(1, Sim.Kind.LANCER) > q7.count(1, Sim.Kind.LANCER))
+	var q8 := Tale.wake(q6.freeze(), c, T); ok("REQ-271-kept-in-the-save", q8 != null and q8.rule == "tide" and q8.state_hash() == q6.state_hash() and is_equal_approx(q8.tale.might, q6.tale.might))
+	var bk := {"tales": {"H1": 1}}; q6._end(0, "keep"); var g6 := Tale.settle(bk, q6); ok("REQ-271-kept-apart", bk.tales.H1 == 1 and Tale.tried(bk, "H1") and g6.fresh and g6.gold == 72 and Tale.settle(bk, q6).gold == 18)
 	# REQ-266 to 269: the road home
 	var e1 := Tale.new(c, T, "P1", 3); steps(e1, 6.0); var c0 := Vector2(e1.cart.x, e1.cart.d); ok("REQ-266-nobody-near-it-waits", e1.at_me().distance_to(c0) > 3.0 or not e1.cart.halt)
 	e1.x[e1.me] = c0.x; e1.d[e1.me] = c0.y + 0.6; e1.go(e1.at_me()); steps(e1, 3.0); ok("REQ-266-walks-beside-him", Vector2(e1.cart.x, e1.cart.d).distance_to(c0) > 0.8)

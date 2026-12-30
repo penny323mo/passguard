@@ -221,6 +221,8 @@
 | PG-REQ-267 | `tests/tale_tests.gd` REQ-267 | 接人：破寨救出村民，村民自行回城，到城即計數；追兵會追殺 | Owner 2026-12-30「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-268 | `tests/tale_tests.gd` REQ-268 | 點燈：守兵清光後主將站近才可點火，需時六秒，燒後永久；限時未完即敗 | Owner 2026-12-30「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-269 | 本機截圖（電話、Duo 內屏直橫） | 車、終點、糧寨及村民在戰場及小地圖上均有標示；目標進度在頂部顯示 | Owner 2026-12-30「繼續開發新玩法」 | UNVERIFIED |
+| PG-REQ-270 | 電腦代打 18 局 | 爭霸 S5「天關」可以取勝：我方開局多盾兵及弓手各一隊，敵軍少一項強化及一隊盾兵 | 自主平衡（代打原先 0/18） | UNVERIFIED |
+| PG-REQ-271 | `tests/tale_tests.gd` REQ-271 | 將星傳二十回均可重戰，每回一條固定規則；紀錄、賞金及存檔與正傳分開，中途離開可接續 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
