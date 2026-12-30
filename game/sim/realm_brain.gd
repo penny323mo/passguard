@@ -96,7 +96,17 @@ func _march(r: Realm, P: Dictionary) -> void:
 	if not attack and army < 3 and r.clock() > 60.0 and _near(r, Vector2(0, Realm.LONG * 0.5), 4.5, 1 - s) > 0: to = home + Vector2(0, -3.0 if s == 1 else 3.0) # beaten: gather under the walls before going out again
 	if to == Vector2.INF and level > 0 and not attack and _hide(r): return
 	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
-	r.send_all(s, to)
+	r.send_all(s, to); if level > 0: _raid(r)
+func _raid(r: Realm) -> void: ## its horsemen look for bowmen and engines it can see that no spears stand by, and ride at them
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.kind != Sim.Kind.LANCER: continue
+		var from := r.centre(id); var best := Vector2.INF; var bv := 9.0
+		for o in r.squads.size():
+			var e: Dictionary = r.squads[o]; if e.dead or e.side == s or not e.kind in [Sim.Kind.ARCHER, Sim.Kind.CATAPULT] or e.get("hid", false): continue
+			var p := r.centre(o); var l := from.distance_to(p); if l >= bv or p.distance_to(r.keep_at(1 - s)) < 4.0: continue # not under the walls
+			var spears := false; for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] == Sim.Kind.LIGHT and not r.veil[i] and Vector2(r.x[i], r.d[i]).distance_to(p) < 1.8: spears = true; break
+			if not spears: bv = l; best = p
+		if best != Vector2.INF: r.send(id, best)
 func _hide(r: Realm) -> bool: ## with nothing better to do, two squads of foot lie in the high grass on its own half and the rest stand behind them
 	var home := r.keep_at(s); var spots: Array = r.bush.filter(func(b: Array) -> bool: return absf(b[1] - home.y) < Realm.LONG * 0.5 + 0.1); spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1] - home.y) > absf(b[1] - home.y))
 	var foot: Array = range(r.squads.size()).filter(func(id: int) -> bool: return not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind in Realm.LOW)

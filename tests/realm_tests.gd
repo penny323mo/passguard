@@ -151,6 +151,12 @@ func _gallop() -> void: ## a charge needs room, and spears stop it (PG-REQ-226)
 		r.x[i] = 0.0; r.d[i] = 14.0; r.x[t] = 0.0; r.d[t] = 14.6; r.ran[i] = run_; var a := r.hp[t]; var b := r.hp[i]; r._ride(i, t); return [a - r.hp[t], b - r.hp[i], r.ran[i]]
 	var slow: Array = blow.call(0.5, Sim.Kind.GUARD); var fast: Array = blow.call(4.0, Sim.Kind.GUARD); ok("REQ-226-a-gallop-strikes-harder", fast[0] > slow[0] * 1.4 and fast[2] == 0.0, "%s %s" % [slow, fast])
 	var s1: Array = blow.call(0.5, Sim.Kind.LIGHT); var s2: Array = blow.call(4.0, Sim.Kind.LIGHT); ok("REQ-226-spears-stop-it", is_equal_approx(s1[0], s2[0]) and s1[1] == 0.0 and s2[1] > 5.0, "%s %s" % [s1, s2])
+	for guarded: bool in [false, true]:
+		var r := Realm.new(conf, 5, "boom", "vale", 1); clear(r); var h := r.muster(1, Sim.Kind.LANCER); var bow := r.muster(0, Sim.Kind.ARCHER); var by := r.muster(0, Sim.Kind.LIGHT)
+		for q: int in r.squads[h].m: r.x[q] = 0.0; r.d[q] = 16.0
+		for q: int in r.squads[bow].m: r.x[q] = 3.0; r.d[q] = 11.0
+		for q: int in r.squads[by].m: r.x[q] = 3.5 if guarded else -5.0; r.d[q] = 11.0
+		r.brain._raid(r); var at := Vector2(r.squads[h].gx, r.squads[h].gd); ok("REQ-226-the-enemy-rides-at-" + ("no-guarded-bows" if guarded else "lone-bows"), (at.distance_to(Vector2(3.0, 11.0)) < 1.0) != guarded, str(at))
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - Realm.LONG * 0.5) < 0.01)
 	run(r, 60.0); ok("REQ-218-it-leaves-if-nobody-cares", r.cart.is_empty() and r.cart_t > 0.0)
