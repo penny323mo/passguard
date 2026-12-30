@@ -12,17 +12,17 @@ func _ready() -> void:
 	if t.clock() < 0.5 and not Tale.won(app.save.body, t.war): talk = (t.tale["in"] as Array).duplicate(); t.hush = not talk.is_empty()
 	if talk.is_empty() and t.clock() < 0.5: _opening()
 ## The camera never leaves the place the ground was painted from; only the part of its picture that is shown grows narrower and follows the commander.
-const NEAR := 1.6 ## and on a wide screen, where the field stands small between its woods, a little more
-var zoom := 1.0; var mid := Vector2.ZERO
+## Near him about eleven paces are seen across an upright phone and twice that on its side; while they talk, the whole country.
+var tall := 0.0; var mid := Vector2.ZERO
 func _look(dt: float) -> void:
-	var cam: Camera3D = app.cam; var vs := _vs(); var hh := cam.near * tan(deg_to_rad(cam.fov) * 0.5); var hw := hh * vs.x / vs.y; var close := at != At.OVER and talk.is_empty()
-	zoom = lerpf(zoom, (NEAR if vs.x < vs.y else 1.9) if close else 1.0, minf(1.0, dt * 2.6)); var here := t.at_me(); var u := acc / Sim.DT
+	var cam: Camera3D = app.cam; var vs := _vs(); var asp := vs.x / vs.y; var full: Vector2 = app.env.span * cam.near; var close := at != At.OVER and talk.is_empty()
+	var all := minf(full.y, full.x / asp); var want_ := minf(all, sqrt(0.00756 / asp) * cam.near) if close else all; tall = want_ if tall == 0.0 else lerpf(tall, want_, minf(1.0, dt * 2.6)); var here := t.at_me(); var u := acc / Sim.DT
 	if t.alive_me(): here = Vector2(lerpf(t.px[t.me], t.x[t.me], u), lerpf(t.pd[t.me], t.d[t.me], u))
-	var p := cam.transform.affine_inverse() * Vector3(here.x, 0.4 + Land.up(here.x, -here.y), -here.y); var c := Vector2(p.x, p.y) / maxf(0.1, -p.z) * cam.near + Vector2(0, 0.06 * hh / zoom); var room := 1.0 - 1.0 / zoom
-	mid = mid.lerp(c, minf(1.0, dt * 5.0)); var m := Vector2(clampf(mid.x, -hw * room, hw * room), clampf(mid.y, -hh * room, hh * room)); cam.set_frustum(2.0 * hh / zoom, m, cam.near, cam.far)
+	var p := cam.transform.affine_inverse() * Vector3(here.x, 0.4 + Land.up(here.x, -here.y), -here.y); var c := Vector2(p.x, p.y) / maxf(0.1, -p.z) * cam.near - Vector2(0, 0.08 * tall)
+	mid = c if mid == Vector2.ZERO else mid.lerp(c, minf(1.0, dt * 5.0)); var room := (full - Vector2(tall * asp, tall)).max(Vector2.ZERO); cam.set_frustum(2.0 * tall, mid.clamp(-room, room), cam.near, cam.far)
 func _exit_tree() -> void: super(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
 func _ring(c: Color, s: float) -> MeshInstance3D: var m: MeshInstance3D = app.machines.mark(4, c); m.reparent(self); m.scale = Vector3(s, 1, s); m.visible = false; return m
-func _opening() -> void: hud.say(Tx.t("w_goal_" + t.goal.type, hud.aim_of()) if t.war != "H1" else Tx.t("t_learn_0"), 4.5); app.sfx.play("horn", -3.0)
+func _opening() -> void: hud.say(Tx.t("w_goal_rings" if t.goal.type == "hold" else "w_goal_" + t.goal.type, hud.aim_of()) if t.war != "H1" else Tx.t("t_learn_0"), 4.5); app.sfx.play("horn", -3.0)
 func _next_line() -> void:
 	talk.pop_front(); app.sfx.play("tap"); hud.key = []
 	if talk.is_empty(): t.hush = false; _opening()
@@ -37,12 +37,12 @@ func _process(dt: float) -> void:
 	if t.war == "H1" and not Tale.won(app.save.body, "H1"): _learn()
 var climbed := false
 func _climb() -> void: ## the first time in a war that he stands on a height, a word on what it is worth
-	if climbed or not t.lie or not t.alive_me() or t.hush or hud.line_t > 0.0 or t.at_me().y < 5.5 or t.at_me().y > 22.5: return
+	if climbed or not t.lie or not t.alive_me() or t.hush or hud.line_t > 0.0 or t.at_me().distance_to(t.keep_at(0)) < 6.0 or t.at_me().distance_to(t.keep_at(1)) < 6.0: return
 	if t.lie.at(t.at_me().x, t.at_me().y) > 0.95: climbed = true; hud.say(Tx.t("t_high"), 3.0)
 var lesson := 0
 func _learn() -> void: ## the first chapter teaches by doing: walk, strike, cast, retreat
 	if lesson > 2 or hud.line_t > 0.0 or t.hush: return
-	var done: bool = [t.at_me().y > 6.5, t.level > 1, t.fallen > 0 or t.clock() > 45.0][lesson]
+	var done: bool = [t.at_me().distance_to(t.keep_at(0)) > 5.0, t.level > 1, t.fallen > 0 or t.clock() > 45.0][lesson]
 	if done: lesson += 1; if lesson < 4: hud.say(Tx.t("t_learn_%d" % lesson), 4.5)
 func _marks(v: float) -> void:
 	super(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
@@ -73,6 +73,7 @@ func _press(p: Vector2) -> void:
 	var what := hud.over(p); hud.pressed(what)
 	if hud.choosing: return
 	if what.begins_with("skill_"): var i := int(what.trim_prefix("skill_")); if t.why_not(i) == "": pick = i; app.sfx.play("pick")
+	if what == "map" and t.alive_me(): t.go((hud as TaleHud).place(p)); marked = 1.2; app.sfx.play("tap") # a finger on the small map sends him there
 	if what == "": again = 0.12; _walk(p, true)
 func _release(p: Vector2) -> void:
 	finger = p; var what := hud.over(p); var was := hud.down
@@ -82,7 +83,7 @@ func _release(p: Vector2) -> void:
 		if what == "": _cast(pick, _target(p))
 		elif what == was: _cast(pick, t.aim_for(pick))
 	elif was.begins_with("skill_") and was == what: var i := int(was.trim_prefix("skill_")); var no := t.why_not(i); app.sfx.play("deny"); hud.say(Tx.t("t_no_" + no, int(t.H.skills[i].at) if no == "level" else null), 1.5, true)
-	elif was == "home" and was == what: t.go(Vector2(0.0, 2.6)); app.sfx.play("horn", -6.0, 0.85); hud.say(Tx.t("t_home"), 1.4)
+	elif was == "home" and was == what: t.go(t.keep_at(0) + Vector2(0.0, 1.6)); app.sfx.play("horn", -6.0, 0.85); hud.say(Tx.t("t_home"), 1.4)
 	_drop()
 func _cast(i: int, to: Vector2) -> void: if t.use(i, to) == "": Platform.vibrate(20); hud.say(Tx.t("t_" + t.H.skills[i].id), 1.0)
 func _note(e: Dictionary) -> void:
@@ -93,6 +94,7 @@ func _note(e: Dictionary) -> void:
 		"down": s.play("breach", -3.0, 1.1); hud.say(Tx.t("t_down"), 2.4, true); jolt = 0.8; Platform.vibrate(60); _drop()
 		"risen": s.play("horn", -3.0, 1.15); hud.say(Tx.t("t_risen"), 1.8)
 		"lord_art": s.play("dread", -4.0); hud.say(Tx.t("t_great_" + t.tale.lord) if e.great else Tx.t("t_dodge"), 1.6, true); if e.great: jolt = maxf(jolt, 0.5)
+		"camp": s.play("cheer", -2.0); s.play("merge"); fx.ring(o, Color(0.62, 1.0, 0.50, 0.9), 3.6, 0.6); fx.stand(o, 0.8, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); hud.say(Tx.t("t_camp"), 2.6)
 		"rage": var q := Vector3(t.x[t.rival], 0.0, -t.d[t.rival]) if t.rival >= 0 else o; s.play("horn", 0.0, 0.6); fx.ring(q, Color(1.0, 0.30, 0.12, 1.0), 4.0, 0.7); fx.stand(q, 0.9, 1.2, 3.6, Color(1.0, 0.30, 0.10, 0.8), Fx.SHAFT); hud.say(Tx.t("t_rage", Tx.t("t_lord_" + t.tale.lord)), 1.8, true)
 		"lord_fell": if not us: s.play("cheer", -1.0); hud.say(Tx.t("t_felled", Tx.t("t_lord_" + t.tale.lord)), 2.6); jolt = maxf(jolt, 0.7)
 		"ready": if e.what == "general": s.play("horn", -2.0, 0.75); hud.say(Tx.t("t_lord_back", Tx.t("t_lord_" + t.tale.lord)), 2.2, true)

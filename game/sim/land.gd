@@ -4,7 +4,7 @@ const NAV := 2 ## a step of the way-finder is this many steps of the height grid
 static var book := {}; static var known := {}
 static var now: Land ## the land on the screen, or null where the field is flat: everything drawn is set on it
 var nx := 0; var nd := 0; var x0 := 0.0; var d0 := 0.0; var inch := 1.0; var h := PackedFloat32Array(); var tall := PackedFloat32Array(); var shut := PackedByteArray(); var raw := PackedByteArray()
-var river := false; var slope := 0.0; var sites: Array; var bush: Array; var perch: Array = []; var grid := AStarGrid2D.new(); var far_ := {}; var name_ := ""
+var long := 28.0; var half := 6.5; var keeps: Array = []; var camps: Array = []; var bend := 0.0; var river := false; var slope := 0.0; var sites: Array; var bush: Array; var perch: Array = []; var grid := AStarGrid2D.new(); var far_ := {}; var name_ := ""
 static func of(kind: String) -> Land:
 	if known.has(kind): return known[kind]
 	if book.is_empty(): book = JSON.parse_string(FileAccess.get_file_as_string("res://data/relief.json"))
@@ -13,15 +13,16 @@ static func of(kind: String) -> Land:
 static func up(x: float, z: float) -> float: return now.at(x, -z) if now else 0.0 ## for the screen: how far to lift what stands at this place of the world
 static func on(p: Vector3) -> Vector3: return Vector3(p.x, p.y + now.at(p.x, -p.z), p.z) if now else p
 func _init(kind: String, o: Dictionary) -> void:
-	name_ = kind; nx = int(book.nx); nd = int(book.nd); x0 = book.x0; d0 = book.d0; inch = book.step; raw = Marshalls.base64_to_raw(o.h); shut = Marshalls.base64_to_raw(o.shut); var t := Marshalls.base64_to_raw(o.tall); h.resize(raw.size()); tall.resize(raw.size())
+	name_ = kind; nx = int(o.nx); nd = int(o.nd); x0 = o.x0; d0 = o.d0; inch = o.step; long = o.long; half = o.half; bend = o.bend; camps = o.camps; for k: Array in o.keep: keeps.append(Vector2(k[0], k[1]))
+	raw = Marshalls.base64_to_raw(o.h); shut = Marshalls.base64_to_raw(o.shut); var t := Marshalls.base64_to_raw(o.tall); h.resize(raw.size()); tall.resize(raw.size())
 	for i in raw.size(): h[i] = raw[i] * 0.01 - 1.0; tall[i] = t[i] * 0.01
 	river = o.river; slope = o.slope; sites = o.sites; bush = o.bush; perch = o.perch
 	grid.region = Rect2i(0, 0, (nx + 1) / NAV, (nd + 1) / NAV); grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; grid.update()
 	for j in grid.region.size.y:
 		for i in grid.region.size.x:
-			var a := i * NAV; var b := j * NAV; var no := absf(x0 + a * inch) > Realm.HALF - 0.1
+			var a := i * NAV; var b := j * NAV; var no := absf(x0 + a * inch) > half - 0.1
 			for v: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var p := Vector2i(a, b) + v; if p.x >= 0 and p.y >= 0 and p.x < nx and p.y < nd and shut[p.y * nx + p.x]: no = true
-			for s: float in [1.15, Realm.LONG - 1.15]: if absf(x0 + a * inch) < 1.35 and absf(d0 + b * inch - s) < 0.75: no = true # the keeps themselves
+			for k: Vector2 in keeps: if absf(x0 + a * inch - k.x) < 1.35 and absf(d0 + b * inch - k.y) < 0.75: no = true # the keeps themselves
 			if no: grid.set_point_solid(Vector2i(i, j))
 func at(x: float, d: float) -> float:
 	var u := clampf((x - x0) / inch, 0.0, nx - 1.001); var v := clampf((d - d0) / inch, 0.0, nd - 1.001); var i := int(u); var j := int(v); u -= i; v -= j; var o := j * nx + i

@@ -100,7 +100,7 @@ func _draw() -> void:
 		if s: Ui.text(self, Ui.serif, Tx.t("r_age_%d" % r.side[1].age), p + Vector2(0, 40.0 * k), int(32 * k), Color("ffc9b8"), 8)
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
-		var c := Vector2(size.x * 0.5, spot(0, Realm.LONG * 0.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
+		var c := Vector2(size.x * 0.5, spot(0, r.LONG * 0.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	_plans()
 	for i in KINDS.size(): _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
@@ -148,7 +148,7 @@ class Gains extends Control: ## what the hands and the rings have just brought i
 			var u: float = e[3] / 1.5; var a := minf(1.0, minf(u * 8.0, (1.0 - u) * 2.5)); var p := h.spot(e[0].x, e[0].y, 0.7) - Vector2(0, (20.0 + 70.0 * sqrt(u)) * h.k); var s := 60.0 * h.k
 			draw_texture_rect(Ui.art(RealmHud.PICS[Realm.STOCK[e[1]]]), Rect2(p.x - s * 1.05, p.y - s * 0.72, s, s), false, Color(1, 1, 1, a)); draw_string_outline(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), int(12 * h.k), Color(0.05, 0.05, 0.07, a * 0.8)); draw_string(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), Color(1.0, 0.95, 0.80, a))
 func life(s: int) -> Rect2: ## where the strength of a keep is shown
-	var p := spot(0, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); return Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k)
+	var p := spot(r.keep_at(s).x, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); return Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k)
 class Badges extends Control: ## over every squad of soldiers its arm, and how much of it still stands
 	var h: RealmHud; var at := {}; var foot := {}
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; show_behind_parent = true

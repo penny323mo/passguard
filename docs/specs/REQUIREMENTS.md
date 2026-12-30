@@ -205,6 +205,9 @@
 | PG-REQ-251 | `tests/tale_tests.gd` REQ-251 | 將星傳十二關全部使用有高地、坡道及崖壁的戰場；三張地圖的據點及高地雙方都可到達，路程相同 | 自動測試 | UNVERIFIED |
 | PG-REQ-252 | `tests/tale_tests.gd` REQ-252 | 主將及士兵不會穿過崖壁，會自動繞到坡道 | 自動測試 | UNVERIFIED |
 | PG-REQ-253 | `tests/tale_tests.gd` REQ-253 | 由高打低較重、射程較遠；由低打高較輕 | 自動測試 | UNVERIFIED |
+| PG-REQ-254 | `tests/tale_tests.gd` REQ-251 | 將星傳使用開放大地圖：面積不少於舊場地三倍，主城相距不少於 26 格，鏡頭跟隨主將，小地圖可點選前往 | 自動測試 | UNVERIFIED |
+| PG-REQ-255 | `tests/tale_tests.gd` REQ-255 | 每張開放地圖有四座山寨；清除後得經驗、回復體力並有一隊輕兵加入 | 自動測試 | UNVERIFIED |
+| PG-REQ-256 | `tests/tale_tests.gd` REQ-256 | 鏡頭跟隨主將時，手指點的位置與地面位置一致（誤差少於 0.25 格） | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

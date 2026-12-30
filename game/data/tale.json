@@ -75,7 +75,7 @@
    "total": 1.05,
    "reach": 1.35,
    "arc": 140,
-   "speed": 1.75,
+   "speed": 2.06,
    "skills": [
     {
      "id": "lunge",
@@ -127,7 +127,7 @@
    "contact": 0.42,
    "total": 0.8,
    "reach": 4.3,
-   "speed": 1.85,
+   "speed": 2.18,
    "skills": [
     {
      "id": "volley",
@@ -188,7 +188,7 @@
    "total": 1.3,
    "reach": 1.4,
    "arc": 150,
-   "speed": 1.6,
+   "speed": 1.89,
    "skills": [
     {
      "id": "quake",
@@ -287,7 +287,7 @@
    "goal": {
     "type": "keep"
    },
-   "par": 150,
+   "par": 330,
    "pay": 120,
    "hard": 1,
    "might": 0.8,
@@ -323,9 +323,9 @@
    "sky": "dusk",
    "goal": {
     "type": "duel",
-    "n": 1
+    "n": 2
    },
-   "par": 170,
+   "par": 230,
    "pay": 150,
    "hard": 1,
    "might": 0.85,
@@ -397,7 +397,7 @@
    "goal": {
     "type": "keep"
    },
-   "par": 400,
+   "par": 420,
    "pay": 240,
    "hard": 2,
    "might": 0.95,
@@ -423,15 +423,16 @@
    ]
   },
   {
-   "id": "X1", "rings": [0, 2, 4],
+   "id": "X1",
    "hero": "su",
    "land": "rift",
    "sky": "day",
    "goal": {
     "type": "hold",
-    "secs": 25
+    "secs": 25,
+    "n": 3
    },
-   "par": 240,
+   "par": 330,
    "pay": 200,
    "hard": 2,
    "might": 0.95,
@@ -468,7 +469,7 @@
     "type": "duel",
     "n": 2
    },
-   "par": 420,
+   "par": 480,
    "pay": 220,
    "hard": 2,
    "might": 0.95,
@@ -544,7 +545,7 @@
    "goal": {
     "type": "keep"
    },
-   "par": 440,
+   "par": 600,
    "pay": 300,
    "hard": 3,
    "might": 1.05,
@@ -578,7 +579,7 @@
     "type": "duel",
     "n": 1
    },
-   "par": 240,
+   "par": 320,
    "pay": 240,
    "hard": 3,
    "might": 1.05,
@@ -612,9 +613,10 @@
    "sky": "mist",
    "goal": {
     "type": "hold",
-    "secs": 30
+    "secs": 30,
+    "n": 3
    },
-   "par": 420,
+   "par": 480,
    "pay": 260,
    "hard": 3,
    "might": 1.05,
@@ -694,7 +696,7 @@
    "goal": {
     "type": "keep"
    },
-   "par": 560,
+   "par": 640,
    "pay": 600,
    "hard": 5,
    "might": 1.2,
@@ -726,5 +728,16 @@
    ],
    "keep": 0.45
   }
- ]
+ ],
+ "camp": {
+  "men": [
+   "light",
+   "archer"
+  ],
+  "back": 70,
+  "near": 5.0,
+  "xp": 45,
+  "heal": 0.3,
+  "freed": "light"
+ }
 }

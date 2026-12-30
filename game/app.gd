@@ -352,7 +352,8 @@ func _step() -> void:
 
 # ------------------------------------------------------------ one finger: cards from the hand, squads on the field at any time
 func ground(p: Vector2) -> Vector2:
-	var o := cam.project_ray_origin(p); var r := cam.project_ray_normal(p); var q := o + r * (-o.y / minf(r.y, -0.01))
+	var o := cam.global_position; var vs := get_viewport().get_visible_rect().size; var f := cam.get_camera_projection().inverse() * Vector4(p.x / vs.x * 2.0 - 1.0, 1.0 - p.y / vs.y * 2.0, 0.5, 1.0); var r := (cam.global_transform.basis * Vector3(f.x, f.y, f.z) / f.w).normalized(); # the engine's own ray forgets that the picture is cut out beside the middle
+	var q := o + r * (-o.y / minf(r.y, -0.01))
 	if Land.now: # the eye meets the first height that stands in its way
 		var a := o + r * ((1.6 - o.y) / minf(r.y, -0.01)); var b := o + r * ((-0.7 - o.y) / minf(r.y, -0.01))
 		for i in 41: q = a.lerp(b, i / 40.0); if q.y <= Land.up(q.x, q.z): break

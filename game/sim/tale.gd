@@ -8,6 +8,7 @@ var level := 1; var xp := 0.0; var cool := [0.0, 0.0, 0.0, 0.0]; var perks: Arra
 var ward := 0.0; var fly := {} ## a dash: {x, d (to), t}
 var rival := -1; var lord_back := 0.0; var lord_level := 1; var lord_cool := 9.0; var felled := 0; var lord_runs := false; var turn := 0; var chase := [] ## which of his two arts comes next; bolts still to be sent after the hero
 var raged := false ## below half his strength he strikes sooner, once a life
+var dens: Array = [] ## the outlaw camps off the roads: {x, d, ids, t (seconds until others move in)}
 var wave_t := 0.0; var waves := 0; var hush := false ## held still while they talk
 
 static func conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/tale.json"))
@@ -23,9 +24,10 @@ func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1) -> void:
 	side[1].full = roundf(side[1].full * float(w.get("keep", 1.0))); side[1].hp = side[1].full; wave_t = float(t.wave.first)
 	if w.has("rings"): sites = (w.rings as Array).map(func(k: float) -> Dictionary: return sites[int(k)])
 	for z: Dictionary in sites:
-		var s := -1 if absf(z.d - LONG * 0.5) < 0.5 else (0 if z.d < LONG * 0.5 else 1)
+		var o := Vector2(z.x, z.d); var gap_ := o.distance_to(keep_at(0)) - o.distance_to(keep_at(1)); var s := -1 if absf(gap_) < 1.5 else (0 if gap_ < 0.0 else 1)
 		if s >= 0: z.own = s; z.take = 1.0 if s == 0 else -1.0; z.fort = 1.0
-	_rise(); if w.lord != "": _lord_rise()
+	if lie: for p: Array in lie.camps: dens.append({"x": p[0], "d": p[1], "ids": [], "t": 0.0})
+	_dens(); _rise(); if w.lord != "": _lord_rise()
 	events.clear(); notes.clear()
 
 # ---------------------------------------------------------------- strengths
@@ -46,9 +48,25 @@ func at_me() -> Vector2: return Vector2(x[me], d[me]) if me >= 0 else keep_at(0)
 func _rise() -> void:
 	band = muster(0, hero_kind()); var q: Dictionary = squads[band]; me = q.m[0] if not q.m.is_empty() else -1; q.size = 1
 	if me < 0: return
-	x[me] = 0.0; d[me] = 3.0; px[me] = x[me]; pd[me] = d[me]; hp[me] = max_hp(0, kind[me]); want = Vector2(0.0, 4.0); walking = true; lock = -1; ward = 0.0; fly = {}
+	var door := keep_at(0) + Vector2(0, 1.95); x[me] = door.x; d[me] = door.y; px[me] = x[me]; pd[me] = d[me]; hp[me] = max_hp(0, kind[me]); want = door + Vector2(0, 0.9); walking = true; lock = -1; ward = 0.0; fly = {}
 func _lord_rise() -> void:
 	lord_level = clampi(1 + int(clock() / 50.0), 1, 10); var id := muster(1, Kind.GENERAL); rival = squads[id].m[0] if not squads[id].m.is_empty() else -1; lord_runs = false; raged = false; chase = []
+## Outlaws hold camps off the roads. Whoever clears one learns much, is mended, and the men they held go with him; after a while others move in.
+func _dens() -> void:
+	var C: Dictionary = T.camp
+	for c: Dictionary in dens:
+		if not c.ids.is_empty():
+			if c.ids.any(func(id: int) -> bool: return not squads[id].dead): continue
+			c.ids = []; c.t = float(C.back)
+			if alive_me() and at_me().distance_to(Vector2(c.x, c.d)) < float(C.near):
+				gain(float(C.xp)); hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(C.heal)); var id := muster(0, kind_id(C.freed)); _put(id, Vector2(c.x, c.d)); notes.append({"type": "camp", "side": 0, "x": c.x, "d": c.d})
+		elif c.t > 0.0: c.t -= DT
+		else:
+			for j in (C.men as Array).size(): var id := muster(1, kind_id(C.men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j - 0.5) * 1.1, c.d)); c.ids.append(id)
+func _put(id: int, p: Vector2) -> void: ## a squad that did not come out of the keep
+	var q: Dictionary = squads[id]; q.gx = p.x; q.gd = p.y
+	for i: int in q.m: var o := off(q, slot[i]); x[i] = p.x + o.x; d[i] = p.y + o.y; px[i] = x[i]; pd[i] = d[i]
+func count(s: int, k := -1) -> int: return squads.reduce(func(c: int, q: Dictionary) -> int: return c + int(not q.dead and q.side == s and (k < 0 or q.kind == k) and not q.has("den")), 0)
 func gain(v: float) -> void:
 	xp += v
 	while xp >= need():
@@ -120,7 +138,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _send_waves(); _sites_(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _tend(); _men(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _dens(); _send_waves(); _sites_(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _tend(); _men(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _refort() -> void: for z: Dictionary in sites: if z.own >= 0 and z.fort <= 0.0: z.fort = 0.001 # whoever takes a ring has a watchtower there without asking
@@ -139,11 +157,11 @@ func _send_waves() -> void:
 			for k: String in l: if count(s) < int(T.wave.most) + (4 if s == 1 and goal.type == "last" or late else 0): var id := muster(s, kind_id(k)); squads[id].lane = waves % 2
 	if tick % 60 != 7: return
 	for id in squads.size():
-		var q: Dictionary = squads[id]; if q.dead or id == band or q.kind == Kind.GENERAL: continue
+		var q: Dictionary = squads[id]; if q.dead or id == band or q.kind == Kind.GENERAL or q.has("den"): continue
 		var home_ := keep_at(q.side); var to := keep_at(1 - q.side); var best := 1e9
 		for j in sites.size():
 			var z: Dictionary = sites[j]; if z.own == q.side: continue
-			var v := Vector2(z.x, z.d).distance_to(home_) + (2.5 if j % 2 != int(q.get("lane", 0)) else 0.0); if v < best: best = v; to = Vector2(z.x, z.d)
+			var v := Vector2(z.x, z.d).distance_to(home_) + (6.0 if j % 2 != int(q.get("lane", 0)) else 0.0); if v < best: best = v; to = Vector2(z.x, z.d)
 		if q.side == 0 and goal.type == "keep" and waves >= 14 and int(q.get("lane", 0)) == 0: to = keep_at(1) # late in the war half of ours make straight for the walls
 		if lie and q.kind == Kind.ARCHER and int(q.get("lane", 0)) == 1: # every other company of archers climbs the height that looks down on the ring
 			var v := 3.7; var ring_ := to
@@ -191,12 +209,12 @@ func _lead_lord() -> void: ## the enemy commander goes with his men, breaks off 
 	elif hp[rival] > full * 0.85: lord_runs = false
 	var q: Dictionary = squads[squad[rival]]; var to := home_ + Vector2(0, -2.4)
 	if not lord_runs:
-		var best := 1e9
+		var best := 1e9; var door := keep_at(0)
 		for o: Dictionary in squads: # with the foremost of his squads, a little behind it
-			if o.dead or o.side == 0 or o.kind == Kind.GENERAL or (o.m as Array).is_empty(): continue
-			var c := Vector2(x[o.m[0]], d[o.m[0]]); if c.y < best: best = c.y; to = c + Vector2(0, 0.8)
+			if o.dead or o.side == 0 or o.kind == Kind.GENERAL or o.has("den") or (o.m as Array).is_empty(): continue
+			var c := Vector2(x[o.m[0]], d[o.m[0]]); var l := c.distance_to(door); if l < best: best = l; to = c + (c - door).normalized() * 0.8
 		if alive_me() and here.distance_to(at_me()) < 4.0 and at_me().distance_to(keep_at(0)) > 4.5: to = at_me()
-		if goal.type == "duel" and to.y < LONG * 0.42: to.y = LONG * 0.42
+		if goal.type == "duel" and to.distance_to(door) < door.distance_to(home_) * 0.40: to = door + (to - door).normalized() * door.distance_to(home_) * 0.40
 	_march_to(q, to)
 
 # ---------------------------------------------------------------- the hero fights

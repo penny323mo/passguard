@@ -26,7 +26,7 @@ func _init(kind := "forest") -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn))
-	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(90, 80) if kind in REALMS else Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -10 if kind in REALMS else -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", (0.35 if kind == "fort" else 1.0) if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS or kind in WINTERS or kind == "bridge" else 0.3); field.set_shader_parameter("stream", 1.0 if kind in ["ford", "rift"] else 2.0 if kind == "bridge" else 0.0); field.set_shader_parameter("skew", 0.45 if kind == "rift" else 0.0); field.set_shader_parameter("winter", 1.0 if kind in WINTERS else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(130, 120) if kind in WILDS else Vector2(90, 80) if kind in REALMS else Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -10 if kind in REALMS else -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", (0.35 if kind == "fort" else 1.0) if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS or kind in WINTERS or kind == "bridge" else 0.3); field.set_shader_parameter("stream", 1.0 if kind in ["ford", "rift"] else 2.0 if kind == "bridge" else 0.0); field.set_shader_parameter("winter", 1.0 if kind in WINTERS else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 	g.add_to_group("ground"); ground_plane = g; _grid()
 	for part: Array in ([] if kind in REALMS else [["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
 		var n0 := get_child_count(); part[1].call()
@@ -50,10 +50,17 @@ const WINTERS: Array[String] = ["snow", "pine", "crag"] ## where snow lies and f
 static func fit(where: String, n: String) -> String: return "blaze" if where == "ruin" else "eve" if where == "fort" and n == "dusk" else "day" if n == "rain" and where in WINTERS else n # it does not rain on snow
 const REALMS: Array[String] = ["vale", "ford", "snow", "rift", "mesa", "crag"] ## the fields of the strategy mode, and the three of the hero story
 const VALE := {false: Vector3(0, 34.3, 15.2), true: Vector3(0, 29.75, 11.35)} ## the strategy mode sees the whole valley: upright screens, screens on their side
+const WILDS: Array[String] = ["rift", "mesa", "crag"] ## open country, painted once for every screen through a long lens
+var span := Vector2.ONE ## half the painted picture, across and up, at one step from the eye
+func _place_wild(cam: Camera3D) -> void:
+	var c: Dictionary = VIEWS.data[scene + "_def_tall"]; cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.frustum_offset = Vector2.ZERO; cam.near = 62.0; cam.far = 135.0; cam.fov = c.fov; cam.position = Vector3(c.pos[0], c.pos[1], c.pos[2]); cam.rotation = Vector3(deg_to_rad(-float(c.pitch)), 0, 0); span.y = tan(deg_to_rad(float(c.fov)) * 0.5); span.x = span.y * float(c.asp); span *= 0.995
+	sun.directional_shadow_max_distance = 118.0; sun.directional_shadow_fade_start = 0.97; air.fog_depth_begin = 88.0; air.fog_depth_end = 150.0; spread = false; _show()
 func _place_vale(cam: Camera3D, vs: Vector2) -> void:
 	var on := turned(vs); cam.fov = 38.0; cam.position = VALE[on]; cam.rotation = Vector3(deg_to_rad(-52.0), 0, 0); cam.near = 8.0; sun.directional_shadow_max_distance = 62.0; sun.directional_shadow_fade_start = 0.97
 	air.fog_depth_begin = 38.0; air.fog_depth_end = 69.0; spread = on; _show()
 func place(cam: Camera3D, vs: Vector2) -> void:
+	if scene in WILDS: _place_wild(cam); return
+	cam.far = 60.0
 	if scene in REALMS: _place_vale(cam, vs); return
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.
 	## Wider screens (unfolded phone, landscape) keep the board size of a phone-shaped view and show more forest at the sides.
@@ -79,7 +86,7 @@ func lie_down(l: Land) -> void:
 	if hills: hills.visible = l != null
 	ground_plane.position.y = -0.62 if l else 0.0
 	if not l: return
-	chart = ImageTexture.create_from_image(Image.create_from_data(l.nx, l.nd, false, Image.FORMAT_R8, l.raw)); RenderingServer.global_shader_parameter_set("land_map", chart)
+	chart = ImageTexture.create_from_image(Image.create_from_data(l.nx, l.nd, false, Image.FORMAT_R8, l.raw)); RenderingServer.global_shader_parameter_set("land_map", chart); RenderingServer.global_shader_parameter_set("land_box", Vector4(l.x0, l.d0, l.inch, 0.0)); field.set_shader_parameter("bed", Vector4(l.long * 0.5, l.slope, l.bend, 1.5)); field.set_shader_parameter("broad", 5.0)
 	if hills: return
 	var v := PackedVector3Array(); var up := PackedVector3Array(); var ix := PackedInt32Array(); v.resize(l.nx * l.nd); up.resize(v.size()); up.fill(Vector3.UP)
 	for j in l.nd:
@@ -96,7 +103,7 @@ func _show() -> void:
 	shown = n; var c: Dictionary = VIEWS.data[n]; for a: String in blazes: for q: Node3D in blazes[a]: q.visible = (a == "att") == attack
 	heaps = heap_at.get("att" if attack else "def", [])
 	var at_ := Transform3D(Basis(Vector3.UP, PI if attack else 0.0) * Basis(Vector3.RIGHT, -deg_to_rad(float(c.get("pitch", PITCH)))), Vector3(c.pos[0], c.pos[1], c.pos[2]))
-	var lens := Projection.create_perspective(c.fov, c.asp, 1.0, 90.0) * Projection(at_.affine_inverse()); var pic := _pic(n); var dusk := _pic(n + "_s")
+	var lens := Projection.create_perspective(c.fov, c.asp, 1.0, 140.0) * Projection(at_.affine_inverse()); var pic := _pic(n); var dusk := _pic(n + "_s")
 	lit = {"lens": lens, "plate": pic, "dusk": dusk, "in_field": 1.0}
 	if pools: pools.set_shader_parameter("lens", lens); pools.set_shader_parameter("plate", pic)
 	for m in [field, masonry]: m.set_shader_parameter("lens", lens); m.set_shader_parameter("plate", pic); m.set_shader_parameter("dusk", dusk)

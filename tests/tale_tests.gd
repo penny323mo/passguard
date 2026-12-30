@@ -20,29 +20,33 @@ func run() -> void:
 	for h: String in T.heroes: for S: Dictionary in T.heroes[h].skills: for k: String in ["t_" + S.id, "t_%s_d" % S.id]: if not tx.has(k) or Ui.art(TaleHud.SKILL_PICS[S.id]) == null: lost.append(k)
 	for k: String in T.perks: if not tx.has("t_p_" + k) or not tx.has("t_p_%s_d" % k) or Ui.art(TaleHud.PERK_PICS[k]) == null: lost.append(k)
 	ok("REQ-244-all-words-and-pictures", lost.is_empty(), str(lost))
-	var r := Tale.new(c, T, "H1", 3); var at0 := r.at_me(); r.go(Vector2(2.0, 8.0)); steps(r, 5.0); ok("REQ-245-walks-where-told", r.at_me().distance_to(Vector2(2.0, 8.0)) < 0.6, "%s to %s" % [at0, r.at_me()])
+	var r := Tale.new(c, T, "H1", 3); var at0 := r.at_me(); r.go(r.keep_at(0) + Vector2(2.5, 1.5)); steps(r, 5.0); ok("REQ-245-walks-where-told", r.at_me().distance_to(r.keep_at(0) + Vector2(2.5, 1.5)) < 0.6, "%s to %s" % [at0, r.at_me()])
 	for k: String in ["rift", "mesa", "crag"]: # REQ-251: every place can be reached, and from both keeps alike
 		var l := Land.of(k); var bad := []
-		for z: Array in l.sites.map(func(o: Dictionary) -> Array: return [o.x, o.d]) + l.perch:
-			var a := l.grid.get_id_path(l._cell(Vector2(0, 3)), l._free(l._cell(Vector2(z[0], z[1])))).size(); var b := l.grid.get_id_path(l._cell(Vector2(0, 25)), l._free(l._cell(Vector2(-z[0], 28.0 - z[1])))).size()
+		for z: Array in l.sites.map(func(o: Dictionary) -> Array: return [o.x, o.d]) + l.perch + l.camps:
+			var a := l.grid.get_id_path(l._cell(l.keeps[0] + Vector2(0, 2)), l._free(l._cell(Vector2(z[0], z[1])))).size(); var b := l.grid.get_id_path(l._cell(l.keeps[1] - Vector2(0, 2)), l._free(l._cell(Vector2(-z[0], l.long - z[1])))).size()
 			if a < 5 or absi(a - b) > 3: bad.append([z, a, b])
-		ok("REQ-251-%s-fair" % k, bad.is_empty() and l.perch.size() >= 4 and l.h[0] > 0.0, str(bad)); ok("REQ-251-%s-heights" % k, l.perch.all(func(z: Array) -> bool: return l.at(z[0], z[1]) > 1.0))
+		ok("REQ-251-%s-fair" % k, bad.is_empty() and l.perch.size() >= 4 and l.camps.size() == 4 and l.half * 2.0 * l.long > 13.0 * 28.0 * 3.0 and l.keeps[0].distance_to(l.keeps[1]) > 26.0, str(bad)); ok("REQ-251-%s-heights" % k, l.perch.all(func(z: Array) -> bool: return l.at(z[0], z[1]) > 0.8))
 	ok("REQ-251-no-flat-chapter", T.wars.all(func(w: Dictionary) -> bool: return Land.of(w.land) != null))
-	var u := Tale.new(c, T, "H1", 3); u.wave_t = 1e9; u.x[u.me] = -2.45; u.d[u.me] = 5.0; u.go(Vector2(-2.45, 9.3)); var through := false
+	var u := Tale.new(c, T, "H1", 3); u.wave_t = 1e9; u.dens.clear(); u.x[u.me] = -14.6; u.d[u.me] = 17.0; u.go(Vector2(-10.0, 17.4)); var through := false
 	for q in 60 * 14: u.step(); through = through or u.lie.closed(u.x[u.me], u.d[u.me])
-	ok("REQ-252-walks-round-the-cliff", u.at_me().distance_to(Vector2(-2.45, 9.3)) < 0.7 and not through, str(u.at_me()))
-	var low := foe_at(u, Sim.Kind.GUARD, Vector2(-4.9, 9.0)); var v0: int = u.squads[low].m[0]; var hits := []
-	for from: Vector2 in [Vector2(-2.45, 9.3), Vector2(-4.9, 7.5)]: u.hp[v0] = 500.0; u.hurt(v0, 10.0, from.x, from.y, Sim.Kind.LIGHT); hits.append(500.0 - u.hp[v0])
-	ok("REQ-253-high-ground-hits-harder", hits[0] > hits[1] and u.above(-2.45, 9.3, -4.9, 9.0) == 1 and u.above(-4.9, 9.0, -2.45, 9.3) == -1 and u.above(-4.9, 9.0, -4.9, 7.5) == 0, str(hits))
+	ok("REQ-252-walks-round-the-cliff", u.at_me().distance_to(Vector2(-10.0, 17.4)) < 0.7 and not through, str(u.at_me()))
+	var low := foe_at(u, Sim.Kind.GUARD, Vector2(-14.6, 16.0)); var v0: int = u.squads[low].m[0]; var hits := []
+	for from: Vector2 in [Vector2(-10.0, 17.4), Vector2(-14.6, 14.5)]: u.hp[v0] = 500.0; u.hurt(v0, 10.0, from.x, from.y, Sim.Kind.LIGHT); hits.append(500.0 - u.hp[v0])
+	ok("REQ-253-high-ground-hits-harder", hits[0] > hits[1] and u.above(-10.0, 17.4, -14.6, 16.0) == 1 and u.above(-14.6, 16.0, -10.0, 17.4) == -1 and u.above(-14.6, 16.0, -14.6, 14.5) == 0, str(hits))
+	var v := Tale.new(c, T, "H1", 3); v.wave_t = 1e9; v.step(); var C0: Dictionary = v.dens[1]; var ours := v.count(0); ok("REQ-255-camps-stand", v.dens.size() == 4 and v.dens.all(func(o: Dictionary) -> bool: return o.ids.size() == 2) and v.count(1) == 0)
+	v.x[v.me] = C0.x; v.d[v.me] = C0.d; v.hp[v.me] = 40.0; var xp0 := v.xp; for id: int in C0.ids.duplicate(): for i: int in v.squads[id].m.duplicate(): v.hurt(i, 9999.0, C0.x, C0.d, Sim.Kind.LIGHT)
+	for q in 90: v.step(); if not v.offer.is_empty(): v.take(0)
+	ok("REQ-255-camp-pays", C0.ids.is_empty() and v.count(0) == ours + 1 and (v.level > 1 or v.xp > xp0) and v.hp[v.me] > 60.0 and v.notes.any(func(o: Dictionary) -> bool: return o.type == "camp"), "%d %.0f" % [v.count(0) - ours, v.hp[v.me]])
 	ok("REQ-246-locked-until-level", r.why_not(1) == "level" and r.why_not(0) == ""); r.gain(60.0); ok("REQ-246-level-unlocks", r.level == 2 and r.why_not(1) == "")
 	ok("REQ-246-talent-stops-the-war", r.offer.size() == 3); var tk := r.tick; r.step(); ok("REQ-246-waits", r.tick == tk); var had := r.offer[0] as String; r.take(0); r.step(); ok("REQ-246-goes-on", r.tick == tk + 1 and had in r.perks)
 	for h: String in T.heroes: # every skill of every commander does what it says
 		var id: String = T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h)[0].id
 		for i in 4:
-			r = Tale.new(c, T, id, 9); r.level = 5; r.wave_t = 1e9; r.x[r.me] = 0.0; r.d[r.me] = 8.0; r.go(Vector2(0.0, 8.0)); r.lord_cool = 1e9
-			var S: Dictionary = T.heroes[h].skills[i]; var near := foe_at(r, Sim.Kind.GUARD, Vector2(0.0, 9.0)); r._grid(); var men0 := r.count(0); r.hp[r.me] = 50.0; var hp0 := 0.0; for j: int in r.squads[near].m: hp0 += r.hp[j]
+			r = Tale.new(c, T, id, 9); r.level = 5; r.wave_t = 1e9; r.dens.clear(); var B0 := r.keep_at(0) + Vector2(0, 2.0); r.x[r.me] = B0.x; r.d[r.me] = B0.y; r.go(B0); r.lord_cool = 1e9
+			var S: Dictionary = T.heroes[h].skills[i]; var near := foe_at(r, Sim.Kind.GUARD, B0 + Vector2(0, 1.0)); r._grid(); var men0 := r.count(0); r.hp[r.me] = 50.0; var hp0 := 0.0; for j: int in r.squads[near].m: hp0 += r.hp[j]
 			var from := r.at_me(); var no := r.use(i, r.aim_for(i)); var did := false; var hurt_me := 0.0
-			if S.type == "ward": var b4: float = r.hp[r.me]; r.hurt(r.me, 20.0, 0.0, 9.0, Sim.Kind.GUARD); hurt_me = b4 - r.hp[r.me]
+			if S.type == "ward": var b4: float = r.hp[r.me]; r.hurt(r.me, 20.0, B0.x, B0.y + 1.0, Sim.Kind.GUARD); hurt_me = b4 - r.hp[r.me]
 			steps(r, 1.6 if S.type == "zone" else 0.6); var hp1 := 0.0; for j: int in r.squads[near].m: if r.alive[j]: hp1 += r.hp[j]
 			match String(S.type):
 				"heal": did = r.hp[r.me] > 90.0
@@ -51,7 +55,7 @@ func run() -> void:
 				"leap": did = hp1 < hp0 and r.at_me().y < from.y - 1.5
 				_: did = hp1 < hp0
 			ok("REQ-245-skill-%s" % S.id, no == "" and did and r.why_not(i) in ["cool"], "%s hp %.0f to %.0f" % [no, hp0, hp1])
-	r = Tale.new(c, T, "H2", 4); ok("REQ-247-foe-commander-stands", r.rival >= 0 and r.kind[r.rival] == Sim.Kind.GENERAL); r.hurt(r.me, 9999.0, 0.0, 9.0, 0); ok("REQ-247-falls", not r.alive_me() and r.back > 0.0 and r.fallen == 1); steps(r, r.back + 0.2); ok("REQ-247-comes-back", r.alive_me() and r.hp[r.me] > 0.0)
+	r = Tale.new(c, T, "H2", 4); r.goal.n = 1; ok("REQ-247-foe-commander-stands", r.rival >= 0 and r.kind[r.rival] == Sim.Kind.GENERAL); r.hurt(r.me, 9999.0, 0.0, 9.0, 0); ok("REQ-247-falls", not r.alive_me() and r.back > 0.0 and r.fallen == 1); steps(r, r.back + 0.2); ok("REQ-247-comes-back", r.alive_me() and r.hp[r.me] > 0.0)
 	r.x[r.me] = 0.0; r.d[r.me] = 10.0; r.x[r.rival] = 0.0; r.d[r.rival] = 12.0; r.lord_cool = 0.0; r.spells.clear(); r._lead_lord(); ok("REQ-247-warns-before-it-falls", r.spells.size() == 1 and r.spells[0].t >= 1.0)
 	var many := {}
 	for w: String in ["H4", "X4", "Y4"]: # each commander has a second art of his own
@@ -71,8 +75,9 @@ func run() -> void:
 	app.go_tale("H1"); await process_frame; var a: TaleField = app.arena; a.set_process(false); var h: TaleHud = a.hud; var t := a.t; var lines := a.talk.size(); a._step(); ok("REQ-249-talk-holds-the-war", lines == 4 and t.tick == 0)
 	for q in lines: tap(a, Vector2(300, 900))
 	a._step(); ok("REQ-249-talk-ends", a.talk.is_empty() and t.tick == 1)
-	var to: Vector2 = h.spot(1.5, 7.0); touch(a, to, true); for q in 240: a._step()
-	touch(a, to, false); ok("REQ-245-finger-leads", t.at_me().distance_to(Vector2(1.5, 7.0)) < 0.8, str(t.at_me()))
+	for q in 3: a._look(1.0)
+	var to: Vector2 = h.spot(-11.0, 6.6); ok("REQ-256-finger-meets-the-ground", app.ground(to).distance_to(Vector2(-11.0, 6.6)) < 0.25, str(app.ground(to))); touch(a, to, true); for q in 240: a._step()
+	touch(a, to, false); ok("REQ-245-finger-leads", t.at_me().distance_to(Vector2(-11.0, 6.6)) < 0.8, str(t.at_me()))
 	foe_at(t, Sim.Kind.LIGHT, t.at_me() + Vector2(0, 1.6)); t._grid(); tap(a, h.disc(0)); ok("REQ-245-tap-casts", t.cool[0] > 0.0); a._step(); tap(a, h.disc(3)); ok("REQ-245-locked-says-so", t.cool[3] == 0.0 and h.line.text.contains("5"))
 	t.gain(70.0); h._process(0.1); if h.choosing: tap(a, h.perk(1).get_center())
 	h._process(0.1); ok("REQ-246-talent-by-touch", t.perks.size() == 1 and not h.choosing)

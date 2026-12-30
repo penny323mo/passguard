@@ -12,7 +12,7 @@ func _ready() -> void:
 	_reeds()
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
-	if r.war != "" and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("w_goal_" + r.goal.type, hud.aim_of()), 4.5)
+	if r.war != "" and not r is Tale and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("w_goal_" + r.goal.type, hud.aim_of()), 4.5)
 	elif r.creed[1] != "" and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("c_foe", Tx.t("c_" + r.creed[1])), 4.5, true)
 ## Where two lines first meet there is a shock: dust thrown up along the front, steel, a jolt. While they fight the ground under them smokes.
 var fronts: Array = [] # [where, when the last blow fell there]
@@ -192,7 +192,7 @@ func _yard(n: Node3D) -> void: ## it does not rise with the walls: it is there f
 var prize := 0; var fresh := false ## what this war paid, and whether this foe was beaten for the first time
 var works: Array = [] # [node, seconds since it was begun, height it rises from]
 func _raise(s: int, m: String, at_once := false) -> void:
-	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 1.1 if far else 0.4)); n.scale = Vector3.ONE * float(BULK[m]); var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate(); _yard(n)
+	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(r.LONG - 1.1 if far else 0.4)); n.scale = Vector3.ONE * float(BULK[m]); var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate(); _yard(n)
 	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), s); n.add_child(c)
 	if m == "market": for c: Node in n.get_children(): if c is MeshInstance3D and c.material_override == _stuff("cloth", s): c.material_override = c.material_override.duplicate(); c.material_override.next_pass = _coat(1.0)
 	g.free(); works.append([n, 9.0 if at_once else 0.0, m])
@@ -315,7 +315,7 @@ func _marks(_dt: float) -> void:
 		if z.what == "foundry" and z.t < 0.45 and _dt > 0.0: var u := float(z.t) / 0.45; var a := Vector3(z.x + 1.4 * u, 7.0 * u, -z.d - 1.2 * u); app.fx.stand(a, 0.22, 1.3, 1.7, Color.WHITE, Fx.FLAME, 0.0); app.fx.add(a, Vector3.ZERO, 0.45, 0.8, 0.25, Color(1.0, 0.55, 0.15, 0.9), Fx.GLOW, 1.0); app.fx.lamp(a, Color(1.0, 0.5, 0.15), 3.0, 2.0, 0.08)
 	var on := held >= 0 or horn or skill != ""; spot.visible = on and hud.over(finger) == ""
 	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3); if skill != "": spot.scale = Vector3(1, 1, 1) * float(r.R.arts[skill].r); spot.material_override.set_shader_parameter("col", ART_TINT[skill])
-func goal(p: Vector2) -> Vector2: var g: Vector2 = app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - Realm.HALF, Realm.HALF - 0.3), clampf(g.y, 1.5, Realm.LONG - 1.5))
+func goal(p: Vector2) -> Vector2: var g: Vector2 = app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - r.HALF, r.HALF - 0.3), clampf(g.y, 1.5, r.LONG - 1.5))
 var halos: Array[MeshInstance3D] = []
 const ART_TINT := {"tower": Color(0.40, 0.80, 1.0), "foundry": Color(1.0, 0.50, 0.12), "drill": Color(0.62, 0.66, 1.0), "market": Color(1.0, 0.82, 0.38)}
 func aim(g: Vector2) -> String: ## what the order under the finger would mean

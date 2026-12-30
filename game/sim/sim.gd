@@ -8,9 +8,9 @@ enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
 const MAXU := 420; var veil := PackedByteArray() ## 1: the other side cannot see this man (only the strategy mode uses it)
 const DT := 1.0 / 60.0
-const GX := 24          # spatial grid, 0.6 cell
-const GD := 52
-const GO := 7.2         # how far it reaches to each side
+var GX := 24          # spatial grid, 0.6 cell; the open country of the hero story is wider
+var GD := 52
+var GO := 7.2         # how far it reaches to each side
 const GS := 0.6
 const CORPSE := 2.0
 ## On the bridge (PG-REQ-210) a man who is struck sideways at its edge goes over the wall into the river. Giants and commanders stand firm.

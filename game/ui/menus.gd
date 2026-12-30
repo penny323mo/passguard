@@ -384,7 +384,7 @@ func reign(S: Dictionary, kept: String) -> void:
 static func speaker(who: String) -> String: return Tx.t(("lead_" if who in ["huo", "su", "yue"] else ("t_lord_" if who in ["fire", "frost", "thunder"] else "t_")) + who)
 const TALE_PICS := {"keep": "city_red_keep", "last": "mark_tower", "hold": "spoil_flag", "duel": "foe_general"}
 func _tale_line(w: Dictionary, i: int) -> String:
-	if i == 0: return Tx.t("w_goal_" + w.goal.type, {"hold": int(w.goal.get("secs", 0)), "duel": int(w.goal.get("n", 0)), "last": Tx.clock(int(w.goal.get("secs", 0)))}.get(w.goal.type))
+	if i == 0: return Tx.t("w_goal_rings" if w.goal.type == "hold" else "w_goal_" + w.goal.type, {"hold": [int(w.goal.get("n", 0)), int(w.goal.get("secs", 0))], "duel": int(w.goal.get("n", 0)), "last": Tx.clock(int(w.goal.get("secs", 0)))}.get(w.goal.type))
 	if i == 1: return Tx.t("t_star_level", int(w.par)) if w.goal.type == "last" else Tx.t("w_star_time", Tx.clock(int(w.par)))
 	return Tx.t("t_star_fall")
 func tales(T: Dictionary, hero: String) -> void: ## three chapters, a commander to each

@@ -6,8 +6,8 @@ const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "fire": "
 var f: TaleField; var t_: Tale; var live: Live
 func _init(a: TaleField) -> void: super(a); f = a; t_ = a.t; live = Live.new(self); add_child(live); aim.visible = false
 func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind == Sim.Kind.GENERAL
-func aim_of() -> Variant: return int(t_.goal.n) if t_.goal.type == "duel" else super()
-func _aim_line() -> String: return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else super()
+func aim_of() -> Variant: return int(t_.goal.n) if t_.goal.type == "duel" else [int(t_.goal.n), int(t_.goal.secs)] if t_.goal.type == "hold" else super()
+func _aim_line() -> String: return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
 func _said() -> float: return size.y * 0.60 if turned else top + 150.0 * k
 # ---- where things are
 func disc(i: int) -> Vector2: ## the middle of a skill
@@ -16,7 +16,8 @@ func disc(i: int) -> Vector2: ## the middle of a skill
 func rad() -> float: return 98.0 * k
 func face() -> Vector2: return Vector2(30.0 * k + Platform.sides().x * size.x + 110.0 * k, size.y - low - 150.0 * k) if turned else Vector2((size.x - 1206.0 * k) * 0.5 + 146.0 * k, size.y - low - 150.0 * k)
 func perk(i: int) -> Rect2: var s := minf(k, 1.5); var sz := Vector2(1000, 230) * s; return Rect2(Vector2((size.x - sz.x) * 0.5, size.y * (0.5 if turned else 0.42) + (i - 1) * (sz.y + 22.0 * s) - sz.y * 0.5 + (50.0 * s if turned else 0.0)), sz)
-func map_() -> Rect2: var s := Vector2(170, 372) * k; return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 126.0 * k), s)
+func map_() -> Rect2: var s := Vector2(290, 290) * k; return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 126.0 * k), s)
+func place(p: Vector2) -> Vector2: var q := map_(); var l := t_.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func skip_at() -> Rect2: var q := _book(); return Rect2(q.end - Vector2(240, 100) * k, Vector2(240, 100) * k)
 func _book() -> Rect2: var wide := minf(size.x - 40.0, 1160.0 * k); return Rect2((size.x - wide) * 0.5, size.y - low - 460.0 * k, wide, 440.0 * k)
 func over(p: Vector2) -> String:
@@ -26,6 +27,7 @@ func over(p: Vector2) -> String:
 		return "none"
 	for i in 4: if disc(i).distance_to(p) < rad() + 10.0: return "skill_%d" % i
 	if face().distance_to(p) < 122.0 * k: return "home"
+	if map_().has_point(p): return "map"
 	return ""
 # ---- drawing
 func _process(dt: float) -> void:
@@ -95,15 +97,15 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		charts[l.name_] = ImageTexture.create_from_image(m); return charts[l.name_]
 	func _plan(t: Tale) -> void: ## the whole field in small: who holds what, where the men are, and what the eye sees of it
 		var q := h.map_(); var u := h.k; var us := Color("6fb4ff"); var them := Color("ff6a4a")
-		var on := func(x: float, d: float) -> Vector2: return Vector2(q.position.x + q.size.x * (0.5 + x / Realm.HALF * 0.46), q.end.y - q.size.y * (0.03 + 0.94 * d / Realm.LONG))
+		var on := func(x: float, d: float) -> Vector2: return Vector2(q.position.x + q.size.x * (x - t.lie.x0) / (t.lie.inch * (t.lie.nx - 1)), q.end.y - q.size.y * (d - t.lie.d0) / (t.lie.inch * (t.lie.nd - 1)))
 		draw_rect(q, Color(0.05, 0.08, 0.07, 0.72)); draw_rect(q, Color(Ui.GOLD, 0.55), false, 3.0 * u)
 		if t.lie: draw_texture_rect(_chart(t.lie), q, false)
-		if t.land == "ford": draw_rect(Rect2(q.position.x, on.call(0.0, 14.5).y, q.size.x, 10.0 * u), Color(0.25, 0.45, 0.60, 0.7))
 		for z: Dictionary in t.sites: var c: Vector2 = on.call(z.x, z.d); draw_arc(c, 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
 		for s in 2: # the two keeps, and how much of them stands
-			var c: Vector2 = on.call(0.0, t.keep_at(s).y); var w := 58.0 * u; draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w, 18.0 * u)), Color(0.04, 0.05, 0.07)); draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w * float(t.side[s].hp) / float(t.side[s].full), 18.0 * u)), us if s == 0 else them)
+			var c: Vector2 = on.call(t.keep_at(s).x, t.keep_at(s).y); var w := 46.0 * u; draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w, 18.0 * u)), Color(0.04, 0.05, 0.07)); draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w * float(t.side[s].hp) / float(t.side[s].full), 18.0 * u)), us if s == 0 else them)
+		for c: Dictionary in t.dens: if not c.ids.is_empty(): var o: Vector2 = on.call(c.x, c.d); draw_colored_polygon(PackedVector2Array([o + Vector2(-9, 7) * u, o + Vector2(0, -10) * u, o + Vector2(9, 7) * u]), Color("e0a040"))
 		for id in t.squads.size():
-			var g: Dictionary = t.squads[id]; if g.dead or id == t.band or (g.m as Array).is_empty() or g.side == 1 and g.get("hid", false): continue
+			var g: Dictionary = t.squads[id]; if g.dead or id == t.band or g.has("den") or (g.m as Array).is_empty() or g.side == 1 and g.get("hid", false): continue
 			var c := t.centre(id); if c != Vector2.ZERO: draw_circle(on.call(c.x, c.y), (5.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)
 		if t.alive_me(): var c: Vector2 = on.call(t.x[t.me], t.d[t.me]); draw_circle(c, 11.0 * u, Color(0, 0, 0, 0.7)); draw_circle(c, 8.0 * u, Color("ffe08a"))
 	func _talk(l: Array) -> void:
