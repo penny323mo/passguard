@@ -185,7 +185,8 @@ func _train(k: String, from: String) -> void:
 	else: app.sfx.play("deny")
 func offer(b: Battle) -> void: # the battle waits; the field stays in sight behind the cards
 	_new(0.52, 30); back = app.pause_battle; box.add_child(Ui.label(Tx.t("choose_boon"), 84, Ui.PAPER, true)); box.add_child(Ui.Rule.new()); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 22); box.add_child(r)
-	for i in b.offer.size(): r.add_child(WarUi.Boon.new(b.offer[i], i, b.army.lead, b.attack(), func() -> void: app.take_boon(i)))
+	for i in b.offer.size():
+		var c := WarUi.Boon.new(b.offer[i], i, b.army.lead, b.attack(), func() -> void: app.take_boon(i)); c.disabled = true; c.modulate = Color(0.55, 0.55, 0.6); r.add_child(c); c.create_tween().tween_callback(func() -> void: c.disabled = false; c.modulate = Color.WHITE).set_delay(TaleHud.CALM) # PG-REQ-274
 ## Struck gold: every point has a lit and a shaded half. On the result page they land one after another.
 class Stars extends Control:
 	var n: int; var r: float; var t := 9.0; var land := Callable()

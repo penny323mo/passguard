@@ -127,7 +127,7 @@ func run() -> void:
 	touch(a, to, false); ok("REQ-245-finger-leads", t.at_me().distance_to(Vector2(-11.0, 6.6)) < 0.8, str(t.at_me()))
 	foe_at(t, Sim.Kind.LIGHT, t.at_me() + Vector2(0, 1.6)); t._grid(); tap(a, h.disc(0)); ok("REQ-245-tap-casts", t.cool[0] > 0.0); a._step(); tap(a, h.disc(3)); ok("REQ-245-locked-says-so", t.cool[3] == 0.0 and h.line.text.contains("5"))
 	t.silver = 300.0; t.x[t.me] = t.keep_at(0).x; t.d[t.me] = t.keep_at(0).y + 2.0; var tick0 := t.tick; tap(a, h.purse().get_center()); a._step(); ok("REQ-259-page-halts-the-war", h.shop and t.tick == tick0); tap(a, h.ware(2).get_center()); ok("REQ-259-bought-by-touch", t.rank("boots") == 1); tap(a, h.shut_at().get_center()); a._step(); ok("REQ-259-back-to-the-war", not h.shop and t.tick > tick0)
-	t.gain(70.0); h._process(0.1); if h.choosing: tap(a, h.perk(1).get_center())
+	t.gain(70.0); h._process(0.1); tap(a, h.perk(1).get_center()); ok("REQ-274-not-under-a-busy-finger", h.choosing and t.perks.is_empty()); h._process(0.7); tap(a, h.perk(1).get_center())
 	h._process(0.1); ok("REQ-246-talent-by-touch", t.perks.size() == 1 and not h.choosing)
 	t.cool[0] = 0.0; var b4 := t.at_me(); touch(a, h.disc(0), true); move(a, h.spot(b4.x + 2.0, b4.y)); touch(a, h.spot(b4.x + 2.0, b4.y), false); for q in 20: a._step()
 	ok("REQ-245-drag-aims", t.at_me().x > b4.x + 1.0, "%s to %s" % [b4, t.at_me()]); a.pause(); ok("REQ-248-pause-keeps", String(app.save.body.get("tale_war", "")) != ""); var sum := t.state_hash(); app.wake_tale(); a = app.arena; a.set_process(false); ok("REQ-248-screen-resumes", a.t.state_hash() == sum and a.talk.is_empty())

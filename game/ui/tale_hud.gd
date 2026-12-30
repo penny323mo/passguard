@@ -37,12 +37,14 @@ func shut_at() -> Rect2: var g := _shop(); return Rect2(Vector2(_mid_x() - 240.0
 func place(p: Vector2) -> Vector2: var q := map_(); var l := t_.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func skip_at() -> Rect2: var q := _book(); return Rect2(q.end - Vector2(240, 100) * k, Vector2(240, 100) * k)
 func _book() -> Rect2: var wide := minf(size.x - 40.0, 1160.0 * k); return Rect2((size.x - wide) * 0.5, size.y - low - 460.0 * k, wide, 440.0 * k)
+const CALM := 0.7; var settle := 0.0 ## the talents come up under a finger that is busy with the field: for this long a touch does not choose (PG-REQ-274)
 func over(p: Vector2) -> String:
 	if not f.talk.is_empty(): return "talk"
 	if shop:
 		for i in GEAR.size(): if ware(i).has_point(p): return "ware_" + GEAR[i]
 		return "shut" if shut_at().has_point(p) else "none"
 	if choosing:
+		if settle < CALM: return "none"
 		for i in t_.offer.size(): if perk(i).has_point(p): return "perk_%d" % i
 		return "none"
 	for i in 4: if disc(i).distance_to(p) < rad() + 10.0: return "skill_%d" % i
@@ -53,10 +55,10 @@ func over(p: Vector2) -> String:
 	return ""
 # ---- drawing
 func _process(dt: float) -> void:
-	quick.visible = not shop and not choosing; t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing and not shop; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2(_mid() - line.get_minimum_size().x * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty()
+	quick.visible = not shop and not choosing; t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing and not shop; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2(_mid() - line.get_minimum_size().x * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty(); settle = settle + dt if choosing else 0.0
 	if coin >= 0.0 and t_.silver - coin >= 20.0: more = (more if more_t > 0.0 else 0.0) + t_.silver - coin; more_t = 1.6
 	coin = t_.silver; more_t = maxf(0.0, more_t - dt)
-	var now := [others().map(func(j: int) -> Array: var b := t_.body(j); return [int(t_.hp[b]) if b >= 0 else ceili(t_.his(j, "back")) - 9999, t_.his(j, "level")]), t_.lead, t_.close, ceili(t_.fury), shop, int(t_.silver), _ripe(), int(more_t * 10.0), str(t_.gear), size, down, choosing, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
+	var now := [others().map(func(j: int) -> Array: var b := t_.body(j); return [int(t_.hp[b]) if b >= 0 else ceili(t_.his(j, "back")) - 9999, t_.his(j, "level")]), t_.lead, t_.close, ceili(t_.fury), shop, int(t_.silver), _ripe(), int(more_t * 10.0), str(t_.gear), size, down, choosing, settle < CALM, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	live.queue_redraw()
 func _draw() -> void:
@@ -130,7 +132,7 @@ func _armoury() -> void: ## six things to carry, three at most, each forged twic
 func _talents() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := _big(); Ui.text(self, Ui.serif, Tx.t("t_choose", t_.level), Vector2(_mid_x(), perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
 	for i in t_.offer.size():
-		var q := perk(i); var id: String = t_.offer[i]; var c := q.position + Vector2(130, 115) * s; Ui.frame(self, "fr_plain", q, Color(0.72, 0.72, 0.76) if down == "perk_%d" % i else Color.WHITE, 40.0); Ui.disc(self, c, 86.0 * s, Ui.GOLD); Ui.disc(self, c, 79.0 * s, Color("1b2740")); _pic(PERK_PICS[id], Rect2(c - Vector2(58, 58) * s, Vector2(116, 116) * s))
+		var q := perk(i); var id: String = t_.offer[i]; var c := q.position + Vector2(130, 115) * s; Ui.frame(self, "fr_plain", q, Color(0.72, 0.72, 0.76) if down == "perk_%d" % i else (Color(0.5, 0.5, 0.54) if settle < CALM else Color.WHITE), 40.0); Ui.disc(self, c, 86.0 * s, Ui.GOLD); Ui.disc(self, c, 79.0 * s, Color("1b2740")); _pic(PERK_PICS[id], Rect2(c - Vector2(58, 58) * s, Vector2(116, 116) * s))
 		draw_string(Ui.serif, q.position + Vector2(250, 100) * s, Tx.t("t_p_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * s), Ui.GOLD); draw_string(Ui.sans, q.position + Vector2(250, 172) * s, Tx.t("t_p_%s_d" % id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(42 * s), Ui.PAPER)
 class Live extends Control: ## what moves with the men: the bars over the two commanders, the line of a skill, and the talk before a chapter
 	var h: TaleHud
