@@ -68,7 +68,7 @@ func _reeds() -> void: ## the high grass, standing
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = st.commit(); m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
 	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	if r.land in BattleEnv.WINTERS: s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
-func _exit_tree() -> void: Land.now = null; app.env.lie_down(null); app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO; if hud: hud.queue_free()
+func _exit_tree() -> void: app.crowd.riders.clear(); app.crowd.an.toil.clear(); Land.now = null; app.env.lie_down(null); app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO; if hud: hud.queue_free()
 func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else String(Reign.war(r.R, app.save.body.reign)[4]) if r.reign >= 0 and app.save.body.get("reign") is Dictionary and Reign.war(r.R, app.save.body.reign).size() > 4 else ""
 func _hud() -> RealmHud: return RealmHud.new(self)
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
@@ -285,7 +285,7 @@ func _cart(v: float) -> void:
 	var m: ShaderMaterial = pool.material_override; m.set_shader_parameter("col", Color(1.0, 0.80, 0.36, 0.8) if absf(z.take) < 0.02 else (Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9))); m.set_shader_parameter("k", maxf(absf(z.take), 0.12))
 var fleet := {} ## boat -> its node
 func _fleet(v: float) -> void:
-	var here := {}
+	var here := {}; app.crowd.riders.clear(); app.crowd.an.toil.clear(); _swim(v)
 	for b: Dictionary in r.boats:
 		here[b.id] = true
 		if not fleet.has(b.id):
@@ -294,10 +294,33 @@ func _fleet(v: float) -> void:
 			g.free(); fleet[b.id] = n
 		var o: Node3D = fleet[b.id]; var sway := Time.get_ticks_msec() * 0.001 + float(b.id); var lean := r.lie.slope + r.lie.bend * 0.5 * cos(float(b.x) * 0.5)
 		o.position = Land.on(Vector3(b.x, 0.02 + 0.03 * sin(sway * 1.7), -b.d)); o.rotation = Vector3(0.025 * sin(sway * 1.3), atan2(-1.0, lean), 0.05 * sin(sway) + (0.07 * sin(sway * 7.0) if b.held > 0 else 0.0))
+		_crew(b, o, sway)
+		if b.held > 0:
+			for i in r.n:
+				if r.alive[i] and not r.foe[i] and r.kind[i] != Sim.Kind.PEASANT and r.kind[i] != Sim.Kind.ARCHER and r.kind[i] != Sim.Kind.CATAPULT and Vector2(r.x[i] - b.x, r.d[i] - b.d).length() < float(r.R.boats.reach): app.crowd.an.toil[i] = atan2(float(b.x) - r.x[i], r.d[i] - float(b.d))
 		if v > 0.0 and randf() < v * 5.0: app.fx.wade(Vector3(b.x + randf_range(-0.5, 0.5), 0.0, -b.d + randf_range(-0.5, 0.5)), true)
 		if b.held > 0 and randf() < v * 6.0: app.fx.chips(o.position + Vector3(randf_range(-0.4, 0.4), 0.5, randf_range(-0.4, 0.4)), 2, 0.6)
 	for id: int in fleet.keys(): if not here.has(id): _founder(fleet[id]); fleet.erase(id)
+const DECK := [Vector3(0.0, 0.34, -0.66), Vector3(0.06, 0.44, 0.52), Vector3(0.0, 0.36, 1.0)] ## where the two bowmen and the steersman stand aboard
+var facing := {} ## boat -> where its bowmen look, turned gently
+func _crew(b: Dictionary, o: Node3D, sway: float) -> void: ## they draw and loose with the arrows that really leave the boat
+	var P := float(r.R.boats.period); var c := float(b.cd); var busy := c > 0.0; facing[b.id] = lerp_angle(float(facing.get(b.id, o.rotation.y + PI)), float(b.get("aim", 0.0)) if busy else o.rotation.y + PI, 0.12)
+	for j in 3:
+		var bow: bool = j < 2; var k := Sim.Kind.ARCHER if bow else Sim.Kind.PEASANT; var s := float(r.K[k].scale) * 1.04; var T := Transform3D(Basis(Vector3.UP, float(facing[b.id]) + (j - 0.5) * 0.10 if bow else o.rotation.y + PI).scaled(Vector3.ONE * s), o.transform * (DECK[j] as Vector3)); var at_ := sway + j * 0.7; var clip := "idle"
+		if bow and busy: # the string is let go 0.45 s into the draw
+			var u := 0.45 - c + j * -0.05 if c < 0.45 else 0.45 + P - c
+			if u < 1.0: clip = "attack"; at_ = maxf(u, 0.0)
+		app.crowd.riders.append([T, k, clip, at_, true])
+var over_ := [] ## men who jumped from a boat that was taken: [from, which way, seconds, kind]
+func _swim(v: float) -> void:
+	for q: Array in over_:
+		q[2] += v; var u: float = q[2] / 0.75; if u < 0.0: continue
+		var p: Vector3 = q[0] + q[1] * u * 1.5; p.y += 2.2 * u - 2.7 * u * u; var s := float(r.K[q[3]].scale) * 1.04
+		if u >= 1.0: app.fx.wade(Vector3(p.x, 0, p.z), true); app.fx.wade(Vector3(p.x + 0.1, 0, p.z), true); app.sfx.play("splash", -9.0, 1.3); continue
+		app.crowd.riders.append([Transform3D(Basis(Vector3.UP, atan2(q[1].x, q[1].z)) * Basis(Vector3.RIGHT, u * 1.9) * Basis().scaled(Vector3.ONE * s), p), q[3], "hit", 0.2, true])
+	over_ = over_.filter(func(q: Array) -> bool: return q[2] < 0.75)
 func _founder(n: Node3D) -> void: ## stripped, or gone down the river: it heels over and slips under
+	if absf(n.position.x) < r.HALF - 1.6: for j in 3: over_.append([n.transform * (DECK[j] as Vector3), (n.basis.x.normalized() * (1.0 if j % 2 else -1.0) + n.basis.z.normalized() * (j - 1) * 0.4), -0.12 * j, Sim.Kind.ARCHER if j < 2 else Sim.Kind.PEASANT])
 	app.fx.chips(n.position + Vector3(0, 0.5, 0), 16, 1.2); app.fx.wade(Vector3(n.position.x, 0, n.position.z), true); var w := create_tween().set_parallel(); w.tween_property(n, "position:y", n.position.y - 1.6, 2.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE); w.tween_property(n, "rotation:z", 0.9, 2.0); w.chain().tween_callback(n.queue_free)
 var stuffs := {}
 func _stuff(k: String, s: int) -> Material:

@@ -58,7 +58,7 @@ var tips := 0; var tip_t := 20.0 ## how often it was said that gold can be trade
 func plan(i: int) -> Vector2: var z: Dictionary = r.sites[i]; return spot(z.x, z.d) + Vector2(118.0 if z.x < 1.0 else -118.0, 62.0) * minf(k, 1.4) ## where the watchtower of a ring is ordered
 func _plans() -> void:
 	for b: Dictionary in r.boats: # what is left aboard, and whether anybody is at it
-		var c := spot(b.x, b.d, 1.9); var bw := 170.0 * minf(k, 1.4); if not Rect2(Vector2.ZERO, size).grow(-30.0).has_point(c) or c.y < top + 130.0 * k: continue
+		var c := spot(b.x, b.d, 2.7); var bw := 170.0 * minf(k, 1.4); if not Rect2(Vector2.ZERO, size).grow(-30.0).has_point(c) or c.y < top + 130.0 * k: continue
 		Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 18.0 * k), float(b.hp) / float(b.full), Color("7fd0ff") if b.held > 0 else Color("e8bd62"), 3.0)
 	for i in r.sites.size():
 		var z: Dictionary = r.sites[i]; var c := plan(i); var q := minf(k, 1.4)

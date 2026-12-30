@@ -46,6 +46,13 @@ var eye := Vector3(0, 12, 6)
 static func below(from: Vector3, p: Vector3) -> Vector4:
 	if p.y >= 0.0: return Vector4(p.x, p.y, p.z, 1.0)
 	var k := from.y / (from.y - p.y); var q := from + (p - from) * k; return Vector4(q.x, 0.02, q.z, k)
+var riders: Array = [] ## men who are only looked at and are no part of the war, such as the crew of a boat: [transform, kind, clip, seconds into it, of the other side]
+func _riders(cnt: Array) -> void:
+	for q: Array in riders:
+		var k: int = 12 if q[1] == Sim.Kind.PEASANT else q[1]; if cnt[k] >= Sim.MAXU: continue
+		var o: int = cnt[k] * 20; cnt[k] += 1; var b: PackedFloat32Array = buf[k]; var T: Transform3D = q[0]; var c: Dictionary = (assets[q[1]] as UnitAssets).clips[q[2]]; var fr := float(q[3]) * float(c.fps); var last := float(c.frames - 1); var row := float(c.start) + (fposmod(fr, last) if c.loop else clampf(fr, 0.0, last))
+		for j in 3: b[o + j * 4] = T.basis.x[j]; b[o + j * 4 + 1] = T.basis.y[j]; b[o + j * 4 + 2] = T.basis.z[j]; b[o + j * 4 + 3] = T.origin[j]
+		b[o+12] = tint[k].r; b[o+13] = tint[k].g; b[o+14] = tint[k].b; b[o+15] = row - floorf(row); b[o+16] = floorf(row); b[o+17] = floorf(row); b[o+18] = 2.0 * (8.0 if mixed and (int(q[1]) < Sim.Kind.LIGHT) == bool(q[4]) else 0.0); b[o+19] = 0.0
 func refresh(s: Sim, alpha: float, dt: float) -> void:
 	if is_inside_tree() and get_viewport().get_camera_3d(): eye = get_viewport().get_camera_3d().global_position
 	var t0 := Time.get_ticks_usec()
@@ -70,6 +77,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		var sc: float = s.K[s.kind[i]].scale * (0.925 + 0.15 * h) * (1.32 if i == s.lord else (1.28 if i == star else 1.0)); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var low := 1.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
 		# looks only, the rules never see it: nobody stands exactly on the drill grid or faces exactly the same way
 		var h2 := fmod(h * 11.3, 1.0) - 0.5; var h3 := fmod(h * 23.9, 1.0) - 0.5; var loose := 0.0 if kd == Sim.Kind.LANCER or kd == Sim.Kind.HERO else (0.035 if kd == Sim.Kind.GUARD else (0.17 if s.foe[i] else 0.08))
+		if an.toil.has(i) and st == Sim.St.IDLE: y = an.toil[i]
 		var time := s.tick * Sim.DT; y += h2 * loose * 2.2 + sin(time * (0.7 + h) + h * 40.0) * loose * 0.45
 		if st == Sim.St.MOVE: pitch = (0.05 + 0.07 * h) * minf(1.0, s.st_t[i] * 4.0)
 		elif st == Sim.St.DEAD: # hard blows throw the body: a short arc in the direction of the blow
@@ -91,6 +99,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
 		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r + 4.0 * way; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
 		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and (s.kind[i] < Sim.Kind.LIGHT or s.kind[i] == Sim.Kind.HERO) == (s.foe[i] == 1) else 0.0)); b[o+19] = minf(0.99, s.flash[i])
+	_riders(cnt)
 	under.visible_instance_count = bodies
 	if bodies > 0: under.buffer = ub
 	for k in SLOTS:

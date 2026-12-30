@@ -10,6 +10,7 @@ func _init(a: Array) -> void:
 	for p in [t, prev_row, fade, row, st_prev]: p.resize(Sim.MAXU)
 	last.resize(Sim.MAXU); last.fill(-1); g.resize(Sim.MAXU)
 
+var toil := {} ## man -> which way he strikes: those who stand idle by a boat and hack at it (looks only)
 func glad(s: Sim, i: int) -> bool: return cheer and not s.foe[i] and s.alive[i] == 1 and s.st[i] == Sim.St.IDLE
 func want(s: Sim, i: int) -> String:
 	if glad(s, i): return "attack"
@@ -22,7 +23,7 @@ func want(s: Sim, i: int) -> String:
 		Sim.St.BLOCK: return "block" if s.kind[i] == Sim.Kind.GUARD else "hit"
 		Sim.St.DEAD: return ["death_a", "death_b", "death_c"][s.var_a[i] % 3]
 		Sim.St.CHARGE: return "walk" if s.st_t[i] < 0.35 else "gallop"
-	return "attack" if _guarding(s, i) else "idle"
+	return "attack" if _guarding(s, i) or toil.has(i) else "idle"
 
 func _guarding(s: Sim, i: int) -> bool: return s.even and s.kind[i] == Sim.Kind.LANCER and s.st[i] == Sim.St.IDLE and s.cd[i] > 0.0 # between two blows the lance stays down
 func update(s: Sim, i: int, dt: float) -> void:
@@ -39,6 +40,7 @@ func update(s: Sim, i: int, dt: float) -> void:
 	t[i] += dt * rate; var tt := t[i]
 	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i] - (0.07 * (s.var_a[i] / 3) if s.st[i] == Sim.St.DEAD else 0.0))   # hit frames stay locked to the simulation
 	if _guarding(s, i): tt = float(c.dur)
+	elif toil.has(i) and s.st[i] == Sim.St.IDLE: tt = fmod(t[i] + (i % 7) * 0.19, float(c.dur) + 0.15 + (i % 3) * 0.12)
 	if glad(s, i): tt = float(c.dur) * 0.32 * (0.5 - 0.5 * cos(t[i] * (6.0 + i % 3) + i))
 	var fr: float = tt * float(c.fps); var last_f: float = c.frames - 1
 	row[i] = float(c.start) + (fmod(fr, last_f) if c.loop else minf(fr, last_f))

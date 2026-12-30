@@ -402,7 +402,7 @@ func _boats() -> void:
 	var B: Dictionary = R.boats; if boat_t < 0.0: boat_t = float(goal.first)
 	boat_t -= DT
 	if boat_t <= 0.0:
-		sent += 1; boat_t = float(goal.gap); boats.append({"id": sent, "x": -HALF + 0.8, "d": stream(-HALF + 0.8), "hp": float(B.hp) * float(goal.get("tough", 1.0)), "full": float(B.hp) * float(goal.get("tough", 1.0)), "cd": 1.0, "held": 0}); notes.append({"type": "boat", "side": 1, "x": boats[-1].x, "d": boats[-1].d})
+		sent += 1; boat_t = float(goal.gap); boats.append({"id": sent, "x": -HALF + 0.8, "d": stream(-HALF + 0.8), "hp": float(B.hp) * float(goal.get("tough", 1.0)), "full": float(B.hp) * float(goal.get("tough", 1.0)), "cd": 1.0, "held": 0, "aim": 0.0}); notes.append({"type": "boat", "side": 1, "x": boats[-1].x, "d": boats[-1].d})
 	for b: Dictionary in boats.duplicate():
 		var p := Vector2(b.x, b.d); var c := []; b.held = 0
 		for i in n:
@@ -410,7 +410,7 @@ func _boats() -> void:
 			var v := p.distance_to(Vector2(x[i], d[i])); if v < float(B.reach): b.held += 1
 			if v < float(B.shot) and not veil[i]: c.append([v, i])
 		b.cd -= DT
-		if b.cd <= 0.0 and not c.is_empty(): c.sort(); b.cd = float(B.period); for q in int(B.arrows): _shoot(b.x, b.d, 1.0, c[q % c.size()][1], float(B.dmg), 0)
+		if b.cd <= 0.0 and not c.is_empty(): c.sort(); b.cd = float(B.period); b.aim = atan2(x[c[0][1]] - b.x, b.d - d[c[0][1]]); for q in int(B.arrows): _shoot(b.x, b.d, 1.0, c[q % c.size()][1], float(B.dmg), 0)
 		b.hp -= minf(float(b.held), float(B.hands)) * DT
 		if b.hp <= 0.0:
 			boats.erase(b); hauled[0] += 1; for i in 3: side[0].stock[i] += float(B.load[i])
