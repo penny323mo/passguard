@@ -352,7 +352,11 @@ func _step() -> void:
 
 # ------------------------------------------------------------ one finger: cards from the hand, squads on the field at any time
 func ground(p: Vector2) -> Vector2:
-	var o := cam.project_ray_origin(p); var r := cam.project_ray_normal(p); var q := o + r * (-o.y / minf(r.y, -0.01)); return Vector2(q.x, -q.z)
+	var o := cam.project_ray_origin(p); var r := cam.project_ray_normal(p); var q := o + r * (-o.y / minf(r.y, -0.01))
+	if Land.now: # the eye meets the first height that stands in its way
+		var a := o + r * ((1.6 - o.y) / minf(r.y, -0.01)); var b := o + r * ((-0.7 - o.y) / minf(r.y, -0.01))
+		for i in 41: q = a.lerp(b, i / 40.0); if q.y <= Land.up(q.x, q.z): break
+	return Vector2(q.x, -q.z)
 ## The lights between squads that stand well together (PG-REQ-143), and what a cell is good for while something is carried over it
 var tied := ""; var told := -1
 func _ties() -> void:

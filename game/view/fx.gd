@@ -7,9 +7,9 @@ const BOOM := 10.0; const FLAME := 11.0; const SMOKE := 12.0 ## moving pictures
 enum { GLOW = 20, FLARE, SHOCK, SIGN, FROST, SCORCH, CRACK, SHAFT, BOLT, MOTE = 32, SLASH, STREAK, WHIRL } ## stills; BOLT has four
 var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; var ar := MultiMesh.new(); var tr := MultiMesh.new(); var cam: Camera3D; var rng := RandomNumberGenerator.new()
 func _init() -> void:
-	rng.seed = 9; settled.resize(Sim.MAXU); var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader"); for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("sheet", load("res://assets/fx_sheet.png"))
+	rng.seed = 9; settled.resize(Sim.MAXU); var q := quad; q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader"); mt_line.shader = mt_add.shader; mt_line.set_shader_parameter("hug", 0.0); for m: ShaderMaterial in [mt, mt_add, mt_line]: m.set_shader_parameter("sheet", load("res://assets/fx_sheet.png"))
 	_solids(); _rock()
-	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 9, 41)); add_child(mi)
+	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else (mt_add if m == lit else mt_line); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 9, 41)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_arrow(st)
 	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 280; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; am.cull_mode = BaseMaterial3D.CULL_DISABLED; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20); buf_lit.resize(N * 20)
@@ -32,10 +32,11 @@ func _arrow(st: SurfaceTool) -> void:
 		var a := i * TAU / 3.0 + PI / 2.0; var o := Vector3(cos(a), sin(a), 0); var c := Color(0.62, 0.57, 0.49) if i > 0 else Color(0.40, 0.32, 0.25)
 		var r := [o * 0.005 + Vector3(0, 0, -0.085), o * 0.005 + Vector3(0, 0, -0.012), o * 0.017 + Vector3(0, 0, -0.045), o * 0.015 + Vector3(0, 0, -0.010), o * 0.027 + Vector3(0, 0, -0.022), o * 0.026 + Vector3(0, 0, 0.004)]
 		tri.call(c, r[0], r[1], r[2]); tri.call(c, r[1], r[3], r[2]); tri.call(c.darkened(0.30), r[2], r[3], r[4]); tri.call(c.darkened(0.30), r[3], r[5], r[4])
-var mt := ShaderMaterial.new(); var mt_add := ShaderMaterial.new(); var lit := MultiMesh.new(); var buf_lit := PackedFloat32Array() ## dust covers, light adds: drawn apart
+var mt := ShaderMaterial.new(); var mt_add := ShaderMaterial.new(); var quad := QuadMesh.new(); var mt_line := ShaderMaterial.new(); var lit := MultiMesh.new(); var buf_lit := PackedFloat32Array() ## dust covers, light adds: drawn apart
+func bend(on: bool) -> void: quad.subdivide_width = 5 if on else 0; quad.subdivide_depth = 5 if on else 0 ## on ground with heights a flat picture has to fold
 func calm(on: bool) -> void:
 	hush = 0.4 if on else 1.0
-	for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("calm", 1.0 if on else 0.0)
+	for m: ShaderMaterial in [mt, mt_add, mt_line]: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 ## Dust is the dearest thing to draw, many soft layers over one another: a phone that has had to give up pixels gets less of it, and there is an end to how much hangs in the air. Men, blows and fire are never thinned.
 var airy := 1.0 ## the part of the dust that is let through
 static func dust_for(share: float, hanging: int) -> float: return (1.0 if share > 0.93 else (0.6 if share > 0.75 else 0.35)) * clampf((280.0 - hanging) / 100.0, 0.0, 1.0)
@@ -53,7 +54,7 @@ func lay(p: Vector3, life: float, s0: float, s1: float, c: Color, shape: float, 
 ## Real light from an effect: it falls on the ground, the walls and the men near by. beat = how much it flickers.
 var settled := PackedByteArray(); var lamps: Array = []; var lamps_on := -1; var hush := 1.0
 func lamp(p: Vector3, c: Color, reach: float, power: float, life: float, beat := 0.0) -> void:
-	if lamps.size() < 40: lamps.append([p, c, reach, power * 0.5, 0.0, life, beat, rng.randf() * 9.0])
+	if lamps.size() < 40: lamps.append([Land.on(p), c, reach, power * 0.5, 0.0, life, beat, rng.randf() * 9.0])
 func shine(mats: Array, most := 8) -> void: # the eight strongest, handed to every material that can take light
 	var now: Array = []
 	for z: Array in lamps: var u: float = z[4] / z[5]; now.append([z[3] * minf(1.0, z[4] * 30.0 + 0.4) * (1.0 - u) * (1.0 - z[6] * (0.5 + 0.5 * sin(clock * 31.0 + z[7]) * sin(clock * 19.0 + z[7] * 2.0))) * hush, z])
@@ -79,7 +80,7 @@ func _solids() -> void:
 func freeze(p: Vector3, n: int, s: float) -> void:
 	for i in n:
 		if spikes.size() >= 160: return
-		var a := i * TAU / n + rng.randf() * 0.7; var o := Vector3(cos(a), 0, sin(a)); var b := Basis(o.cross(Vector3.UP).normalized(), -rng.randf_range(0.25, 0.65)).rotated(Vector3.UP, 0.0) * Basis(Vector3.UP, rng.randf() * TAU); var k := s * rng.randf_range(0.55, 1.1); spikes.append([Transform3D(b.scaled(Vector3.ONE * k), Vector3(p.x, -0.03, p.z) + o * s * rng.randf_range(0.20, 0.42)), 0.0, rng.randf_range(1.0, 1.5)])
+		var a := i * TAU / n + rng.randf() * 0.7; var o := Vector3(cos(a), 0, sin(a)); var b := Basis(o.cross(Vector3.UP).normalized(), -rng.randf_range(0.25, 0.65)).rotated(Vector3.UP, 0.0) * Basis(Vector3.UP, rng.randf() * TAU); var k := s * rng.randf_range(0.55, 1.1); spikes.append([Transform3D(b.scaled(Vector3.ONE * k), Vector3(p.x, -0.03 + Land.up(p.x, p.z), p.z) + o * s * rng.randf_range(0.20, 0.42)), 0.0, rng.randf_range(1.0, 1.5)])
 ## Broken stone: solid pieces that tumble, bounce once or twice and lie still before they go.
 var shards: Array = []; var rubble := MultiMesh.new(); var planks := MultiMesh.new()
 func shatter(p: Vector3, n: int) -> void:
@@ -111,8 +112,8 @@ func _tumble(dt: float) -> void:
 		if z[0].y < z[6] * 0.45: # what it keeps after a bounce
 			z[0].y = z[6] * 0.45; z[1] = Vector3(z[1].x * 0.45, absf(z[1].y) * 0.30, z[1].z * 0.45) if absf(z[1].y) > 0.5 else Vector3.ZERO; z[3] *= 0.4 if z[1] != Vector3.ZERO else 0.0
 		var k: float = z[6] * clampf((z[5] - z[4]) * 4.0, 0.0, 1.0); shards[w] = z; w += 1
-		if z.size() > 8: planks.set_instance_transform(wood, Transform3D(Basis(z[2], z[7]) * Basis.from_scale(Vector3(k * 0.62, k * 0.55, k * 6.0)), z[0])); wood += 1
-		else: rubble.set_instance_transform(w - 1 - wood, Transform3D(Basis(z[2], z[7]).scaled(Vector3(k, k * 0.8, k * 1.15)), z[0]))
+		if z.size() > 8: planks.set_instance_transform(wood, Transform3D(Basis(z[2], z[7]) * Basis.from_scale(Vector3(k * 0.62, k * 0.55, k * 6.0)), Land.on(z[0]))); wood += 1
+		else: rubble.set_instance_transform(w - 1 - wood, Transform3D(Basis(z[2], z[7]).scaled(Vector3(k, k * 0.8, k * 1.15)), Land.on(z[0])))
 	shards.resize(w); rubble.visible_instance_count = w - wood; planks.visible_instance_count = wood
 func _rock() -> void: # a block with its corners knocked off
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(-1); var v: Array[Vector3] = [Vector3(1, 0.1, 0.1), Vector3(-0.9, 0.2, -0.1), Vector3(0.1, 0.95, -0.1), Vector3(-0.1, -0.8, 0.2), Vector3(0.2, 0.1, 1.05), Vector3(-0.2, -0.1, -0.9)]
@@ -136,7 +137,7 @@ func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:
 const EL := [Color(0.08, 0.50, 1.0), Color(1.0, 0.62, 0.06), Color(1.0, 0.24, 0.03), Color(0.48, 0.12, 1.0)]
 var segs: Array = []                         # short bright lines: [a, b, width, colour, age, life]
 func seg(a: Vector3, b: Vector3, w: float, c: Color, life: float, shape := 3.0) -> void:
-	if segs.size() < 310: segs.append([a, b, w, c, 0.0, life, shape])
+	if segs.size() < 310: segs.append([Land.on(a), Land.on(b), w, c, 0.0, life, shape])
 ## A leaping arc: a thin white thread bent at every scale, a soft blue light round it, and forks that die in the air.
 func lightning(a: Vector3, b: Vector3) -> void:
 	var line: Array[Vector3] = [a, b]; var far := a.distance_to(b); var wild := 0.17 * far; var blue := Color(0.22, 0.42, 1.0, 1.0)
@@ -405,7 +406,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	if nl > 0: lit.buffer = buf_lit
 	var k := mini(s.proj.size(), 128)
 	for i in k:
-		var p: Dictionary = s.proj[i]; var u := clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var f := func(t: float) -> Vector3: var L := Vector2(p.x1 - p.x0, p.d1 - p.d0).length(); return Vector3(lerpf(p.x0, p.x1, t), lerpf(0.78, p.h1, t) + 4.0 * t * (1.0 - t) * L * 0.10, -lerpf(p.d0, p.d1, t))
+		var p: Dictionary = s.proj[i]; var u := clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var lo := Land.up(p.x0, -p.d0); var hi := Land.up(p.x1, -p.d1); var f := func(t: float) -> Vector3: var L := Vector2(p.x1 - p.x0, p.d1 - p.d0).length(); return Vector3(lerpf(p.x0, p.x1, t), lerpf(0.78 + lo, p.h1 + hi, t) + 4.0 * t * (1.0 - t) * L * 0.10, -lerpf(p.d0, p.d1, t))
 		var a: Vector3 = f.call(u); var v: Vector3 = (f.call(u + 0.02) - f.call(u - 0.02)).normalized(); var bs := Basis.looking_at(v); ar.set_instance_transform(i, Transform3D(bs, a)); var side := v.cross(cam.global_position - a).normalized(); var ln := minf(1.3, u * p.dur * 13.0)
 		var el: int = p.get("el", -1); tr.set_instance_transform(i, Transform3D(Basis(side * (0.05 if el < 0 else 0.20), v * ln, side.cross(v)), a - v * ln * 0.5)); tr.set_instance_color(i, Color(0.72, 0.86, 1.0, 0.42) if el < 0 else Color(EL[el], 0.9)); tr.set_instance_custom_data(i, Color(3.0, 0.6, 0, 0))
 	var n := k; var na := k
@@ -419,7 +420,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if u >= 1.0: dust(g[0], 1, 0.9); spark(g[0], Vector3(0, 1.0, 0), 1, Color(1.0, 0.86, 0.62)); continue
 		falls[w] = g; w += 1
 		if u < 0.0 or na >= 280: continue
-		var v: Vector3 = g[1]; var tip: Vector3 = g[0] - v * 6.5 * (1.0 - u); ar.set_instance_transform(na, Transform3D(Basis.looking_at(v).scaled(Vector3.ONE * 2.1), tip)); na += 1
+		var v: Vector3 = g[1]; var tip: Vector3 = Land.on(g[0]) - v * 6.5 * (1.0 - u); ar.set_instance_transform(na, Transform3D(Basis.looking_at(v).scaled(Vector3.ONE * 2.1), tip)); na += 1
 		if n < 320: _line(n, tip - v * 1.9, tip - v * 0.6, 0.075, Color(0.92, 0.93, 1.0, 0.55)); n += 1
 	falls.resize(w); ar.visible_instance_count = na; w = 0
 	for g: Array in segs:

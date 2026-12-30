@@ -1,9 +1,11 @@
 // INSTANCE_CUSTOM.x = shape: 0 soft puff, 1 spark, 2 ring, 3 streak, 4 arc, 10 fireball, 11 flame, 12 smoke (moving pictures), 20 and up: stills of the sheet made by tools/pipeline/fxart.py ; y = additive amount ; w = how far the picture has played. Colour is not multiplied here: the web renderer blends after tone and gamma.
+#include "res://shaders/land.gdshaderinc"
+uniform float hug = 1.0; // these stand on the ground, whatever its height; lines are given their true height already
 uniform float calm = 0.0; // setting "less flashing": light that adds up is dimmed, dust stays
 uniform sampler2D sheet : source_color, filter_linear, repeat_disable;
 vec4 cell(vec2 uv, vec2 at, float size, float i) { return texture(sheet, (at + (vec2(mod(i, 8.0), floor(i / 8.0)) + clamp(uv, 0.02, 0.98)) * size) / vec2(2048.0, 2560.0)); }
 varying flat vec4 cu; varying vec4 co;
-void vertex() { cu = INSTANCE_CUSTOM; co = COLOR; }
+void vertex() { cu = INSTANCE_CUSTOM; co = COLOR; bool flat_ = abs(MODEL_MATRIX[0].y) + abs(MODEL_MATRIX[1].y) < 0.001; if (flat_ && hug > 0.5) { LAND_LAY(0.10); } else VERTEX.y += hug * land_up(MODEL_MATRIX[3].xz); }
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0; float r = length(p); float a; vec3 col = co.rgb;
 	if (cu.x > 9.5) {

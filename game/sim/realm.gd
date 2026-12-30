@@ -82,9 +82,12 @@ func _lurk() -> void:
 		for i: int in q.m: veil[i] = int(hid)
 func _might(i: int) -> float: return float(K[kind[i]].dmg) * (float(R.lurk.edge) if squad[i] >= 0 and float(squads[squad[i]].get("amb", 0.0)) > 0.0 else 1.0)
 var cart := {}; var cart_t := 0.0; var carts := 0
+var lie: Land; const RISE := 0.5 ## the heights of the hero story, or null; from this much higher on a place commands another
+var aim_x := PackedFloat32Array(); var aim_d := PackedFloat32Array(); var via_x := PackedFloat32Array(); var via_d := PackedFloat32Array(); var via_t := PackedInt32Array() ## the way round cliffs: where each man is going, his next turning, and when he looks again
 var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a river {half, fords: [x...], wide} lies across the middle and is crossed only where it is shallow
 func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_ := 1) -> void:
-	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {})
+	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {}); lie = Land.of(land_)
+	if lie: M = {"sites": lie.sites, "bush": lie.bush}
 	K.append(conf.kinds.peasant); rim = HALF; even = true; gate_infinite = true
 	for k in Kind.size():
 		var row := PackedFloat32Array(); row.resize(Kind.size()); row.fill(1.0); var o: Dictionary = R.beats.get(kind_name(k), {})
@@ -95,6 +98,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "fort": 0.0, "cd": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	bush = M.get("bush", R.bush); ran.resize(MAXU)
+	aim_x.resize(MAXU); aim_d.resize(MAXU); via_x.resize(MAXU); via_d.resize(MAXU); via_t.resize(MAXU)
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
@@ -291,6 +295,7 @@ func apply(c: Array) -> void: ## a recorded order
 # ---------------------------------------------------------------- blows
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
 	if by >= 0: var s := 1 - int(foe[i]); dmg *= (1.0 + gift(s, "edge")) * beats[by][kind[i]] * (float(R.marks.tower_dmg) if by == Kind.ARCHER and has(s, "tower") else 1.0) * (float(R.marks.foundry_dmg) if by == Kind.CATAPULT and has(s, "foundry") else 1.0) * (float(R.lead.edge) if led(s, Vector2(fx, fd)) else 1.0); dmg *= float(R.lead.ward) if led(1 - s, Vector2(x[i], d[i])) else 1.0
+	if by >= 0 and lie: var up := above(fx, fd, x[i], d[i]); if up != 0: dmg *= float(R.high.edge) if up > 0 else float(R.high.under)
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
 	if was and not alive[i]:
 		var own := int(foe[i]); side[own].lost += 1
@@ -427,8 +432,9 @@ func _shallow(px_: float) -> float: ## the ford this place lies in, or INF
 	for f: float in river.fords: if absf(px_ - f) < float(river.wide): return f
 	return INF
 func _bank(pd_: float) -> int: var o := pd_ - LONG * 0.5; return 0 if absf(o) < float(river.half) else (1 if o > 0.0 else -1) ## near side -1, far side 1, in the water 0
-func parted(a: Vector2, b: Vector2) -> bool: return not river.is_empty() and _bank(a.y) * _bank(b.y) < 0 ## on opposite banks
+func parted(a: Vector2, b: Vector2) -> bool: return lie.apart(a, b) if lie else not river.is_empty() and _bank(a.y) * _bank(b.y) < 0 ## on opposite banks
 func dry(p: Vector2, s: int) -> Vector2: ## nobody can be told to stand in deep water: he stops on his own bank
+	if lie: return lie.open(p)
 	if river.is_empty() or _bank(p.y) != 0 or _shallow(p.x) != INF: return p
 	return Vector2(p.x, LONG * 0.5 + (float(river.half) + 0.15) * (-1.0 if s == 0 else 1.0))
 func _way(p: Vector2, to: Vector2) -> Vector2: ## the next place to walk to when the river lies between: down to the nearest ford, then straight over
@@ -441,7 +447,26 @@ func _way(p: Vector2, to: Vector2) -> Vector2: ## the next place to walk to when
 	var lane := clampf(p.x, f - w * 0.72, f + w * 0.72)
 	if absf(p.x - f) < w * 0.8: return to if b == 0 else Vector2(lane, LONG * 0.5 + over * b)
 	return Vector2(lane, LONG * 0.5 + over * (a if a != 0 else (1 if p.y > LONG * 0.5 else -1)))
+func above(ax: float, ad: float, bx: float, bd: float) -> int: ## 1 when the first place commands the second, -1 when it lies below it
+	if not lie: return 0
+	var v := lie.at(ax, ad) - lie.at(bx, bd); return 1 if v > RISE else (-1 if v < -RISE else 0)
+func _turning(i: int, to: Vector2) -> Vector2: ## each man keeps his next turning and looks again now and then
+	var p := Vector2(x[i], d[i]); var had := Vector2(aim_x[i], aim_d[i]); var v := Vector2(via_x[i], via_d[i])
+	if tick < via_t[i] and had.distance_squared_to(to) < 0.36: if v == had: return to
+	if tick >= via_t[i] or had.distance_squared_to(to) >= 0.36 or p.distance_squared_to(v) < 0.05:
+		v = lie.way(p, to); aim_x[i] = to.x; aim_d[i] = to.y; if v == to: v = Vector2(aim_x[i], aim_d[i])
+		via_x[i] = v.x; via_d[i] = v.y; via_t[i] = tick + 26 + i % 11
+	return v
+func _cliffs() -> void: ## nobody is pushed through rock: he slides along it, or stays where he was
+	for i in n:
+		if not alive[i] or not lie.closed(x[i], d[i]) or _flies(i): continue
+		if not lie.closed(x[i], pd[i]): d[i] = pd[i]
+		elif not lie.closed(px[i], d[i]): x[i] = px[i]
+		elif not lie.closed(px[i], pd[i]): x[i] = px[i]; d[i] = pd[i]
+		else: var p := lie.open(Vector2(x[i], d[i])); x[i] = move_toward(x[i], p.x, 0.12); d[i] = move_toward(d[i], p.y, 0.12)
+func _flies(_i: int) -> bool: return false
 func _shore() -> void: ## whoever is pushed into deep water is back on the bank or in the shallows at once
+	if lie: _cliffs(); return
 	if river.is_empty(): return
 	for i in n:
 		if not alive[i] or _bank(d[i]) != 0 or _shallow(x[i]) != INF: continue
@@ -450,10 +475,11 @@ func _shore() -> void: ## whoever is pushed into deep water is back on the bank 
 		if side_ < up: x[i] = f0 + signf(x[i] - f0) * (float(river.wide) - 0.01)
 		else: d[i] = LONG * 0.5 + signf(d[i] - LONG * 0.5) * (float(river.half) + 0.01) if d[i] != LONG * 0.5 else LONG * 0.5 - float(river.half) - 0.01
 func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, round the keeps; false when he stands on it
-	to = _way(Vector2(x[i], d[i]), to)
+	to = _turning(i, to) if lie else _way(Vector2(x[i], d[i]), to)
 	var dx := to.x - x[i]; var dd := to.y - d[i]; var l := sqrt(dx * dx + dd * dd)
 	if l < (0.09 if st[i] == St.MOVE else 0.30): return false
 	var v: float = float(K[kind[i]].speed) * k * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0) * (0.96 + 0.08 * float(i % 7) / 6.0); if kind[i] == Kind.LANCER and ran[i] > float(R.ride.from) * 0.5: v *= float(R.ride.swift)
+	if lie and lie.river and lie.at(x[i], d[i]) < -0.30: v *= 0.68 # wading
 	var m := minf(v * DT, l); ran[i] += m; var vx := dx / l; var vd := dd / l
 	for s in 2:
 		var at := keep_at(s); var ax := x[i] + vx * 0.3 - at.x; var ad := d[i] + vd * 0.3 - at.y
@@ -486,6 +512,7 @@ func _soldier(i: int, q: Dictionary) -> void:
 	tgt[i] = t
 	if t >= 0 and q.rush <= 0.0:
 		var l := here.distance_to(Vector2(x[t], d[t])); var near := reach + float(K[kind[t]].radius) + 0.05
+		if shoots and lie: near += float(R.high.reach) * above(here.x, here.y, x[t], d[t])
 		if l < near:
 			_face(i, t, 9.0)
 			if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(P.period) * (0.95 + 0.1 * rnd())
@@ -578,7 +605,7 @@ func _ends() -> void:
 func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out, cart, cart_t])
 # ---------------------------------------------------------------- snapshot
 func freeze() -> String:
-	var v := Battle._vars(self, ["cfg", "K", "R", "events", "notes", "beats", "walls", "brain"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "sum": JSON.stringify(R).md5_text(), "sim": v, "brain": Battle._vars(brain, [])}).compress(FileAccess.COMPRESSION_DEFLATE))
+	var v := Battle._vars(self, ["cfg", "K", "R", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "sum": JSON.stringify(R).md5_text(), "sim": v, "brain": Battle._vars(brain, [])}).compress(FileAccess.COMPRESSION_DEFLATE))
 static func thaw(text: String, conf: Dictionary) -> Realm:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or o.get("sum") != JSON.stringify(conf).md5_text(): return null

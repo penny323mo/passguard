@@ -39,6 +39,16 @@ pointing/emulate_touch_from_mouse=true
 [physics]
 common/physics_ticks_per_second=60
 
+[shader_globals]
+land_map={
+"type": "sampler2D",
+"value": ""
+}
+land_on={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"

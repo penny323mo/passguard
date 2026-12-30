@@ -82,10 +82,22 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		if h.f.pick >= 0 and h.over(h.f.finger) == "":
 			var g := h.f._target(h.f.finger); var a := h.spot(t.x[t.me], t.d[t.me], 0.2); var b := h.spot(g.x, g.y); if a.distance_to(b) < 30.0: return
 			for i in 10: var u := fposmod(i / 10.0 + h.t * 0.5, 1.0); Ui.disc(self, a.lerp(b, u), 8.0 * h.k, Color(1.0, 0.80, 0.40, minf(1.0, minf(u, 1.0 - u) * 6.0)))
+	static var charts := {}
+	static func _chart(l: Land) -> Texture2D: ## heights pale, cliffs dark, water blue
+		if charts.has(l.name_): return charts[l.name_]
+		var m := Image.create(l.nx, l.nd, false, Image.FORMAT_RGBA8); var snow := l.name_ in BattleEnv.WINTERS
+		for j in l.nd:
+			for i in l.nx:
+				var o := j * l.nx + i; var v := l.h[o]; var c := Color(0.20, 0.27, 0.17).lerp(Color(0.62, 0.60, 0.40), clampf(v / 1.25, 0.0, 1.0)) if not snow else Color(0.34, 0.40, 0.46).lerp(Color(0.86, 0.90, 0.94), clampf(v / 1.25, 0.0, 1.0))
+				if l.shut[o]: c = Color(0.10, 0.10, 0.09) if l.tall[o] < 0.05 else Color(0.10, 0.20, 0.10)
+				elif v < -0.30: c = Color(0.22, 0.42, 0.56)
+				m.set_pixel(i, l.nd - 1 - j, c)
+		charts[l.name_] = ImageTexture.create_from_image(m); return charts[l.name_]
 	func _plan(t: Tale) -> void: ## the whole field in small: who holds what, where the men are, and what the eye sees of it
 		var q := h.map_(); var u := h.k; var us := Color("6fb4ff"); var them := Color("ff6a4a")
 		var on := func(x: float, d: float) -> Vector2: return Vector2(q.position.x + q.size.x * (0.5 + x / Realm.HALF * 0.46), q.end.y - q.size.y * (0.03 + 0.94 * d / Realm.LONG))
 		draw_rect(q, Color(0.05, 0.08, 0.07, 0.72)); draw_rect(q, Color(Ui.GOLD, 0.55), false, 3.0 * u)
+		if t.lie: draw_texture_rect(_chart(t.lie), q, false)
 		if t.land == "ford": draw_rect(Rect2(q.position.x, on.call(0.0, 14.5).y, q.size.x, 10.0 * u), Color(0.25, 0.45, 0.60, 0.7))
 		for z: Dictionary in t.sites: var c: Vector2 = on.call(z.x, z.d); draw_arc(c, 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
 		for s in 2: # the two keeps, and how much of them stands

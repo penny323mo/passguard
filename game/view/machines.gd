@@ -7,7 +7,7 @@ const GRAVITY := 16.0                        ## cells per second squared, the sa
 ## Position of a flying stone, t seconds after release: level speed is constant and only gravity bends the path.
 static func path(p: Dictionary, t: float) -> Vector3:
 	var h0 := PIVOT.y + 0.88 * sin(RELEASE) + 0.075 * cos(RELEASE); var vy: float = (0.09 - h0) / p.dur + 0.5 * GRAVITY * p.dur; var u: float = t / p.dur
-	return Vector3(lerpf(p.x0, p.x1, u), h0 + vy * t - 0.5 * GRAVITY * t * t, -lerpf(p.d0, p.d1, u))
+	return Vector3(lerpf(p.x0, p.x1, u), lerpf(Land.up(p.x0, -p.d0), Land.up(p.x1, -p.d1), u) + h0 + vy * t - 0.5 * GRAVITY * t * t, -lerpf(p.d0, p.d1, u))
 var pool: Array = []; var stones: Array = []; var parts: Dictionary; var mats := {}; var marks: Array = []; var live: Array = []; var column: MeshInstance3D; var built: Array = [[], [], []]; var ghost: Node3D; var spot: MeshInstance3D; var shaken := {}
 func _init() -> void:
 	var g: Node = load("res://assets/env/catapult.glb").instantiate()
@@ -80,7 +80,8 @@ func _machine() -> Dictionary:
 	for n in ["arm_wood", "arm_iron", "arm_rope"]: _part(arm, n)
 	return {"root": r, "arm": arm, "stone": _part(arm, "arm_stone")}
 func mark(shape: int, c: Color) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2, 2); m.mesh = p; var s := ShaderMaterial.new(); s.shader = load("res://shaders/mark.gdshader"); s.set_shader_parameter("shape", shape); s.set_shader_parameter("col", c); s.render_priority = -1; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
+	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2, 2); m.mesh = p; if Land.now: p.subdivide_width = 23; p.subdivide_depth = 23
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/mark.gdshader"); s.set_shader_parameter("shape", shape); s.set_shader_parameter("col", c); s.render_priority = -1; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
 func _put(shape: int, c: Color, x: float, d: float, sz: float, yaw: float, life: float, arc := 110.0) -> void:
 	var m: MeshInstance3D = null
 	for q: Array in marks: if q[1] == shape and not q[0].visible: m = q[0]
@@ -133,7 +134,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		p.arm.rotation.x = a; p.stone.visible = not (st == Sim.St.ATTACK and t >= 0.65) and st != Sim.St.DEAD; p.root.visible = true; var lift := 0.0
 		if st == Sim.St.LIFT: lift = 0.38 * minf(1.0, t * 9.0)
 		var fall := clampf(t / 0.5, 0.0, 1.0) if st == Sim.St.DEAD else 0.0
-		p.root.position = Vector3(lerpf(s.px[i], s.x[i], alpha), lift - fall * 0.10 - maxf(0.0, t - 1.6) * 0.4 * float(st == Sim.St.DEAD), -lerpf(s.pd[i], s.d[i], alpha)); p.root.rotation = Vector3(0, lerp_angle(s.pyaw[i], s.yaw[i], alpha), fall * 0.28)
+		p.root.position = Vector3(lerpf(s.px[i], s.x[i], alpha), lift - fall * 0.10 - maxf(0.0, t - 1.6) * 0.4 * float(st == Sim.St.DEAD), -lerpf(s.pd[i], s.d[i], alpha)); p.root.position = Land.on(p.root.position); p.root.rotation = Vector3(0, lerp_angle(s.pyaw[i], s.yaw[i], alpha), fall * 0.28)
 	for q in range(n, pool.size()): pool[q].root.visible = false
 	while stones.size() < s.stones.size() * 2: var m := MeshInstance3D.new(); m.mesh = parts.arm_stone; m.material_override = mats.stone; add_child(m); stones.append(m); stones.append(mark(1, Color(1.0, 0.62, 0.22, 0.75)))
 	for q in stones.size() / 2:

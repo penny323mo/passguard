@@ -282,7 +282,7 @@
   {
    "id": "H1",
    "hero": "huo",
-   "land": "vale",
+   "land": "rift",
    "sky": "day",
    "goal": {
     "type": "keep"
@@ -319,7 +319,7 @@
   {
    "id": "H2",
    "hero": "huo",
-   "land": "vale",
+   "land": "mesa",
    "sky": "dusk",
    "goal": {
     "type": "duel",
@@ -352,7 +352,7 @@
   {
    "id": "H3",
    "hero": "huo",
-   "land": "ford",
+   "land": "rift",
    "sky": "night",
    "goal": {
     "type": "last",
@@ -392,7 +392,7 @@
   {
    "id": "H4",
    "hero": "huo",
-   "land": "vale",
+   "land": "mesa",
    "sky": "mist",
    "goal": {
     "type": "keep"
@@ -402,7 +402,7 @@
    "hard": 2,
    "might": 0.95,
    "lord": "fire",
-   "keep": 0.75,
+   "keep": 0.65,
    "in": [
     [
      "huo",
@@ -423,9 +423,9 @@
    ]
   },
   {
-   "id": "X1",
+   "id": "X1", "rings": [0, 2, 4],
    "hero": "su",
-   "land": "ford",
+   "land": "rift",
    "sky": "day",
    "goal": {
     "type": "hold",
@@ -462,7 +462,7 @@
   {
    "id": "X2",
    "hero": "su",
-   "land": "ford",
+   "land": "rift",
    "sky": "rain",
    "goal": {
     "type": "duel",
@@ -498,7 +498,7 @@
   {
    "id": "X3",
    "hero": "su",
-   "land": "snow",
+   "land": "crag",
    "sky": "dusk",
    "goal": {
     "type": "last",
@@ -539,7 +539,7 @@
   {
    "id": "X4",
    "hero": "su",
-   "land": "ford",
+   "land": "mesa",
    "sky": "night",
    "goal": {
     "type": "keep"
@@ -549,7 +549,7 @@
    "hard": 3,
    "might": 1.05,
    "lord": "frost",
-   "keep": 0.75,
+   "keep": 0.5,
    "in": [
     [
      "frost",
@@ -572,7 +572,7 @@
   {
    "id": "Y1",
    "hero": "yue",
-   "land": "snow",
+   "land": "crag",
    "sky": "day",
    "goal": {
     "type": "duel",
@@ -608,7 +608,7 @@
   {
    "id": "Y2",
    "hero": "yue",
-   "land": "snow",
+   "land": "crag",
    "sky": "mist",
    "goal": {
     "type": "hold",
@@ -648,7 +648,7 @@
   {
    "id": "Y3",
    "hero": "yue",
-   "land": "vale",
+   "land": "mesa",
    "sky": "rain",
    "goal": {
     "type": "last",
@@ -689,7 +689,7 @@
   {
    "id": "Y4",
    "hero": "yue",
-   "land": "snow",
+   "land": "crag",
    "sky": "dusk",
    "goal": {
     "type": "keep"
@@ -724,7 +724,7 @@
    "more": [
     "light"
    ],
-   "keep": 0.6
+   "keep": 0.45
   }
  ]
 }

@@ -21,6 +21,19 @@ func run() -> void:
 	for k: String in T.perks: if not tx.has("t_p_" + k) or not tx.has("t_p_%s_d" % k) or Ui.art(TaleHud.PERK_PICS[k]) == null: lost.append(k)
 	ok("REQ-244-all-words-and-pictures", lost.is_empty(), str(lost))
 	var r := Tale.new(c, T, "H1", 3); var at0 := r.at_me(); r.go(Vector2(2.0, 8.0)); steps(r, 5.0); ok("REQ-245-walks-where-told", r.at_me().distance_to(Vector2(2.0, 8.0)) < 0.6, "%s to %s" % [at0, r.at_me()])
+	for k: String in ["rift", "mesa", "crag"]: # REQ-251: every place can be reached, and from both keeps alike
+		var l := Land.of(k); var bad := []
+		for z: Array in l.sites.map(func(o: Dictionary) -> Array: return [o.x, o.d]) + l.perch:
+			var a := l.grid.get_id_path(l._cell(Vector2(0, 3)), l._free(l._cell(Vector2(z[0], z[1])))).size(); var b := l.grid.get_id_path(l._cell(Vector2(0, 25)), l._free(l._cell(Vector2(-z[0], 28.0 - z[1])))).size()
+			if a < 5 or absi(a - b) > 3: bad.append([z, a, b])
+		ok("REQ-251-%s-fair" % k, bad.is_empty() and l.perch.size() >= 4 and l.h[0] > 0.0, str(bad)); ok("REQ-251-%s-heights" % k, l.perch.all(func(z: Array) -> bool: return l.at(z[0], z[1]) > 1.0))
+	ok("REQ-251-no-flat-chapter", T.wars.all(func(w: Dictionary) -> bool: return Land.of(w.land) != null))
+	var u := Tale.new(c, T, "H1", 3); u.wave_t = 1e9; u.x[u.me] = -2.45; u.d[u.me] = 5.0; u.go(Vector2(-2.45, 9.3)); var through := false
+	for q in 60 * 14: u.step(); through = through or u.lie.closed(u.x[u.me], u.d[u.me])
+	ok("REQ-252-walks-round-the-cliff", u.at_me().distance_to(Vector2(-2.45, 9.3)) < 0.7 and not through, str(u.at_me()))
+	var low := foe_at(u, Sim.Kind.GUARD, Vector2(-4.9, 9.0)); var v0: int = u.squads[low].m[0]; var hits := []
+	for from: Vector2 in [Vector2(-2.45, 9.3), Vector2(-4.9, 7.5)]: u.hp[v0] = 500.0; u.hurt(v0, 10.0, from.x, from.y, Sim.Kind.LIGHT); hits.append(500.0 - u.hp[v0])
+	ok("REQ-253-high-ground-hits-harder", hits[0] > hits[1] and u.above(-2.45, 9.3, -4.9, 9.0) == 1 and u.above(-4.9, 9.0, -2.45, 9.3) == -1 and u.above(-4.9, 9.0, -4.9, 7.5) == 0, str(hits))
 	ok("REQ-246-locked-until-level", r.why_not(1) == "level" and r.why_not(0) == ""); r.gain(60.0); ok("REQ-246-level-unlocks", r.level == 2 and r.why_not(1) == "")
 	ok("REQ-246-talent-stops-the-war", r.offer.size() == 3); var tk := r.tick; r.step(); ok("REQ-246-waits", r.tick == tk); var had := r.offer[0] as String; r.take(0); r.step(); ok("REQ-246-goes-on", r.tick == tk + 1 and had in r.perks)
 	for h: String in T.heroes: # every skill of every commander does what it says

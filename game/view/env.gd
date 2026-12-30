@@ -26,7 +26,7 @@ func _init(kind := "forest") -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn))
-	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(90, 80) if kind in REALMS else Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -10 if kind in REALMS else -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", (0.35 if kind == "fort" else 1.0) if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS or kind in WINTERS or kind == "bridge" else 0.3); field.set_shader_parameter("stream", 1.0 if kind == "ford" else 2.0 if kind == "bridge" else 0.0); field.set_shader_parameter("winter", 1.0 if kind in WINTERS else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(90, 80) if kind in REALMS else Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -10 if kind in REALMS else -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", (0.35 if kind == "fort" else 1.0) if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS or kind in WINTERS or kind == "bridge" else 0.3); field.set_shader_parameter("stream", 1.0 if kind in ["ford", "rift"] else 2.0 if kind == "bridge" else 0.0); field.set_shader_parameter("skew", 0.45 if kind == "rift" else 0.0); field.set_shader_parameter("winter", 1.0 if kind in WINTERS else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 	g.add_to_group("ground"); ground_plane = g; _grid()
 	for part: Array in ([] if kind in REALMS else [["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
 		var n0 := get_child_count(); part[1].call()
@@ -46,9 +46,9 @@ func sides(on: bool) -> void:
 	for n in gatehouse: n.visible = on
 	gate_new()
 static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
-const WINTERS: Array[String] = ["snow", "pine"] ## where snow lies and falls, whatever the hour
+const WINTERS: Array[String] = ["snow", "pine", "crag"] ## where snow lies and falls, whatever the hour
 static func fit(where: String, n: String) -> String: return "blaze" if where == "ruin" else "eve" if where == "fort" and n == "dusk" else "day" if n == "rain" and where in WINTERS else n # it does not rain on snow
-const REALMS: Array[String] = ["vale", "ford", "snow"] ## the fields of the strategy mode
+const REALMS: Array[String] = ["vale", "ford", "snow", "rift", "mesa", "crag"] ## the fields of the strategy mode, and the three of the hero story
 const VALE := {false: Vector3(0, 34.3, 15.2), true: Vector3(0, 29.75, 11.35)} ## the strategy mode sees the whole valley: upright screens, screens on their side
 func _place_vale(cam: Camera3D, vs: Vector2) -> void:
 	var on := turned(vs); cam.fov = 38.0; cam.position = VALE[on]; cam.rotation = Vector3(deg_to_rad(-52.0), 0, 0); cam.near = 8.0; sun.directional_shadow_max_distance = 62.0; sun.directional_shadow_fade_start = 0.97
@@ -71,6 +71,23 @@ func place(cam: Camera3D, vs: Vector2) -> void:
 	var last := (Vector3(0, 0, -19.0) - cam.position).dot(fwd); cam.near = cam.position.y * 0.5; sun.directional_shadow_max_distance = last + 1.0; sun.directional_shadow_fade_start = 0.97; air.fog_depth_begin = (Vector3(0, 0, -3.0) - cam.position).length(); air.fog_depth_end = (Vector3(0, 0, -20.0) - cam.position).length()
 	if attack: var turn := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -FIELD)); cam.transform = turn * cam.transform
 	set_wide(asp > PHONE_ASPECT); _show()
+## A field with heights: the painted picture is thrown on a ground that really rises and falls, so that men climb, and stand hidden behind a height or a tree. Seen from where it was painted it looks the same.
+var hills: MeshInstance3D
+static var chart: ImageTexture
+func lie_down(l: Land) -> void:
+	RenderingServer.global_shader_parameter_set("land_on", 1.0 if l else 0.0)
+	if hills: hills.visible = l != null
+	ground_plane.position.y = -0.62 if l else 0.0
+	if not l: return
+	chart = ImageTexture.create_from_image(Image.create_from_data(l.nx, l.nd, false, Image.FORMAT_R8, l.raw)); RenderingServer.global_shader_parameter_set("land_map", chart)
+	if hills: return
+	var v := PackedVector3Array(); var up := PackedVector3Array(); var ix := PackedInt32Array(); v.resize(l.nx * l.nd); up.resize(v.size()); up.fill(Vector3.UP)
+	for j in l.nd:
+		for i in l.nx:
+			var o := j * l.nx + i; v[o] = Vector3(l.x0 + i * l.inch, l.h[o] + l.tall[o], -(l.d0 + j * l.inch))
+			if i < l.nx - 1 and j < l.nd - 1: ix.append_array([o, o + l.nx, o + 1, o + 1, o + l.nx, o + l.nx + 1])
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = up; a[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	hills = MeshInstance3D.new(); hills.mesh = m; hills.material_override = field; hills.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(hills)
 var field: ShaderMaterial; var shown := ""; var lit := {} ## lit: the picture of the field and the lens it was drawn through, for the soldiers standing on it
 ## The picture of the field that belongs to this side and this shape of screen.
 func _show() -> void:

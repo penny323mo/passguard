@@ -18,7 +18,7 @@ func _look(dt: float) -> void:
 	var cam: Camera3D = app.cam; var vs := _vs(); var hh := cam.near * tan(deg_to_rad(cam.fov) * 0.5); var hw := hh * vs.x / vs.y; var close := at != At.OVER and talk.is_empty()
 	zoom = lerpf(zoom, (NEAR if vs.x < vs.y else 1.9) if close else 1.0, minf(1.0, dt * 2.6)); var here := t.at_me(); var u := acc / Sim.DT
 	if t.alive_me(): here = Vector2(lerpf(t.px[t.me], t.x[t.me], u), lerpf(t.pd[t.me], t.d[t.me], u))
-	var p := cam.transform.affine_inverse() * Vector3(here.x, 0.4, -here.y); var c := Vector2(p.x, p.y) / maxf(0.1, -p.z) * cam.near + Vector2(0, 0.06 * hh / zoom); var room := 1.0 - 1.0 / zoom
+	var p := cam.transform.affine_inverse() * Vector3(here.x, 0.4 + Land.up(here.x, -here.y), -here.y); var c := Vector2(p.x, p.y) / maxf(0.1, -p.z) * cam.near + Vector2(0, 0.06 * hh / zoom); var room := 1.0 - 1.0 / zoom
 	mid = mid.lerp(c, minf(1.0, dt * 5.0)); var m := Vector2(clampf(mid.x, -hw * room, hw * room), clampf(mid.y, -hh * room, hh * room)); cam.set_frustum(2.0 * hh / zoom, m, cam.near, cam.far)
 func _exit_tree() -> void: super(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
 func _ring(c: Color, s: float) -> MeshInstance3D: var m: MeshInstance3D = app.machines.mark(4, c); m.reparent(self); m.scale = Vector3(s, 1, s); m.visible = false; return m
@@ -33,8 +33,12 @@ func _process(dt: float) -> void:
 	app.crowd.star = t.me; super(dt); _look(dt)
 	if at != At.PLAY: return
 	if leading and not t.hush: again -= dt; if again <= 0.0: again = 0.08; _walk(finger, false)
-	marked = maxf(0.0, marked - dt)
+	marked = maxf(0.0, marked - dt); _climb()
 	if t.war == "H1" and not Tale.won(app.save.body, "H1"): _learn()
+var climbed := false
+func _climb() -> void: ## the first time in a war that he stands on a height, a word on what it is worth
+	if climbed or not t.lie or not t.alive_me() or t.hush or hud.line_t > 0.0 or t.at_me().y < 5.5 or t.at_me().y > 22.5: return
+	if t.lie.at(t.at_me().x, t.at_me().y) > 0.95: climbed = true; hud.say(Tx.t("t_high"), 3.0)
 var lesson := 0
 func _learn() -> void: ## the first chapter teaches by doing: walk, strike, cast, retreat
 	if lesson > 2 or hud.line_t > 0.0 or t.hush: return

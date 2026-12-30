@@ -71,7 +71,7 @@ func over(p: Vector2) -> String:
 	if w.held < 0 and not w.horn and w.skill == "": for i in r.sites.size(): if r.sites[i].own == 0 and r.sites[i].fort <= 0.0 and plan(i).distance_to(p) < 72.0 * minf(k, 1.4): return "fort_%d" % i
 	return ""
 var streak := Streak.new()
-func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h, -d))
+func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h + Land.up(x, -d), -d))
 # ---- drawing
 func _process(dt: float) -> void:
 	wise_t -= dt; tip_t -= dt

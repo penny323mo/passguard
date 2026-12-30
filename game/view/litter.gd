@@ -8,12 +8,14 @@ const BURNT := Color(0.36, 0.31, 0.28); const TROD := Color(0.60, 0.52, 0.47); c
 var pools: Array[MultiMesh] = []; var held: Array = []; var next := PackedInt32Array(); var rng := RandomNumberGenerator.new(); var clock := 0.0; var tick := 0.0; var mat := ShaderMaterial.new(); var attack := false; var holes: Array[Vector2] = []; var gone := PackedInt32Array()
 func _init(arrow: Mesh) -> void:
 	rng.seed = 5; next.resize(ROOM.size()); gone.resize(Sim.MAXU); gone.fill(-1); mat.shader = load("res://shaders/stain.gdshader"); mat.render_priority = -2
-	var flat := PlaneMesh.new(); flat.size = Vector2.ONE; var solid := StandardMaterial3D.new(); solid.vertex_color_use_as_albedo = true; solid.vertex_color_is_srgb = true; solid.roughness = 0.62; solid.metallic_specular = 0.35; solid.cull_mode = BaseMaterial3D.CULL_DISABLED
+	flat = PlaneMesh.new(); flat.size = Vector2.ONE; var solid := StandardMaterial3D.new(); solid.vertex_color_use_as_albedo = true; solid.vertex_color_is_srgb = true; solid.roughness = 0.62; solid.metallic_specular = 0.35; solid.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var meshes := [flat, arrow, _shield(), _sword(), _spear(), _axe()]
 	for k in ROOM.size():
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = k == STAIN; m.mesh = meshes[k]; m.instance_count = ROOM[k]; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-8, -1, -31), Vector3(16, 4, 41)); pools.append(m)
 		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = mat if k == STAIN else solid; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k <= ARROW else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(n)
 	clear()
+var flat: PlaneMesh
+func bend(on: bool) -> void: flat.subdivide_width = 7 if on else 0; flat.subdivide_depth = 7 if on else 0
 func clear() -> void:
 	held.clear(); holes.clear(); next.fill(0); clock = 0.0; gone.fill(-1)
 	for k in ROOM.size(): held.append([]); pools[k].visible_instance_count = 0
@@ -33,6 +35,7 @@ func _show(k: int, j: int) -> void:
 	var z: Array = held[k][j]; var u := clampf((clock - float(z[2]) - LAST[k]) / GO, 0.0, 1.0); var t: Transform3D = z[0]; var c: Color = z[1]
 	if k == STAIN: c.a *= 1.0 - u
 	else: t.origin.y -= 0.30 * u * u; if u >= 1.0: t = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5, 0))
+	if k != STAIN: t.origin = Land.on(t.origin)
 	pools[k].set_instance_transform(j, t); pools[k].set_instance_color(j, c)
 func stain(p: Vector3, wide: float, c: Color, deep: float) -> void: _put(STAIN, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(wide, 1, wide)), Vector3(p.x, 0.012, p.z)), Color(c, deep))
 func shaft(p: Vector3, from: float) -> void: ## an arrow standing in the ground; from: 1 it came from the wall's side, -1 from the far side

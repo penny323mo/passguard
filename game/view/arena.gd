@@ -5,7 +5,7 @@ var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.
 var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstance3D] = []; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
-	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(_sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
+	app.get_viewport().disable_3d = false; Land.now = r.lie; app._scene(r.land); app.env.lie_down(r.lie); app.fx.bend(r.lie != null); app.litter.bend(r.lie != null); app._sides(false); app.env.weather(_sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
@@ -67,14 +67,14 @@ func _reeds() -> void: ## the high grass, standing
 		for q in int(75.0 * float(z[2]) * float(z[2])): var a := g.randf() * TAU; var l := float(z[2]) * sqrt(g.randf()); at_.append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.8, 1.15) * (1.0 - 0.25 * pow(l / float(z[2]), 3.0))), Vector3(float(z[0]) + cos(a) * l, 0, -float(z[1]) - sin(a) * l)))
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = st.commit(); m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
 	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
-	if r.land == "snow": s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
-func _exit_tree() -> void: app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
+	if r.land in BattleEnv.WINTERS: s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
+func _exit_tree() -> void: Land.now = null; app.env.lie_down(null); app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
 func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else ""
 func _hud() -> RealmHud: return RealmHud.new(self)
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
 func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
-	var n := Node3D.new(); add_child(n); n.position = Vector3(z.x, 0, -z.d); var g: Node = load("res://assets/env/spoil_flag.glb").instantiate()
+	var n := Node3D.new(); add_child(n); n.position = Land.on(Vector3(z.x, 0, -z.d)); var g: Node = load("res://assets/env/spoil_flag.glb").instantiate()
 	for m in g.find_children("*", "MeshInstance3D", true, false):
 		var c := MeshInstance3D.new(); c.mesh = m.mesh; var k := String(m.name).get_slice("_", 1); c.material_override = app.machines.mats[k]; n.add_child(c)
 		if k == "cloth": var own: ShaderMaterial = app.machines.mats[k].duplicate(); c.material_override = own; cloth[n] = own
@@ -186,7 +186,7 @@ func _note(e: Dictionary) -> void:
 ## A landmark rises beside its keep, out of the dust.
 const PLOT := {"tower": 0, "market": 0, "foundry": 1, "drill": 1}
 const BULK := {"tower": 0.70, "market": 0.84, "foundry": 0.80, "drill": 0.92} ## none stands higher than the keep it belongs to
-func _coat(stripes: float) -> ShaderMaterial: var c := ShaderMaterial.new(); c.shader = load("res://shaders/coat.gdshader"); c.set_shader_parameter("noise", app.env.noise); c.set_shader_parameter("stripes", stripes); c.set_shader_parameter("snow", 1.0 if r.land == "snow" else 0.0); return c
+func _coat(stripes: float) -> ShaderMaterial: var c := ShaderMaterial.new(); c.shader = load("res://shaders/coat.gdshader"); c.set_shader_parameter("noise", app.env.noise); c.set_shader_parameter("stripes", stripes); c.set_shader_parameter("snow", 1.0 if r.land in BattleEnv.WINTERS else 0.0); return c
 func _yard(n: Node3D) -> void: ## it does not rise with the walls: it is there from the first spadeful
 	var y := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2.3, 2.2); y.mesh = p; var m := ShaderMaterial.new(); m.shader = load("res://shaders/yard.gdshader"); m.set_shader_parameter("noise", app.env.noise); m.render_priority = -1; y.material_override = m; y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(y); y.position = n.position + Vector3(0.16 * signf(n.position.x), 0.012, 0)
 var prize := 0; var fresh := false ## what this war paid, and whether this foe was beaten for the first time
@@ -208,7 +208,7 @@ func _fort(i: int, z: Dictionary) -> void:
 		for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), z.own); n.add_child(c)
 		g.free(); forts[i] = n
 	(poles[i] as Node3D).position.x = z.x + (0.0 if z.fort <= 0.0 else 0.62) # the standard stands beside it
-	var t: Node3D = forts[i]; t.position = Vector3(z.x, -1.9 * (1.0 - z.fort), -z.d - 0.62)
+	var t: Node3D = forts[i]; t.position = Land.on(Vector3(z.x, -1.9 * (1.0 - z.fort), -z.d - 0.62))
 	if z.fort < 1.0 and randf() < 0.10: app.fx.chips(Vector3(z.x, 0.1, -z.d - 0.3), 1, 0.5)
 ## The merchant's wagon: drawn from the same model in every state, its horse stepping through twelve poses of a walk.
 var wagon: Node3D; var steps: Array[MeshInstance3D] = []; var wheels: Array[Node3D] = []; var gone := 0.0; var pool: MeshInstance3D; var canvas_: ShaderMaterial
@@ -242,7 +242,7 @@ func _stuff(k: String, s: int) -> Material:
 		"hide": m = StandardMaterial3D.new(); m.albedo_color = Color(0.150, 0.095, 0.062); m.roughness = 0.86
 		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
 		_: m = app.machines.mats[k]
-	if r.land == "snow" and k != "ember": m = m.duplicate(); m.next_pass = _coat(0.0)
+	if r.land in BattleEnv.WINTERS and k != "ember": m = m.duplicate(); m.next_pass = _coat(0.0)
 	stuffs[key] = m; return m
 var shields := 0
 func _end(won: bool) -> void:
@@ -281,7 +281,7 @@ func _burning(v: float) -> void:
 var ember := 0.0; var bowls := {}
 func _bowls(at_: Vector3) -> void: ## iron fire bowls on three legs
 	for x: float in [-1.45, 1.45]:
-		var c := CylinderMesh.new(); c.top_radius = 0.15; c.bottom_radius = 0.07; c.height = 0.11; c.radial_segments = 10; c.rings = 1; var b := MeshInstance3D.new(); b.mesh = c; b.material_override = app.machines.mats.iron; add_child(b); b.position = at_ + Vector3(x, 0.27, 0)
+		var c := CylinderMesh.new(); c.top_radius = 0.15; c.bottom_radius = 0.07; c.height = 0.11; c.radial_segments = 10; c.rings = 1; var b := MeshInstance3D.new(); b.mesh = c; b.material_override = app.machines.mats.iron; add_child(b); b.position = Land.on(at_) + Vector3(x, 0.27, 0)
 		for i in 3: var l := CylinderMesh.new(); l.top_radius = 0.014; l.bottom_radius = 0.014; l.height = 0.30; l.radial_segments = 4; l.rings = 1; var g := MeshInstance3D.new(); g.mesh = l; g.material_override = app.machines.mats.iron; b.add_child(g); var a := i * TAU / 3.0; g.position = Vector3(cos(a) * 0.12, -0.13, sin(a) * 0.12); g.rotation = Vector3(-sin(a) * 0.25, 0, cos(a) * 0.25)
 func _living(v: float) -> void:
 	if v <= 0.0: return

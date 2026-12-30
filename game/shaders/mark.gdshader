@@ -1,11 +1,12 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled, blend_premul_alpha;
+render_mode world_vertex_coords, unshaded, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled, blend_premul_alpha;
 // Ground warnings and targets, burnt into the stones rather than drawn on glass. shape: 0 fan, 1 where a stone will land, 2 column, 3 a cell in danger, 4 a place to be held (the ring fills with k). k = progress 0..1
+#include "res://shaders/land.gdshaderinc"
 uniform int shape = 0; uniform vec4 col : source_color = vec4(1.0, 0.25, 0.12, 1.0); uniform float k = 0.0; uniform float half_arc = 0.96; uniform float fade = 1.0; uniform float rim = 1.0;
 varying vec2 at;
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float grain(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+void vertex() { at = VERTEX.xz; LAND_LAY(0.08); }
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0; float r = length(p); float n = grain(at * 7.0 + 40.0); float n2 = grain(at * 17.0 - vec2(0.0, TIME * 1.6) + 90.0); float vein = smoothstep(0.16, 0.0, abs(n - 0.5)) * (0.45 + 0.9 * n2); // embers creep along cracks
 	float hot = 0.0; float dark = 0.0; // light given off, and stone blackened

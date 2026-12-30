@@ -1,4 +1,5 @@
 {
+  "high": {"_note": "heights of the hero story: a longer shot and harder blows downhill, weaker uphill", "reach": 0.8, "edge": 1.15, "under": 0.8},
  "_note": "Realm (RTS mode, PG-REQ-172+). Its own numbers, so tuning it never spoils the replays of the other modes.",
  "gate_hp": 5,
  "trial": {

@@ -86,7 +86,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 			if u >= 1.0: f.w = 0.0001
 			c *= f.w; n *= f.w; sc *= f.w; ox = f.x - s.x[i]; py = f.y; oz = f.z + s.d[i]; pitch = 2.6 * u; cp = cos(pitch); sp = sin(pitch)
 		b[o] = c; b[o+1] = -n * sp; b[o+2] = n * cp; b[o+3] = lerpf(s.px[i], s.x[i], alpha) + h2 * loose + ox
-		b[o+4] = 0.0; b[o+5] = sc * cp * low; b[o+6] = sc * sp * low; b[o+7] = py
+		b[o+4] = 0.0; b[o+5] = sc * cp * low; b[o+6] = sc * sp * low; b[o+7] = py + Land.up(b[o+3], -lerpf(s.pd[i], s.d[i], alpha))
 		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose + oz
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
 		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r + 4.0 * way; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])

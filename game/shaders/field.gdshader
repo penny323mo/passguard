@@ -3,7 +3,7 @@ render_mode fog_disabled, specular_disabled, ambient_light_disabled;
 // The field was drawn beforehand by a path tracer from the game's own viewpoint. Here it is thrown back on the ground from that viewpoint;
 // only the shade of moving things is worked out live. The second picture says how much of the light is left where the sun does not reach.
 #include "res://shaders/lamps.gdshaderinc"
-uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform float paved = 0.0; uniform float stream = 0.0; uniform float winter = 0.0; uniform float earth = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
+uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform float paved = 0.0; uniform float stream = 0.0; uniform float skew = 0.0; uniform float winter = 0.0; uniform float earth = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
 // the hour and the weather: colour of the sun and of the sky, how far clouds soften painted shade, wet ground, and mist (a = how thick at the far end)
 uniform vec3 sunny = vec3(1.0); uniform vec3 heaven = vec3(1.0); uniform float veil = 0.0; uniform float soak = 0.0; uniform vec4 haze = vec4(0.0); uniform float into = -1.0; uniform float soothe = 0.0; // the strategy mode: tufts far below must not read as black spots
 varying vec4 q; varying vec3 wp; varying vec3 sunlit; varying vec3 wn;
@@ -37,7 +37,7 @@ void fragment() {
 		l = mix(l, dot(l, vec3(0.3, 0.6, 0.1)) * vec3(0.84, 1.04, 1.06), s * 0.55);
 		float pier = 1.0 - smoothstep(0.0, 0.9, abs(mod(-wp.z - 6.55 + 2.3, 4.6) - 2.3)); float lap = 1.0 - smoothstep(0.0, 1.0, abs(abs(wp.x) - 4.3)); l += s * pier * lap * vec3(0.15, 0.17, 0.17) * smoothstep(0.46, 0.62, a2 * 0.7 + a1 * 0.3);
 	} else if (stream > 0.0) { // the painted river runs: light slides along it and breaks on the stones
-		float s = stream * (1.0 - smoothstep(0.68, 1.0, abs(wp.z + 14.0))) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
+		float s = stream * (1.0 - smoothstep(0.68, 1.0, abs(wp.z + 14.0 - skew * wp.x))) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
 		float a1 = texture(noise, vec2(wp.x * 0.16 - TIME * 0.045, wp.z * 0.62)).r, a2 = texture(noise, vec2(wp.x * 0.37 - TIME * 0.085, wp.z * 1.15 + 0.4)).r, slow = texture(noise, vec2(wp.x * 0.07 - TIME * 0.02, wp.z * 0.2)).r;
 		float crest = smoothstep(0.53, 0.66, a1 * 0.55 + a2 * 0.45); l = mix(l, l * vec3(0.85, 1.05, 1.10) + vec3(0.012, 0.022, 0.026) * smoothstep(0.35, 0.7, slow), s); l += s * crest * vec3(0.10, 0.125, 0.13);
 	}

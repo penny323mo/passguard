@@ -21,6 +21,7 @@ static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy m
 func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1) -> void:
 	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; tale = w; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.hero; H = t.heroes[who]
 	side[1].full = roundf(side[1].full * float(w.get("keep", 1.0))); side[1].hp = side[1].full; wave_t = float(t.wave.first)
+	if w.has("rings"): sites = (w.rings as Array).map(func(k: float) -> Dictionary: return sites[int(k)])
 	for z: Dictionary in sites:
 		var s := -1 if absf(z.d - LONG * 0.5) < 0.5 else (0 if z.d < LONG * 0.5 else 1)
 		if s >= 0: z.own = s; z.take = 1.0 if s == 0 else -1.0; z.fort = 1.0
@@ -134,8 +135,8 @@ func _send_waves() -> void:
 			if s == 1 and goal.type == "last" and waves % 2 == 1: l.append("lancer")
 			if s == 1: for k: String in tale.get("more", []): if waves % 2 == 1 or int(tale.hard) >= 3: l.append(k)
 			if waves >= 10 and waves % 2 == 0: l.append("catapult" if s == 0 else "guard") # nobody sits behind walls for ever
-			if s == 0 and goal.type == "keep" and waves >= 14: l.append("giant")
-			for k: String in l: if count(s) < int(T.wave.most) + (4 if s == 1 and goal.type == "last" else 0): var id := muster(s, kind_id(k)); squads[id].lane = waves % 2
+			var late: bool = s == 0 and goal.type == "keep" and waves >= 14; if late: l.append("giant"); if waves >= 20 and waves % 2 == 1: l.append("catapult")
+			for k: String in l: if count(s) < int(T.wave.most) + (4 if s == 1 and goal.type == "last" or late else 0): var id := muster(s, kind_id(k)); squads[id].lane = waves % 2
 	if tick % 60 != 7: return
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead or id == band or q.kind == Kind.GENERAL: continue
@@ -143,7 +144,12 @@ func _send_waves() -> void:
 		for j in sites.size():
 			var z: Dictionary = sites[j]; if z.own == q.side: continue
 			var v := Vector2(z.x, z.d).distance_to(home_) + (2.5 if j % 2 != int(q.get("lane", 0)) else 0.0); if v < best: best = v; to = Vector2(z.x, z.d)
+		if q.side == 0 and goal.type == "keep" and waves >= 14 and int(q.get("lane", 0)) == 0: to = keep_at(1) # late in the war half of ours make straight for the walls
+		if lie and q.kind == Kind.ARCHER and int(q.get("lane", 0)) == 1: # every other company of archers climbs the height that looks down on the ring
+			var v := 3.7; var ring_ := to
+			for h: Array in lie.perch: var p := Vector2(h[0], h[1]); if p.distance_to(ring_) < v: v = p.distance_to(ring_); to = p
 		_march_to(q, to)
+func _flies(i: int) -> bool: return i == me and not fly.is_empty()
 func _tend() -> void: ## the hero's own clock: skills, wounds, the way back
 	for i in 4: cool[i] = maxf(0.0, cool[i] - DT)
 	ward = maxf(0.0, ward - DT); gain(float(T.xp["wait"]) * DT)
@@ -202,11 +208,11 @@ func _soldier(i: int, q: Dictionary) -> void:
 	if walking:
 		if _go(i, want, k): return
 		walking = false
-	if t < 0: t = _nearest(i, maxf(reach, 2.4), 1, 9.0)
+	if t < 0: t = _nearest(i, maxf(reach, 2.4), 1, 9.0); if t >= 0 and reach < 2.5 and parted(here, Vector2(x[t], d[t])): t = -1
 	if t >= 0 and (lock < 0 and Vector2(x[t], d[t]).distance_to(want) > maxf(reach, 2.4) + 0.4): t = -1 # he holds the place he was given
 	tgt[i] = t
 	if t >= 0:
-		if here.distance_to(Vector2(x[t], d[t])) < reach + float(K[kind[t]].radius):
+		if here.distance_to(Vector2(x[t], d[t])) < reach + float(K[kind[t]].radius) + (float(R.high.reach) * above(here.x, here.y, x[t], d[t]) if reach > 2.5 else 0.0):
 			_face(i, t, 14.0); if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(H.period)
 			elif st[i] == St.MOVE: _state(i, St.IDLE)
 			return
@@ -265,7 +271,7 @@ static func settle(b: Dictionary, r: Tale) -> Dictionary:
 	var had := int(b.tales.get(r.war, 0)); var more := 0; for i in 3: more += int((s & ~had) >> i & 1)
 	b.tales[r.war] = had | s; return {"gold": int(float(r.tale.pay) * (1.0 if had == 0 else 0.25)) + more * 40, "fresh": had == 0, "shields": s}
 func freeze() -> String:
-	var v := Battle._vars(self, ["cfg", "K", "R", "T", "H", "tale", "events", "notes", "beats", "walls", "brain"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": war, "sum": JSON.stringify([T, R]).md5_text(), "sim": v}).compress(FileAccess.COMPRESSION_DEFLATE))
+	var v := Battle._vars(self, ["cfg", "K", "R", "T", "H", "tale", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": war, "sum": JSON.stringify([T, R]).md5_text(), "sim": v}).compress(FileAccess.COMPRESSION_DEFLATE))
 static func wake(text: String, c: Dictionary, t: Dictionary) -> Tale:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or war_of(t, String(o.get("id", ""))).is_empty(): return null
