@@ -135,7 +135,7 @@ class Gains extends Control: ## what the hands and the rings have just brought i
 			var u: float = e[3] / 1.5; var a := minf(1.0, minf(u * 8.0, (1.0 - u) * 2.5)); var p := h.spot(e[0].x, e[0].y, 0.7) - Vector2(0, (20.0 + 70.0 * sqrt(u)) * h.k); var s := 60.0 * h.k
 			draw_texture_rect(Ui.art(RealmHud.PICS[Realm.STOCK[e[1]]]), Rect2(p.x - s * 1.05, p.y - s * 0.72, s, s), false, Color(1, 1, 1, a)); draw_string_outline(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), int(12 * h.k), Color(0.05, 0.05, 0.07, a * 0.8)); draw_string(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), Color(1.0, 0.95, 0.80, a))
 class Badges extends Control: ## over every squad of soldiers its arm, and how much of it still stands
-	var h: RealmHud; var at := {}
+	var h: RealmHud; var at := {}; var foot := {}
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; show_behind_parent = true
 	func _process(dt: float) -> void:
 		var r := h.r; var gap := 50.0 * h.k * 0.9; var ids: Array[int] = []; var to := {}
@@ -143,7 +143,9 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			var q: Dictionary = r.squads[id]; if q.dead or q.kind == Sim.Kind.PEASANT: continue
 			var c := r.centre(id); if c == Vector2.ZERO: continue
 			if q.side == 1 and q.get("hid", false): continue # not a sign of them
-			ids.append(id); to[id] = h.spot(c.x, c.y, 1.25 if q.kind in [Sim.Kind.GIANT, Sim.Kind.LANCER, Sim.Kind.GENERAL] else 0.95)
+			ids.append(id); var back := c.y # it flies over the rearmost heads as they are seen from here, never on the men
+			for i: int in q.m: if r.alive[i] and absf(r.d[i] - c.y) < 1.4: back = maxf(back, r.d[i])
+			to[id] = h.spot(c.x, back, 1.55 if q.kind in [Sim.Kind.GIANT, Sim.Kind.LANCER, Sim.Kind.GENERAL] else 1.10) - Vector2(0, 26.0 * h.k); foot[id] = h.spot(c.x, back, 0.75)
 		for turn in 3: # none lies upon another
 			for a in ids.size(): for b in range(a + 1, ids.size()):
 				var v: Vector2 = to[ids[b]] - to[ids[a]]; var l := v.length(); if l >= gap: continue
@@ -159,7 +161,9 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			var q: Dictionary = r.squads[id]; if q.dead: continue
 			var s: int = q.side; var c: Vector2 = at[id]; var full := r.max_hp(s, q.kind) * int(q.size); var left := 0.0
 			for i: int in q.m: if r.alive[i]: left += r.hp[i]
-			var f := clampf(left / full, 0.0, 1.0); Ui.disc(self, c + Vector2(0, 2.0), z + 6.0 * h.k, Color(0, 0, 0, 0.45)); Ui.disc(self, c, z + 3.5 * h.k, Color(0.05, 0.06, 0.09))
+			var f := clampf(left / full, 0.0, 1.0); var tail: Vector2 = (foot.get(id, c) - c).limit_length(z * 1.75) # a small point says whose it is
+			if tail.length() > z: var n := tail.orthogonal().normalized() * z * 0.42; var col := Color("7fd0ff") if s == 0 else Color("ff8a6a"); draw_colored_polygon(PackedVector2Array([c + tail * 0.45 - n, c + tail * 0.45 + n, c + tail]), Color(col.darkened(0.25), 0.95))
+			Ui.disc(self, c + Vector2(0, 2.0), z + 6.0 * h.k, Color(0, 0, 0, 0.45)); Ui.disc(self, c, z + 3.5 * h.k, Color(0.05, 0.06, 0.09))
 			draw_arc(c, z + 0.5 * h.k, -PI * 0.5, -PI * 0.5 + TAU * f, 20, Color("7fd0ff") if s == 0 else Color("ff8a6a"), 5.0 * h.k); Ui.disc(self, c, z - 3.5 * h.k, Color("24508c") if s == 0 else Color("8c2a1c")); _sign(q.kind, c, z * 0.56)
 			if q.get("hid", false): Ui.text(self, Ui.serif, Tx.t("r_hid"), c + Vector2(0, -44.0 * h.k), int(34 * h.k), Color("c9e88a"), 9)
 	func _sign(k: int, c: Vector2, u: float) -> void:
