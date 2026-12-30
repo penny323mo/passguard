@@ -87,6 +87,7 @@ class Title extends Control: ## the name of the game, in light on the morning sk
 		for sx: float in [-1.0, 1.0]: draw_rect(Rect2(m + sx * 400.0 - 70.0, 385, 140, 3), Color("fff1d8", 0.65))
 func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("tap"); fn.call(), kind, sz)
 func title(can_resume: bool) -> void:
+	map_at = NAN
 	_new(0.0, 22, BoxContainer.ALIGNMENT_BEGIN); _backdrop(); between = 900; split = 3; var w: Campaign = app.war; var R: Dictionary = app.save.body.runs; var top := HBoxContainer.new(); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_theme_constant_override("separation", 20); box.add_child(top)
 	var p := Ui.Plate.new(Vector2(330, 112), Color(Ui.GOLD, 0.6)); top.add_child(p); var g := Purse.new(int(w.s.gold)); g.size = Vector2(320, 112); p.add_child(g); var sp := Control.new(); sp.custom_minimum_size.x = 50; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(sp)
 	top.add_child(_btn(Tx.t("book"), book.bind(false), "small", Vector2(190, 112), 42)); top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
@@ -150,18 +151,19 @@ class Purse extends Control:
 	func _process(dt: float) -> void: t += dt; set_process(t < 2.0); queue_redraw()
 	func _draw() -> void: WarUi.coin(self, Vector2(60, 56), 30); draw_string(Ui.sans, Vector2(106, 74), str(int(n * smoothstep(0.7, 1.9, t))), HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Ui.PAPER)
 class Roll extends Control: ## the map on a screen turned on its side: larger than the glass, and pulled up and down by the finger
-	var room := 0.0; var gone := 0.0
+	var room := 0.0; var gone := 0.0; var moved := Callable()
 	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed: gone = 0.0
-		if room < 0.0 and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: gone += absf(e.relative.y); position.y = clampf(position.y + e.relative.y, room, 0.0)
+		if room < 0.0 and e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT: gone += absf(e.relative.y); position.y = clampf(position.y + e.relative.y, room, 0.0); moved.call(position.y)
+var map_at := NAN ## how far the map was pulled, in heights of the screen; forgotten on the title page
 func _enter_city(roll: Roll, id: String) -> void: if roll.gone < 40.0: app.sfx.play("tap"); app.go_preview(id)
 func map() -> void:
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; again = map; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
 	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.jpg"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var big := clampf(vs.x * 0.86 / (vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y), 1.0, 1.75) if BattleEnv.turned(vs) else 1.0; var sz := Vector2(vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y, vs.y) * big; var o := Vector2((vs.x - sz.x) * 0.5, 0); var roll := Roll.new(); roll.size = Vector2(vs.x, sz.y); roll.room = vs.y - sz.y; f.add_child(roll)
 	var t := TextureRect.new(); t.texture = load("res://assets/ui/war_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = o; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; roll.add_child(t); var aim := 1.0
 	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), _enter_city.bind(roll, id)); roll.add_child(c); c.scale = Vector2.ONE * big; c.position = o + WarUi.spot(id) * sz - Vector2(123, 110) * big; if app.may_enter(id) and not w.held(id): aim = minf(aim, WarUi.spot(id).y)
-	roll.position.y = clampf(vs.y * 0.5 - aim * sz.y, roll.room, 0.0)
+	roll.position.y = clampf(vs.y * (0.5 - aim * big) if is_nan(map_at) else map_at * vs.y, roll.room, 0.0); roll.moved = func(y: float) -> void: map_at = y / vs.y
 	_bar(Tx.t("back"), app.go_title); gap(0, true); var note := Tx.t("map_raid", Tx.t("at_" + w.s.raid)) if w.s.raid != "" else (Tx.t("all_clear") if w.s.held.size() == Campaign.MAP.size() else "")
 	if note != "": var p := Ui.Plate.new(Vector2(1000, 96), Color("ff7a4a", 0.8) if w.s.raid != "" else Ui.GOLD); box.add_child(p); var l := Ui.label(note, 42, Color("ffd9a0")); l.size = Vector2(1000, 96); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; p.add_child(l)
 	var can: bool = Campaign.TROOPS.any(func(k: String) -> bool: return w.price(k) > 0 and int(w.s.gold) >= w.price(k)); var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 24); box.add_child(hb); hb.add_child(_btn(Tx.t("camp"), app.go_camp, "main" if can else "plain", Vector2(520, 148), 68)); var st := _btn(Tx.t("stand"), app.go_preview.bind("E01"), "plain", Vector2(420, 148), 60); st.disabled = not app.may_enter("E01"); hb.add_child(st)

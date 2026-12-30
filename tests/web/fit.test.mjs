@@ -9,7 +9,10 @@ const only = process.env.ONLY; for (const [name, W, H, short, glass] of S.filter
   const c = await b.createBrowserContext(), p = await c.newPage(); await p.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   if (short) await p.evaluateOnNewDocument(n => { Object.defineProperty(navigator, 'standalone', { value: true }); const g = Object.getOwnPropertyDescriptor(window, 'innerHeight').get; Object.defineProperty(window, 'innerHeight', { get() { return g.call(window) - n; }, configurable: true }); }, short);
   if (glass) await p.evaluateOnNewDocument((w, h) => { Object.defineProperty(screen, 'width', { get: () => w }); Object.defineProperty(screen, 'height', { get: () => h }); Object.defineProperty(window, 'outerHeight', { get: () => h }); }, ...glass);
-  const st = () => p.evaluate(() => PG.state ? JSON.parse(PG.state) : {}), press = async k => { const q = ((await st()).buttons || {})[k]; if (!q) return ok(`${name} button ${k}`, false, 'missing'); await p.touchscreen.tap(q[0] * W, q[1] * H); await wait(700); };
+  const st = () => p.evaluate(() => PG.state ? JSON.parse(PG.state) : {}), press = async k => {
+    let q = ((await st()).buttons || {})[k]; // on a screen turned on its side the map is pulled by the finger until the city is in reach
+    for (let i = 0; q && W > H * 1.2 && /^[ABC]\d\d$/.test(k) && (q[1] < .2 || q[1] > .75) && i < 6; i++) { const up = q[1] > .75, x = W * .5, y0 = H * (up ? .7 : .3), y1 = H * (up ? .3 : .7); await p.touchscreen.touchStart(x, y0); for (let n = 1; n <= 8; n++) { await p.touchscreen.touchMove(x, y0 + (y1 - y0) * n / 8); await wait(30); } await p.touchscreen.touchEnd(); await wait(300); const was = q[1]; q = ((await st()).buttons || {})[k]; if (!q) return ok(`${name} drag to ${k}`, false, 'left the map'); if (Math.abs(q[1] - was) < .01) break; }
+    if (!q) return ok(`${name} button ${k}`, false, 'missing'); await p.touchscreen.tap(q[0] * W, q[1] * H); await wait(700); };
   const bad = []; const look = async t => { const s = await st(); if (s.cut.length) bad.push(t + ': ' + s.cut); if (out) await p.screenshot({ path: `${out}/${name}_${t}.png` }); };
   try {
     await p.goto(url + '?probe=1&all=1&sw=0'); await p.waitForFunction('window.__ready===true', { timeout: 60000 }); await wait(800);

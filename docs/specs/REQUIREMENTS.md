@@ -214,7 +214,7 @@
 | PG-REQ-260 | `tests/tale_tests.gd` REQ-260 | 寨主定時佔據中段山寨；擊倒後得銀兩及經驗，全軍傷害 +25% 共 60 秒，並有投石車及巨漢來援 | 自動測試 | UNVERIFIED |
 | PG-REQ-261 | `tests/tale_tests.gd` REQ-261 | 第四章三位主將同時上陣，各有等級、技能、天賦及體力；點頭像即時換人，沒帶的會自行作戰，可召集到身邊 | 自動測試 | UNVERIFIED |
 | PG-REQ-262 | `tests/tale_tests.gd` REQ-262 | 帶着的主將倒下即換到另一位；第三星以三人合共倒下次數計；中途存檔可還原三人狀態 | 自動測試 | UNVERIFIED |
-| PG-REQ-263 | `tests/web/fit.test.mjs`、`tests/tale_tests.gd` REQ-249 | iPhone Duo 內屏、外屏、直向、橫向、瀏覽器及已安裝：各頁按鈕不出界、不互相遮蓋；橫向戰役地圖放大並可拖動 | 自動測試及本機截圖 | UNVERIFIED |
+| PG-REQ-263 | `tests/web/fit.test.mjs`、`fold.test.mjs`、`tests/tale_tests.gd` REQ-249 | iPhone Duo 內屏、外屏、直向、橫向、瀏覽器及已安裝：各頁按鈕不出界、不互相遮蓋；橫向戰役地圖放大並可拖動 | 自動測試及本機截圖 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
