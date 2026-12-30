@@ -171,6 +171,9 @@
 | PG-REQ-217 | `tests/app_tests.gd` REQ-217；Mac 截圖 | 爆炸及塵土重新以流體模擬並按溫度上色；冰、雷、奧術、恐懼、落石命中時地面有煙塵或衝擊反應；大量同時命中時特效數量不超上限 | 自動測試及截圖目視；手機流暢度未知 | UNVERIFIED |
 | PG-REQ-218 | `tests/realm_tests.gd` REQ-218；`tests/web/realm_whole.mjs` | 爭霸商隊（DEC-025 範圍內擴展）：約兩分鐘一次有貨車橫過戰場中線；單方部隊圍住三秒即得，貨車自動駛返該方主城，途中可被奪回，入城得糧木金各 90；電腦對手按同一規則爭奪；渡口地圖因河流阻路而沒有商隊 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-219 | `tools/pipeline/orchestra.py`；頻譜、強弱及接駁位量度 | 四首配樂重造：弦樂及圓號由獨奏改為多人合奏，每首有由細到大的起伏，回響加長，補回低音並加低音泛音供細喇叭播放；循環接駁位沒有爆音；曲調不變 | 聲音量度；未有人聽過 | UNVERIFIED |
+| PG-REQ-220 | `tests/realm_tests.gd` REQ-220；`tests/web/realm_whole.mjs` | 爭霸高草埋伏（Owner 2026-12-30「甚至可以埋伏係草叢」）：每圖六片高草，雙方對稱；步兵、弓手、盾兵全隊入草即隱藏，敵方不能瞄準、看見或計算；敵人走近或自己出手即現身，突襲後三秒內傷害 ×1.8；騎兵、巨漢、投石車及主將不能藏；電腦對手按同一規則 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
+| PG-REQ-221 | `tests/realm_tests.gd`；`tests/web/realm_whole.mjs` | 爭霸戰場加大（Owner 2026-12-30「藍色可否再下移」「戰場空間感要大先有戰術」）：長 22→28、闊 11→13，據點、礦、林、田及商隊路線相應拉開，行軍速度加一成；我方主城移低至卡牌上方 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
+| PG-REQ-222 | 畫面檢查 | 爭霸三張地圖重畫：彎曲小徑、深淺不一的草地、野花、石堆、樹樁，高草為立體並隨風擺動 | Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

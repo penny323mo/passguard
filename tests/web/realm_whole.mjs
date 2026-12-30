@@ -23,7 +23,7 @@ try {
     { const names = Object.keys(s.arts), i = names.findIndex(m => s.arts[m] === 0); if (i >= 0 && s.clock > 100) { await drag(s.art_at[i], names[i] === "market" ? [.5, .4] : [.5, .27]); if ((await st()).arts[names[i]] > 30 && !arts++) { await wait(450); await shot("art"); } } }
     const own = s.sites.findIndex((x, i) => x === 0 && s.forts[i] === 0); if (own >= 0 && s.stock[1] >= 90) { await tap(s.plans[own]); if ((await st()).forts[own] > 0 && !forts++) { await wait(1500); await shot('fort'); } }
     if (!lord && Object.values(s.men).some(m => m[0] === 'general')) { lord = s.clock; await wait(1500); await shot('lord'); }
-    if (n % 6 === 0) { const mine = s.sites.filter(x => x === 0).length, to = s.sites.findIndex(x => x !== 0); storm = to < 0 || s.army >= 9; if (!lord && s.clock < 400 && (mine > 1 || storm)) await drag(s.horn, s.rings[0]); /* no siege before the commander has come */ else await drag(s.horn, storm ? [.5, .235] : s.rings[to]); }
+    if (n % 6 === 0) { const mine = s.sites.filter(x => x === 0).length, to = s.sites.findIndex(x => x !== 0); storm = to < 0 || s.army >= 9; if (!lord && s.clock < 400 && (mine > 1 || storm)) await drag(s.horn, s.rings[0]); /* no siege before the commander has come */ else await drag(s.horn, storm ? [.5, .2] : s.rings[to]); }
     if (s.cart && s.cart.own !== 0 && n % 2 === 0 && s.cart.at[0] > .05 && s.cart.at[0] < .95) { if (!seen++) await shot('cart'); await drag(s.horn, s.cart.at); } if (s.cart && s.cart.own === 0 && !won++) { await wait(800); await shot('cart_ours'); }
     if (s.clock - last > 60) { last = s.clock; console.log(`${s.clock.toFixed(0)} s: squads ${s.army} age ${s.age} sites ${s.sites} stock ${s.stock}`); await shot('t' + Math.round(s.clock / 60)); }
     await wait(250);

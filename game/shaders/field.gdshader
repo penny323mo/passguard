@@ -13,11 +13,12 @@ void fragment() {
 	uv += vec2(sin(t) + 0.5 * sin(t * 2.3 + wp.z), 0.5 * cos(t * 0.8)) * 0.0007 * wood; // leaves stir, the road does not
 	vec3 c = texture(plate, uv).rgb;
 	if (soothe > 0.0) {
-		vec3 m = textureLod(plate, uv, 5.0).rgb; float dark = smoothstep(0.92, 0.55, dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(m, vec3(0.3, 0.6, 0.1)), 0.02)); float lawn = smoothstep(1.02, 1.10, m.g / (m.r + 0.002)) * smoothstep(5.9, 5.2, abs(wp.x)) * smoothstep(-21.6, -20.6, wp.z);
+		vec3 m = textureLod(plate, uv, 5.0).rgb; float dark = smoothstep(0.92, 0.55, dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(m, vec3(0.3, 0.6, 0.1)), 0.02)); float lawn = smoothstep(1.02, 1.10, m.g / (m.r + 0.002)) * smoothstep(6.9, 6.2, abs(wp.x)) * smoothstep(-27.6, -26.6, wp.z);
 		c = mix(c, m * vec3(0.90, 0.94, 0.86), soothe * dark * lawn);
 	} vec3 l = c * c * 1.6 * gain; float y = dot(l, vec3(0.3, 0.6, 0.1)); l = mix(vec3(y), l, 0.84) * tone * pow(max(y, 0.004) / 0.42, -0.30); l *= mix(vec3(1.0), vec3(1.95, 2.10, 2.40), exp(-y * 22.0)); l += vec3(0.0035, 0.0045, 0.0060); float slate = smoothstep(1.5, 2.6, l.b / (l.r + 0.004)) * smoothstep(0.010, 0.035, l.b); l = mix(l, vec3(0.60, 0.70, 0.88) * dot(l, vec3(0.30, 0.45, 0.30)) * 1.05, slate * 0.90); // blue roofs and banners: weathered slate and faded cloth // open shade is lit by the sky: cool and dim, never black
 	float clay = smoothstep(1.9, 2.9, l.r / (l.g + 0.004)) * smoothstep(0.02, 0.07, l.r); l = mix(l, vec3(0.92, 0.50, 0.36) * dot(l, vec3(0.42, 0.40, 0.18)) * 1.25, clay * 0.80); // red roofs: old fired clay
-	if (winter > 0.0) { float g = dot(l, vec3(0.3, 0.6, 0.1)); l = mix(l, g * vec3(0.95, 1.0, 1.07), winter * 0.92 * smoothstep(1.05, 1.40, l.b / (l.r + 0.004))); l *= 1.0 - 0.16 * winter * smoothstep(0.45, 0.95, g); } // shade on snow is grey-blue, and sunlit snow keeps its grain
+	if (soothe > 0.0) { float g = dot(l, vec3(0.3, 0.6, 0.1)); l = mix(vec3(g), l, 1.10) * pow(clamp(g / 0.30, 0.12, 1.12), 0.48); l = max(l, vec3(0.0)); } // seen from so high up, walls and hollows need their depth back
+	if (winter > 0.0) { float g = dot(l, vec3(0.3, 0.6, 0.1)); l = mix(l, g * vec3(0.95, 1.0, 1.07), winter * 0.92 * smoothstep(1.05, 1.40, l.b / (l.r + 0.004)) * (soothe > 0.0 && abs(wp.x) < 2.0 && wp.z > -2.0 ? 1.0 - smoothstep(1.30, 1.60, l.b / (l.r + 0.004)) : 1.0)); l *= 1.0 - 0.16 * winter * smoothstep(0.45, 0.95, g); } // shade on snow is grey-blue, and sunlit snow keeps its grain
 	if (aged > 0.0) { // our stone has stood in the rain: damp and moss at the foot, streaks under the battlements, lichen on what faces the sky
 		vec3 n = normalize(wn); float up = clamp(n.y, 0.0, 1.0), side = 1.0 - up; float along = wp.x + wp.z * 0.7; float roof = max(clay, slate); float leaf = smoothstep(1.02, 1.18, l.g / (l.r + 0.002)); // twigs hanging before the wall stay as they are
 		float mid = texture(noise, vec2(along, wp.y + wp.z * up) * 0.45).r, big = texture(noise, wp.xz * 0.11 + wp.y * 0.07).r, run = texture(noise, vec2(along * 0.9, wp.y * 0.16)).r;
@@ -32,7 +33,7 @@ void fragment() {
 		l = mix(l, dot(l, vec3(0.3, 0.6, 0.1)) * vec3(0.84, 1.04, 1.06), s * 0.55);
 		float pier = 1.0 - smoothstep(0.0, 0.9, abs(mod(-wp.z - 6.55 + 2.3, 4.6) - 2.3)); float lap = 1.0 - smoothstep(0.0, 1.0, abs(abs(wp.x) - 4.3)); l += s * pier * lap * vec3(0.15, 0.17, 0.17) * smoothstep(0.46, 0.62, a2 * 0.7 + a1 * 0.3);
 	} else if (stream > 0.0) { // the painted river runs: light slides along it and breaks on the stones
-		float s = stream * (1.0 - smoothstep(0.62, 0.92, abs(wp.z + 11.0))) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
+		float s = stream * (1.0 - smoothstep(0.68, 1.0, abs(wp.z + 14.0))) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
 		float a1 = texture(noise, vec2(wp.x * 0.16 - TIME * 0.045, wp.z * 0.62)).r, a2 = texture(noise, vec2(wp.x * 0.37 - TIME * 0.085, wp.z * 1.15 + 0.4)).r, slow = texture(noise, vec2(wp.x * 0.07 - TIME * 0.02, wp.z * 0.2)).r;
 		float crest = smoothstep(0.53, 0.66, a1 * 0.55 + a2 * 0.45); l = mix(l, l * vec3(0.85, 1.05, 1.10) + vec3(0.012, 0.022, 0.026) * smoothstep(0.35, 0.7, slow), s); l += s * crest * vec3(0.10, 0.125, 0.13);
 	}

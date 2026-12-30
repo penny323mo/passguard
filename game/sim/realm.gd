@@ -3,7 +3,7 @@ class_name Realm extends Sim
 ## Side 0 is the player at the near end, side 1 the enemy at the far end (foe = 1). Holds no nodes.
 enum Out { RUN, WIN, LOSE }
 enum Res { FOOD, WOOD, GOLD }
-const LONG := 22.0; const HALF := 5.5 ## the field: from keep to keep, and from the middle to the hedge
+const LONG := 28.0; const HALF := 6.5 ## the field: from keep to keep, and from the middle to the hedge
 const STOCK: Array[String] = ["food", "wood", "gold"]
 var side: Array = []      ## per side: stock, age, marks, hp, queue of peasants and of soldiers, the age being built
 var nodes: Array = []     ## {what, side, x, d, left}
@@ -32,6 +32,31 @@ func grant(s: int, l: Array) -> void: ## given once, before the first step
 func toll(s: int) -> Array: return R.ages[mini(side[s].age, R.ages.size()) - 1].cost.map(func(v: float) -> float: return roundf(v * (1.0 - gift(s, "tax")))) ## the price of the next age
 ## A merchant's wagon that crosses the middle of the valley now and then (PG-REQ-218). Whoever stands by it alone takes it, and it drives to his keep;
 ## on the way it can be taken back. {x, d, own (-1 nobody), take (-1 to 1), yaw, from (-1 or 1: the side it came in by), halt}. Empty when there is none. Not in the ford: the river lies across its road.
+## High grass (PG-REQ-220): a squad of foot that stands in it unseen can neither be aimed at nor be drawn for the other side, until an enemy is almost upon it or it strikes. Its first blows fall harder.
+var bush: Array = []; const LOW := [Kind.LIGHT, Kind.ARCHER, Kind.GUARD]
+func bush_at(p: Vector2, more := 0.0) -> int:
+	for i in bush.size(): if p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: return i
+	return -1
+func _lurk() -> void:
+	var W: Dictionary = R.lurk
+	for id in squads.size():
+		var q: Dictionary = squads[id]; if q.dead or not q.kind in LOW: continue
+		var was: bool = q.get("hid", false); var seen := maxf(0.0, float(q.get("seen", 0.0)) - DT); q.amb = maxf(0.0, float(q.get("amb", 0.0)) - DT); var fought := false
+		for i: int in q.m: if alive[i]: fought = fought or st[i] == St.ATTACK or st[i] == St.HIT
+		if fought: seen = float(W.shown)
+		q.seen = seen
+		var hid := was and not fought
+		if (tick + id) % 6 == 0 and not fought:
+			hid = seen <= 0.0 and not (q.m as Array).is_empty()
+			for i: int in q.m:
+				if not hid: break
+				if alive[i] and bush_at(Vector2(x[i], d[i]), 0.25) < 0: hid = false
+			if hid: for j in n: if alive[j] and int(foe[j]) != q.side and Vector2(x[j], d[j]).distance_to(centre(id)) < float(W.eye): hid = false; break
+		if was and not hid: # out of the grass and upon them
+			var c := centre(id); for j in n: if alive[j] and int(foe[j]) != q.side and kind[j] != Kind.PEASANT and Vector2(x[j], d[j]).distance_to(c) < float(W.spring) + 0.8: q.amb = float(W.window); notes.append({"type": "ambush", "side": q.side, "id": id}); break
+		q.hid = hid
+		for i: int in q.m: veil[i] = int(hid)
+func _might(i: int) -> float: return float(K[kind[i]].dmg) * (float(R.lurk.edge) if squad[i] >= 0 and float(squads[squad[i]].get("amb", 0.0)) > 0.0 else 1.0)
 var cart := {}; var cart_t := 0.0; var carts := 0
 var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a river {half, fords: [x...], wide} lies across the middle and is crossed only where it is shallow
 func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_ := 1) -> void:
@@ -45,6 +70,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false, "arts": {}, "brace": false})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "fort": 0.0, "cd": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
+	bush = M.get("bush", R.bush)
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
@@ -92,7 +118,7 @@ func count(s: int, k := -1) -> int: ## living squads of a side
 ## The troop side s can train now that does best against the soldiers the other side has in the field; "" while there are too few of them or nothing stands out.
 func answer(s: int) -> String:
 	var has_ := {}; var all := 0
-	for q: Dictionary in squads: if not q.dead and q.side != s and q.kind != Kind.PEASANT: has_[q.kind] = has_.get(q.kind, 0) + 1; all += 1
+	for q: Dictionary in squads: if not q.dead and q.side != s and q.kind != Kind.PEASANT and not q.get("hid", false): has_[q.kind] = has_.get(q.kind, 0) + 1; all += 1
 	if all < 2: return ""
 	var best := ""; var bv := 0.35
 	for w: String in R.train:
@@ -200,7 +226,7 @@ func _forts() -> void:
 			if z.fort >= 1.0: notes.append({"type": "fort", "side": z.own, "id": sites.find(z)})
 			continue
 		z.cd -= DT; if z.cd > 0.0: continue
-		var c := []; for j in n: if alive[j] and int(foe[j]) != z.own: var v := Vector2(x[j], d[j]).distance_to(Vector2(z.x, z.d)); if v < float(F.reach): c.append([v, j])
+		var c := []; for j in n: if alive[j] and int(foe[j]) != z.own and not veil[j]: var v := Vector2(x[j], d[j]).distance_to(Vector2(z.x, z.d)); if v < float(F.reach): c.append([v, j])
 		if c.is_empty(): z.cd = 0.2; continue
 		c.sort(); z.cd = float(F.period)
 		for q in int(F.arrows): _shoot(z.x, z.d, 1.2, c[q % c.size()][1], float(F.dmg), 0)
@@ -256,14 +282,14 @@ func batter(s: int, dmg: float, by: int, ux: float, ud: float) -> void: ## a blo
 	side[s].struck = clock()
 	if side[s].hp <= 0.0: _end(1 - s, "keep")
 func _end(s: int, how: String) -> void: if out == Out.RUN: out = Out.WIN if s == 0 else Out.LOSE; why = how; notes.append({"type": "end", "side": s, "why": how})
-func _release(i: int) -> void: alive[i] = 0; used[i] = 0; free.append(i); squads[squad[i]].m.erase(i)
+func _release(i: int) -> void: veil[i] = 0; alive[i] = 0; used[i] = 0; free.append(i); squads[squad[i]].m.erase(i)
 
 # ---------------------------------------------------------------- step
 func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _sides_(); _sites_(); _caravan(); _forts(); _arts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _forts(); _arts(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)
@@ -290,7 +316,7 @@ func _want_node(s: int) -> int: ## new peasants go where the hands and the store
 	return best
 func _tower(s: int) -> void: ## the keep's own archers
 	var S: Dictionary = side[s]; var at := keep_at(s); var c := []; var P: Dictionary = R.keep; S_shot = 0
-	for j in n: if alive[j] and int(foe[j]) != s: var v := Vector2(x[j], d[j]).distance_to(at); if v < float(P.reach): c.append([v, j])
+	for j in n: if alive[j] and int(foe[j]) != s and not veil[j]: var v := Vector2(x[j], d[j]).distance_to(at); if v < float(P.reach): c.append([v, j])
 	if c.is_empty(): side[s].cd = 0.2; return
 	c.sort(); side[s].cd = float(P.period)
 	var many := int(P.arrows) + (int(R.marks.tower_arrows) if has(s, "tower") else 0) + int(gift(s, "arrows")); if S.shut: many = ceili(many * float(R.site.siege_arrows))
@@ -412,7 +438,7 @@ func _seek(i: int, r: float) -> int:
 	var best := -1; var bv := 1e9 # archers spread their arrows, and take the kind they are good against first
 	var ux := x[i]; var ud := d[i]; var fi := foe[i]; var row: Array = beats[Kind.ARCHER]
 	for j in n:
-		if foe[j] == fi or not alive[j]: continue
+		if foe[j] == fi or not alive[j] or veil[j]: continue
 		var dd := d[j] - ud; if absf(dd) >= r: continue
 		var dx := x[j] - ux; var l := sqrt(dx * dx + dd * dd); if l >= r: continue
 		var v: float = l + 0.4 * ((i + j) % 3) - 0.5 * float(row[kind[j]])
@@ -421,7 +447,7 @@ func _seek(i: int, r: float) -> int:
 func _soldier(i: int, q: Dictionary) -> void:
 	var k := kind[i]; var P: Dictionary = K[k]; var s: int = q.side; var shoots := k == Kind.ARCHER; var engine := k == Kind.CATAPULT; var reach := float(P.range)
 	var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
-	if q.rush <= 0.0 and (tick + i) % 8 == 0: t = _seek(i, maxf(float(R.sight), reach if not engine else 0.0) if k != Kind.PEASANT else 0.8)
+	if q.rush <= 0.0 and (tick + i) % 8 == 0: t = _seek(i, 0.8 if k == Kind.PEASANT else float(R.lurk.spring) if q.get("hid", false) else maxf(float(R.sight), reach if not engine else 0.0))
 	var goal := dry(Vector2(q.gx, q.gd) + off(q, slot[i]), s); var here := Vector2(x[i], d[i])
 	if t >= 0 and parted(here, Vector2(x[t], d[t])) and here.distance_to(Vector2(x[t], d[t])) > reach: t = -1 # nobody runs round by the ford after a man on the other bank
 	tgt[i] = t
@@ -451,7 +477,7 @@ func _strike(i: int, q: Dictionary) -> void:
 		if t >= 0 and st_t[i] < 0.45: _face(i, t, 12.0)
 		if not fired[i] and st_t[i] >= 0.45:
 			fired[i] = 1
-			if t >= 0: _shoot(x[i] + sin(yaw[i]) * 0.2, d[i] - cos(yaw[i]) * 0.2, 0.5, t, float(P.dmg), 1)
+			if t >= 0: _shoot(x[i] + sin(yaw[i]) * 0.2, d[i] - cos(yaw[i]) * 0.2, 0.5, t, _might(i), 1)
 			elif Vector2(q.gx, q.gd).distance_to(keep_at(1 - q.side)) < 3.0: _at_wall(i, q, float(P.dmg))
 		if st_t[i] >= 1.0: _state(i, St.IDLE)
 		return
@@ -466,7 +492,7 @@ func _strike(i: int, q: Dictionary) -> void:
 			events.append([Ev.SWEEP, x[i], d[i], yaw[i]]); if t < 0: _at_wall(i, q, float(P.dmg))
 			for j in n: if alive[j] and foe[j] != foe[i]: var v := Vector2(x[j] - x[i], d[j] - d[i]); if v.length() < float(R.lead.reach) and absf(angle_difference(yaw[i], atan2(v.x, -v.y))) < deg_to_rad(float(R.lead.arc) * 0.5): hurt(j, float(P.dmg), x[i], d[i], k, 0.4)
 		elif t >= 0:
-			if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: hurt(t, float(P.dmg), x[i], d[i], k, 0.14 if k != Kind.LANCER else 0.5)
+			if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: hurt(t, _might(i), x[i], d[i], k, 0.14 if k != Kind.LANCER else 0.5)
 		elif k != Kind.PEASANT: _at_wall(i, q, float(P.dmg))
 	if st_t[i] >= float(P.total): _state(i, St.IDLE)
 func _at_wall(i: int, q: Dictionary, dmg: float) -> void:
@@ -487,7 +513,7 @@ func _engine(i: int, q: Dictionary, goal: Vector2) -> void: ## the stone thrower
 		else:
 			var bv := 0.0
 			for j in n:
-				if not alive[j] or foe[j] == foe[i]: continue
+				if not alive[j] or foe[j] == foe[i] or veil[j]: continue
 				var p := Vector2(x[j], d[j]); var l := here.distance_to(p); if l > float(P.range) or l < float(P.min): continue
 				var c := 0.0; for e in n: if alive[e] and foe[e] == foe[j] and absf(x[e] - p.x) < 0.7 and absf(d[e] - p.y) < 0.7: c += 1.0
 				if c > bv: bv = c; aim = p

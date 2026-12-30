@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -31,19 +31,19 @@ func _war() -> void:
 	var r := mk(); clear(r); var q := r.muster(0, K.LIGHT); r.send(q, Vector2(2.0, 8.0)); run(r, 14.0); ok("REQ-176-a-squad-goes-where-it-is-sent", r.centre(q).distance_to(Vector2(2.0, 7.8)) < 0.5, str(r.centre(q)))
 	var e := r.muster(1, K.LANCER); for i: int in r.squads[e].m: r.x[i] = 2.0; r.d[i] = 9.0
 	r.send(e, Vector2(2, 8)); run(r, 1.0); r.send(q, Vector2(-3, 3)); run(r, 1.2); ok("REQ-176-it-can-break-off", r.centre(q).y < 7.5 or r.squads[q].dead, str(r.centre(q)))
-	r = mk(); clear(r); r.send(r.muster(0, K.CATAPULT), Vector2(0, 17.4)); for gq in 3: r.send(r.muster(0, K.GUARD), Vector2(gq - 1, 17.9))
+	r = mk(); clear(r); r.send(r.muster(0, K.CATAPULT), Vector2(0, 23.4)); for gq in 3: r.send(r.muster(0, K.GUARD), Vector2(gq - 1, 23.9))
 	var h: float = r.side[1].hp; run(r, 60.0); ok("REQ-177-walls-fall-to-engines", r.side[1].hp < h - 700.0, "%.0f" % r.side[1].hp)
 	r.side[1].hp = 20.0; run(r, 8.0); ok("REQ-177-a-fallen-keep-ends-it", r.out == Realm.Out.WIN and r.why == "keep")
 func _ground() -> void:
 	var r := mk(); clear(r); for z: Dictionary in r.sites: r.send(r.muster(0, Sim.Kind.LIGHT), Vector2(z.x, z.d + 0.2)); 
 	run(r, 24.0); var held: bool = r.sites.all(func(z: Dictionary) -> bool: return z.own == 0); var g: float = r.side[0].stock[2]; run(r, 5.0); ok("REQ-177-ground-is-taken-and-pays", held and r.side[0].stock[2] > g + 12.0); run(r, 102.0); ok("REQ-177-early-on-ground-does-not-win", r.out == Realm.Out.RUN and r.hold[0] == 0.0); r.tick = int(float(conf.site.from) * 60); run(r, 101.0); ok("REQ-177-all-three-held-late-wins", r.out == Realm.Out.WIN and r.why == "sites")
-	var v := Realm.new(conf, 5, "boom", "ford"); v.brain.next = 1e9; var men := v.muster(0, Sim.Kind.LIGHT); v.send(men, Vector2(0, 14.2)); for i in v.n: if v.foe[i] == 1: v.alive[i] = 0
+	var v := Realm.new(conf, 5, "boom", "ford"); v.brain.next = 1e9; var men := v.muster(0, Sim.Kind.LIGHT); v.send(men, Vector2(0, 17.2)); for i in v.n: if v.foe[i] == 1: v.alive[i] = 0
 	var wet := 0; var crossed := false
 	for t in 60 * 30:
 		v.step(); v.events.clear(); v.notes.clear()
-		for i in v.n: if v.alive[i] and absf(v.d[i] - 11.0) < 0.6 and v._shallow(v.x[i]) == INF: wet += 1
-	crossed = v.centre(men).distance_to(Vector2(0, 14.2)) < 1.0; ok("REQ-186-round-by-the-ford", crossed and wet == 0, "%s wet %d" % [v.centre(men), wet])
-	v = Realm.new(conf, 5, "boom", "ford"); v.brain.next = 1e9; var bow := v.muster(0, Sim.Kind.ARCHER); var pike := v.muster(1, Sim.Kind.LIGHT); v.send(bow, Vector2(0, 9.9)); v.send(pike, Vector2(0, 12.4)); for t in 60 * 22: v.step()
+		for i in v.n: if v.alive[i] and absf(v.d[i] - 14.0) < 0.6 and v._shallow(v.x[i]) == INF: wet += 1
+	crossed = v.centre(men).distance_to(Vector2(0, 17.2)) < 1.0; ok("REQ-186-round-by-the-ford", crossed and wet == 0, "%s wet %d" % [v.centre(men), wet])
+	v = Realm.new(conf, 5, "boom", "ford"); v.brain.next = 1e9; var bow := v.muster(0, Sim.Kind.ARCHER); var pike := v.muster(1, Sim.Kind.LIGHT); v.send(bow, Vector2(2, 12.9)); v.send(pike, Vector2(2, 15.4)); for t in 60 * 22: v.step()
 	ok("REQ-186-bows-reach-over-the-water", v.side[1].lost > 0 and v.side[0].lost == 0, "lost %d / %d" % [v.side[0].lost, v.side[1].lost])
 	v = Realm.new(conf, 5, "boom", "ford"); var line2 := Realm.thaw(v.freeze(), conf); ok("REQ-186-kept-with-its-land", line2 != null and line2.land == "ford" and line2.sites.size() == 2 and not line2.river.is_empty())
 	v = Realm.new(conf, 9, "wall", "ford"); var me := RealmBrain.new(0, "boom")
@@ -68,10 +68,10 @@ func _ground() -> void:
 	gu.side[1].stock = [0.0, 0.0, 0.0]; for q in 5: gu.muster(0, Sim.Kind.GUARD)
 	run(gu, 12.0); ok("REQ-202-not-at-once", gu.out == Realm.Out.RUN); run(gu, 25.0); ok("REQ-202-a-broken-foe-gives-up", gu.out == Realm.Out.WIN and gu.why == "yield", gu.why)
 	for m: String in ["tower", "foundry", "drill", "market"]: # the four arts of war
-		var ar := mk(); clear(ar); ok("REQ-203-none-without-its-landmark-" + m, ar.cast(0, m, Vector2(0, 11)) == "age"); ar.side[0].arts[m] = 0.0; var own := m == "market"; var e := ar.muster(0 if own else 1, Sim.Kind.GUARD); var full := 0.0
-		for i: int in ar.squads[e].m: ar.x[i] = 0.2 * (i % 3); ar.d[i] = 11.0; ar.squads[e].gx = 0.0; ar.squads[e].gd = 11.0; if own: ar.hp[i] = 40.0
+		var ar := mk(); clear(ar); ok("REQ-203-none-without-its-landmark-" + m, ar.cast(0, m, Vector2(0, 14)) == "age"); ar.side[0].arts[m] = 0.0; var own := m == "market"; var e := ar.muster(0 if own else 1, Sim.Kind.GUARD); var full := 0.0
+		for i: int in ar.squads[e].m: ar.x[i] = 0.2 * (i % 3); ar.d[i] = 14.0; ar.squads[e].gx = 0.0; ar.squads[e].gd = 14.0; if own: ar.hp[i] = 40.0
 		for i: int in ar.squads[e].m: full += ar.hp[i]
-		ok("REQ-203-is-cast-" + m, ar.cast(0, m, Vector2(0.2, 11)) == "" and ar.cast(0, m, Vector2(0, 11)) == "cool"); run(ar, 0.9); var was := 0.0; for i: int in ar.squads[e].m: was += ar.hp[i]
+		ok("REQ-203-is-cast-" + m, ar.cast(0, m, Vector2(0.2, 14)) == "" and ar.cast(0, m, Vector2(0, 14)) == "cool"); run(ar, 0.9); var was := 0.0; for i: int in ar.squads[e].m: was += ar.hp[i]
 		run(ar, 3.5); var now := 0.0; for i: int in ar.squads[e].m: now += ar.hp[i]
 		ok("REQ-203-warns-then-works-" + m, was == full and (now > full * 1.3 if own else now < full * 0.85), "%.0f %.0f %.0f" % [full, was, now])
 	var sn := Realm.new(conf, 5, "wall", "snow"); var mate := RealmBrain.new(0, "boom"); var fair_ := true
@@ -82,7 +82,7 @@ func _ground() -> void:
 	bw.muster(0, Sim.Kind.LIGHT); bw.tick = 60 * 70; run(bw, 1.5); ok("REQ-205-the-weaker-side-is-braced", bw.side[0].brace and not bw.side[1].brace and bw.price(0, "light")[0] == 45.0 and bw.price(1, "light")[0] == 60.0)
 	for q in 5: bw.muster(0, Sim.Kind.GUARD)
 	run(bw, 1.5); ok("REQ-205-until-it-stands-again", not bw.side[0].brace)
-	var al := mk(); clear(al); al.step(); al.muster(0, Sim.Kind.LIGHT); al.send_all(0, Vector2(3.5, 10.0)); ok("REQ-206-the-horn-reaches-the-side-rings", absf(al.squads[-1].gx - 3.5) < 0.11, "%.2f" % al.squads[-1].gx)
+	var al := mk(); clear(al); al.step(); al.muster(0, Sim.Kind.LIGHT); al.send_all(0, Vector2(4.3, 12.6)); ok("REQ-206-the-horn-reaches-the-side-rings", absf(al.squads[-1].gx - 4.3) < 0.11, "%.2f" % al.squads[-1].gx)
 	var gone := []; var left := []
 	for tall in [false, true]: # one ring, with and without a watchtower, against the same squad
 		var fo := mk(); clear(fo); fo.side[0].stock = [0.0, 500.0, 0.0]; var z: Dictionary = fo.sites[1]; ok("REQ-201-only-on-ground-that-is-held", fo.fort(0, 1) == "own"); z.own = 0; z.take = 1.0
@@ -131,6 +131,18 @@ func _match() -> void: ## a whole war between two computers, then the same again
 			if half == "": continue
 			var a := Realm.thaw(half, conf); var b := Realm.thaw(half, conf); for i in 1800: a.step(); b.step(); a.events.clear(); b.events.clear()
 			ok("REQ-177-kept-and-opened-again", a.tick == 10800 and a.state_hash() == b.state_hash())
+func _grass() -> void: ## lying in wait in the high grass (PG-REQ-220)
+	var fair := true; for l: Array in [conf.bush, conf.maps.ford.bush, conf.maps.snow.bush]: for b: Array in l: fair = fair and l.any(func(o: Array) -> bool: return is_equal_approx(o[0], -float(b[0])) and is_equal_approx(o[1], Realm.LONG - float(b[1])))
+	ok("REQ-220-the-grass-is-alike-for-both", fair); var set_ := func(r: Realm, s: int, k: int, p: Vector2) -> int:
+		var id := r.muster(s, k); r.squads[id].gx = p.x; r.squads[id].gd = p.y
+		for i: int in r.squads[id].m: var o := r.off(r.squads[id], r.slot[i]); r.x[i] = p.x + o.x; r.d[i] = p.y + o.y
+		return id
+	var B: Array = conf.bush[0]; var at := Vector2(B[0], B[1] + 0.2); var r := mk(); clear(r); r.brain.next = 1e9; var q: int = set_.call(r, 0, Sim.Kind.LIGHT, at); run(r, 1.0); var h: bool = r.squads[q].hid
+	var horse: int = set_.call(r, 0, Sim.Kind.LANCER, Vector2(conf.bush[4][0], conf.bush[4][1])); run(r, 1.0); ok("REQ-220-foot-hides-and-horse-does-not", h and not r.squads[horse].get("hid", false) and r.veil[r.squads[q].m[0]] == 1)
+	var bow: int = set_.call(r, 1, Sim.Kind.ARCHER, at + Vector2(0.3, 3.2)); run(r, 2.0); var whole := 0.0; for i: int in r.squads[q].m: whole += r.hp[i]
+	ok("REQ-220-nobody-aims-at-the-unseen", r.squads[q].hid and absf(whole - 6 * r.max_hp(0, Sim.Kind.LIGHT)) < 0.1 and RealmBrain.might(r, 0, true) < RealmBrain.might(r, 0))
+	r.notes.clear(); r.send(bow, at + Vector2(0.0, 0.6)); var sprung := false; for t in 60 * 6: r.step(); sprung = sprung or r.notes.any(func(e: Dictionary) -> bool: return e.type == "ambush" and e.side == 0)
+	ok("REQ-220-the-ambush-springs", sprung and not r.squads[q].hid); var i0: int = r.squads[q].m[0]; r.squads[q].amb = 1.0; var hard := r._might(i0); r.squads[q].amb = 0.0; ok("REQ-220-its-first-blows-fall-harder", absf(hard / r._might(i0) - 1.8) < 0.01)
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - Realm.LONG * 0.5) < 0.01)
 	run(r, 60.0); ok("REQ-218-it-leaves-if-nobody-cares", r.cart.is_empty() and r.cart_t > 0.0)

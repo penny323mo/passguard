@@ -142,6 +142,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or q.kind == Sim.Kind.PEASANT: continue
 			var c := r.centre(id); if c == Vector2.ZERO: continue
+			if q.side == 1 and q.get("hid", false): continue # not a sign of them
 			ids.append(id); to[id] = h.spot(c.x, c.y, 1.25 if q.kind in [Sim.Kind.GIANT, Sim.Kind.LANCER, Sim.Kind.GENERAL] else 0.95)
 		for turn in 3: # none lies upon another
 			for a in ids.size(): for b in range(a + 1, ids.size()):
@@ -160,6 +161,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			for i: int in q.m: if r.alive[i]: left += r.hp[i]
 			var f := clampf(left / full, 0.0, 1.0); Ui.disc(self, c + Vector2(0, 2.0), z + 6.0 * h.k, Color(0, 0, 0, 0.45)); Ui.disc(self, c, z + 3.5 * h.k, Color(0.05, 0.06, 0.09))
 			draw_arc(c, z + 0.5 * h.k, -PI * 0.5, -PI * 0.5 + TAU * f, 20, Color("7fd0ff") if s == 0 else Color("ff8a6a"), 5.0 * h.k); Ui.disc(self, c, z - 3.5 * h.k, Color("24508c") if s == 0 else Color("8c2a1c")); _sign(q.kind, c, z * 0.56)
+			if q.get("hid", false): Ui.text(self, Ui.serif, Tx.t("r_hid"), c + Vector2(0, -44.0 * h.k), int(34 * h.k), Color("c9e88a"), 9)
 	func _sign(k: int, c: Vector2, u: float) -> void:
 		var w := Color(1.0, 0.96, 0.86); var b := u * 0.30; var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * u
 		match k:

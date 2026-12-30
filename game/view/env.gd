@@ -26,7 +26,7 @@ func _init(kind := "forest") -> void:
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.5; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.03; sun.shadow_normal_bias = 0.8; sun.shadow_blur = 1.8; sun.shadow_opacity = 0.80; add_child(sun)
 	if fort: sun.light_color = Color(1.0, 0.80, 0.58)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; noise = ImageTexture.create_from_image(_seamless(fn))
-	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", (0.35 if kind == "fort" else 1.0) if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS or kind in WINTERS or kind == "bridge" else 0.3); field.set_shader_parameter("stream", 1.0 if kind == "ford" else 2.0 if kind == "bridge" else 0.0); field.set_shader_parameter("winter", 1.0 if kind in WINTERS else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(90, 80) if kind in REALMS else Vector2(70, 60); g.mesh = pm; g.position = Vector3(0, 0, -10 if kind in REALMS else -5); field = ShaderMaterial.new(); field.shader = load("res://shaders/field.gdshader"); masonry = field.duplicate(); masonry.set_shader_parameter("live", 0.0); masonry.set_shader_parameter("aged", 1.0); masonry.set_shader_parameter("noise", noise); field.set_shader_parameter("noise", noise); field.set_shader_parameter("paved", (0.35 if kind == "fort" else 1.0) if fort else 0.0); field.set_shader_parameter("earth", 0.0 if fort or kind in REALMS or kind in WINTERS or kind == "bridge" else 0.3); field.set_shader_parameter("stream", 1.0 if kind == "ford" else 2.0 if kind == "bridge" else 0.0); field.set_shader_parameter("winter", 1.0 if kind in WINTERS else 0.0); field.set_shader_parameter("soothe", 0.62 if kind in REALMS else 0.0); g.material_override = field; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g)
 	g.add_to_group("ground"); ground_plane = g; _grid()
 	for part: Array in ([] if kind in REALMS else [["castle", _castle], ["fort", _fort]] if fort else [["castle", _castle]]):
 		var n0 := get_child_count(); part[1].call()
@@ -49,10 +49,10 @@ static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on
 const WINTERS: Array[String] = ["snow", "pine"] ## where snow lies and falls, whatever the hour
 static func fit(where: String, n: String) -> String: return "blaze" if where == "ruin" else "eve" if where == "fort" and n == "dusk" else "day" if n == "rain" and where in WINTERS else n # it does not rain on snow
 const REALMS: Array[String] = ["vale", "ford", "snow"] ## the fields of the strategy mode
-const VALE := {false: Vector3(0, 30.0, 15.4), true: Vector3(0, 23.6, 9.2)} ## the strategy mode sees the whole valley: upright screens, screens on their side
+const VALE := {false: Vector3(0, 34.3, 15.2), true: Vector3(0, 29.75, 11.35)} ## the strategy mode sees the whole valley: upright screens, screens on their side
 func _place_vale(cam: Camera3D, vs: Vector2) -> void:
-	var on := turned(vs); cam.fov = 38.0; cam.position = VALE[on]; cam.rotation = Vector3(deg_to_rad(-52.0), 0, 0); cam.near = 8.0; sun.directional_shadow_max_distance = 54.0; sun.directional_shadow_fade_start = 0.97
-	air.fog_depth_begin = 33.0; air.fog_depth_end = 60.0; spread = on; _show()
+	var on := turned(vs); cam.fov = 38.0; cam.position = VALE[on]; cam.rotation = Vector3(deg_to_rad(-52.0), 0, 0); cam.near = 8.0; sun.directional_shadow_max_distance = 62.0; sun.directional_shadow_fade_start = 0.97
+	air.fog_depth_begin = 38.0; air.fog_depth_end = 69.0; spread = on; _show()
 func place(cam: Camera3D, vs: Vector2) -> void:
 	if scene in REALMS: _place_vale(cam, vs); return
 	## Pitch 55 deg. The board takes 75 % of the width; its near edge sits above the hand area.

@@ -9,8 +9,21 @@ func _ready() -> void:
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.sfx.muted = false; app.sfx.song("battle")
 	hud = RealmHud.new(self); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
+	_reeds()
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
+func _reeds() -> void: ## the high grass, standing
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = 71
+	for b in 11:
+		var a := g.randf() * TAU; var o := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.0, 0.13); var lean := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.05, 0.22); var h := g.randf_range(0.34, 0.62); var w := Vector3(-sin(a + 0.6), 0, cos(a + 0.6)) * 0.017
+		var p := [o - w, o + w, o + lean * 0.35 + Vector3(0, h * 0.6, 0) - w * 0.8, o + lean * 0.35 + Vector3(0, h * 0.6, 0) + w * 0.8, o + lean + Vector3(0, h, 0)]; var u := [0.0, 0.0, 0.6, 0.6, 1.0]
+		for j: int in [0, 1, 2, 2, 1, 3, 2, 3, 4]: st.set_uv(Vector2(0, u[j])); st.set_normal(Vector3.UP); st.add_vertex(p[j])
+	var at_: Array[Transform3D] = []
+	for z: Array in r.bush:
+		for q in int(75.0 * float(z[2]) * float(z[2])): var a := g.randf() * TAU; var l := float(z[2]) * sqrt(g.randf()); at_.append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.8, 1.15) * (1.0 - 0.25 * pow(l / float(z[2]), 3.0))), Vector3(float(z[0]) + cos(a) * l, 0, -float(z[1]) - sin(a) * l)))
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = st.commit(); m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
+	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	if r.land == "snow": s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
 func _exit_tree() -> void: app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
@@ -111,6 +124,7 @@ func _note(e: Dictionary) -> void:
 		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
 		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
+		"ambush": s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
 		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)
 		"cart_home":
@@ -231,6 +245,7 @@ func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0: return "r_take"
+	if held >= 0 and r.squads[held].kind in Realm.LOW and r.bush_at(g, -0.2) >= 0: return "r_hide"
 	return "r_go"
 func _drop() -> void: held = -1; horn = false; skill = ""; index = -1; hud.pressed("")
 func _unhandled_input(e: InputEvent) -> void:

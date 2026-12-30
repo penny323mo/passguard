@@ -6,11 +6,11 @@ enum St { IDLE, MOVE, ATTACK, HIT, LIFT, BRACE, BLOCK, DEAD, CHARGE }
 enum Ev { SHOT, HIT, DEATH, GATE, STEEL, SLAM, MERGE, DROP, LIFT, CHARGE, REFUSE, ICE, ZAP, FIRE, BURN, ARCANE, VORTEX, BOOM, WARN, SWEEP, ENCHANT, THROW, DRUM, MEND, RAIN, DREAD, BUILD, BREAK, KINDLE, FALLIN, BOND, PROMOTE, SALLY, RECALL, SPOIL, ART, PLUNGE }
 enum El { NONE = -1, ICE, THUNDER, FIRE, ARCANE }
 const NAMES: Array[String] = ["archer", "guard", "lancer", "light", "axe", "giant", "general", "hero", "catapult"]
-const MAXU := 420
+const MAXU := 420; var veil := PackedByteArray() ## 1: the other side cannot see this man (only the strategy mode uses it)
 const DT := 1.0 / 60.0
-const GX := 20          # spatial grid, 0.6 cell
-const GD := 42
-const GO := 6.0         # how far it reaches to each side
+const GX := 24          # spatial grid, 0.6 cell
+const GD := 52
+const GO := 7.2         # how far it reaches to each side
 const GS := 0.6
 const CORPSE := 2.0
 ## On the bridge (PG-REQ-210) a man who is struck sideways at its edge goes over the wall into the river. Giants and commanders stand firm.
@@ -66,7 +66,7 @@ var mine: Array[int] = []                    # ids of living friendly squads
 func _init(conf: Dictionary, seed_ := 12345) -> void:
 	cfg = conf; rng_state = seed_; gate_hp = int(conf.gate_hp)
 	for k in NAMES: K.append(conf.kinds[k])
-	for a in [alive, used, foe, fired, sunk]: a.resize(MAXU)
+	for a in [alive, used, foe, fired, sunk, veil]: a.resize(MAXU)
 	for a in [kind, squad, slot, st, tgt, gen, var_a, engaged, nxt]: a.resize(MAXU)
 	for a in [x, d, px, pd, yaw, pyaw, hp, st_t, cd, home, spd, flash, kx, kd, delay, slow_t, slow_k, burn_t, burn_d]: a.resize(MAXU)
 	burn_n.resize(MAXU); head.resize(GX * GD)
@@ -395,7 +395,7 @@ func _nearest(i: int, r: float, want_foe: int, half_w: float) -> int:
 		for gx in range(gx0, gx1 + 1):
 			var j := head[gd * GX + gx]
 			while j >= 0:
-				if foe[j] == want_foe and st[j] != St.CHARGE:
+				if foe[j] == want_foe and st[j] != St.CHARGE and not veil[j]:
 					var dx := x[j] - ux; var dd := d[j] - ud; var v := dx * dx + dd * dd
 					if want_foe == 0 and not even: v += 0.12 * maxi(0, engaged[j] - 1)     # spread attackers over the line
 					if v < bv and absf(dx) < half_w: bv = v; b = j

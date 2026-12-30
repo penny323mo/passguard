@@ -6,66 +6,77 @@ Same light, materials and output as field.py, whose parts it borrows; fieldpack.
 import sys,os; D_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D_)
 src=open(D_+'/field.py').read(); cut=lambda a,b: src[src.index(a):src.index(b)]
 s_=cut('import rt','# ---- the ground'); i=s_.index("TALL=VIEW=='tall'"); j=s_.index('\n',i)
-s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,30.0,15.4]) if TALL else np.array([0,23.6,9.2]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
-s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=15. if TALL else 33.; z0,z1=-34.,7.5")
+s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,34.3,15.2]) if TALL else np.array([0,29.75,11.35]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
+s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=18. if TALL else 41.; z0,z1=-42.,7.5")
 exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'; SNOW=KIND=='snow'
-sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=22.; MID=L_/2
-SITES=[(-3.3,11.),(3.3,11.)] if FORD else [(-2.,7.2),(-3.4,11.),(3.4,11.),(2.,14.8)] if SNOW else [(-3.5,12.),(0.,11.),(3.5,10.)]; KEEP=[(0.,.6),(0.,L_-.6)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-3.1,2.9)]),both([(3.2,2.9)]),both([(3.8,6.3),(-4.2,7.6)])
+sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=28.; MID=L_/2
+SITES=[(-3.9,14.),(3.9,14.)] if FORD else [(-2.4,9.),(-4.2,14.),(4.2,14.),(2.4,19.)] if SNOW else [(-4.3,15.4),(0.,14.),(4.3,12.6)]; KEEP=[(0.,.6),(0.,L_-.6)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-3.7,3.3)]),both([(3.8,3.3)]),both([(4.6,7.6),(-4.9,9.4)])
+_B=[(0.,11.6,1.1),(-5.5,11.4,.95),(2.4,8.2,.95)] if FORD else [(1.9,11.9,1.05),(-5.2,10.6,.95),(2.3,7.2,.95)] if SNOW else [(2.2,11.3,1.05),(-5.2,12.4,.95),(-2.1,7.,.95)]; BUSH=_B+[(-x,L_-d,q) for x,d,q in _B] # the high grass men lie in wait in
 def seg(X,D,a,b): a,b=np.array(a),np.array(b); v=b-a; t=np.clip(((X-a[0])*v[0]+(D-a[1])*v[1])/(v@v),0,1); return np.hypot(X-a[0]-t*v[0],D-a[1]-t*v[1])
 mir=lambda l: l+[((-a,L_-b),(-c,L_-d)) for (a,b),(c,d) in l]
-HOME=mir([((0,3.2),(-3.1,3.2)),((0,3.2),(3.2,3.2)),((3.2,3.2),(3.8,6.3)),((-3.1,3.2),(-4.2,7.6))])
-PATHS=[((0,1.3),(0,6.4)),((0,15.6),(0,20.7))]+HOME+mir([((0,6.1),(-3.3,10.)),((0,6.1),(3.3,10.)),((3.3,9.9),(3.3,12.1))]) if FORD else [((0,1.3),(0,20.7))]+HOME+mir([((0,5.4),(-2.,7.2)),((0,8.4),(3.4,11.)),((0,8.4),(-3.4,11.))]) if SNOW else [((0,1.3),(0,20.7))]+HOME+mir([((0,6.3),(3.5,10.)),((0,6.6),(-3.5,12.))])
-def wade(X): return np.maximum.reduce([1-sm(.80,1.25,np.abs(X-x)) for x,_ in SITES]) # 1 where the river is shallow
+HOME=mir([((0,3.6),(-3.7,3.6)),((0,3.6),(3.8,3.6)),((3.8,3.6),(4.6,7.6)),((-3.7,3.6),(-4.9,9.4))])
+PATHS=[((0,1.3),(0,7.6)),((0,20.4),(0,26.7))]+HOME+mir([((0,7.4),(-3.9,13.)),((0,7.4),(3.9,13.)),((3.9,12.9),(3.9,15.1))]) if FORD else [((0,1.3),(0,26.7))]+HOME+mir([((0,6.6),(-2.4,9.)),((0,10.4),(4.2,14.)),((0,10.4),(-4.2,14.))]) if SNOW else [((0,1.3),(0,26.7))]+HOME+mir([((0,7.8),(4.3,12.6)),((0,8.2),(-4.3,15.4))])
+def wade(X): return np.maximum.reduce([1-sm(.90,1.35,np.abs(X-x)) for x,_ in SITES]) # 1 where the river is shallow
 def flood(X,Z): # 1 in the bed, 0 on the banks
     if not FORD: return np.zeros_like(X)
-    return 1-sm(.50,.86,np.abs(-Z-MID+.10*np.sin(X*1.3)+.06*np.sin(X*3.1+1.)+fbm(X+90,Z+90,41,4,.9)*.16))
+    return 1-sm(.56,.93,np.abs(-Z-MID+.10*np.sin(X*1.3)+.06*np.sin(X*3.1+1.)+fbm(X+90,Z+90,41,4,.9)*.16))
 def bare(X,Z): # 1 on trodden earth, 0 in the grass
-    D=-Z; wob=fbm(X+90,Z+90,21,5,.5)*.55+fbm(X+90,Z+90,22,4,1.7)*.25; b=np.zeros_like(X)
-    for k,(a,c) in enumerate(PATHS): w=.55 if k==0 or FORD and k==1 else .26; b=np.maximum(b,(1-sm(w*.45,w*1.5,seg(X,D,a,c)+wob*.5))*(1. if k==0 else .75))
+    D=-Z; wob=fbm(X+90,Z+90,21,5,.5)*.55+fbm(X+90,Z+90,22,4,1.7)*.25; b=np.zeros_like(X); fray=fbm(X+90,Z+90,51,4,3.4)*.16
+    wx=fbm(X+50,Z+50,52,3,.30)*.75+fbm(X+50,Z+50,53,3,.95)*.20; wz=fbm(X+70,Z+50,54,3,.30)*.75; ease=sm(.6,2.2,np.minimum.reduce([np.hypot(X-x,D-d) for x,d in SITES+KEEP])) # feet never draw a straight line; at the rings and the gates they arrive
+    for k,(a,c) in enumerate(PATHS):
+        main=k==0 or FORD and k==1; w=.46 if main else .17+.05*np.clip(wob*2,-1,1); q=seg(X+wx*ease*(.30 if main else .85),D+wz*ease*(.0 if main else .85),a,c); b=np.maximum(b,(1-sm(w*.5,w*1.7,q+wob*.36+fray))*(1. if main else .92))
     b=np.maximum(b,sm(.02,.35,flood(X,Z)))
     for x,d in SITES: b=np.maximum(b,1-sm(.85,1.35,np.hypot(X-x,D-d)+wob*.5))
-    for x,d in GOLD+WOOD: b=np.maximum(b,.8*(1-sm(.6,1.25,np.hypot(X-x,D-d)+wob*.6)))
+    for x,d in GOLD+WOOD: b=np.maximum(b,.86*(1-sm(.30,1.25,np.hypot((X-x)*(1+.25*math.sin(x*7)),(D-d)*(1+.25*math.cos(d*5)))+wob*1.1+fray*2)))
     for x,d in KEEP: b=np.maximum(b,1-sm(1.6,2.7,np.hypot((X-x)*.85,D-d)+wob*.7))
     return b
 def ground():
-    st=.04 if TALL else .08; xs=np.arange(-half,half+st,st); zs=np.arange(z0,z1+st,st); X,Z=np.meshgrid(xs,zs); X=X.ravel(); Z=Z.ravel(); b=bare(X,Z); gr=1-sm(.25,.62,b); soil=sm(.12,.5,b)*(1-sm(.75,1.,b)); lump=fbm(X+90,Z+90,24,6,.9); foot=np.clip(-fbm(X+90,Z+90,25,3,3.2),0,1)*(1-gr); rut=sum(np.exp(-((X-.10*np.sin(Z*.55)-q)/.075)**2) for q in(-.34,.34))*np.clip(fbm(X+40,Z+40,31,4,.35)*2.2+.55,0,1)*(np.abs(-Z-MID)<9.2)
+    st=.04 if TALL else .08; xs=np.arange(-half,half+st,st); zs=np.arange(z0,z1+st,st); X,Z=np.meshgrid(xs,zs); X=X.ravel(); Z=Z.ravel(); b=bare(X,Z); gr=1-sm(.25,.62,b); crown=np.exp(-((X-.10*np.sin(Z*.55))/.13)**2)*np.clip(fbm(X+20,Z+20,56,4,.8)*2.6+.15,0,1)*(np.abs(-Z-MID)<11.4)*(0. if SNOW else .8); gr=np.maximum(gr,crown*(b>.6)); soil=sm(.12,.5,b)*(1-sm(.62,.95,b))*np.clip(.35+fbm(X+30,Z+90,55,4,1.1)*1.6,0,1); lump=fbm(X+90,Z+90,24,6,.9); foot=np.clip(-fbm(X+90,Z+90,25,3,3.2),0,1)*(1-gr); rut=sum(np.exp(-((X-.10*np.sin(Z*.55)-q)/.075)**2) for q in(-.34,.34))*np.clip(fbm(X+40,Z+40,31,4,.35)*2.2+.55,0,1)*(np.abs(-Z-MID)<12.2)
     plot=np.zeros_like(X)
     for x,d in CORN: q=np.maximum(np.abs(X-x)/.78,np.abs(-Z-d)/.66); plot=np.maximum(plot,1-sm(.94,1.06,q))
     furrow=np.sin((X)*2*math.pi/.16)*plot; gr=gr*(1-plot); soil=np.maximum(soil*(1-plot),plot)
-    dale=1-(1-sm(.7,2.2,np.abs(-Z-MID)))*(1. if FORD else 0.); h=gr*.05*(1-flood(X,Z))+sm(5.7,8.6,np.abs(X))*.4*dale+lump*(.02+.10*gr)-rut*.035-foot*.02+furrow*.028-flood(X,Z)*(.30-wade(X)*(.272-.05*np.clip(fbm(X+60,Z+60,43,3,.7),-1,1)) if FORD else 0.)+fbm(X+7,Z+3,26,4,6.)*.010; n=len(xs); m=len(zs); i=(np.arange(m-1)[:,None]*n+np.arange(n-1)).ravel(); F=np.c_[i,i+n,i+n+1,i+1]
+    dale=1-(1-sm(.7,2.2,np.abs(-Z-MID)))*(1. if FORD else 0.); h=gr*.05*(1-flood(X,Z))+np.clip(fbm(X+11,Z+17,57,3,.42),-.6,.6)*.11*(1-flood(X,Z))*sm(.3,.0,b)+sm(6.7,9.6,np.abs(X))*.4*dale+lump*(.02+.10*gr)-rut*.035-foot*.02+furrow*.028-flood(X,Z)*(.30-wade(X)*(.272-.05*np.clip(fbm(X+60,Z+60,43,3,.7),-1,1)) if FORD else 0.)+fbm(X+7,Z+3,26,4,6.)*.010; n=len(xs); m=len(zs); i=(np.arange(m-1)[:,None]*n+np.arange(n-1)).ravel(); F=np.c_[i,i+n,i+n+1,i+1]
     me=bpy.data.meshes.new('g'); me.from_pydata(np.c_[X,-Z,h].tolist(),[],F.tolist()); me.polygons.foreach_set('use_smooth',[True]*len(F)); at=me.color_attributes.new('mix','FLOAT_COLOR','POINT'); wear=np.clip(.5+fbm(X+90,Z+90,27,6,.35)*.9,0,1); at.data.foreach_set('color',np.c_[soil,gr,np.clip(rut*.6+foot*.9,0,1),wear].ravel().astype('f4')); o=bpy.data.objects.new('g',me); col.objects.link(o)
     return o
-g_=cut('    mt,t,bs=new(\'ground\')','ground()\nH_=').replace("KIND=='forest'","True").replace("(.95,1.12,.62)","(.62,.84,.44)").replace("(.85,.80,.70)","(.66,.70,.52)"); src_g='def dress(o):\n'+g_; exec(src_g); dress(ground())
+g_=cut('    mt,t,bs=new(\'ground\')','ground()\nH_=').replace("KIND=='forest'","True").replace("(.95,1.12,.62)","(.54,.75,.38)").replace("(.85,.80,.70)","(.66,.70,.52)"); src_g='def dress(o):\n'+g_; src_g=src_g.replace("    c=mx(s.outputs[1],mx(s.outputs[0],p,so_),gg)","""    def patch(sc_,lo,hi,at):
+        n=t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc_; n.inputs['Detail'].default_value=6.; n.inputs['Roughness'].default_value=.62; m=t.nodes.new('ShaderNodeMapping'); m.inputs[1].default_value=at; L(tc.outputs['Object'],m.inputs[0]); L(m.outputs[0],n.inputs['Vector']); q=t.nodes.new('ShaderNodeMapRange'); q.interpolation_type='SMOOTHSTEP'; q.inputs[1].default_value=lo; q.inputs[2].default_value=hi; L(n.outputs[0],q.inputs[0]); return q.outputs[0]
+    gg=mx(patch(.34,.44,.66,(3,7,0)),gg,tx_('leafy_grass',.62,(.86,.80,.44),.8)); gg=mx(patch(.52,.50,.66,(13,2,0)),gg,tx_('leafy_grass',.38,(.34,.54,.25),1.9)); gg=mx(patch(1.5,.56,.72,(5,21,0)),gg,tx_('dirt_aerial_03',.30,(.74,.70,.54)))
+    c=mx(s.outputs[1],mx(s.outputs[0],p,so_),gg)"""); assert 'patch(' in src_g
+exec(src_g); dress(ground())
 wet=lambda x,z,m=1.05: FORD and abs(-z-MID)<m
-H_=lambda x,z: float(np.interp(abs(x),[5.7,8.6],[0,.4]))*(float(np.interp(abs(-z-MID),[.7,2.2],[0,1])) if FORD else 1.)+.02
-exec(cut('# ---- scanned plants','stones=kit(')); stones=kit('rock_moss_set_01',1.)+kit('rock_moss_set_02',1.); boul=kit('namaqualand_boulder_02',1.); grass=kit('grass_medium_01',1.); fern=kit('fern_02',1.); bush=kit('shrub_02',1.)+kit('shrub_04',1.); trees=kit('tree_small_02',1.); trees2=kit('island_tree_02',1.); sears=kit('searsia_lucida',1.); dim(grass,(1.05,1.2,.70)); dim(fern+bush,(1.05,1.2,.80)); dim(trees+trees2+sears,(1.15,1.28,.80))
+H_=lambda x,z: float(np.interp(abs(x),[6.7,9.6],[0,.4]))*(float(np.interp(abs(-z-MID),[.7,2.2],[0,1])) if FORD else 1.)+.02
+exec(cut('# ---- scanned plants','stones=kit(')); stones=kit('rock_moss_set_01',1.)+kit('rock_moss_set_02',1.); boul=kit('namaqualand_boulder_02',1.); grass=kit('grass_medium_01',1.); fern=kit('fern_02',1.); bush=kit('shrub_02',1.)+kit('shrub_04',1.); trees=kit('tree_small_02',1.); trees2=kit('island_tree_02',1.); sears=kit('searsia_lucida',1.); dim(grass,(2.5,2.45,1.25)); dim(fern+bush,(1.05,1.2,.80)); dim(trees+trees2+sears,(1.15,1.28,.80))
 if SNOW: pines=kit('pine_sapling_small',1.); dim(pines,(.80,.95,.72)); trees2=pines; sears=pines+trees
+tall_=[]
+for o in grass: q=o.copy(); q.data=o.data.copy(); q['k']=o['k']; ms_=[m.copy() if m else m for m in q.data.materials]; q.data.materials.clear(); [q.data.materials.append(m) for m in ms_]; [m.__delitem__('dim') for m in ms_ if m and m.get('dim')]; tall_.append(q); col.objects.link(q)
+dim(tall_,(1.35,1.02,.62) if not SNOW else (1.25,.92,.66))
 one=lambda x,z: float(bare(np.array([x]),np.array([z]))[0]); near=lambda x,d,l,r: any(math.hypot(x-a,d-b)<r for a,b in l)
-area=(z1-z0)*2*half
+area=(z1-z0)*2*half; TF=fbm(np.repeat(np.arange(0,2*half,.1),int((z1-z0)/.1)+1),np.tile(np.arange(int((z1-z0)/.1)+1)*.1,len(np.arange(0,2*half,.1))),58,5,.75).reshape(len(np.arange(0,2*half,.1)),-1)
+def tuft(x,z): return float(TF[min(len(TF)-1,max(0,int((x+half)/.1))),min(TF.shape[1]-1,max(0,int((z-z0)/.1)))])
 n_=int(area*(95 if TALL else 45)); gx_=g.uniform(-half,half,n_); gz_=g.uniform(z0,z1,n_)
 for x,z,b in zip(gx_.tolist(),gz_.tolist(),bare(gx_,gz_).tolist()): # grass, thin where men walk
-    q=.75*(1-min(1.,b*1.7))**2
+    q=1.5*(1-min(1.,b*1.7))**2*max(0.,min(1.,(tuft(x,z)+.10)*2.6)) # it stands in drifts, not evenly like a lawn
     if near(x,-z,CORN,.95) or near(x,-z,KEEP,1.5) or wet(x,z,.72): continue
     if SNOW and g.random()<.72: continue
-    if b<.6 and g.random()<q and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.09,.22)*(1.5 if abs(x)>5.9 else 1.))
+    if b<.6 and g.random()<q and seen(x,z): put(grass[g.integers(len(grass))],x,z,g.uniform(.09,.22)*(1.5 if abs(x)>6.9 else 1.))
 for _ in range(int(area*(6 if TALL else 4))): x=g.uniform(-half,half); z=g.uniform(z0,z1); wet(x,z,.7) or put(stones[g.integers(len(stones))],x,z,.02+.05*g.random()**3,tilt=.8)
 for z in np.arange(z0,z1,.40): # hedge and boulders where the field ends
     if wet(0,z,.95): continue
-    for sd in(-1,1): x=sd*(5.95+abs(g.normal())*.35); o=(fern if g.random()<.5 else bush); put(o[g.integers(len(o))],x,z+g.uniform(-.2,.2),g.uniform(.35,.75)); g.random()<.25 and put(boul[0] if g.random()<.5 else stones[g.integers(len(stones))],sd*(5.85+abs(g.normal())*.3),z,g.uniform(.25,.6),tilt=.3)
-for _ in range(170 if SNOW else 90): # low plants out on the grass, so that the wide field is not a lawn
-    x=g.uniform(-5.3,5.3); z=-g.uniform(1.5,20.5); d=-z
-    if one(x,z)>.02 or near(x,d,SITES+GOLD+WOOD,1.6) or near(x,d,CORN,1.5) or near(x,d,KEEP,2.6) or wet(x,z,1.2): continue
+    for sd in(-1,1): x=sd*(6.95+abs(g.normal())*.35); o=(fern if g.random()<.5 else bush); put(o[g.integers(len(o))],x,z+g.uniform(-.2,.2),g.uniform(.35,.75)); g.random()<.25 and put(boul[0] if g.random()<.5 else stones[g.integers(len(stones))],sd*(6.85+abs(g.normal())*.3),z,g.uniform(.25,.6),tilt=.3)
+for _ in range(230 if SNOW else 120): # low plants out on the grass, so that the wide field is not a lawn
+    x=g.uniform(-6.3,6.3); z=-g.uniform(1.5,L_-1.5); d=-z
+    if one(x,z)>.02 or any(math.hypot(x-a,d-b)<c+.3 for a,b,c in BUSH) or near(x,d,SITES+GOLD+WOOD,1.6) or near(x,d,CORN,1.5) or near(x,d,KEEP,2.6) or wet(x,z,1.2): continue
     o=fern if g.random()<.7 else bush; put(o[g.integers(len(o))],x,z,g.uniform(.16,.30))
 def tree(x,z,s):
     if wet(x,z,1.25): return
     T=[trees,trees2,sears][int(g.choice([0,1,2],p=[.5,.2,.3]))]; put(T[g.integers(len(T))],x,z,s,tilt=.05)
 for z in np.arange(z0-2,z1+1,1.25):
     for sd in(-1,1):
-        r=6.8; k=0
+        r=7.8; k=0
         while r<half+2.5: tree(sd*(r+g.uniform(-.25,.35)),z+g.uniform(-.5,.5)+(k%2)*.7,g.uniform(1.7,2.3)*(1.12 if k else .85)); r+=1.4; k+=1
-for z in np.arange(-30.5,-23.6,1.2): # and behind the far keep
-    for x in np.arange(-6.5,6.6,1.3): tree(x+g.uniform(-.3,.3),z,g.uniform(1.7,2.2))
-for x in np.arange(-6.6,6.7,1.2): tree(x,2.9+g.uniform(-.2,.6),g.uniform(1.4,1.9)) if abs(x)>1.8 else None
+for z in np.arange(-39.5,-29.6,1.2): # and behind the far keep
+    for x in np.arange(-7.5,7.6,1.3): tree(x+g.uniform(-.3,.3),z,g.uniform(1.7,2.2))
+for x in np.arange(-7.8,7.9,1.2): tree(x,2.9+g.uniform(-.2,.6),g.uniform(1.4,1.9)) if abs(x)>1.8 else None
 # ---- what the peasants work at
 corn=[]
 for o in grass: q=o.copy(); q.data=o.data.copy(); q.data.materials.clear(); m=plain_=bpy.data.materials.get('corn')
@@ -122,7 +133,36 @@ for k,(x,d) in enumerate(KEEP):
     o=mesh('hall',[(-.58,-.38,0),(.58,-.38,0),(.58,.38,0),(-.58,.38,0),(-.36,0,.42),(.36,0,.42)],[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],None,False); T_=tiles(o,.62,mat); o.hide_render=True; T_.location=G(0,1.02,-q(-.12)); u=mesh('u',[v.co[:] for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons],under_,False); u.location=G(0,1.0,-q(-.12))
     for sx in(-1,1): m=mesh('win',[(-.045,0,0),(.045,0,0),(.045,0,.16),(0,0,.21),(-.045,0,.16)],[(0,1,2,3,4)],dark,False); m.location=Vector(G(sx*.2,.60,-q(-.12+.306)))
     pole=log((0,1.38,-q(-.12)),(0,2.0,-q(-.12)),.013,oak); V=[(0,0,0),(.42,0,-.02),(.42,0,-.26),(0,0,-.24)]; fl=mesh('fl',V,[(0,1,2,3)],None,False); flagcloth_(fl,OWN_C if k==0 else FOE_C); fl.location=G(.01,1.97,-q(-.12))
-exec(cut('def whiten(m','# ---- light'))
+for x,d,q in BUSH: # high grass, thickest in the middle
+    for _ in range(int(210*q*q)):
+        a_=g.random()*math.tau; k=q*1.06*g.random()**.55; s_=(.46-.16*(k/q)**2)*g.uniform(.8,1.2); put(tall_[g.integers(len(tall_))],x+math.cos(a_)*k,-(d+math.sin(a_)*k),s_,y=0.,tilt=.10)
+# ---- what people leave about: flowers, straw, stumps, a camp before each gate
+CL_,t_,b_=new('petal'); n_=t_.nodes.new('ShaderNodeVertexColor'); n_.layer_name='t'; t_.links.new(n_.outputs[0],b_.inputs['Base Color']); b_.inputs['Roughness'].default_value=.8
+def tinted(name,V,F,C): o=mesh(name,V,F,CL_,False); at=o.data.color_attributes.new('t','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.array(C,'f4').ravel())
+far=lambda x,d,e=0.: not(near(x,d,SITES+GOLD+WOOD,1.35+e) or near(x,d,CORN,1.3+e) or any(math.hypot(x-a,d-b)<c+.2+e for a,b,c in BUSH) or near(x,d,KEEP,2.3+e) or wet(x,-d,1.1))
+if not SNOW:
+    V=[];F=[];C=[]
+    for _ in range(160):
+        cx=g.uniform(-6.6,6.6); cz=-g.uniform(1.2,L_-1.2)
+        if one(cx,cz)>.03 or not far(cx,-cz): continue
+        c=[(.66,.63,.52),(.62,.44,.06),(.30,.20,.46),(.66,.63,.52),(.50,.10,.07)][int(g.integers(5))]
+        for _ in range(int(g.integers(10,26))):
+            x=cx+g.normal()*.26; z=cz+g.normal()*.24; y=H_(x,z)+g.uniform(.05,.13); rr=g.uniform(.018,.031); n=len(V); V.append(G(x,y+.006,z)); C.append((.5,.32,.04,1))
+            for k in range(8): a_=k*math.tau/8; q=rr if k%2 else rr*.6; V.append(G(x+math.cos(a_)*q,y,z+math.sin(a_)*q)); C.append((*c,1))
+            F+=[(n,n+1+k,n+1+(k+1)%8) for k in range(8)]
+    tinted('flowers',V,F,C)
+    for x,d in CORN: # the cut half: sheaves stood together
+        s_=1 if x>0 else -1; f_=1 if d<MID else -1
+        for u,v in((-.35,-1.15),(.15,-1.25),(.62,-1.10)):
+            for k in range(26): a_=g.random()*math.tau; q=.10*math.sqrt(g.random()); put(corn[g.integers(len(corn))],x+u+math.cos(a_)*q,-(d+f_*v+math.sin(a_)*q),g.uniform(.24,.34),y=.0,tilt=.22)
+for k_ in range(34): # rocks that no plough has moved, a big one with its children
+    x=g.choice([-1,1])*g.uniform(1.2,6.4); d=g.uniform(1.5,L_-1.5)
+    if one(x,-d)>.05 or not far(x,d,.2): continue
+    for q in range(int(g.integers(3,7))): put(stones[g.integers(len(stones))],x+g.normal()*.17*(q>0),-(d+g.normal()*.15*(q>0)),(.24+.14*g.random()) if q==0 else .06+.09*g.random(),y=-.02,tilt=.4)
+    if not SNOW: [put(grass[g.integers(len(grass))],x+g.normal()*.22,-(d+g.normal()*.2),g.uniform(.12,.22)) for _ in range(7)]
+for x,d in WOOD: # stumps where the wood has been taken
+    for a_,q in((.4,1.25),(2.4,1.15),(4.1,1.30),(5.3,1.1)): u,v=x+math.cos(a_)*q,d+math.sin(a_)*q; rr=g.uniform(.05,.08); log((u,-.02,-v),(u+g.normal()*.01,.075,-v),rr,bark); log((u,.074,-v),(u,.080,-v),rr*.92,cutw)
+exec(cut('def whiten(m','# ---- light\nif SNOW'))
 if SNOW: winter()
 exec(cut('def exr(tag,sun)','json.dump(dict(')); 
 json.dump(dict(pos=pos.tolist(),fov=math.degrees(vf),asp=Wd/H,turn=False,pitch=52),open(f'{OUT}/{KIND}_{SIDE}_{VIEW}.json','w'))

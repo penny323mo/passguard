@@ -18,14 +18,14 @@ func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
 		if k > 6 and k < 12: ma.set_shader_parameter("cloth", CLOTH[k - 7]); ma.set_shader_parameter("glow", GLOW[k - 7])
 		var lm: ShaderMaterial = ma.duplicate(); lm.set_shader_parameter("light", true); mats.append_array([ma, lm])
 		for l in [lod_ if k in FINE or k >= Sim.Kind.HERO else mid, shadow_lod, 2]: # near bodies, shadows, far bodies
-			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = A.shade if pair.size() == 1 and l == 2 else A.lods[l]; m.instance_count = Sim.MAXU; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 8, 34)); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = ma if pair.is_empty() or not cheap else lm
+			var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = A.shade if pair.size() == 1 and l == 2 else A.lods[l]; m.instance_count = Sim.MAXU; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 8, 41)); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = ma if pair.is_empty() or not cheap else lm
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if pair.size() != 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(n); pair.append(m)
 		mm.append(pair); var b := PackedFloat32Array(); b.resize(Sim.MAXU * 20); buf.append(b); far.append(b.duplicate())
 
 var mats: Array[ShaderMaterial] = []
 var under := MultiMesh.new(); var ub := PackedFloat32Array() ## contact shadows, one flat patch per body
 func _contact() -> void:
-	var q := PlaneMesh.new(); q.size = Vector2.ONE; under.transform_format = MultiMesh.TRANSFORM_3D; under.use_colors = true; under.mesh = q; under.instance_count = Sim.MAXU; under.visible_instance_count = 0; under.custom_aabb = AABB(Vector3(-5, -1, -24), Vector3(10, 4, 28)); ub.resize(Sim.MAXU * 16)
+	var q := PlaneMesh.new(); q.size = Vector2.ONE; under.transform_format = MultiMesh.TRANSFORM_3D; under.use_colors = true; under.mesh = q; under.instance_count = Sim.MAXU; under.visible_instance_count = 0; under.custom_aabb = AABB(Vector3(-8, -1, -31), Vector3(16, 4, 36)); ub.resize(Sim.MAXU * 16)
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/contact.gdshader"); m.render_priority = -1; var n := MultiMeshInstance3D.new(); n.multimesh = under; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 func _patch(j: int, px: float, pz: float, w: float, a: float) -> void:
 	var o := j * 16; ub[o] = w; ub[o+3] = px; ub[o+5] = 1.0; ub[o+7] = 0.016; ub[o+10] = w; ub[o+11] = pz; ub[o+15] = a
@@ -53,7 +53,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	var bodies := 0
 	var t1 := Time.get_ticks_usec(); var cnt := []; cnt.resize(SLOTS); cnt.fill(0); var fcnt := cnt.duplicate()
 	for i in s.n:
-		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT: continue
+		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT or s.veil[i] and s.foe[i]: continue # the enemy in the high grass is not seen
 		var k := s.kind[i]
 		if k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
 		elif k == Sim.Kind.PEASANT: k = 12
@@ -61,6 +61,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.14, 1.05, 0.84) # the war drum
 		elif s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
 		elif s.burn_n[i] > 0: tc = Color(1.30, 0.80, 0.55)
+		elif s.veil[i]: tc = Color(tc.r * 0.62, tc.g * 0.78, tc.b * 0.50) # ours lie low in the shade of it
 		var away := s.d[i] > far_from and s.kind[i] < Sim.Kind.GIANT; var b: PackedFloat32Array = far[k] if away else buf[k]; var o: int = (fcnt[k] if away else cnt[k]) * 20
 		if away: fcnt[k] += 1
 		else: cnt[k] += 1

@@ -26,14 +26,14 @@ func _cast(r: Realm) -> void: ## an art of war goes where most of those it is me
 		if r.why_not_cast(s, m) != "": continue
 		var own := m == "market"; var A: Dictionary = r.R.arts[m]; var at := Vector2.INF; var most := 6 if own else 8 - 2 * level
 		for i in r.n:
-			if not r.alive[i] or (int(r.foe[i]) == s) != own or r.kind[i] == Sim.Kind.PEASANT: continue
+			if not r.alive[i] or (int(r.foe[i]) == s) != own or r.kind[i] == Sim.Kind.PEASANT or not own and r.veil[i]: continue
 			var c := 0; var p := Vector2(r.x[i], r.d[i])
 			for j in r.n: if r.alive[j] and r.foe[j] == r.foe[i] and Vector2(r.x[j], r.d[j]).distance_to(p) < float(A.r) * 0.9 and (not own or r.hp[j] < r.max_hp(s, r.kind[j]) * 0.65): c += 1
 			if c > most and (own or _near(r, p, 4.5, s) > 2 or p.distance_to(r.keep_at(s)) < 5.0): most = c; at = p
 		if at != Vector2.INF: r.cast(s, m, at); return # one at a time
 func _pressed(r: Realm) -> bool: return _near(r, r.keep_at(s), 5.0, 1 - s) > 3
 func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:
-	var c := 0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and Vector2(r.x[i], r.d[i]).distance_to(p) < d: c += 1
+	var c := 0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and not (who_ != s and r.veil[i]) and Vector2(r.x[i], r.d[i]).distance_to(p) < d: c += 1 # it does not see men in the high grass either
 	return c
 func _hands(r: Realm) -> void: ## one squad of peasants a second is moved to where the store runs low
 	var S: Dictionary = r.side[s]; var want := [0.42, 0.33, 0.25] if S.age == 1 else [0.42, 0.18, 0.40]; if S.stock[2] > 260.0: want = [0.64, 0.36, 0.0] # the rings pay enough gold
@@ -66,8 +66,8 @@ func _buy(r: Realm, P: Dictionary, saving: bool) -> void:
 		if v > bv or best == "": bv = v; best = w
 	if saving and r.count(s) - r.count(s, Sim.Kind.PEASANT) >= 3: return
 	r.train(s, best)
-static func might(r: Realm, who_: int) -> float:
-	var m := 0.0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT: m += {Sim.Kind.LANCER: 1.7, Sim.Kind.GUARD: 1.6, Sim.Kind.GIANT: 5.0, Sim.Kind.CATAPULT: 5.0, Sim.Kind.GENERAL: 6.0}.get(r.kind[i], 1.0) * (0.4 + 0.6 * r.hp[i] / r.max_hp(who_, r.kind[i]))
+static func might(r: Realm, who_: int, seen_ := false) -> float: ## seen_: only what the other side can see
+	var m := 0.0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and not (seen_ and r.veil[i]): m += {Sim.Kind.LANCER: 1.7, Sim.Kind.GUARD: 1.6, Sim.Kind.GIANT: 5.0, Sim.Kind.CATAPULT: 5.0, Sim.Kind.GENERAL: 6.0}.get(r.kind[i], 1.0) * (0.4 + 0.6 * r.hp[i] / r.max_hp(who_, r.kind[i]))
 	return m
 func _weakest(r: Realm) -> Vector2: ## the ring with the fewest of the other side's men about it, the nearer one if equal
 	var to := Vector2.INF; var bv := 1e9
@@ -77,8 +77,8 @@ func _march(r: Realm, P: Dictionary) -> void:
 	if r.clock() < again: return # a new general order every few seconds
 	again = r.clock() + 2.9
 	var army := r.count(s) - r.count(s, Sim.Kind.PEASANT); if army == 0: return
-	var mine := might(r, s); var his := might(r, 1 - s); var home := r.keep_at(s); var alarm := Vector2.INF; var bv := 7.5
-	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
+	var mine := might(r, s); var his := might(r, 1 - s, true); var home := r.keep_at(s); var alarm := Vector2.INF; var bv := 7.5
+	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT and not r.veil[i]: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
 	if attack and (mine < his * 0.55 or army < 2): attack = false
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * 1.05: attack = true # a keep under siege is struck at with less
 	if r.hold[1 - s] > [45.0, 20.0][level] or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
@@ -94,5 +94,14 @@ func _march(r: Realm, P: Dictionary) -> void:
 		if v < near and (attack or _near(r, p, 1.8, 1 - s) * 1.1 < mine): near = v; to = p
 	if attack and (to == Vector2.INF or r.side[s].age == 3 and mine > his * 1.5 or r.side[1 - s].shut and mine > his * 1.2): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
 	if not attack and army < 3 and r.clock() > 60.0 and _near(r, Vector2(0, Realm.LONG * 0.5), 4.5, 1 - s) > 0: to = home + Vector2(0, -3.0 if s == 1 else 3.0) # beaten: gather under the walls before going out again
+	if to == Vector2.INF and level > 0 and not attack and _hide(r): return
 	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
 	r.send_all(s, to)
+func _hide(r: Realm) -> bool: ## with nothing better to do, two squads of foot lie in the high grass on its own half and the rest stand behind them
+	var home := r.keep_at(s); var spots: Array = r.bush.filter(func(b: Array) -> bool: return absf(b[1] - home.y) < Realm.LONG * 0.5 + 0.1); spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1] - home.y) > absf(b[1] - home.y))
+	var foot: Array = range(r.squads.size()).filter(func(id: int) -> bool: return not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind in Realm.LOW)
+	if spots.is_empty() or foot.size() < 2: return false
+	var dir := -1.0 if s == 1 else 1.0; var rest := 0
+	for k in mini(2, mini(foot.size(), spots.size())): r.send(foot[k], Vector2(spots[k][0], spots[k][1] + 0.2 * dir))
+	for id in r.squads.size(): if not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind != Sim.Kind.PEASANT and not id in foot.slice(0, 2): r.send(id, home + Vector2((rest % 3 - 1) * 1.45, dir * (4.4 - (rest / 3) * 1.0))); rest += 1
+	return true

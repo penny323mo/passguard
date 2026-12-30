@@ -11,7 +11,7 @@ func _init(arrow: Mesh) -> void:
 	var flat := PlaneMesh.new(); flat.size = Vector2.ONE; var solid := StandardMaterial3D.new(); solid.vertex_color_use_as_albedo = true; solid.vertex_color_is_srgb = true; solid.roughness = 0.62; solid.metallic_specular = 0.35; solid.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var meshes := [flat, arrow, _shield(), _sword(), _spear(), _axe()]
 	for k in ROOM.size():
-		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = k == STAIN; m.mesh = meshes[k]; m.instance_count = ROOM[k]; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-6, -1, -24), Vector3(12, 4, 30)); pools.append(m)
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = k == STAIN; m.mesh = meshes[k]; m.instance_count = ROOM[k]; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(-8, -1, -31), Vector3(16, 4, 41)); pools.append(m)
 		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = mat if k == STAIN else solid; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k <= ARROW else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(n)
 	clear()
 func clear() -> void:

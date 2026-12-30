@@ -9,7 +9,7 @@ var mm := MultiMesh.new(); var buf := PackedFloat32Array(); var P: Array = []; v
 func _init() -> void:
 	rng.seed = 9; settled.resize(Sim.MAXU); var q := QuadMesh.new(); q.size = Vector2(1, 1); mt.shader = load("res://shaders/fx.gdshader"); mt_add.shader = load("res://shaders/fx_add.gdshader"); for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("sheet", load("res://assets/fx_sheet.png"))
 	_solids(); _rock()
-	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); add_child(mi)
+	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 9, 41)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_arrow(st)
 	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 128; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; am.cull_mode = BaseMaterial3D.CULL_DISABLED; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20); buf_lit.resize(N * 20)
@@ -66,7 +66,7 @@ func _solids() -> void:
 	for i in 6:
 		var a := i * TAU / 6.0; var b := (i + 1) * TAU / 6.0; var A := Vector3(cos(a), 0, sin(a)) * 0.13; var B := Vector3(cos(b), 0, sin(b)) * 0.13; var up := Vector3(0, 0.70, 0); var t := Vector3(0.03, 1.0, 0.02)
 		for v: Vector3 in [A, A * 0.80 + up, B, B, A * 0.80 + up, B * 0.80 + up, A * 0.80 + up, t, B * 0.80 + up]: st.add_vertex(v)
-	st.generate_normals(); ice.transform_format = MultiMesh.TRANSFORM_3D; ice.use_custom_data = true; ice.mesh = st.commit(); ice.instance_count = 160; ice.visible_instance_count = 0; ice.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/crystal.gdshader"); var n := MultiMeshInstance3D.new(); n.multimesh = ice; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	st.generate_normals(); ice.transform_format = MultiMesh.TRANSFORM_3D; ice.use_custom_data = true; ice.mesh = st.commit(); ice.instance_count = 160; ice.visible_instance_count = 0; ice.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 9, 41)); var m := ShaderMaterial.new(); m.shader = load("res://shaders/crystal.gdshader"); var n := MultiMeshInstance3D.new(); n.multimesh = ice; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for y in 12: for x in 28: for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]: var u := (x + q.x) / 28.0; var h := (y + q.y) / 12.0; st.set_uv(Vector2(u, h)); st.add_vertex(Vector3(u * TAU, h, 0))
 	var fm := st.commit()
@@ -114,7 +114,7 @@ func _rock() -> void: # a block with its corners knocked off
 	for f: Array in [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]:
 		var a := v[f[0]]; var b := v[f[1]]; var c := v[f[2]]; var m := (a + b + c) * 0.42 # each side bulges to a blunt point
 		for q: Vector3 in [a, m, b, b, m, c, c, m, a]: st.add_vertex(q)
-	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-6, -2, -24), Vector3(12, 9, 34))
+	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 9, 41))
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.23, 0.19, 0.165); mat.roughness = 0.95; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; var n := MultiMeshInstance3D.new(); n.multimesh = rubble; n.material_override = mat; add_child(n)
 	var board := BoxMesh.new(); board.size = Vector3.ONE; planks.transform_format = MultiMesh.TRANSFORM_3D; planks.mesh = board; planks.instance_count = 32; planks.visible_instance_count = 0; planks.custom_aabb = rubble.custom_aabb
 	var bark := StandardMaterial3D.new(); bark.albedo_texture = load("res://assets/env/dead_tree_trunk_diff.jpg"); bark.albedo_color = Color(0.58, 0.36, 0.21); bark.roughness = 0.95; var bn := MultiMeshInstance3D.new(); bn.multimesh = planks; bn.material_override = bark; add_child(bn)
