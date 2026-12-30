@@ -1,8 +1,14 @@
 class_name Wars
-## The wars of the strategy mode (PG-REQ-243): three lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
+## The wars of the strategy mode (PG-REQ-243): four lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
 ## Reads and writes the save: wars = {id: shields won, a bit for each}. No nodes.
-const LANDS: Array[String] = ["vale", "ford", "snow"]
-static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow"}[id[0]]
+const LANDS: Array[String] = ["vale", "ford", "snow", "mesa"]
+static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow", "M": "mesa"}[id[0]]
+static func aim(g: Dictionary) -> String: ## what a war is won by, in words
+	match String(g.type):
+		"hold": return Tx.t("w_goal_hold", int(g.secs))
+		"carts", "race": return Tx.t("w_goal_" + String(g.type), int(g.n))
+		"last": return Tx.t("w_goal_last", Tx.clock(int(g.secs)))
+	return Tx.t("w_goal_" + String(g.type))
 static func all(R: Dictionary) -> Array: ## every war in its order
 	var o := []; for l: String in LANDS: o.append_array(R.wars.land[l])
 	return o

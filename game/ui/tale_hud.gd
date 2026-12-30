@@ -34,7 +34,6 @@ func _shop() -> Dictionary: ## the page of six: two across on an upright phone, 
 	return {"s": s, "cols": cols, "cell": cell, "at": Vector2(_mid_x() - all.x * 0.5, btn.position.y + 126.0 * k + (size.y - btn.position.y - low - 126.0 * k - all.y) * 0.5), "all": all}
 func ware(i: int) -> Rect2: var g := _shop(); return Rect2(g.at + Vector2((i % int(g.cols)) * (g.cell.x + 22.0 * g.s), 160.0 * g.s + (i / int(g.cols)) * (g.cell.y + 20.0 * g.s)), g.cell)
 func shut_at() -> Rect2: var g := _shop(); return Rect2(Vector2(_mid_x() - 240.0 * g.s, g.at.y + g.all.y - 120.0 * g.s), Vector2(480, 120) * g.s)
-func place(p: Vector2) -> Vector2: var q := map_(); var l := t_.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func skip_at() -> Rect2: var q := _book(); return Rect2(q.end - Vector2(240, 100) * k, Vector2(240, 100) * k)
 func _book() -> Rect2: var wide := minf(size.x - 40.0, 1160.0 * k); return Rect2((size.x - wide) * 0.5, size.y - low - 460.0 * k, wide, 440.0 * k)
 const CALM := 0.7; var settle := 0.0 ## the talents come up under a finger that is busy with the field: for this long a touch does not choose (PG-REQ-274)
@@ -160,22 +159,11 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		if h.f.pick >= 0 and h.over(h.f.finger) == "":
 			var g := h.f._target(h.f.finger); var a := h.spot(t.x[t.me], t.d[t.me], 0.2); var b := h.spot(g.x, g.y); if a.distance_to(b) < 30.0: return
 			for i in 10: var u := fposmod(i / 10.0 + h.t * 0.5, 1.0); Ui.disc(self, a.lerp(b, u), 8.0 * h.k, Color(1.0, 0.80, 0.40, minf(1.0, minf(u, 1.0 - u) * 6.0)))
-	static var charts := {}
-	static func _chart(l: Land) -> Texture2D: ## heights pale, cliffs dark, water blue
-		if charts.has(l.name_): return charts[l.name_]
-		var m := Image.create(l.nx, l.nd, false, Image.FORMAT_RGBA8); var snow := l.name_ in BattleEnv.WINTERS
-		for j in l.nd:
-			for i in l.nx:
-				var o := j * l.nx + i; var v := l.h[o]; var c := Color(0.20, 0.27, 0.17).lerp(Color(0.62, 0.60, 0.40), clampf(v / 1.25, 0.0, 1.0)) if not snow else Color(0.34, 0.40, 0.46).lerp(Color(0.86, 0.90, 0.94), clampf(v / 1.25, 0.0, 1.0))
-				if l.shut[o]: c = Color(0.10, 0.10, 0.09) if l.tall[o] < 0.05 else Color(0.10, 0.20, 0.10)
-				elif v < -0.30: c = Color(0.22, 0.42, 0.56)
-				m.set_pixel(i, l.nd - 1 - j, c)
-		charts[l.name_] = ImageTexture.create_from_image(m); return charts[l.name_]
 	func _plan(t: Tale) -> void: ## the whole field in small: who holds what, where the men are, and what the eye sees of it
 		var q := h.map_(); var u := h.k; var us := Color("6fb4ff"); var them := Color("ff6a4a")
 		var on := func(x: float, d: float) -> Vector2: return Vector2(q.position.x + q.size.x * (x - t.lie.x0) / (t.lie.inch * (t.lie.nx - 1)), q.end.y - q.size.y * (d - t.lie.d0) / (t.lie.inch * (t.lie.nd - 1)))
 		draw_rect(q, Color(0.05, 0.08, 0.07, 0.72)); draw_rect(q, Color(Ui.GOLD, 0.55), false, 3.0 * u)
-		if t.lie: draw_texture_rect(_chart(t.lie), q, false)
+		if t.lie: draw_texture_rect(RealmHud.Chart.of(t.lie), q, false)
 		for z: Dictionary in t.sites: var c: Vector2 = on.call(z.x, z.d); draw_arc(c, 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
 		for s in 2: # the two keeps, and how much of them stands
 			var c: Vector2 = on.call(t.keep_at(s).x, t.keep_at(s).y); var w := 46.0 * u; draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w, 18.0 * u)), Color(0.04, 0.05, 0.07)); draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w * float(t.side[s].hp) / float(t.side[s].full), 18.0 * u)), us if s == 0 else them)

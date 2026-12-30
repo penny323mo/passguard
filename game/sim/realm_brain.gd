@@ -81,7 +81,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT and not r.veil[i]: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
 	if attack and (mine < his * 0.55 or army < 2): attack = false
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * 1.05: attack = true # a keep under siege is struck at with less
-	if r.hold[1 - s] > (12.0 - 6.0 * level if r.goal.type == "hold" else [45.0, 20.0][level]) or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
+	if r.hold[1 - s] > (12.0 - 6.0 * level if r.goal.type == "hold" else [45.0, 20.0][level]) or r.goal.type == "race" and r.tally[1 - s] > r.tally[s] + 40.0 or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
 	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return
 	if not attack and not r.cart.is_empty() and r.cart.own != s and army >= 2: # a merchant is worth the walk, a stolen one even more, if there are men enough to take him
 		var c := Vector2(r.cart.x, r.cart.d); var guard := _near(r, c, 2.4, 1 - s); var late: bool = level > 0 or r.cart.own >= 0 or r.cart.x * r.cart.from < 0.0

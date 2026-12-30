@@ -25,7 +25,7 @@ func gift(s: int, id: String) -> float: return (float(R.reign.gifts[id]) if id i
 ## A creed (PG-REQ-241): what a realm is good at and what it pays for that, chosen before the war. Both sides may have one; "" is a realm without.
 var creed := ["", ""]
 ## A war of the campaign (Wars, PG-REQ-243) has an aim of its own: {type: keep | hold (every ring for secs) | carts (n brought home) | lord (his commander falls) | last (stand for secs)}. Losing the keep loses any war.
-var war := ""; var goal := {"type": "keep"}; var hauled := [0, 0]; var cart_gap := 0.0 ## hauled: wagons each side has brought in
+var war := ""; var goal := {"type": "keep"}; var hauled := [0, 0]; var tally := [0.0, 0.0]; var cart_gap := 0.0 ## hauled: wagons each side has brought in; tally: in a race, a point a second for every ring held
 func hold_need(s: int) -> float: return float(goal.secs) if s == 0 and goal.type == "hold" else float(R.site.win)
 func hold_from(s: int) -> float: return 0.0 if s == 0 and goal.type == "hold" else float(R.site.from)
 func creed_of(s: int, what: String) -> Dictionary: return R.creeds[creed[s]].get(what, {}) if creed[s] != "" else {}
@@ -88,7 +88,7 @@ var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a rive
 func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_ := 1) -> void:
 	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {}); lie = Land.of(land_); keeps = [Vector2(0, float(R.keep.d)), Vector2(0, LONG - float(R.keep.d))]
 	if lie: LONG = lie.long; HALF = lie.half; keeps = lie.keeps.duplicate(); GO = HALF + 0.7; GX = ceili(GO * 2.0 / GS); GD = ceili((LONG + 3.2) / GS); head.resize(GX * GD)
-	if lie: M = {"sites": lie.sites, "bush": lie.bush}
+	if lie: M = {"sites": lie.sites, "bush": lie.bush, "pay": M.get("pay", 1.0), "nodes": M.get("nodes", R.nodes)}
 	K.append(conf.kinds.peasant); rim = HALF; even = true; gate_infinite = true
 	for k in Kind.size():
 		var row := PackedFloat32Array(); row.resize(Kind.size()); row.fill(1.0); var o: Dictionary = R.beats.get(kind_name(k), {})
@@ -96,7 +96,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 		beats.append(row); walls.append(float(R.walls.get(kind_name(k), 0.5)))
 	for s in 2:
 		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": keeps[s] + Vector2(0, 2.85 if s == 0 else -2.85), "struck": 0.0, "shut": false, "arts": {}, "brace": false})
-		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
+		for q: Dictionary in M.get("nodes", R.nodes): nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "fort": 0.0, "cd": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
 	bush = M.get("bush", R.bush); ran.resize(MAXU)
 	aim_x.resize(MAXU); aim_d.resize(MAXU); via_x.resize(MAXU); via_d.resize(MAXU); via_t.resize(MAXU)
@@ -372,12 +372,15 @@ func _sites_() -> void:
 		if sieged(s) != side[s].shut: side[s].shut = not side[s].shut; notes.append({"type": "shut" if side[s].shut else "free", "side": s})
 		var h := 0
 		for z: Dictionary in sites: if z.own == s: h += 1; side[s].stock[Res.GOLD] += float(z.pay) * (1.0 + gift(s, "road")) * DT
+		if goal.type == "race":
+			tally[s] += h * DT
+			if tally[s] >= float(goal.n): _end(s, "race")
 		var all := h >= (int(goal.n) if s == 0 and goal.type == "hold" and goal.has("n") else sites.size()) and clock() >= hold_from(s); if all: if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
 		hold[s] = hold[s] + DT if all else (maxf(0.0, hold[s] - DT * 0.4) if s == 0 and goal.has("n") and goal.type == "hold" else 0.0) # early on the ground only pays; it wins a war that has gone on too long
 		if hold[s] >= hold_need(s): _end(s, "sites")
 
 func _caravan() -> void:
-	if not river.is_empty(): return
+	if not river.is_empty() or lie: return # no road for a wagon across a river or over cliffs
 	var C: Dictionary = R.caravan
 	if cart.is_empty():
 		var was := cart_t; cart_t -= DT
@@ -598,6 +601,7 @@ func _ends() -> void:
 		st_t[i] += DT; x[i] += kx[i] * DT; d[i] += kd[i] * DT; kx[i] *= 0.9; kd[i] *= 0.9
 		if st_t[i] > CORPSE + 0.6: _release(i)
 	if goal.type == "last" and clock() >= float(goal.secs): _end(0, "last")
+	if clock() >= float(R.limit) and out == Out.RUN and goal.type == "race": _end(0 if tally[0] > tally[1] else 1, "race")
 	if clock() >= float(R.limit) and out == Out.RUN and not goal.type in ["keep", "last"]: _end(1, "late")
 	if clock() >= float(R.limit) and out == Out.RUN: # the sun goes down: ground first, then walls
 		var g := [0, 0]; for z: Dictionary in sites: if z.own >= 0: g[z.own] += 1

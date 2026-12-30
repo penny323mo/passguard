@@ -13,13 +13,12 @@ func _ready() -> void:
 	if talk.is_empty() and t.clock() < 0.5: _opening()
 ## The camera never leaves the place the ground was painted from; only the part of its picture that is shown grows narrower and follows the commander.
 ## Near him about eleven paces are seen across an upright phone and twice that on its side; while they talk, the whole country.
-var tall := 0.0; var mid := Vector2.ZERO
 func _look(dt: float) -> void:
 	var cam: Camera3D = app.cam; var vs := _vs(); var asp := vs.x / vs.y; var full: Vector2 = app.env.span * cam.near; var close := at != At.OVER and talk.is_empty()
 	var all := minf(full.y, full.x / asp); var want_ := minf(all, sqrt(0.00756 / asp) * cam.near) if close else all; tall = want_ if tall == 0.0 else lerpf(tall, want_, minf(1.0, dt * 2.6)); var here := t.at_me(); var u := acc / Sim.DT
 	if t.alive_me(): here = Vector2(lerpf(t.px[t.me], t.x[t.me], u), lerpf(t.pd[t.me], t.d[t.me], u))
 	var p := cam.transform.affine_inverse() * Vector3(here.x, 0.4 + Land.up(here.x, -here.y), -here.y); var c := Vector2(p.x, p.y) / maxf(0.1, -p.z) * cam.near - Vector2(0, 0.08 * tall)
-	mid = c if mid == Vector2.ZERO else mid.lerp(c, minf(1.0, dt * 5.0)); var room := (full - Vector2(tall * asp, tall)).max(Vector2.ZERO); cam.set_frustum(2.0 * tall, mid.clamp(-room, room), cam.near, cam.far)
+	mid = c if mid == Vector2.INF else mid.lerp(c, minf(1.0, dt * 5.0)); var room := (full - Vector2(tall * asp, tall)).max(Vector2.ZERO); cam.set_frustum(2.0 * tall, mid.clamp(-room, room), cam.near, cam.far)
 ## The road home: the wagon on the slopes, the place it is bound for, and the stores in the camps, whole or in flames.
 var port: MeshInstance3D; var stores: Array = []; var hit_t := 0.0
 func _cart(v: float) -> void:

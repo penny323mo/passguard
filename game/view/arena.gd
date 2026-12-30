@@ -9,10 +9,10 @@ func _ready() -> void:
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); hud.resized.connect(_frame); _frame.call_deferred(); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
-	_reeds()
+	_reeds(); if r.lie and not r is Tale: for z: Dictionary in r.nodes: _source(z)
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
-	if r.war != "" and not r is Tale and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("w_goal_" + r.goal.type, hud.aim_of()), 4.5)
+	if r.war != "" and not r is Tale and r.clock() < 1.0 and hud.taught > 0: hud.say(Wars.aim(r.goal), 4.5)
 	elif r.creed[1] != "" and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("c_foe", Tx.t("c_" + r.creed[1])), 4.5, true)
 ## Where two lines first meet there is a shock: dust thrown up along the front, steel, a jolt. While they fight the ground under them smokes.
 var fronts: Array = [] # [where, when the last blow fell there]
@@ -68,7 +68,7 @@ func _reeds() -> void: ## the high grass, standing
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = st.commit(); m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
 	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	if r.land in BattleEnv.WINTERS: s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
-func _exit_tree() -> void: Land.now = null; app.env.lie_down(null); app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
+func _exit_tree() -> void: Land.now = null; app.env.lie_down(null); app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO; if hud: hud.queue_free()
 func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else ""
 func _hud() -> RealmHud: return RealmHud.new(self)
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
@@ -88,7 +88,8 @@ func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 func _process(dt: float) -> void:
 	var hd := Platform.hides()
 	if (dt > 1.0 or hd != hides) and not app.arg.has("tour"): pause() # the page was asleep or hidden
-	hides = hd; _pace(dt); dt = minf(dt, 0.1); var run := at != At.PAUSE; var n := 0; var rate := float(speed if held < 0 and not horn and skill == "" else 1) * (0.35 if at == At.OVER and over < 1.2 else 1.0)
+	hides = hd; _pace(dt); dt = minf(dt, 0.1); if r.lie and not r is Tale: _pan(dt)
+	var run := at != At.PAUSE; var n := 0; var rate := float(speed if held < 0 and not horn and skill == "" else 1) * (0.35 if at == At.OVER and over < 1.2 else 1.0)
 	if run:
 		acc += dt * rate
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
@@ -105,6 +106,21 @@ func _process(dt: float) -> void:
 		snap += dt; if snap > 8.0: keep()
 	elif at == At.OVER:
 		over += dt; if over > 3.0 and over - dt <= 3.0: _result()
+## Open country is larger than the screen. The camera never leaves the place the ground was painted from; only the part of its picture that is shown moves, with the finger, with a touch on the small map, or by itself when an order is carried to the edge.
+var tall := 0.0; var mid := Vector2.INF; var to_ := Vector2.INF; var pans := false
+func _wide() -> float: ## how much is shown, as half the height of the picture
+	var vs := _vs(); var asp := vs.x / vs.y; var full: Vector2 = app.env.span * app.cam.near; return minf(minf(full.y, full.x / asp), sqrt(0.0108 / asp) * app.cam.near)
+func look_at_(p: Vector2, at_once := false) -> void:
+	var cam: Camera3D = app.cam; var v := cam.global_transform.affine_inverse() * Vector3(p.x, Land.up(p.x, -p.y), -p.y); to_ = Vector2(v.x, v.y) / maxf(0.1, -v.z) * cam.near
+	if at_once: mid = to_
+func _pan(dt: float) -> void:
+	var cam: Camera3D = app.cam; var vs := _vs(); var asp := vs.x / vs.y; tall = _wide()
+	if mid == Vector2.INF: look_at_(r.keep_at(0) + Vector2(0, 0.6 if _vs().y > _vs().x * 1.6 else 2.2), true)
+	if (held >= 0 or horn or skill != "") and finger.distance_to(grab) > 90.0 and hud.over(finger) == "":
+		var e := 130.0 * hud.k; var free := Rect2(0, hud.top + 112.0 * hud.k, vs.x, vs.y).intersection(Rect2(0, 0, hud.card(0).position.x if hud.turned else vs.x, vs.y if hud.turned else hud.card(0).position.y)); var way := Vector2(float(finger.x > free.end.x - e) - float(finger.x < free.position.x + e), float(finger.y < free.position.y + e) - float(finger.y > free.end.y - e * 0.6)); to_ = (mid if to_ == Vector2.INF else to_) + way * dt * tall * 1.3
+	var room: Vector2 = (app.env.span * cam.near - Vector2(tall * asp, tall)).max(Vector2.ZERO)
+	if to_ != Vector2.INF: to_ = to_.clamp(-room, room); mid = mid.lerp(to_, minf(1.0, dt * 12.0))
+	mid = mid.clamp(-room, room); cam.set_frustum(2.0 * tall, mid, cam.near, cam.far)
 var hides := Platform.hides(); var ages := PackedFloat32Array(); var span := 0.0
 func _pace(dt: float) -> void: ## once a second the usual frame decides whether the 3D view must give up pixels, as in the other modes
 	if at != At.PLAY: ages.clear(); span = 0.0; return
@@ -197,11 +213,18 @@ func _yard(n: Node3D) -> void: ## it does not rise with the walls: it is there f
 var prize := 0; var fresh := false ## what this war paid, and whether this foe was beaten for the first time
 var works: Array = [] # [node, seconds since it was begun, height it rises from]
 func _raise(s: int, m: String, at_once := false) -> void:
-	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(r.LONG - 1.1 if far else 0.4)); n.scale = Vector3.ONE * float(BULK[m]); var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate(); _yard(n)
-	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), s); n.add_child(c)
+	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(r.LONG - 1.1 if far else 0.4)) if not r.lie else Land.on(Vector3(r.keep_at(s).x + side * 2.45, 0, -r.keep_at(s).y + (1.2 if not far else -0.7))); n.scale = Vector3.ONE * float(BULK[m]); var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate(); _yard(n)
+	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; var stuff := String(q.name).get_slice("_", 1); c.material_override = _stuff(stuff, s) if not r.lie or not stuff in ["stone", "wood"] else _lit(stuff); n.add_child(c)
 	if m == "market": for c: Node in n.get_children(): if c is MeshInstance3D and c.material_override == _stuff("cloth", s): c.material_override = c.material_override.duplicate(); c.material_override.next_pass = _coat(1.0)
 	g.free(); works.append([n, 9.0 if at_once else 0.0, m])
 	if not at_once: app.fx.chips(Vector3(n.position.x, 0.4, n.position.z), 14, 1.2); jolt = 0.6
+func _source(z: Dictionary) -> void: ## open country has nothing to gather painted on it: the sheaves, the timber and the gold stand there
+	var n := Node3D.new(); add_child(n); n.position = Land.on(Vector3(z.x, 0, -z.d)); n.scale = Vector3.ONE * 1.05; var g: Node = load("res://assets/env/node_%s.glb" % Realm.STOCK[z.what]).instantiate()
+	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _lit(String(q.name).get_slice("_", 1)); n.add_child(c)
+	g.free()
+func _lit(k: String) -> Material: ## the same stuffs, lighter: these lie out in the sun
+	if not stuffs.has("lit_" + k): var m: Material = _stuff(k, 2).duplicate(); stuffs["lit_" + k] = m; if m is StandardMaterial3D and k != "ore": var c: Color = m.albedo_color * (2.6 if k == "straw" else 1.9); c.a = 1.0; m.albedo_color = c
+	return stuffs["lit_" + k]
 var forts := {} ## ring -> [its watchtower, whose]
 func _fort(i: int, z: Dictionary) -> void:
 	if z.fort <= 0.0:
@@ -244,6 +267,8 @@ func _stuff(k: String, s: int) -> Material:
 	match k:
 		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s] * (0.85 if s == 0 else 1.1)); m.set_shader_parameter("badge", 0.0)
 		"roof": m = app.machines.mats.stone.duplicate(); m.albedo_color = Color(0.40, 0.66, 1.25) if s == 0 else Color(0.90, 0.36, 0.30)
+		"straw": m = app.machines.mats.rope.duplicate(); m.albedo_color = Color(1.0, 0.80, 0.36)
+		"ore": m = StandardMaterial3D.new(); m.albedo_color = Color(1.9, 1.15, 0.26); m.metallic = 0.0; m.roughness = 0.4; m.emission_enabled = true; m.emission = Color(0.9, 0.5, 0.08); m.emission_energy_multiplier = 0.22
 		"hide": m = StandardMaterial3D.new(); m.albedo_color = Color(0.150, 0.095, 0.062); m.roughness = 0.86
 		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
 		_: m = app.machines.mats[k]
@@ -318,9 +343,10 @@ func _marks(_dt: float) -> void:
 		var z: Dictionary = r.spells[i]; var P: Dictionary = z.get("P", r.R.arts[z.what]); var m: ShaderMaterial = warns[i].material_override; warns[i].position = Vector3(z.x, 0.04, -z.d); warns[i].scale = Vector3(P.r, 1, P.r) * 1.15
 		m.set_shader_parameter("shape", 4 if z.what == "market" else 1); m.set_shader_parameter("col", ART_TINT[z.what] if z.s == 0 else Color(1.0, 0.22, 0.10)); m.set_shader_parameter("k", 1.0 - z.t / maxf(0.01, float(P.get("warn", r.R.arts.warn))) if z.n == int(P.beats) else 1.0)
 		if z.what == "foundry" and z.t < 0.45 and _dt > 0.0: var u := float(z.t) / 0.45; var a := Vector3(z.x + 1.4 * u, 7.0 * u, -z.d - 1.2 * u); app.fx.stand(a, 0.22, 1.3, 1.7, Color.WHITE, Fx.FLAME, 0.0); app.fx.add(a, Vector3.ZERO, 0.45, 0.8, 0.25, Color(1.0, 0.55, 0.15, 0.9), Fx.GLOW, 1.0); app.fx.lamp(a, Color(1.0, 0.5, 0.15), 3.0, 2.0, 0.08)
-	var on := held >= 0 or horn or skill != ""; spot.visible = on and hud.over(finger) == ""
+	var on := held >= 0 or horn or skill != ""; spot.visible = on and hud.over(finger) in ["", "map"]
 	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3); if skill != "": spot.scale = Vector3(1, 1, 1) * float(r.R.arts[skill].r); spot.material_override.set_shader_parameter("col", ART_TINT[skill])
-func goal(p: Vector2) -> Vector2: var g: Vector2 = app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - r.HALF, r.HALF - 0.3), clampf(g.y, 1.5, r.LONG - 1.5))
+func goal(p: Vector2) -> Vector2:
+	var g: Vector2 = hud.place(p) if r.lie and not r is Tale and hud.over(p) == "map" else app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - r.HALF, r.HALF - 0.3), clampf(g.y, 1.5, r.LONG - 1.5))
 var halos: Array[MeshInstance3D] = []
 const ART_TINT := {"tower": Color(0.40, 0.80, 1.0), "foundry": Color(1.0, 0.50, 0.12), "drill": Color(0.62, 0.66, 1.0), "market": Color(1.0, 0.82, 0.38)}
 func aim(g: Vector2) -> String: ## what the order under the finger would mean
@@ -331,26 +357,33 @@ func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0: return "r_take"
 	if held >= 0 and r.squads[held].kind in Realm.LOW and r.bush_at(g, -0.2) >= 0: return "r_hide"
 	return "r_go"
-func _drop() -> void: held = -1; horn = false; skill = ""; index = -1; hud.pressed("")
+func _drop() -> void: pans = false; held = -1; horn = false; skill = ""; index = -1; hud.pressed("")
 func _unhandled_input(e: InputEvent) -> void:
 	if at == At.OVER and over > 1.0 and over < 3.0 and e is InputEventScreenTouch and e.pressed: over = 2.99; return
 	if at != At.PLAY: return
 	if e is InputEventScreenTouch:
 		if e.pressed and index < 0: index = e.index; _press(e.position)
 		elif not e.pressed and e.index == index: index = -1; _release(e.position)
-	elif e is InputEventScreenDrag and e.index == index: finger = e.position
+	elif e is InputEventScreenDrag and e.index == index:
+		if pans: to_ = (mid if to_ == Vector2.INF else to_) + Vector2(finger.x - e.position.x, e.position.y - finger.y) * 2.0 * tall / _vs().y
+		finger = e.position
+		if hud.down == "map" and r.lie and not r is Tale: look_at_(hud.place(finger))
 func _press(p: Vector2) -> void:
 	finger = p; grab = p; var what := hud.over(p); hud.pressed(what)
 	if what == "all": horn = true; app.sfx.play("pick"); return
 	if what.begins_with("art_"): if r.why_not_cast(0, what.trim_prefix("art_")) == "": skill = what.trim_prefix("art_"); app.sfx.play("pick")
+	if what == "map": look_at_(hud.place(p)); return
 	if what != "": return
 	var q := r.squad_near(app.ground(p), 0, 0.85)
 	if q >= 0: held = q; app.sfx.play("pick")
+	elif r.lie: pans = true
 func _release(p: Vector2) -> void:
 	finger = p; var what := hud.over(p); var was := hud.down; var tap := p.distance_to(grab) < 40.0
+	if was == "map": _drop(); return
+	if what == "map" and (horn or skill != "" or held >= 0): what = "" # an order can be given on the small map too
 	if horn:
 		if what == "": r.send_all(0, goal(p)); app.sfx.play("horn", -4.0); Platform.vibrate(20)
-		elif tap: r.send_all(0, Vector2(0, 3.2)); app.sfx.play("horn", -6.0, 0.85); hud.say(Tx.t("r_home"), 1.4)
+		elif tap: r.send_all(0, r.keep_at(0) + Vector2(0, 2.2)); app.sfx.play("horn", -6.0, 0.85); hud.say(Tx.t("r_home"), 1.4)
 	elif skill != "":
 		if what == "": _said(r.cast(0, skill, goal(p)), "pick"); Platform.vibrate(20)
 		elif tap: hud.say(Tx.t("r_art_" + skill) + "：" + Tx.t("r_art_" + skill + "_d"), 2.8)

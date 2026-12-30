@@ -5,32 +5,38 @@ const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "
 const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "general": "card_general", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
 func _init(a: Arena) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(btn); add_child(quick)
-	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); add_child(streak); gains = Gains.new(self); add_child(gains); aim = Aim.new(self); add_child(aim); resized.connect(_lay)
+	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); add_child(streak); gains = Gains.new(self); add_child(gains); if r.lie and not r is Tale: add_child(Chart.new(self))
+	aim = Aim.new(self); add_child(aim); resized.connect(_lay)
 func _ready() -> void: _lay()
 func _lay() -> void: # on a foldable the page is nearly square: everything grows until it fills the width
-	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.42); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale; streak.corner = Vector2(24.0 + Platform.sides().x * size.x, top + (285.0 if turned else 262.0) * k)
+	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.42); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale; streak.corner = Vector2(24.0 + Platform.sides().x * size.x, top + _under() * k)
 	var edge := Platform.sides() * size.x; btn.position = Vector2(size.x - 24.0 - edge.y - 112.0 * k, top); quick.position = btn.position + (Vector2(0, 124.0 * k) if not turned else Vector2(-126.0 * k, 0)); key = []
 	var nook := Platform.nook() # the store stands beside the clock; the pause button under the clock, or before it on a screen turned on its side
 	if nook.x > 0.0:
-		top = nook.y * size.y; end = nook.x * size.x; streak.corner.y = top + (285.0 if turned else 262.0) * k
+		top = nook.y * size.y; end = nook.x * size.x; streak.corner.y = top + _under() * k
 		if turned: btn.position = Vector2(end - 112.0 * k, top); quick.position = btn.position - Vector2(126.0 * k, 0)
 	else: end = btn.position.x - 14.0
 	queue_redraw()
+func _under() -> float: return (285.0 if turned else 262.0) + (285.0 if r.lie and not r is Tale else 0.0)
 var end := 0.0 ## how far to the right the bar may go
 func say(s: String, secs: float, bad := false) -> void: line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
 func skip(_id: int) -> bool: return false ## a squad that carries no badge
 func aim_of() -> Variant: ## what the aim of this war is written with
 	match String(r.goal.type):
 		"hold": return int(r.goal.secs)
-		"carts": return int(r.goal.n)
+		"carts", "race": return int(r.goal.n)
 		"last": return Tx.clock(int(r.goal.secs))
 	return null
 func _aim_line() -> String: ## the aim, and how far it has come
 	match String(r.goal.type):
 		"carts": return Tx.t("w_now_carts", [r.hauled[0], int(r.goal.n)])
+		"race": return Tx.t("w_now_race", [int(r.tally[0]), int(r.goal.n), int(r.tally[1])])
 		"last": return Tx.t("w_now_last", Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock()))))
 	return Tx.t("w_goal_" + r.goal.type, aim_of())
-func _said() -> float: return size.y * 0.63 if turned else top + (212.0 if r.war != "" else 150.0) * k + (size.y * 0.13 if k > 1.2 else 0.0) ## below the enemy's walls
+func map_() -> Rect2: return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 190.0 * k), Vector2(270, 270) * k) ## the whole country in small, where the country is larger than the screen
+func place(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
+func on_map(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(q.position.x + q.size.x * (p.x - l.x0) / (l.inch * (l.nx - 1)), q.end.y - q.size.y * (p.y - l.d0) / (l.inch * (l.nd - 1)))
+func _said() -> float: return size.y * 0.63 if turned else (map_().end.y + 24.0 * k if r.lie else top + (212.0 if r.war != "" else 150.0) * k + (size.y * 0.13 if k > 1.2 else 0.0)) ## below the enemy's walls
 # ---- the first war is taught by doing: train hands, take a ring, build a landmark. Each line stays until it has been done
 var taught := 9 ## which lesson is on; 9 = none
 func _teach() -> void:
@@ -71,6 +77,7 @@ func choice(i: int) -> Rect2: var cw := 520.0 * minf(k, 1.5); return Rect2(size.
 func over(p: Vector2) -> String:
 	if choosing: for i in 2: if choice(i).has_point(p): return "mark_" + String(r.R.ages[r.side[0].age - 1].marks[i])
 	for i in KINDS.size(): if card(i).grow(4).has_point(p): return KINDS[i]
+	if r.lie and map_().has_point(p): return "map"
 	if medal(false).grow(14).has_point(p): return "rise"
 	for i in 2: if cell_(i).grow(6).has_point(p): return "buy_%d" % i
 	if medal(true).grow(14).has_point(p): return "all"
@@ -107,7 +114,7 @@ func _draw() -> void:
 		if s: Ui.text(self, Ui.serif, Tx.t("r_age_%d" % r.side[1].age), p + Vector2(0, 40.0 * k), int(32 * k), Color("ffc9b8"), 8)
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
-		var c := Vector2(size.x * 0.5, spot(0, r.LONG * 0.6).y); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
+		var c := Vector2(size.x * 0.5, spot(0, r.LONG * 0.6).y if not r.lie else size.y * 0.36 + s * 90.0 * k); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	_plans()
 	for i in KINDS.size(): _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t("r_rise" if S.rise.is_empty() else "r_rising"), S.age < 3 and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.R.ages[S.age - 1].time) if not S.rise.is_empty() else 0.0, S.age >= 3)
@@ -204,11 +211,42 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			Sim.Kind.CATAPULT: draw_circle(p.call(0.42, -0.45), u * 0.46, w); draw_line(p.call(-0.85, 0.8), p.call(0.25, -0.2), w, b); draw_line(p.call(-0.9, 0.85), p.call(0.9, 0.85), w, b)
 			Sim.Kind.GENERAL: draw_colored_polygon(PackedVector2Array([p.call(-0.95, 0.75), p.call(-1.0, -0.6), p.call(-0.45, 0.0), p.call(0.0, -1.0), p.call(0.45, 0.0), p.call(1.0, -0.6), p.call(0.95, 0.75)]), w) # a crown
 			_: draw_line(p.call(0.0, -0.3), p.call(0.0, 1.0), w, b); draw_rect(Rect2(p.call(-0.8, -0.95), Vector2(1.6, 0.8) * u), w) # the great hammer
+class Chart extends Control: ## the open country in small: heights and cliffs, who holds what, every squad that can be seen, and the part now on the screen
+	var h: RealmHud; var t := 0.0
+	static var charts := {}
+	static func of(l: Land) -> Texture2D: ## heights pale, cliffs dark, water blue
+		if charts.has(l.name_): return charts[l.name_]
+		var m := Image.create(l.nx, l.nd, false, Image.FORMAT_RGBA8); var snow := l.name_ in BattleEnv.WINTERS
+		for j in l.nd:
+			for i in l.nx:
+				var o := j * l.nx + i; var v := l.h[o]; var c := Color(0.20, 0.27, 0.17).lerp(Color(0.62, 0.60, 0.40), clampf(v / 1.25, 0.0, 1.0)) if not snow else Color(0.34, 0.40, 0.46).lerp(Color(0.86, 0.90, 0.94), clampf(v / 1.25, 0.0, 1.0))
+				if l.shut[o]: c = Color(0.10, 0.10, 0.09) if l.tall[o] < 0.05 else Color(0.10, 0.20, 0.10)
+				elif v < -0.30: c = Color(0.22, 0.42, 0.56)
+				m.set_pixel(i, l.nd - 1 - j, c)
+		charts[l.name_] = ImageTexture.create_from_image(m); return charts[l.name_]
+	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(dt: float) -> void:
+		t += dt
+		if t > 0.1: t = 0.0; queue_redraw()
+	func _draw() -> void:
+		var r := h.r; var q := h.map_(); var u := h.k; var us := Color("6fb4ff"); var them := Color("ff6a4a")
+		draw_rect(q, Color(0.05, 0.08, 0.07, 0.80)); draw_texture_rect(of(r.lie), q, false); draw_rect(q, Color(Ui.GOLD, 0.55), false, 3.0 * u)
+		for z: Dictionary in r.sites: draw_arc(h.on_map(Vector2(z.x, z.d)), 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
+		for s in 2:
+			var c := h.on_map(r.keep_at(s)); var wd := 46.0 * u; var b := Rect2(c - Vector2(wd * 0.5, 9.0 * u), Vector2(wd, 18.0 * u)); draw_rect(b, Color(0.04, 0.05, 0.07)); b.size.x *= clampf(float(r.side[s].hp) / float(r.side[s].full), 0.0, 1.0); draw_rect(b, us if s == 0 else them)
+		for id in r.squads.size():
+			var g: Dictionary = r.squads[id]; if g.dead or (g.m as Array).is_empty() or g.side == 1 and g.get("hid", false): continue
+			var c := r.centre(id); if c == Vector2.ZERO: continue
+			if g.kind == Sim.Kind.PEASANT: draw_circle(h.on_map(c), 3.0 * u, Color(us if g.side == 0 else them, 0.7))
+			else: draw_circle(h.on_map(c), (6.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)
+		var l := PackedVector2Array() # what of it is on the screen
+		for v: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(0, 0)]: l.append(h.on_map(h.w.app.ground(v * h.size)).clamp(q.position, q.end))
+		draw_polyline(l, Color(1, 1, 1, 0.85), 3.0 * u)
 class Aim extends Control: ## the order being given: a string of lights from the men to the place, and what will be done there
 	var h: RealmHud
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var w := h.w; if h.over(w.finger) != "" and (w.horn or w.skill != ""): return
-		var g := w.goal(w.finger); var to := h.spot(g.x, g.y); var from := h.medal(true).get_center() if w.horn else h.art(w.r.side[0].arts.keys().find(w.skill)).get_center() if w.skill != "" else h.spot(w.r.centre(w.held).x, w.r.centre(w.held).y, 0.3); if to.distance_to(from) < 60.0: return
+		var w := h.w; if not h.over(w.finger) in ["", "map"] and (w.horn or w.skill != ""): return
+		var g := w.goal(w.finger); var to := h.spot(g.x, g.y) if h.over(w.finger) != "map" else w.finger; var from := h.medal(true).get_center() if w.horn else h.art(w.r.side[0].arts.keys().find(w.skill)).get_center() if w.skill != "" else h.spot(w.r.centre(w.held).x, w.r.centre(w.held).y, 0.3); if to.distance_to(from) < 60.0: return
 		for i in 16: var u := fposmod(i / 16.0 + h.t * 0.35, 1.0); var a := minf(minf(u, 1.0 - u) * 7.0, 1.0); var p := from.lerp(to, u) + Vector2(0, -90.0 * sin(u * PI)); Ui.disc(self, p, 12.0 * h.k, Color(0.03, 0.05, 0.08, 0.5 * a)); Ui.disc(self, p, 8.0 * h.k, Color(0.55, 0.85, 1.0, a))
 		Ui.text(self, Ui.serif, Tx.t(w.aim(g)), to + Vector2(0, -78.0 * h.k), int(54 * h.k), Ui.GOLD, 14)

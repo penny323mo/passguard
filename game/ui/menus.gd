@@ -293,7 +293,7 @@ func merits(tab: String) -> void:
 	gap(16, true); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
 ## The strategy mode: its pause and its last page
 ## The wars, land by land (PG-REQ-243): a road over the field itself, a mark for each war on it.
-const GOAL_PICS := {"keep": "city_red_keep", "carts": "card_stores", "last": "mark_tower", "hold": "spoil_flag", "lord": "foe_general"}
+const GOAL_PICS := {"race": "rally", "keep": "city_red_keep", "carts": "card_stores", "last": "mark_tower", "hold": "spoil_flag", "lord": "foe_general"}
 func _tight(n: String) -> Texture2D: ## a picture cut to a square about what is drawn on it
 	if not n in ["spoil_flag", "foe_general"]: return Ui.art(n)
 	var a := Ui.art(n); var im := a.get_image(); if im.is_compressed(): im.decompress()
@@ -303,7 +303,7 @@ class WarMark extends Ui.Btn:
 	func _init(war: Dictionary, got: int, open: bool, next: bool, picture: Texture2D, fn: Callable) -> void: super("", fn, "city", Vector2(300, 300), 38); w = war; stars = got; now = next; pic = picture; name = w.id; t = Tx.t("w_" + w.id); disabled = not open
 	func _process(_d: float) -> void: if now: queue_redraw()
 	func _draw() -> void:
-		var c := Vector2(150, 108); var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004); var rr := 92.0 if not is_pressed() else 86.0; var great: bool = w.goal.type == "lord" or w.id == "S5"
+		var c := Vector2(150, 108); var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004); var rr := 92.0 if not is_pressed() else 86.0; var great: bool = w.goal.type == "lord" or w.id == "M5"
 		if now: for k in 3: Ui.disc(self, c, rr + 34.0 - k * 9.0 + beat * 9.0, Color(Ui.GOLD, 0.13 + 0.05 * beat))
 		Ui.disc(self, c + Vector2(0, 7), rr + 6.0, Color(0, 0, 0, 0.5)); Ui.disc(self, c, rr, Color("4a4d55") if disabled else (Color("d6a548") if stars > 0 or now else Color("9a7434"))); Ui.disc(self, c, rr - 8.0, Color("20232b") if disabled else (Color("24457c") if stars > 0 else Color("6a231c")))
 		var s := (rr - 14.0) * 2.0; draw_texture_rect(pic, Rect2(c - Vector2.ONE * s * 0.5, Vector2.ONE * s), false, Color(0.30, 0.31, 0.35) if disabled else Color.WHITE)
@@ -325,7 +325,7 @@ class WarRoad extends Control:
 func realms(R: Dictionary, land: String, kept: String) -> void:
 	var B: Dictionary = app.save.body; _new(0.0, 22); _vista({"scene": land, "mode": "B"}, "", 0.34); back = app.go_title; _head(Tx.t("w_land_" + land)); var ch := Wars.LANDS.find(land)
 	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 20); box.add_child(hb)
-	for i in 3: var l: String = Wars.LANDS[i]; var q := _btn(Tx.t("w_chapter_%d" % i), app.go_realms.bind(l), "main" if l == land else "plain", Vector2(346, 116), 50); q.disabled = not Wars.open(R, B, R.wars.land[l][0].id); hb.add_child(q)
+	for i in 4: var l: String = Wars.LANDS[i]; var q := _btn(Tx.t("w_chapter_%d" % i), app.go_realms.bind(l), "main" if l == land else "plain", Vector2(255, 116), 48); q.disabled = not Wars.open(R, B, R.wars.land[l][0].id); hb.add_child(q)
 	box.add_child(Ui.label(Tx.t("w_land_%s_d" % land), 42, Ui.PAPER))
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main", Vector2(1080, 170)))
 	split = box.get_child_count(); var list: Array = R.wars.land[land]; var front := Wars.front(R, B); var road := WarRoad.new(list.filter(func(w: Dictionary) -> bool: return Wars.won(B, w.id)).size()); box.add_child(road)
@@ -339,7 +339,7 @@ class Hard extends Control: ## how hard a war is, one to five swords' worth
 	func _draw() -> void: for i in 5: Ui.diamond(self, Vector2(22 + i * 46, 24), 17, (Color("e8bd62") if n < 4 else Color("ee6a48")) if i < n else Color(1, 1, 1, 0.14))
 func _shield_line(w: Dictionary, i: int) -> String:
 	if w.has("hero"): return _tale_line(w, i)
-	if i == 0: return Tx.t("w_goal_" + w.goal.type, {"hold": int(w.goal.get("secs", 0)), "carts": int(w.goal.get("n", 0)), "last": Tx.clock(int(w.goal.get("secs", 0)))}.get(w.goal.type))
+	if i == 0: return Wars.aim(w.goal)
 	if i == 1: return Tx.t("w_star_kills", int(w.par)) if w.goal.type == "last" else Tx.t("w_star_time", Tx.clock(int(w.par)))
 	return Tx.t("w_star_keep", int(float(app._realm_conf().wars.par_keep) * 100.0))
 func _shields(w: Dictionary, bits: int) -> void: ## the three things a war can be won for, and which of them are done

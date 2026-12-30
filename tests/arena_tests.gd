@@ -51,6 +51,16 @@ func run() -> void:
 	var won_: int = app.save.body.realm_won.size(); a.r.out = Realm.Out.WIN; a.r.why = "keep"; a._end(true); a._result(); ok("REQ-195-pays-and-offers", a.prize == 60 and app.save.body.reign.offer.size() == 3 and app.save.body.realm_won.size() == won_)
 	app.go_reign(); app.reign_take(2); ok("REQ-195-taken", app.save.body.reign.gifts.size() == 1); app.save.body.reign.end = "won"; app.go_reign(); app.reign_close(); ok("REQ-195-closed", not app.save.body.has("reign") and app.save.body.reigns == 1)
 	app.go_realm("boom", "", "snow"); ok("REQ-204-the-snow-opens", app.env.scene == "snow" and app.arena.rings.size() == 4 and app.env.rain.visible and not app.sfx.raining); app.go_realm("boom", "", "vale"); ok("REQ-204-and-no-snow-elsewhere", not app.env.rain.visible)
+	for w: Dictionary in Wars.all(app._realm_conf()): if not app.save.body.get("wars") is Dictionary: app.save.body.wars = {}
+	for w: Dictionary in Wars.all(app._realm_conf()): app.save.body.wars[w.id] = 1
+	app.go_war("M1"); for q in 6: await process_frame
+	var op: Arena = app.arena; var was_: Vector2 = op.mid; var fing := func(at__: Vector2, down_: bool) -> void: var ev := InputEventScreenTouch.new(); ev.index = 0; ev.position = at__; ev.pressed = down_; op._unhandled_input(ev)
+	var bare := Vector2(op.hud.size.x * 0.5, op.hud.size.y * 0.45); fing.call(bare, true); var dr := InputEventScreenDrag.new(); dr.index = 0; dr.position = bare + Vector2(0, 400); op._unhandled_input(dr); for q in 40: await process_frame
+	fing.call(dr.position, false); ok("REQ-278-the-finger-moves-the-country", op.mid.y > was_.y + 1.0, "%s %s" % [was_, op.mid])
+	var tip: Vector2 = op.hud.on_map(Vector2(9, 25)); fing.call(tip, true); fing.call(tip, false); for q in 60: await process_frame
+	var seen_: Vector2 = app.ground(op.hud.size * 0.5); ok("REQ-278-the-small-map-leads-there", seen_.distance_to(Vector2(9, 25)) < 5.0, str(seen_))
+	var sq := -1; for q in op.r.squads.size(): if op.r.squads[q].side == 0 and op.r.squads[q].kind == Sim.Kind.LIGHT: sq = q
+	op.held = sq; op.grab = Vector2.ZERO; op.finger = tip; op._release(tip); ok("REQ-278-an-order-on-the-small-map", Vector2(op.r.squads[sq].gx, op.r.squads[sq].gd).distance_to(Vector2(9, 25)) < 1.0, str(op.r.squads[sq]))
 	app.go_title(); app.start_stage("B04"); var bs: Sim = app.b.sim; ok("REQ-209-a-bridge", app.env.scene == "bridge" and bs.brink)
 	for i in 40: app.b.step()
 	bs.events.clear(); var k0 := bs.kills; var edge: int = bs.spawn(Sim.Kind.AXE, true, -1.6, 8.0, -1, 0); var middle: int = bs.spawn(Sim.Kind.AXE, true, 0.0, 8.0, -1, 0); var big: int = bs.spawn(Sim.Kind.GIANT, true, 1.8, 8.0, -1, 0); var ashore: int = bs.spawn(Sim.Kind.AXE, true, -1.6, 4.0, -1, 0)

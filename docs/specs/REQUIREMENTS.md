@@ -229,6 +229,8 @@
 | PG-REQ-275 | `tests/battle_tests.gd` REQ-275 | 遠征新增四種奇遇：路邊鐵匠、林中伏兵、失散糧隊、廢棄烽火台，各有取捨及自製場景圖 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
 | PG-REQ-276 | `tests/battle_tests.gd` REQ-276、電腦代打 | 遠征守城路線的敵帥有三種打法：投石、號角（突襲最空一路）、鐵衛（近衛在旁即回氣）；出發時地圖已標明 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
 | PG-REQ-277 | 五個姿勢截圖 | 屏幕打橫時遠征地圖由左至右鋪滿闊度 | Owner 2026-12-30「亦都唔好浪費空間」 | UNVERIFIED |
+| PG-REQ-278 | realm_tests、arena_tests REQ-278；五個姿勢截圖 | 爭霸第四章「高原逐鹿」五關固定關卡，在 38×38 有高低、懸崖的開放地圖上打；手指拖空地移動地圖，按小地圖跳到該處，拖兵到畫面邊會自動移動，亦可直接在小地圖上下令；採集點有實物 | Owner 2026-12-30「戰場空間感要大先有戰術」「唔好只有平地」；目標「不停擴展遊戲」 | UNVERIFIED |
+| PG-REQ-279 | realm_tests REQ-279 | 新勝利條件「旗功」：每個據點每秒得一分，先滿者勝；時限到時分數高者勝 | 主設計決定（DEC 之下的自主設計） | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
