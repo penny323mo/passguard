@@ -311,11 +311,11 @@
       {"id": "S5", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "keep"}, "par": 600, "pay": 600, "hard": 5, "creed": "farm", "gifts": ["stone"], "stock": [0, 0, 40], "troops": ["general"], "our_troops": ["guard", "archer"], "foe_hp": 0.9, "late": 12}
     ],
   "mesa": [
-   {"id": "M1", "foe": "boom", "level": 1, "sky": "day", "goal": {"type": "keep"}, "par": 600, "pay": 280, "hard": 3, "creed": "trade", "foe_hp": 0.8},
+   {"id": "M1", "foe": "boom", "level": 1, "sky": "day", "goal": {"type": "keep"}, "par": 600, "pay": 280, "hard": 3, "creed": "trade", "foe_hp": 0.5, "late": 45, "our_troops": ["guard", "archer"]},
    {"id": "M2", "foe": "rush", "level": 1, "sky": "mist", "goal": {"type": "race", "n": 600}, "par": 330, "pay": 300, "hard": 3, "creed": "horse"},
    {"id": "M3", "foe": "rush", "level": 1, "sky": "dusk", "goal": {"type": "last", "secs": 420}, "par": 100, "pay": 320, "hard": 4, "creed": "shield", "gifts": ["edge"], "troops": ["lancer", "lancer", "light"], "our_troops": ["guard", "archer"]},
    {"id": "M4", "foe": "wall", "level": 1, "sky": "day", "goal": {"type": "race", "n": 700}, "par": 390, "pay": 340, "hard": 4, "creed": "bow", "gifts": ["arrows"], "troops": ["archer", "light"], "our_troops": ["lancer"]},
-   {"id": "M5", "foe": "boom", "level": 1, "sky": "dusk", "goal": {"type": "lord"}, "par": 540, "pay": 800, "hard": 5, "creed": "siege", "gifts": ["mail"], "stock": [0, 0, 60], "troops": ["general", "guard"], "our_troops": ["guard", "archer"]}
+   {"id": "M5", "foe": "boom", "level": 1, "sky": "dusk", "goal": {"type": "lord"}, "par": 540, "pay": 800, "hard": 5, "creed": "siege", "late": 8, "troops": ["general", "light"], "our_troops": ["guard", "archer"]}
   ]
   }},
   "reign": {"flags": 3, "road": [["rush", "vale", 0], ["rush", "ford", 0], ["boom", "snow", 0], ["boom", "vale", 1], ["wall", "snow", 1], ["wall", "ford", 1]], "theirs": [0, 0, 1, 1, 2, 3], "pay": [60, 80, 100, 130, 160, 200], "crown": 600, "gifts": {"till": 0.15, "mail": 0.15, "edge": 0.12, "stone": 0.3, "store": 120, "arrows": 2, "drill": 0.25, "tax": 0.25, "road": 0.4, "van": 1}},

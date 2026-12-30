@@ -61,6 +61,7 @@ func run() -> void:
 	var seen_: Vector2 = app.ground(op.hud.size * 0.5); ok("REQ-278-the-small-map-leads-there", seen_.distance_to(Vector2(9, 25)) < 5.0, str(seen_))
 	var sq := -1; for q in op.r.squads.size(): if op.r.squads[q].side == 0 and op.r.squads[q].kind == Sim.Kind.LIGHT: sq = q
 	op.held = sq; op.grab = Vector2.ZERO; op.finger = tip; op._release(tip); ok("REQ-278-an-order-on-the-small-map", Vector2(op.r.squads[sq].gx, op.r.squads[sq].gd).distance_to(Vector2(9, 25)) < 1.0, str(op.r.squads[sq]))
+	op.held = op.r.muster(0, Sim.Kind.ARCHER); ok("REQ-278-a-height-is-told", op.aim(Vector2(1.5, 21.5)) == "r_high" and op.aim(Vector2(-6, 9)) != "r_high", op.aim(Vector2(1.5, 21.5)))
 	app.go_title(); app.start_stage("B04"); var bs: Sim = app.b.sim; ok("REQ-209-a-bridge", app.env.scene == "bridge" and bs.brink)
 	for i in 40: app.b.step()
 	bs.events.clear(); var k0 := bs.kills; var edge: int = bs.spawn(Sim.Kind.AXE, true, -1.6, 8.0, -1, 0); var middle: int = bs.spawn(Sim.Kind.AXE, true, 0.0, 8.0, -1, 0); var big: int = bs.spawn(Sim.Kind.GIANT, true, 1.8, 8.0, -1, 0); var ashore: int = bs.spawn(Sim.Kind.AXE, true, -1.6, 4.0, -1, 0)

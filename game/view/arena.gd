@@ -355,6 +355,7 @@ func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0: return "r_take"
+	if r.lie and held >= 0 and r.squads[held].kind == Sim.Kind.ARCHER and r.lie.at(g.x, g.y) > 0.8 and not r.lie.closed(g.x, g.y): return "r_high"
 	if held >= 0 and r.squads[held].kind in Realm.LOW and r.bush_at(g, -0.2) >= 0: return "r_hide"
 	return "r_go"
 func _drop() -> void: pans = false; held = -1; horn = false; skill = ""; index = -1; hud.pressed("")
