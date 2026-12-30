@@ -40,12 +40,12 @@ void fragment() {
 		float mid = bed.x + bed.y * wp.x + bed.z * sin(wp.x * 0.5); float lean = bed.y + bed.z * 0.5 * cos(wp.x * 0.5); float across = (-wp.z - mid) / sqrt(1.0 + lean * lean); float along = wp.x * sqrt(1.0 + bed.y * bed.y) + (-wp.z - mid) * bed.y / sqrt(1.0 + bed.y * bed.y);
 		float o = abs(across) / bed.w; if (o < 1.45) { float s = stream * (1.0 - smoothstep(1.10, 1.40, o)) * smoothstep(0.80, 1.10, l.b / (l.r + 0.004)) * (1.0 - smoothstep(0.10, 0.22, l.g));
 		vec3 near = textureLod(plate, uv, 2.6).rgb, wider = textureLod(plate, uv, 4.4).rgb; float bank = 1.0 - smoothstep(0.92, 1.06, (near.b / (near.r + 0.01) * 0.5 + wider.b / (wider.r + 0.01) * 0.5)); // 1 where the painted water ends, wherever the eye sees it end
-		vec2 v = vec2(along, across); vec2 bent = (texture(noise, v * 0.10 + vec2(-TIME * 0.010, 0.3)).rg - 0.5) * 0.9; float pace = 1.0 - 0.45 * o * o; v += bent;
-		float a1 = texture(noise, v * vec2(0.17, 0.34) - vec2(TIME * 0.050 * pace, 0.0)).r, a2 = texture(noise, v * vec2(0.43, 0.71) + vec2(-TIME * 0.105 * pace, TIME * 0.012)).r, a3 = texture(noise, v * vec2(1.25, 1.55) + vec2(-TIME * 0.21, -TIME * 0.035)).r;
+		vec2 v = vec2(along, across); vec2 bent = (texture(noise, v * 0.10 + vec2(-TIME * 0.010, 0.3)).rg - 0.5) * 0.9; v += bent; // one pace for the whole river: were the middle faster, the picture would shear a little more every second
+		float a1 = texture(noise, v * vec2(0.17, 0.34) - vec2(TIME * 0.042, 0.0)).r, a2 = texture(noise, v * vec2(0.43, 0.71) + vec2(-TIME * 0.088, TIME * 0.012)).r, a3 = texture(noise, v * vec2(1.25, 1.55) + vec2(-TIME * 0.21, -TIME * 0.035)).r;
 		float swell = a1 * 0.50 + a2 * 0.32 + a3 * 0.18; float deep = (1.0 - smoothstep(0.35, 1.05, o + (a1 - 0.5) * 0.30)) * (1.0 - 0.8 * bank);
 		vec3 even = textureLod(plate, uv, 4.0).rgb; even = even * even * 1.6 * gain; float stone = clamp(dot(l, vec3(0.3, 0.6, 0.1)) / (dot(even, vec3(0.3, 0.6, 0.1)) + 0.01), 0.5, 1.5);
-		vec3 w = mix(vec3(0.088, 0.112, 0.092) * mix(1.0, stone, 0.55), vec3(0.014, 0.040, 0.050), deep); // gravel seen through it, then depth
-		w *= mix(0.72, 1.34, smoothstep(0.34, 0.66, swell)); float sheen = smoothstep(0.50, 0.70, swell); w += vec3(0.050, 0.066, 0.074) * sheen * mix(0.45, 1.0, deep);
+		vec3 w = mix(vec3(0.150, 0.185, 0.155) * mix(1.0, stone, 0.55), vec3(0.036, 0.084, 0.100), deep); // gravel seen through it, then depth
+		w *= mix(0.72, 1.34, smoothstep(0.34, 0.66, swell)); float sheen = smoothstep(0.50, 0.70, swell); w += vec3(0.062, 0.084, 0.094) * sheen * mix(0.45, 1.0, deep);
 		w += vec3(0.42, 0.44, 0.40) * smoothstep(0.655, 0.72, a3 * 0.55 + a2 * 0.45) * smoothstep(0.45, 0.62, a1); // the sun on single ripples
 		float lap = bank + (a2 - 0.5) * 0.55 + 0.07 * sin(TIME * 0.9 + along * 1.7); w += vec3(0.17, 0.19, 0.18) * smoothstep(0.34, 0.62, lap) * smoothstep(0.40, 0.60, a3 * 0.6 + a1 * 0.4); // it breaks on the bank
 		l *= 1.0 - 0.30 * stream * smoothstep(1.45, 1.10, o) * (1.0 - s) * smoothstep(0.02, 0.08, l.r); l = mix(l, w, s); } // the bank it wets is darker than the grass behind; nothing is reckoned far from the water
