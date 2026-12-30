@@ -13,7 +13,7 @@ func foe_at(r: Tale, k: int, p: Vector2) -> int: ## one squad of theirs set down
 	return id
 func run() -> void:
 	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var T := Tale.conf(); var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh
-	ok("REQ-244-sixteen-chapters", T.wars.size() == 16 and T.heroes.keys().all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
+	ok("REQ-266-twenty-chapters", T.wars.size() == 20 and (T.heroes.keys() + ["all", "road"]).all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
 	var lost := []
 	for w: Dictionary in T.wars: for k: String in ["w_" + w.id, "w_%s_d" % w.id]: if not tx.has(k): lost.append(k)
 	for w: Dictionary in T.wars: if (w["in"] as Array).is_empty() or w.out.size() != 2: lost.append(w.id)
@@ -82,13 +82,30 @@ func run() -> void:
 	ok("REQ-250-second-arts", many.H4 == 4 and many.X4 == 4 and many.Y4 == 3, str(many)); var m := Tale.new(c, T, "Y4", 8); m.hp[m.rival] *= 0.45; m._lead_lord(); ok("REQ-250-rage", m.raged and m.lord_cool <= 1.5)
 	r.hurt(r.rival, 99999.0, 0.0, 9.0, 0); ok("REQ-244-duel-won", r.out == Realm.Out.WIN and r.why == "duel" and r.shields() == 7, "%s %d" % [r.why, r.shields()])
 	var B := {}; var w1 := Tale.settle(B, r); var w2 := Tale.settle(B, r); ok("REQ-248-first-pays-more", w1.fresh and not w2.fresh and w1.gold == int(r.tale.pay) + 120 and w2.gold < w1.gold)
-	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "Z1" and Tale.next(T, "Z4") == "")
+	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "Z1" and Tale.next(T, "Z4") == "P1" and Tale.next(T, "P4") == "")
 	var p := Tale.new(c, T, "X2", 6); p.go(Vector2(-1.0, 9.0)); steps(p, 20.0); if not p.offer.is_empty(): p.take(0)
 	var z := Tale.wake(p.freeze(), c, T); ok("REQ-248-taken-up-again", z != null and z.state_hash() == p.state_hash()); steps(p, 15.0); steps(z, 15.0); ok("REQ-248-same-afterwards", z.state_hash() == p.state_hash())
 	var one := SaveData.new(); var two := SaveData.new(); one.body.tales = {"H1": 1}; two.body.tales = {"H1": 4, "H2": 1}; var both := SaveData.merge(one, two); ok("REQ-248-merge", int(both.body.tales.H1) == 5 and both.body.tales.has("H2"))
 	# the screen
 	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.set_process(false); app.save = SaveData.new(); app.open_war()
 	app.go_tales(); await process_frame; app.go_tale_page("H1"); await process_frame; app.go_tale("H2"); ok("REQ-248-shut-stays-shut", app.arena == null)
+	# REQ-266 to 269: the road home
+	var e1 := Tale.new(c, T, "P1", 3); steps(e1, 6.0); var c0 := Vector2(e1.cart.x, e1.cart.d); ok("REQ-266-nobody-near-it-waits", e1.at_me().distance_to(c0) > 3.0 or not e1.cart.halt)
+	e1.x[e1.me] = c0.x; e1.d[e1.me] = c0.y + 0.6; e1.go(e1.at_me()); steps(e1, 3.0); ok("REQ-266-walks-beside-him", Vector2(e1.cart.x, e1.cart.d).distance_to(c0) > 0.8)
+	for i in e1.n: if e1.alive[i] and not e1.foe[i] and i != e1.me: e1.hurt(i, 99999.0, 0.0, 0.0, Sim.Kind.GENERAL)
+	var g1 := foe_at(e1, Sim.Kind.LIGHT, Vector2(e1.cart.x, e1.cart.d) + Vector2(0, 0.9)); e1.squads[g1].hunt = true; e1.x[e1.me] = e1.keep_at(0).x; e1.d[e1.me] = e1.keep_at(0).y; var hp0: float = e1.cart.hp; steps(e1, 0.3); ok("REQ-266-stops-for-an-enemy", e1.cart.halt); steps(e1, 6.0); ok("REQ-266-can-be-hurt", e1.cart.is_empty() or e1.cart.hp < hp0)
+	var e2 := Tale.wake(e1.freeze(), c, T); ok("REQ-266-kept-in-the-save", e2 != null and e2.state_hash() == e1.state_hash())
+	var e3 := Tale.new(c, T, "P1", 4); steps(e3, 5.0); e3.brought = 2; e3.cart.x = e3.goal.to[0]; e3.cart.d = e3.goal.to[1]; e3.x[e3.me] = e3.cart.x; e3.d[e3.me] = e3.cart.d; steps(e3, 0.2); ok("REQ-266-last-one-in-wins", e3.out == Realm.Out.WIN and e3.why == "escort")
+	var b1 := Tale.new(c, T, "P2", 3); steps(b1, 1.0); var den: Dictionary = b1.dens[0]; b1.x[b1.me] = den.x; b1.d[b1.me] = den.d - 1.5
+	for id: int in den.ids.duplicate(): for i: int in b1.squads[id].m.duplicate(): b1.hurt(i, 99999.0, 0.0, 0.0, Sim.Kind.GENERAL)
+	if not b1.offer.is_empty(): b1.take(0)
+	steps(b1, 0.5); ok("REQ-267-a-camp-frees-three", b1.walkers().size() == 3); for i: int in b1.walkers(): b1.x[i] = b1.keep_at(0).x; b1.d[i] = b1.keep_at(0).y + 2.0
+	steps(b1, 0.5); ok("REQ-267-home-is-safe", b1.brought == 3 and b1.walkers().is_empty())
+	var f1 := Tale.new(c, T, "P3", 3); steps(f1, 1.0); den = f1.dens[0]
+	for id: int in den.ids.duplicate(): for i: int in f1.squads[id].m.duplicate(): f1.hurt(i, 99999.0, 0.0, 0.0, Sim.Kind.GENERAL)
+	f1.x[f1.me] = den.x; f1.d[f1.me] = den.d; var stay := func(q: float) -> void: for k in int(q * 60.0): f1.x[f1.me] = den.x; f1.d[f1.me] = den.d; f1.step()
+	stay.call(3.0); ok("REQ-268-takes-time", f1.burnt == 0 and float(den.get("fire", 0.0)) > 0.2); stay.call(5.0); ok("REQ-268-burns-for-good", f1.burnt == 1 and den.has("ash"))
+	var f2 := Tale.new(c, T, "P3", 3); f2.tick = int(float(f2.goal.secs) * 60.0) + 1; steps(f2, 0.1); ok("REQ-268-dawn-ends-it", f2.out == Realm.Out.LOSE and f2.why == "late")
 	app.go_tale("H1"); await process_frame; var a: TaleField = app.arena; a.set_process(false); var h: TaleHud = a.hud; var t := a.t; var lines := a.talk.size(); a._step(); ok("REQ-249-talk-holds-the-war", lines == 4 and t.tick == 0)
 	for q in lines: tap(a, Vector2(300, 900))
 	a._step(); ok("REQ-249-talk-ends", a.talk.is_empty() and t.tick == 1)

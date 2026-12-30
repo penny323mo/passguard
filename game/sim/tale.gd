@@ -13,7 +13,90 @@ var silver := 0.0; var gear := {}; var blows := 0; var aegis := 0.0; var aegis_t
 var chief_t := 0.0; var chief_at := -1; var chief_id := -1; var chiefs_down := 0; var fury := 0.0 ## the outlaw chief: when he comes, which camp he holds, his body; how long the army still burns after his fall
 var wave_t := 0.0; var waves := 0; var hush := false ## held still while they talk
 
-## The last chapter: three commanders in one war. The finger leads one of them; the others think for themselves. Everything that is a commander's own is kept in his place in `team`
+## The road home (fifth chapter, PG-REQ-266 to 269) asks for other things than ground and walls:
+## escort: a wagon goes from our keep to a far place while someone of ours walks with it, stops for every enemy beside it, and can be broken up; men lie in the grass along its road.
+## bring: whoever clears a camp frees villagers, who make for our keep on their own feet; so many must arrive.
+## burn: every camp is a store that burns for good once it is cleared, before the time is out; after each one riders come for the commander.
+var brought := 0; var burnt := 0; var traps: Array = [] ## wagons or people brought to safety; stores burnt; the squads lying in wait: {id, x, d}
+func road(a: Vector2, b: Vector2) -> Array: ## the turnings of the way from one place to another
+	var l := [a]; var p := a
+	for i in 60:
+		if p.distance_to(b) < 0.2: break
+		p = lie.way(p, b); l.append(p)
+	return l
+func _roll_out() -> void: ## a wagon leaves the gate, and those who know its road lie down beside it
+	var at := keep_at(0) + Vector2(0, 2.0); var to := Vector2(goal.to[0], goal.to[1]); var full := float(goal.hp)
+	cart = {"x": at.x, "d": at.y, "own": 0, "take": 1.0, "yaw": 0.0, "from": 1.0, "halt": true, "gone": 0.0, "hp": full, "full": full, "vx": at.x, "vd": at.y}; carts += 1
+	notes.append({"type": "convoy", "side": 0, "x": at.x, "d": at.y}); var way := road(at, to); var l := []
+	for g: Array in bush:
+		var o := Vector2(g[0], g[1]); var near := 1e9; if o.distance_to(at) < 6.0: continue
+		for i in range(1, way.size()): near = minf(near, o.distance_to(Geometry2D.get_closest_point_to_segment(o, way[i - 1], way[i])))
+		if near < 3.4: l.append([near, o])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] if absf(a[0] - b[0]) > 0.001 else a[1].x < b[1].x)
+	for i in mini(int(goal.traps), l.size()): var id := muster(1, Kind.ARCHER if i % 2 else Kind.LIGHT); squads[id].den = true; _put(id, l[i][1]); traps.append({"id": id, "x": l[i][1].x, "d": l[i][1].y})
+func _convoy() -> void:
+	if goal.type != "escort": return
+	if cart.is_empty():
+		cart_t -= DT; if cart_t <= 0.0: _roll_out()
+		return
+	var p := Vector2(cart.x, cart.d); var ours := false; var theirs := false; var led_ := alive_me() and at_me().distance_to(p) < 3.4
+	for i in n:
+		if not alive[i] or veil[i] or kind[i] == Kind.PEASANT: continue
+		var l := Vector2(x[i], d[i]).distance_to(p)
+		if foe[i]: theirs = theirs or l < 1.9
+		else: ours = ours or l < 2.8
+	for t: Dictionary in traps.duplicate(): if Vector2(t.x, t.d).distance_to(p) < 3.6 or squads[t.id].dead or not squads[t.id].get("hid", true) and clock() > 3.0 and tick % 30 == 0 and Vector2(t.x, t.d).distance_to(at_me()) < 3.0: squads[t.id].erase("den"); squads[t.id].hunt = true; traps.erase(t)
+	cart.take = cart.hp / cart.full; cart.halt = theirs or not ours; if not theirs: cart.hp = minf(cart.full, cart.hp + cart.full * 0.004 * DT)
+	if cart.halt: return
+	var to := Vector2(goal.to[0], goal.to[1])
+	if p.distance_to(to) < 0.5:
+		brought += 1; notes.append({"type": "convoy_in", "side": 0, "x": p.x, "d": p.y}); silver += 60.0
+		for t: Dictionary in traps: squads[t.id].erase("den")
+		traps = []; cart = {}; cart_t = 9.0; if brought >= int(goal.n): _end(0, "escort")
+		return
+	if tick % 24 == 0 or p.distance_to(Vector2(cart.vx, cart.vd)) < 0.25: var w := lie.way(p, to); cart.vx = w.x; cart.vd = w.y
+	var v := Vector2(cart.vx, cart.vd) - p; var turn := atan2(v.x, v.y); cart.yaw = lerp_angle(cart.yaw, turn, minf(1.0, DT * 2.4))
+	v = v.limit_length(float(goal.pace) * (1.0 if led_ else 0.62) * DT * clampf(cos(angle_difference(cart.yaw, turn)), 0.2, 1.0)); cart.x += v.x; cart.d += v.y; cart.gone += v.length()
+var raid_t := 10.0 ## when the next raiders ride out
+func _raid(at: Vector2, k: int, far_ := 5.0) -> bool: ## raiders ride from the nearest camp that still stands; with every camp cleared nobody comes
+	var best := 1e9; var from := {}
+	for c: Dictionary in dens:
+		var l := Vector2(c.x, c.d).distance_to(at); if not c.ids.is_empty() and l > far_ and l < best: best = l; from = c
+	if from.is_empty(): return false
+	var id := muster(1, k); squads[id].hunt = true; _put(id, Vector2(from.x, from.d) + Vector2(0.4, 0.9)); notes.append({"type": "raid", "side": 1, "x": from.x, "d": from.d}); return true
+func _raiders() -> void:
+	if goal.type != "escort" or cart.is_empty(): return
+	raid_t -= DT; if raid_t <= 0.0: raid_t = float(goal.raid); _raid(Vector2(cart.x, cart.d), [Kind.LANCER, Kind.LIGHT, Kind.GUARD][(tick / 60) % 3], 3.0)
+func _at_cart(i: int) -> bool: return goal.type == "escort" and foe[i] == 1 and not cart.is_empty() and kind[i] != Kind.CATAPULT and Vector2(x[i], d[i]).distance_to(Vector2(cart.x, cart.d)) < (3.2 if kind[i] == Kind.ARCHER else 1.15)
+func _hack(i: int) -> void: ## one who has reached the wagon and has nobody to fight strikes at it
+	var P: Dictionary = K[kind[i]]; var to := atan2(cart.x - x[i], d[i] - cart.d); var by := 0.45 if kind[i] == Kind.ARCHER else float(P.contact)
+	_turn(i, to, 9.0)
+	if st[i] != St.ATTACK:
+		if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(P.period)
+		elif st[i] == St.MOVE: _state(i, St.IDLE)
+		return
+	if not fired[i] and st_t[i] >= by:
+		fired[i] = 1; cart.hp -= float(P.dmg); notes.append({"type": "cart_hit", "side": 1, "x": cart.x, "d": cart.d, "fx": x[i], "fd": d[i], "shot": kind[i] == Kind.ARCHER})
+		if cart.hp <= 0.0: notes.append({"type": "convoy_lost", "side": 1, "x": cart.x, "d": cart.d}); cart = {}; _end(1, "escort"); return
+	if st_t[i] >= (1.0 if kind[i] == Kind.ARCHER else float(P.total)): _state(i, St.IDLE)
+func _homeward() -> void: ## villagers who have reached the keep are safe
+	if goal.type != "bring" or tick % 12 != 5: return
+	for id in squads.size():
+		var q: Dictionary = squads[id]; if q.dead or not q.has("home"): continue
+		for i: int in (q.m as Array).duplicate(): if alive[i] and Vector2(x[i], d[i]).distance_to(keep_at(0)) < 3.0: _release(i); brought += 1; notes.append({"type": "saved", "side": 0, "x": x[i], "d": d[i]})
+	if brought >= int(goal.n): _end(0, "bring")
+func _torch() -> void: ## a cleared store is set alight by the commander who stands in it for a while; it burns for good
+	if goal.type != "burn": return
+	for c: Dictionary in dens:
+		if c.has("ash") or not c.ids.is_empty(): continue
+		var here := false; var p := Vector2(c.x, c.d); if alive_me() and at_me().distance_to(p) < 2.0: here = not _them().any(func(j: int) -> bool: return Vector2(x[j], d[j]).distance_to(p) < 2.6)
+		c.fire = clampf(float(c.get("fire", 0.0)) + (DT / float(goal.torch) if here else -DT * 0.1), 0.0, 1.0); if here: c.t = maxf(c.t, 1.0)
+		if c.fire < 1.0: continue
+		c.ash = true; c.t = INF; burnt += 1; notes.append({"type": "burnt", "side": 0, "x": c.x, "d": c.d}); if burnt >= int(goal.n): _end(0, "burn"); return
+		_raid(at_me(), Kind.LANCER); _raid(at_me(), Kind.LIGHT)
+func walkers() -> Array: return range(n).filter(func(i: int) -> bool: return alive[i] == 1 and not foe[i] and kind[i] == Kind.PEASANT) ## the villagers on their way
+
+## The fourth and the last war of the fifth chapter: three commanders in one war. The finger leads one of them; the others think for themselves. Everything that is a commander's own is kept in his place in `team`
 ## and taken out when it is his turn, so that every rule of the mode is written for one commander only.
 var team: Array = []; var cur := 0; var lead := 0 ## whose things are out just now; whom the finger leads
 var close := false ## the others keep to his side instead of going their own ways
@@ -85,7 +168,7 @@ static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy m
 	for k: String in t.wave.men: o.train[k].men = t.wave.men[k]
 	o.train.hero = {"men": 1, "age": 1}; return o
 func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1) -> void:
-	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w.duplicate(); war = id; goal = (w.goal as Dictionary).duplicate(); who = w.get("team", [w.hero])[0]; H = t.heroes[who]
+	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w.duplicate(); war = id; goal = (w.goal as Dictionary).duplicate(); who = w.get("team", [w.get("by", w.hero)])[0]; H = t.heroes[who]
 	side[1].full = roundf(side[1].full * float(w.get("keep", 1.0))); side[1].hp = side[1].full; wave_t = float(t.wave.first)
 	if w.has("rings"): sites = (w.rings as Array).map(func(k: float) -> Dictionary: return sites[int(k)])
 	for z: Dictionary in sites:
@@ -93,6 +176,7 @@ func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1) -> void:
 		if s >= 0: z.own = s; z.take = 1.0 if s == 0 else -1.0; z.fort = 1.0
 	if lie: for p: Array in lie.camps: dens.append({"x": p[0], "d": p[1], "ids": [], "t": 0.0})
 	for k: String in w.get("team", []): team.append({"me": -1, "band": -1, "want": Vector2.ZERO, "walking": false, "lock": -1, "level": 1, "xp": 0.0, "cool": [0.0, 0.0, 0.0, 0.0], "perks": [], "offer": [], "back": 0.0, "ward": 0.0, "fly": {}, "gear": {}, "blows": 0, "aegis": 0.0, "aegis_t": 0.0, "calm": 0.0, "who": k})
+	if goal.type == "escort": cart_t = 4.0
 	_dens(); _each(_rise); if w.lord != "": _lord_rise()
 	events.clear(); notes.clear()
 
@@ -142,12 +226,15 @@ func _dens() -> void:
 			if c.ids.any(func(id: int) -> bool: return not squads[id].dead): continue
 			c.ids = []; c.t = float(C.back)
 			var was_ := cur; _load(_nearest_of(Vector2(c.x, c.d)))
+			if goal.type == "burn" and not c.has("ash"): c.t = 9.0 # it fills again soon unless it is set alight
 			if alive_me() and at_me().distance_to(Vector2(c.x, c.d)) < float(C.near):
+				if goal.type == "bring": var v := muster(0, Kind.PEASANT); squads[v].home = true; _put(v, Vector2(c.x, c.d)); _march_to(squads[v], keep_at(0) + Vector2(0, 1.9)); notes.append({"type": "freed", "side": 0, "x": c.x, "d": c.d}); _raid(Vector2(c.x, c.d), Kind.LANCER if brought % 2 else Kind.LIGHT)
 				gain(float(C.xp)); silver += float(T.gear.camp); hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(C.heal)); var id := muster(0, kind_id(C.freed)); _put(id, Vector2(c.x, c.d)); notes.append({"type": "camp", "side": 0, "x": c.x, "d": c.d})
 			_load(was_)
 		elif c.t > 0.0: c.t -= DT
 		else:
-			for j in (C.men as Array).size(): var id := muster(1, kind_id(C.men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j - 0.5) * 1.1, c.d)); c.ids.append(id)
+			var men: Array = goal.get("men", C.men)
+			for j in men.size(): var id := muster(1, kind_id(men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j % 2 - 0.5) * 1.1, c.d + 0.9 * (j / 2))); c.ids.append(id)
 ## Now and then a chief takes one of the camps nearest the middle. His fall sets the whole army on fire for a while and brings engines to the siege.
 func _chief() -> void:
 	var C: Dictionary = T.chief; fury = maxf(0.0, fury - DT)
@@ -158,8 +245,9 @@ func _chief() -> void:
 		notes.append({"type": "chief_fell", "side": 0, "x": c.x, "d": c.d}); return
 	chief_t -= DT
 	if chief_t > 0.0 or dens.is_empty(): return
-	var l := range(dens.size()); var mid_ := Vector2(0, LONG * 0.5); l.sort_custom(func(a: int, b: int) -> bool: var u := Vector2(dens[a].x, dens[a].d).distance_to(mid_); var v := Vector2(dens[b].x, dens[b].d).distance_to(mid_); return u < v if absf(u - v) > 0.01 else a < b)
-	chief_at = l[chiefs_down % 2]; var c: Dictionary = dens[chief_at]; c.t = 0.0
+	var l := range(dens.size()).filter(func(i: int) -> bool: return not dens[i].has("ash")); if l.is_empty(): return
+	var mid_ := Vector2(0, LONG * 0.5); l.sort_custom(func(a: int, b: int) -> bool: var u := Vector2(dens[a].x, dens[a].d).distance_to(mid_); var v := Vector2(dens[b].x, dens[b].d).distance_to(mid_); return u < v if absf(u - v) > 0.01 else a < b)
+	chief_at = l[chiefs_down % mini(2, l.size())]; var c: Dictionary = dens[chief_at]; c.t = 0.0
 	for j in (C.men as Array).size():
 		var id := muster(1, kind_id(C.men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j - 0.5) * 1.2, c.d + 0.5)); c.ids.append(id)
 		if j == 0 and not squads[id].m.is_empty(): chief_id = squads[id].m[0]; hp[chief_id] = chief_full()
@@ -168,7 +256,7 @@ func chief_full() -> float: return max_hp(1, kind_id(T.chief.men[0])) * float(T.
 func _put(id: int, p: Vector2) -> void: ## a squad that did not come out of the keep
 	var q: Dictionary = squads[id]; q.gx = p.x; q.gd = p.y
 	for i: int in q.m: var o := off(q, slot[i]); x[i] = p.x + o.x; d[i] = p.y + o.y; px[i] = x[i]; pd[i] = d[i]
-func count(s: int, k := -1) -> int: return squads.reduce(func(c: int, q: Dictionary) -> int: return c + int(not q.dead and q.side == s and (k < 0 or q.kind == k) and not q.has("den")), 0)
+func count(s: int, k := -1) -> int: return squads.reduce(func(c: int, q: Dictionary) -> int: return c + int(not q.dead and q.side == s and (k < 0 or q.kind == k) and not q.has("den") and not q.has("home")), 0)
 func gain(v: float) -> void:
 	xp += v
 	while xp >= need():
@@ -242,7 +330,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _men(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _men(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -264,15 +352,26 @@ func _send_waves() -> void:
 	if tick % 60 != 7: return
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead or id == band or q.kind == Kind.GENERAL or q.kind == Kind.HERO or q.has("den"): continue
+		if q.has("home"): _march_to(q, keep_at(0) + Vector2(0, 1.9)); continue
 		var home_ := keep_at(q.side); var to := keep_at(1 - q.side); var best := 1e9
 		for j in sites.size():
 			var z: Dictionary = sites[j]; if z.own == q.side: continue
 			var v := Vector2(z.x, z.d).distance_to(home_) + (6.0 if j % 2 != int(q.get("lane", 0)) else 0.0); if v < best: best = v; to = Vector2(z.x, z.d)
 		if q.side == 0 and goal.type == "keep" and waves >= 14 and int(q.get("lane", 0)) == 0: to = keep_at(1) # late in the war half of ours make straight for the walls
+		var aim_ := _prey(q); if aim_ != Vector2.INF: _march_to(q, aim_); continue
 		if lie and q.kind == Kind.ARCHER and int(q.get("lane", 0)) == 1: # every other company of archers climbs the height that looks down on the ring
 			var v := 3.7; var ring_ := to
 			for h: Array in lie.perch: var p := Vector2(h[0], h[1]); if p.distance_to(ring_) < v: v = p.distance_to(ring_); to = p
 		_march_to(q, to)
+func _prey(q: Dictionary) -> Vector2: ## what a company goes for besides ground, or INF
+	var odd: bool = int(q.get("lane", 0)) == 1
+	if goal.type == "escort" and not cart.is_empty() and (q.has("hunt") or not odd): var c := Vector2(cart.x, cart.d); return c + (Vector2(goal.to[0], goal.to[1]) - c).limit_length(1.2) if q.side == 0 else c
+	if q.side == 1 and q.has("hunt") and goal.type != "bring" and alive_me(): return at_me()
+	if goal.type == "bring" and q.side == 1 and (odd or q.has("hunt")):
+		var best := 1e9; var to := Vector2.INF; var o := Vector2(x[q.m[0]], d[q.m[0]]) if not q.m.is_empty() else keep_at(q.side)
+		for i: int in walkers(): var l := Vector2(x[i], d[i]).distance_to(o); if l < best: best = l; to = Vector2(x[i], d[i])
+		return to
+	return Vector2.INF
 func _flies(i: int) -> bool: var o := owner_of(i); return o >= 0 and not (his(o, "fly") as Dictionary).is_empty()
 func _tend() -> void: ## the hero's own clock: skills, wounds, the way back
 	for i in 4: cool[i] = maxf(0.0, cool[i] - DT)
@@ -334,12 +433,19 @@ func _lord_goes() -> void: ## the enemy commander goes with his men, breaks off 
 			if o.dead or o.side == 0 or o.kind == Kind.GENERAL or o.has("den") or (o.m as Array).is_empty(): continue
 			var c := Vector2(x[o.m[0]], d[o.m[0]]); var l := c.distance_to(door); if l < best: best = l; to = c + (c - door).normalized() * 0.8
 		if alive_me() and here.distance_to(at_me()) < 4.0 and at_me().distance_to(keep_at(0)) > 4.5: to = at_me()
+		if goal.type == "escort" and not cart.is_empty() and not (alive_me() and here.distance_to(at_me()) < 4.0): to = Vector2(cart.x, cart.d)
 		if goal.type == "duel" and to.distance_to(door) < door.distance_to(home_) * 0.40: to = door + (to - door).normalized() * door.distance_to(home_) * 0.40
 	_march_to(q, to)
 
 # ---------------------------------------------------------------- the hero fights
 func _soldier(i: int, q: Dictionary) -> void:
-	var o := owner_of(i); if o < 0: super(i, q); return
+	var o := owner_of(i)
+	if o < 0:
+		if _at_cart(i):
+			var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
+			if (tick + i) % 8 == 0: t = _seek(i, float(R.sight)); tgt[i] = t
+			if t < 0: _hack(i); return
+		super(i, q); return
 	var was := cur; _load(o); _acts(i); _load(was)
 func _acts(i: int) -> void:
 	if not fly.is_empty(): return
@@ -364,7 +470,11 @@ func _acts(i: int) -> void:
 		return
 	if st[i] == St.MOVE: _state(i, St.IDLE)
 func _strike(i: int, q: Dictionary) -> void:
-	var o := owner_of(i); if o < 0: super(i, q); return
+	var o := owner_of(i)
+	if o < 0:
+		if _at_cart(i) and (tgt[i] < 0 or not alive[tgt[i]]): _hack(i)
+		else: super(i, q)
+		return
 	var was := cur; _load(o); _hits(i, q); _load(was)
 func _hits(i: int, q: Dictionary) -> void:
 	var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
@@ -404,11 +514,12 @@ func _learns(p: Vector2, k: String) -> void: ## a foe has fallen near him
 	if p.distance_to(at_me()) < float(T.xp.near): gain(float(T.xp.kill.get(k, 9)))
 	if rank("cup") > 1: hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(T.gear.items.cup.heal))
 	if rank("jade") > 1: for q in 4: cool[q] = maxf(0.0, cool[q] - float(T.gear.items.jade.back))
-func advice() -> String: return "fallen" if fallen > 2 else "tale"
+func _ends() -> void: super(); if goal.type == "burn" and clock() >= float(goal.secs): _end(1, "late")
+func advice() -> String: return "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else "fallen" if fallen > 2 else "tale"
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= maxi(1, team.size()))
-func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, lead, close, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
+func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, lead, close, brought, burnt, traps, raid_t, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
 
 # ---------------------------------------------------------------- the way through the story, and the save
 static func won(b: Dictionary, id: String) -> bool: return b.get("tales", {}).has(id)

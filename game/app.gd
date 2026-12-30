@@ -145,7 +145,7 @@ func go_realm(foe := "boom", from := "", land := "vale", level := 1) -> void:
 	_enter(r)
 func _enter(r: Realm) -> void: _menu(); show_bot = null; low = 0.0; menus.close(); arena = TaleField.new(self, r) if r is Tale else Arena.new(self, r); add_child(arena)
 # ------------------------------------------------------------ the hero story: sim/tale.gd, view/tale_field.gd
-func go_tales(hero := "") -> void: _menu(); get_viewport().disable_3d = true; var T := Tale.conf(); var f := Tale.front(T, save.body); menus.tales(T, hero if hero != "" else String(Tale.war_of(T, f if f != "" else "Z4").hero))
+func go_tales(hero := "") -> void: _menu(); get_viewport().disable_3d = true; var T := Tale.conf(); var f := Tale.front(T, save.body); menus.tales(T, hero if hero != "" else String(Tale.war_of(T, f if f != "" else "P4").hero))
 func go_tale_page(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.tale_page(Tale.conf(), id)
 func go_tale(id: String) -> void: var T := Tale.conf(); if Tale.open(T, save.body, id): _enter(Tale.new(_realm_conf(), T, id, randi() & 0x3fffffff))
 func wake_tale() -> void:

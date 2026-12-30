@@ -10,10 +10,14 @@ func _init(a: TaleField) -> void: super(a); f = a; t_ = a.t; live = Live.new(sel
 func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind in [Sim.Kind.GENERAL, Sim.Kind.HERO]
 func others() -> Array: return range(t_.team.size()).filter(func(j: int) -> bool: return j != t_.lead)
 func mate(n_: int) -> Vector2: return face() + (Vector2(232.0 + 172.0 * n_, 34.0) if turned else Vector2(-30.0, -238.0 - 186.0 * n_ - (34.0 if n_ == 2 else 0.0))) * k ## the other two, and after them the button that calls them to his side
-func aim_of() -> Variant: return int(t_.goal.n) if t_.goal.type == "duel" else [int(t_.goal.n), int(t_.goal.secs)] if t_.goal.type == "hold" else super()
-func _aim_line() -> String: return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
+func aim_of() -> Variant: return [Tx.clock(int(t_.goal.secs)), int(t_.goal.n)] if t_.goal.type == "burn" else int(t_.goal.n) if t_.goal.type in ["escort", "bring"] else int(t_.goal.n) if t_.goal.type == "duel" else [int(t_.goal.n), int(t_.goal.secs)] if t_.goal.type == "hold" else super()
+func _aim_line() -> String:
+	match String(t_.goal.type):
+		"escort", "bring": return Tx.t("t_now_" + t_.goal.type, [mini(t_.brought, int(t_.goal.n)), int(t_.goal.n)])
+		"burn": return Tx.t("t_now_burn", [t_.burnt, int(t_.goal.n), Tx.clock(maxi(0, ceili(float(t_.goal.secs) - t_.clock())))])
+	return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
 func _mid() -> float: return size.x * 0.5 if turned else (map_().end.x + quick.position.x) * 0.5 ## words are said between the small map and the speed button
-func _said() -> float: return size.y * 0.60 if turned else top + 150.0 * k
+func _said() -> float: return top + 150.0 * k
 # ---- where things are
 func disc(i: int) -> Vector2: ## the middle of a skill
 	if turned: return Vector2(size.x - Platform.sides().y * size.x - (130.0 + 230.0 * (1 - i % 2)) * k, size.y - low - (445.0 - 295.0 * (i / 2)) * k)
@@ -133,6 +137,9 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 	func _init(a: TaleHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func bar(i: int, name_: String, lv: int, part: float, c: Color) -> void:
 		var r := h.r; var p := h.spot(r.x[i], r.d[i], 1.45) - Vector2(0, 20.0 * h.k); var bw := 168.0 * h.k; Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, "%s %d" % [name_, lv] if lv > 0 else name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
+	func over(x: float, d: float, up: float, name_: String, part: float, c: Color) -> void: ## a gauge over a thing on the ground
+		var p := h.spot(x, d, up); var bw := 190.0 * h.k; if not Rect2(Vector2.ZERO, size).grow(-40.0).has_point(p) or p.y < h.top + 130.0 * h.k: return
+		Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
 	func _draw() -> void:
 		var t: Tale = h.t_
 		if not h.f.talk.is_empty(): _talk(h.f.talk[0]); return
@@ -140,6 +147,11 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		_plan(t); for s in 2: if h.life(s).position.y > h.top + 120.0 * h.k and h.life(s).end.y < h.disc(0).y - h.rad() - 20.0 * h.k: Ui.gauge(self, h.life(s), float(t.side[s].hp) / float(t.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
 		if t.rival >= 0 and t.alive[t.rival] and not t.veil[t.rival]: bar(t.rival, Tx.t("t_lord_" + t.tale.lord), t.lord_level, t.hp[t.rival] / t.max_hp(1, Sim.Kind.GENERAL), Color("d8442e"))
 		if t.chief_id >= 0 and t.alive[t.chief_id]: bar(t.chief_id, Tx.t("t_chief"), 0, t.hp[t.chief_id] / t.chief_full(), Color("e0a040"))
+		if t.goal.type == "escort" and not t.cart.is_empty(): over(t.cart.x, t.cart.d, 2.3, Tx.t("t_cart_stop" if t.cart.halt else "t_cart_go"), t.cart.hp / t.cart.full, Color("e8bd62") if t.cart.hp > t.cart.full * 0.35 else Color("e2553a"))
+		if t.goal.type == "burn":
+			for c: Dictionary in t.dens:
+				if c.has("ash") or not c.ids.is_empty() and float(c.get("fire", 0.0)) <= 0.0: continue
+				over(c.x, c.d, 2.3, Tx.t("t_light"), float(c.get("fire", 0.0)), Color("ff8a2a"))
 		for j: int in h.others(): var b := t.body(j); if b >= 0 and t.alive[b]: bar(b, Tx.t("lead_" + t.his(j, "who")), t.his(j, "level"), t.hp[b] / t.full_of(b), Color("5f9ad0"))
 		if not t.alive_me(): return
 		bar(t.me, Tx.t("lead_" + t.who), t.level, t.hp[t.me] / t.max_hp(0, t.hero_kind()), Color("5fc45a"))
@@ -166,6 +178,12 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		for s in 2: # the two keeps, and how much of them stands
 			var c: Vector2 = on.call(t.keep_at(s).x, t.keep_at(s).y); var w := 46.0 * u; draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w, 18.0 * u)), Color(0.04, 0.05, 0.07)); draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w * float(t.side[s].hp) / float(t.side[s].full), 18.0 * u)), us if s == 0 else them)
 		for c: Dictionary in t.dens: if not c.ids.is_empty(): var o: Vector2 = on.call(c.x, c.d); draw_colored_polygon(PackedVector2Array([o + Vector2(-9, 7) * u, o + Vector2(0, -10) * u, o + Vector2(9, 7) * u]), Color("e0a040"))
+		if t.goal.type == "burn":
+			for c: Dictionary in t.dens: var o: Vector2 = on.call(c.x, c.d); draw_circle(o + Vector2(0, 2) * u, (13.0 if c.has("ash") else 5.0) * u, Color(0.05, 0.04, 0.04) if c.has("ash") else Color("ffb03a")); if c.has("ash"): draw_circle(o + Vector2(0, 2) * u, 6.0 * u, Color("ff5a1a"))
+		if t.goal.type == "bring": for i: int in t.walkers(): draw_circle(on.call(t.x[i], t.d[i]), 4.5 * u, Color("a6f07a"))
+		if t.goal.type == "escort":
+			draw_arc(on.call(float(t.goal.to[0]), float(t.goal.to[1])), (12.0 + 2.0 * sin(h.t * 4.0)) * u, 0, TAU, 20, Color("a6f07a"), 5.0 * u)
+			if not t.cart.is_empty(): var o: Vector2 = on.call(t.cart.x, t.cart.d); draw_rect(Rect2(o - Vector2(11, 9) * u, Vector2(22, 18) * u), Color(0, 0, 0, 0.75)); draw_rect(Rect2(o - Vector2(8, 6) * u, Vector2(16, 12) * u), Color("ff6a3a") if h.f.hit_t > 0.0 and fposmod(h.t, 0.4) < 0.2 else Color("ffd060"))
 		if t.chief_at >= 0: var o: Vector2 = on.call(t.dens[t.chief_at].x, t.dens[t.chief_at].d); var z := 15.0 + 3.0 * sin(h.t * 5.0); draw_colored_polygon(PackedVector2Array([o + Vector2(-z, z * 0.8) * u, o + Vector2(0, -z) * u, o + Vector2(z, z * 0.8) * u]), Color("ff7a2a"))
 		for id in t.squads.size():
 			var g: Dictionary = t.squads[id]; if g.dead or id == t.band or g.has("den") or (g.m as Array).is_empty() or g.side == 1 and g.get("hid", false): continue

@@ -217,6 +217,10 @@
 | PG-REQ-263 | `tests/web/fit.test.mjs`、`fold.test.mjs`、`tests/tale_tests.gd` REQ-249 | iPhone Duo 內屏、外屏、直向、橫向、瀏覽器及已安裝：各頁按鈕不出界、不互相遮蓋；橫向戰役地圖放大並可拖動 | 自動測試及本機截圖 | UNVERIFIED |
 | PG-REQ-264 | `tests/web/fit.test.mjs`（`duo-open`、`duo-turned-app`）、本機截圖 | iPhone Duo 內屏已安裝時，iOS 可能少給頁面 82 點高度（WebKit bug 313800）：所有按鈕必須完整留在可見範圍；橫向首頁左右兩欄頂部對齊，火焰不遮遊戲名 | Owner 2026-12-30 真機截圖（FAIL v1.15.0）；修正後待真機 | UNVERIFIED |
 | PG-REQ-265 | 本機截圖四姿勢 × 25 頁（真機邊位數字） | iPhone Duo：時間及電量只佔右上角時，資源欄、任務欄及選單與它並排；任何按鈕、銀兩、天賦卡不得進入該角；爭霸直向時自己主城及體力條完整露出於兵種卡之上，敵城不被提示蓋住；戰役地圖鋪滿全屏 | Owner 2026-12-30 真機截圖及指示 | UNVERIFIED |
+| PG-REQ-266 | `tests/tale_tests.gd` REQ-266 | 將星傳第五章「歸路」，全書二十回；護送：車旁有我軍才走、遇敵即停、可被毀、最後一車到達即勝；存檔後接續一致 | Owner 2026-12-30「繼續開發新玩法」 | UNVERIFIED |
+| PG-REQ-267 | `tests/tale_tests.gd` REQ-267 | 接人：破寨救出村民，村民自行回城，到城即計數；追兵會追殺 | Owner 2026-12-30「繼續開發新玩法」 | UNVERIFIED |
+| PG-REQ-268 | `tests/tale_tests.gd` REQ-268 | 點燈：守兵清光後主將站近才可點火，需時六秒，燒後永久；限時未完即敗 | Owner 2026-12-30「繼續開發新玩法」 | UNVERIFIED |
+| PG-REQ-269 | 本機截圖（電話、Duo 內屏直橫） | 車、終點、糧寨及村民在戰場及小地圖上均有標示；目標進度在頂部顯示 | Owner 2026-12-30「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

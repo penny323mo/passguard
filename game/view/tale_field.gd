@@ -20,6 +20,41 @@ func _look(dt: float) -> void:
 	if t.alive_me(): here = Vector2(lerpf(t.px[t.me], t.x[t.me], u), lerpf(t.pd[t.me], t.d[t.me], u))
 	var p := cam.transform.affine_inverse() * Vector3(here.x, 0.4 + Land.up(here.x, -here.y), -here.y); var c := Vector2(p.x, p.y) / maxf(0.1, -p.z) * cam.near - Vector2(0, 0.08 * tall)
 	mid = c if mid == Vector2.ZERO else mid.lerp(c, minf(1.0, dt * 5.0)); var room := (full - Vector2(tall * asp, tall)).max(Vector2.ZERO); cam.set_frustum(2.0 * tall, mid.clamp(-room, room), cam.near, cam.far)
+## The road home: the wagon on the slopes, the place it is bound for, and the stores in the camps, whole or in flames.
+var port: MeshInstance3D; var stores: Array = []; var hit_t := 0.0
+func _cart(v: float) -> void:
+	super(v); if r.cart.is_empty() or t.goal.type != "escort": return
+	wagon.position = Land.on(Vector3(r.cart.x, 0.0, -r.cart.d)); pool.scale = Vector3.ONE * 2.8; var m: ShaderMaterial = pool.material_override; m.set_shader_parameter("k", 1.0)
+	m.set_shader_parameter("col", Color(1.0, 0.30, 0.14, 0.9) if hit_t > 0.0 else Color(1.0, 0.80, 0.36, 0.8) if r.cart.halt else Color(0.35, 0.68, 1.0, 0.9))
+func _store(at_: Vector2) -> Node3D: ## sacks and a chest heaped up in a camp
+	var n := Node3D.new(); add_child(n); n.position = Land.on(Vector3(at_.x, 0.0, -at_.y))
+	for v: Array in [["grain", -0.55, 0.1, 0.4, 1.5], ["grain", 0.5, -0.25, 2.1, 1.7], ["chest", 0.1, 0.55, 5.6, 1.3]]:
+		var h := Node3D.new(); n.add_child(h); h.position = Vector3(v[1], 0.0, v[2]); h.rotation.y = v[3]; h.scale = Vector3.ONE * float(v[4]); h.position.y = Land.on(n.position * Vector3(1, 0, 1) + h.position).y - n.position.y
+		var g: Node = load("res://assets/env/spoil_%s.glb" % v[0]).instantiate()
+		for q: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = app.machines.mats[String(q.name).get_slice("_", 1)]; h.add_child(c)
+		g.free()
+	return n
+func _burnt_down(n: Node3D) -> void: ## what is left of it is black and lower
+	var coal := StandardMaterial3D.new(); coal.albedo_color = Color(0.035, 0.030, 0.028); coal.roughness = 1.0
+	for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): q.material_override = coal
+	for h: Node3D in n.get_children(): h.scale.y *= 0.55
+	n.set_meta("ash", true)
+func _road(v: float) -> void:
+	hit_t = maxf(0.0, hit_t - v)
+	if t.goal.type == "escort":
+		if not port: port = _ring(Color(0.62, 1.0, 0.50, 0.95), 1.5)
+		port.visible = true; port.position = Vector3(t.goal.to[0], 0.036, -t.goal.to[1]); port.material_override.set_shader_parameter("k", 1.0)
+		if v > 0.0 and randf() < v * 3.0: app.fx.stand(port.position, 0.9, 1.0, 2.6, Color(0.60, 0.95, 0.45, 0.35), Fx.SHAFT)
+	if t.goal.type != "burn": return
+	if stores.is_empty(): for c: Dictionary in t.dens: stores.append(_store(Vector2(c.x, c.d)))
+	for i in stores.size():
+		var c: Dictionary = t.dens[i]; var o := Vector3(c.x, 0.0, -c.d); var lit := float(c.get("fire", 0.0))
+		if c.has("ash") and not stores[i].has_meta("ash"): _burnt_down(stores[i])
+		if v <= 0.0 or lit <= 0.0: continue
+		var big := 1.0 if c.has("ash") else lit
+		if randf() < v * 14.0 * big: app.fx.stand(o + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.4, 0.6)), randf_range(0.5, 0.9), 0.8, randf_range(0.9, 1.9) * (0.4 + 0.6 * big), Color.WHITE, Fx.FLAME, 0.0)
+		if randf() < v * 5.0 * big: app.fx.add(o + Vector3(randf_range(-0.4, 0.4), 1.0, 0.0), Vector3(0.22, randf_range(0.8, 1.3), 0.0), randf_range(1.8, 2.8), 0.6, 2.2, Color(0.12, 0.11, 0.10, 0.45), Fx.SMOKE)
+		if randf() < v * 4.0: app.fx.lamp(o + Vector3(0, 0.9, 0), Color(1.0, 0.48, 0.12), 4.2 * big + 0.8, 2.6 * big, 0.5, 0.35)
 func _exit_tree() -> void: super(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
 func _ring(c: Color, s: float) -> MeshInstance3D: var m: MeshInstance3D = app.machines.mark(4, c); m.reparent(self); m.scale = Vector3(s, 1, s); m.visible = false; return m
 func _opening() -> void: hud.say(Tx.t("w_goal_rings" if t.goal.type == "hold" else "w_goal_" + t.goal.type, hud.aim_of()) if t.war != "H1" else Tx.t("t_learn_0"), 4.5); app.sfx.play("horn", -3.0)
@@ -45,7 +80,7 @@ func _learn() -> void: ## the first chapter teaches by doing: walk, strike, cast
 	var done: bool = [t.at_me().distance_to(t.keep_at(0)) > 5.0, t.level > 1, t.fallen > 0 or t.clock() > 45.0][lesson]
 	if done: lesson += 1; if lesson < 4: hud.say(Tx.t("t_learn_%d" % lesson), 4.5)
 func _marks(v: float) -> void:
-	super(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
+	super(v); _road(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
 	if up: var u := acc / Sim.DT if at != At.PAUSE else 1.0; o.x = lerpf(t.px[t.me], t.x[t.me], u); o.z = -lerpf(t.pd[t.me], t.d[t.me], u)
 	foot.visible = up; foot.position = o; foot.material_override.set_shader_parameter("k", 1.0); foot.material_override.set_shader_parameter("col", Color(0.45, 0.80, 1.0, 1.0) if t.ward > 0.0 else Color(1.0, 0.42, 0.14, 1.0) if t.fury > 0.0 else Color(1.0, 0.80, 0.36, 0.95)); foot.scale = Vector3.ONE * (0.95 if t.ward > 0.0 else 0.62)
 	if up and t.ward > 0.0 and v > 0.0 and randf() < v * 22.0: var a := randf() * TAU; app.fx.add(o + Vector3(cos(a) * 0.5, 0.1, sin(a) * 0.5), Vector3(0, 1.1, 0), 0.7, 0.16, 0.03, Color(0.55, 0.85, 1.0), Fx.MOTE, 1.0)
@@ -113,7 +148,7 @@ func _note(e: Dictionary) -> void:
 		"down": s.play("breach", -3.0, 1.1); hud.say(Tx.t("t_down"), 2.4, true); jolt = 0.8; Platform.vibrate(60); _drop()
 		"risen": s.play("horn", -3.0, 1.15); hud.say(Tx.t("t_risen"), 1.8)
 		"lord_art": s.play("dread", -4.0); hud.say(Tx.t("t_great_" + t.tale.lord) if e.great else Tx.t("t_dodge"), 1.6, true); if e.great: jolt = maxf(jolt, 0.5)
-		"camp": s.play("cheer", -2.0); s.play("merge"); fx.ring(o, Color(0.62, 1.0, 0.50, 0.9), 3.6, 0.6); fx.stand(o, 0.8, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); hud.say(Tx.t("t_camp"), 2.6)
+		"camp": s.play("cheer", -2.0); s.play("merge"); fx.ring(o, Color(0.62, 1.0, 0.50, 0.9), 3.6, 0.6); fx.stand(o, 0.8, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); if t.goal.type not in ["bring", "burn"]: hud.say(Tx.t("t_camp"), 2.6)
 		"chief": s.play("horn", -1.0, 0.65); hud.say(Tx.t("t_chief_in"), 3.0, true)
 		"chief_fell": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer"); s.play("horn", -2.0, 1.1); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.55, 0.20, 1.0), 5.0, 0.8); fx.stand(g, 1.0, 1.6, 4.0, Color(1.0, 0.55, 0.20, 0.8), Fx.SHAFT); Platform.vibrate(40); hud.say(Tx.t("t_chief_out"), 3.2)
 		"gear":
@@ -125,6 +160,18 @@ func _note(e: Dictionary) -> void:
 		"ready": if e.what == "general": s.play("horn", -2.0, 0.75); hud.say(Tx.t("t_lord_back", Tx.t("t_lord_" + t.tale.lord)), 2.2, true)
 		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("t_site_us" if us else "t_site_foe"), 2.0, not us)
 		"fort", "fort_lost", "ground": pass
+		"convoy": s.play("horn", -3.0, 0.9); fx.dust(Vector3(e.x, 0.0, -e.d), 8, 1.4); if t.clock() > 9.0: hud.say(Tx.t("t_convoy"), 2.4)
+		"convoy_in": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer"); s.play("merge"); fx.ring(g, Color(0.62, 1.0, 0.50, 0.95), 4.0, 0.7); fx.stand(g, 1.0, 1.4, 3.6, Color(0.60, 0.95, 0.45, 0.8), Fx.SHAFT); Platform.vibrate(30); hud.say(Tx.t("t_convoy_in"), 2.4)
+		"convoy_lost": var g := Vector3(e.x, 0.0, -e.d); s.play("breach"); jolt = 1.0; fx.chips(g + Vector3(0, 0.4, 0), 22, 1.6); fx.billow(g, 12, 2.4, 1.5, Color(0.66, 0.56, 0.42, 0.75), 0.7); Platform.vibrate(80)
+		"cart_hit":
+			var g := Vector3(e.x, 0.0, -e.d); fx.chips(g + Vector3(randf_range(-0.2, 0.2), 0.5, 0), 3, 0.7); s.play("slam", -12.0, 1.5)
+			if e.shot: fx.seg(Vector3(e.fx, 0.6, -e.fd), g + Vector3(0, 0.6, 0), 0.03, Color(1.0, 0.9, 0.7, 0.7), 0.12)
+			if hit_t <= 0.0 and hud.line_t <= 0.0: hud.say(Tx.t("t_cart_hit"), 1.8, true)
+			hit_t = 1.2
+		"raid": s.play("horn", -9.0, 0.7); if t.goal.type != "escort" and hud.line_t <= 0.0: hud.say(Tx.t("t_raid"), 1.8, true)
+		"freed": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer", -1.0); fx.ring(g, Color(0.62, 1.0, 0.50, 0.95), 3.6, 0.6); fx.stand(g, 0.9, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); hud.say(Tx.t("t_freed"), 2.6)
+		"saved": var g := Vector3(e.x, 0.0, -e.d); s.play("merge", -4.0, 1.2); fx.ring(g, Color(0.62, 1.0, 0.50, 0.9), 1.8, 0.4)
+		"burnt": var g := Vector3(e.x, 0.0, -e.d); s.play("breach", -1.0, 0.8); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.50, 0.14, 1.0), 5.0, 0.7); fx.billow(g, 14, 2.8, 1.7, Color(0.16, 0.14, 0.13, 0.7), 1.0); fx.lay(g, 60.0, 3.0, 3.2, Color(1, 1, 1, 0.8), Fx.SCORCH); Platform.vibrate(40); hud.say(Tx.t("t_burnt"), 2.4)
 		_: super(e)
 func _show_skill(e: Dictionary) -> void:
 	var fx: Fx = app.fx; var s: Sfx = app.sfx; var a := Vector3(e.x, 0.0, -e.d); var b := Vector3(e.tx, 0.0, -e.td)
