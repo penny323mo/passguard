@@ -128,6 +128,10 @@ func run() -> void:
 	f1.x[f1.me] = den.x; f1.d[f1.me] = den.d; var stay := func(q: float) -> void: for k in int(q * 60.0): f1.x[f1.me] = den.x; f1.d[f1.me] = den.d; f1.step()
 	stay.call(3.0); ok("REQ-268-takes-time", f1.burnt == 0 and float(den.get("fire", 0.0)) > 0.2); stay.call(5.0); ok("REQ-268-burns-for-good", f1.burnt == 1 and den.has("ash"))
 	var f2 := Tale.new(c, T, "P3", 3); f2.tick = int(float(f2.goal.secs) * 60.0) + 1; steps(f2, 0.1); ok("REQ-268-dawn-ends-it", f2.out == Realm.Out.LOSE and f2.why == "late")
+	var fd := Tale.new(c, T, "H1", 5); fd.hush = false; fd.use(0, fd.at_me() + Vector2(0.3, 0.6)); ok("REQ-286-shown-where-it-ends", fd.notes[-1].type == "skill" and Vector2(fd.notes[-1].tx, fd.notes[-1].td).distance_to(Vector2(fd.fly.x, fd.fly.d)) < 0.01)
+	var looks := []
+	for f: String in ["dash", "leap", "heal", "call", "volley"]: app.fx.P.clear(); app.fx.segs.clear(); app.fx.feat(f, Vector3.ZERO, Vector3(0, 0, -3)); looks.append([app.fx.P.size(), app.fx.segs.size()]); app.fx.feat(f, Vector3.ZERO, Vector3.ZERO)
+	ok("REQ-286-feats-are-seen", looks.all(func(z: Array) -> bool: return z[0] + z[1] >= 40 and z[0] < 200) and range(5).all(func(i: int) -> bool: return looks.count(looks[i]) == 1), str(looks)); app.fx.P.clear(); app.fx.segs.clear()
 	app.go_tale("H1"); await process_frame; var a: TaleField = app.arena; a.set_process(false); var h: TaleHud = a.hud; var t := a.t; var lines := a.talk.size(); a._step(); ok("REQ-249-talk-holds-the-war", lines == 4 and t.tick == 0)
 	for q in lines: tap(a, Vector2(300, 900))
 	a._step(); ok("REQ-249-talk-ends", a.talk.is_empty() and t.tick == 1)

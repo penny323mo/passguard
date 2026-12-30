@@ -178,16 +178,16 @@ func _note(e: Dictionary) -> void:
 		_: super(e)
 func _show_skill(e: Dictionary) -> void:
 	var fx: Fx = app.fx; var s: Sfx = app.sfx; var a := Vector3(e.x, 0.0, -e.d); var b := Vector3(e.tx, 0.0, -e.td)
-	match String(t.T.heroes[e.who].skills[e.i].type):
+	var kind_ := String(t.T.heroes[e.who].skills[e.i].type)
+	match kind_:
 		"dash", "leap":
-			s.play("sweep", 0.0, 0.85); s.play("hoof", -2.0); jolt = maxf(jolt, 0.5); fx.ring(a, Color(1.0, 0.86, 0.60, 0.9), 2.2, 0.35)
-			for k in 7: var q := a.lerp(b, k / 6.0); fx.dust(q, 2, 1.4); fx.add(q + Vector3(0, 0.45, 0), Vector3(0, 0.3, 0), 0.35 + k * 0.03, 0.75, 0.2, Color(1.0, 0.78, 0.36, 0.75), Fx.GLOW, 1.0)
-			fx.billow(b, 8, 2.0, 1.2, Color(0.78, 0.67, 0.50, 0.7), 0.6); fx.lamp(b + Vector3(0, 0.6, 0), Color(1.0, 0.72, 0.30), 2.8, 3.0, 0.4)
+			s.play("sweep", 0.0, 0.85); s.play("hoof", -2.0); jolt = maxf(jolt, 0.6)
 		"slam": s.play("slam", 2.0, 0.7); fx.ring(a, Color(1.0, 0.74, 0.40, 1.0), 4.4, 0.5); fx.lay(a, 4.0, 2.2, 2.6, Color(1, 1, 1, 0.95), Fx.CRACK); fx.billow(a, 14, 3.0, 1.5, Color(0.72, 0.60, 0.44, 0.75), 0.8); jolt = 0.9
-		"heal": s.play("drum", 0.0); s.play("cheer", -5.0, 1.1); fx.ring(a, Color(0.62, 1.0, 0.50, 0.9), 5.0, 0.7); fx.stand(a, 0.8, 1.4, 3.6, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT)
+		"heal": s.play("drum", 0.0); s.play("cheer", -5.0, 1.1); s.play("mend", -2.0)
 		"ward": s.play("enchant"); fx.ring(a, Color(0.50, 0.82, 1.0, 0.95), 2.6, 0.5)
-		"call": s.play("horn"); s.play("cheer", -5.0); fx.billow(a, 10, 2.2, 1.2, Color(0.76, 0.66, 0.50, 0.6), 0.5)
-		"volley": s.play("sweep", -2.0, 1.35); fx.ring(a, Color(1.0, 0.86, 0.56, 0.7), 1.8, 0.3); for k in 5: fx.spark(a + Vector3(0, 0.6, 0), (b - a).normalized() * 1.4 + Vector3(0, 0.4, 0), 3, Color(1.0, 0.86, 0.5))
+		"call": s.play("horn"); s.play("cheer", -5.0); jolt = maxf(jolt, 0.4)
+		"volley": s.play("sweep", -2.0, 1.35); s.play("volley", -2.0)
+	fx.feat(kind_, a, b)
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); var trek_ := Trek.on_road(t.T, t.war); var w := {"gold": Trek.over(t.T, app.save.body.get("trek", {}), t.war, won, t.clock()), "fresh": false, "shields": 0} if trek_ else Tale.settle(app.save.body, t) if won else {"gold": 30 if t.clock() >= 120.0 else 0, "fresh": false, "shields": 0}; prize = w.gold; fresh = w.fresh; shields = w.shields; Merits.tale(app.save.body, won, t.kills)
 	app.war.s.gold = int(app.war.s.gold) + prize; app.save.body.erase("tale_war"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won

@@ -12,14 +12,14 @@ try {
   await p.goto(url + '?probe=1', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await shot('title'); await press('將星傳'); await wait(500); await shot('map'); await press('守夜人'); await wait(500); await shot('page'); await press('迎戰'); await wait(2500);
   let s = await st(); ok('REQ-249-web-talk-first', s.talk > 0 && s.clock === 0, `lines ${s.talk}`); await shot('talk'); for (let i = 0; i < 8 && (await st()).talk; i++) await tap([.4, .4]);
   s = await st(); ok('REQ-257-web-starts-with-silver', s.silver >= 120, `silver ${s.silver}`); await tap(s.purse); const c0 = (await st()).clock; await wait(700); s = await st(); ok('REQ-259-web-page-halts', s.shop && s.clock === c0); await shot('shop'); await tap(s.wares[0]); await tap(s.shut); s = await st(); ok('REQ-259-web-bought', s.gear.blade === 1 && !s.shop, JSON.stringify(s.gear));
-  const t0 = Date.now(); let casts = 0, talents = 0, top = 1, last = 0, away = 0;
+  const t0 = Date.now(); const seen = new Set(); let casts = 0, talents = 0, top = 1, last = 0, away = 0;
   while (Date.now() - t0 < +(process.env.SECS || 420) * 1000) {
     s = await st(); if (s.screen !== 'REALM_PLAY') break; top = Math.max(top, s.level);
     if (s.perks.length) { if (!talents++) await shot('talent'); await tap(s.perks[0]); continue; }
     if (!s.up) { await wait(400); continue; }
     if (s.hp < .3) { away++; await tap(s.home); await wait(3000); continue; }
     const men = Object.values(s.men).filter(m => m[0] !== 'general').sort((x, y) => x[2] - y[2])[0];
-    const i = s.skills.findIndex(k => k[0] === ''); if (i >= 0 && s.clock > 12) { await tap(s.skills[i].slice(1)); const n = (await st()).skills[i][0]; if (n === 'cool' && !casts++) { await wait(150); await shot('skill'); } }
+    const i = s.skills.findIndex(k => k[0] === ''); if (i >= 0 && s.clock > 12) { await tap(s.skills[i].slice(1)); const n = (await st()).skills[i][0]; if (n === 'cool') { casts++; if (!seen.has(i)) { seen.add(i); await shot('skill' + i); } } }
     if (men && men[2] > .12 && men[2] < .84) await tap([Math.min(.95, Math.max(.05, men[1])), men[2]], 300); else await tap([s.hero[0], Math.max(.2, s.hero[1] - .22)], 500);
     if (s.clock - last > 30) { last = s.clock; console.log(`${s.clock.toFixed(0)} s: level ${s.level} hp ${(s.hp * 100).toFixed(0)}% kills ${s.kills} sites ${s.sites} fallen ${s.fallen} heap ${((await p.metrics()).JSHeapUsedSize / 1048576).toFixed(0)} MB`); await shot('t' + Math.round(s.clock / 30)); }
     await wait(150);

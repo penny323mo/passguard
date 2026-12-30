@@ -167,6 +167,41 @@ func splinters(p: Vector3, dir: Vector3, n: int) -> void:
 	if segs.size() > 220: return
 	p += (cam.global_position - p).normalized() * 0.5
 	for i in n: var v := (dir * rng.randf_range(0.3, 1.0) + Vector3(rng.randfn(0, 0.55), rng.randf_range(0.1, 1.0), rng.randfn(0, 0.55))).normalized(); var far := pow(rng.randf(), 2.0) * 0.42 + 0.10; seg(p + v * far * 0.45, p + v * far, 0.055, Color(1.0, rng.randf_range(0.55, 0.85), 0.30, 1.0), rng.randf_range(0.08, 0.20))
+## The feats of the commanders in the story: each one has a shape of its own, so that a glance tells which it was.
+func late(secs: float) -> void: if not P.is_empty(): P[-1][2] = -secs ## the last piece waits its turn
+func feat(type: String, a: Vector3, b: Vector3) -> void:
+	var way := Vector3(b.x - a.x, 0.0, b.z - a.z); var far := way.length(); way = way / far if far > 0.05 else Vector3(0, 0, -1); var side := Vector3(-way.z, 0.0, way.x)
+	match type:
+		"dash": # a lance of light along the whole charge, torn earth under it, and a burst where it ends
+			var c := Color(1.0, 0.72, 0.30); lamp(a.lerp(b, 0.6) + Vector3(0, 0.8, 0), c, 5.0, 4.4, 0.5)
+			for i in 13:
+				var o := side * rng.randf_range(-0.62, 0.62) + Vector3(0, rng.randf_range(0.15, 0.95), 0); var from := rng.randf_range(0.0, 0.45); var to := rng.randf_range(0.75, 1.12)
+				for k in 4: seg(a + o * (1.0 - 0.7 * k / 4.0) + way * far * lerpf(from, to, k / 4.0), a + o * (1.0 - 0.7 * (k + 1) / 4.0) + way * far * lerpf(from, to, (k + 1) / 4.0), 0.09 + 0.05 * k, Color(1.0, 0.86 - 0.02 * i, 0.50, 0.40 + 0.18 * k), 0.38 + 0.06 * k + rng.randf() * 0.14, 4.0)
+			for k in 9: var q := a.lerp(b, k / 8.0); lay(q, 0.65 + 0.03 * k, 1.7, 0.9, Color(c, 0.90), GLOW, 1.0); add(q + Vector3(0, 0.2, 0) + side * rng.randf_range(-0.3, 0.3), side * rng.randf_range(-0.9, 0.9) + Vector3(0, 0.4, 0), rng.randf_range(0.7, 1.1), 0.5, 1.5, Color(0.74, 0.62, 0.46, 0.55), SMOKE)
+			add(b + Vector3(0, 0.6, 0), Vector3.ZERO, 0.28, 3.2, 1.0, Color(1.0, 0.86, 0.56, 1.0), FLARE, 1.0); late(0.12); lay(b, 0.55, 0.8, 4.2, Color(1.0, 0.80, 0.46, 1.0), SHOCK, 0.4); late(0.12); lay(b, 3.6, 1.7, 2.1, Color(1, 1, 1, 0.9), CRACK); late(0.12); shatter(b, 5)
+			for i in 26: var z := way.rotated(Vector3.UP, rng.randfn(0, 0.6)) * rng.randf_range(1.2, 4.6); add(b + Vector3(0, 0.4, 0), z + Vector3(0, rng.randf_range(0.6, 3.0), 0), rng.randf_range(0.4, 0.9), 0.15, 0.03, Color(1.0, 0.74, 0.34, 1.0), MOTE, 1.0, 6.0); late(0.10)
+		"leap": # gone with the wind: a whirl where the archer stood, pale ribbons after
+			var c := Color(0.62, 0.92, 0.88); lay(a, 0.7, 1.0, 3.6, Color(c, 0.95), WHIRL, 0.5); lay(a, 0.5, 0.8, 4.0, Color(c, 0.9), SHOCK, 0.4); lamp(a + Vector3(0, 0.8, 0), c, 3.6, 2.6, 0.5)
+			for i in 8:
+				var o := side * rng.randf_range(-0.45, 0.45); var h := rng.randf_range(0.3, 0.8); var last := a + o + Vector3(0, h, 0)
+				for k in 5: var u := (k + 1) / 5.0; var q := a.lerp(b, u) + o * (1.0 - u) + Vector3(0, h + sin(u * PI) * 0.7, 0); seg(last, q, 0.06 + 0.02 * k, Color(0.80, 1.0, 0.96, 0.35 + 0.12 * k), 0.30 + 0.05 * k, 4.0); last = q
+			billow(a, 9, 2.4, 1.1, Color(0.80, 0.84, 0.78, 0.55), 0.5); dust(b, 8, 1.3)
+			for i in 16: var u := rng.randf(); add(a.lerp(b, u) + Vector3(0, 0.4 + sin(u * PI) * 0.7, 0), Vector3(rng.randfn(0, 0.5), rng.randf_range(0.1, 0.8), rng.randfn(0, 0.5)), rng.randf_range(0.5, 1.0), 0.13, 0.03, Color(0.80, 1.0, 0.94, 1.0), MOTE, 1.0, 1.0)
+		"heal": # the drum: three beats run out over the grass, and green-gold light climbs round everyone inside
+			var c := Color(0.58, 1.0, 0.46); lamp(a + Vector3(0, 1.2, 0), c, 6.5, 3.6, 1.1, 0.2); lay(a, 1.4, 2.0, 5.2, Color(c, 0.95), SIGN, 0.3)
+			for i in 3: lay(a, 0.7, 0.6, 6.2, Color(0.80, 1.0, 0.56, 0.95 - 0.2 * i), SHOCK, 0.4); late(0.22 * i)
+			for i in 8: var g := i * TAU / 8.0; stand(a + Vector3(cos(g) * 1.9, 0, sin(g) * 1.6), rng.randf_range(0.8, 1.2), 0.7, rng.randf_range(2.0, 3.2), Color(0.66, 1.0, 0.44, 0.60), SHAFT); late(rng.randf() * 0.2)
+			for i in 40: var g := rng.randf() * TAU; var q := sqrt(rng.randf()) * 2.4; add(a + Vector3(cos(g) * q, 0.1, sin(g) * q), Vector3(0, rng.randf_range(0.8, 2.2), 0), rng.randf_range(0.8, 1.5), 0.17, 0.04, Color(0.80, 1.0, 0.50, 1.0), MOTE, 1.0); late(rng.randf() * 0.35)
+		"call": # the horn: a pillar of light on each side of him, and the reserve comes out of the dust
+			var c := Color(1.0, 0.80, 0.40); lamp(a + Vector3(0, 1.4, 0), c, 7.0, 4.4, 1.2, 0.1); lay(a, 1.5, 1.8, 5.0, Color(c, 0.95), SIGN, 0.3); lay(a, 0.8, 0.8, 6.0, Color(c, 0.95), SHOCK, 0.4)
+			for i: float in [-1.0, 1.0]: var q := a + side * i + way * 0.9; stand(q, 1.3, 1.3, 5.4, Color(c, 0.95), SHAFT); stand(q, 0.7, 0.5, 5.8, Color(1.0, 0.96, 0.84, 0.8), SHAFT); billow(q, 9, 1.9, 1.2, Color(0.78, 0.67, 0.50, 0.65), 0.6)
+			for i in 34: var g := rng.randf() * TAU; add(a + way * 0.6 + Vector3(cos(g), 0.1, sin(g)) * rng.randf_range(0.4, 1.8), Vector3(0, rng.randf_range(1.0, 3.0), 0), rng.randf_range(0.8, 1.6), 0.16, 0.04, Color(1.0, 0.86, 0.50, 1.0), MOTE, 1.0)
+		"volley": # one draw, a fan of light: it shows the whole breadth that is struck
+			var c := Color(1.0, 0.84, 0.50); lamp(a + way + Vector3(0, 0.8, 0), c, 4.6, 3.4, 0.35); add(a + way * 0.5 + Vector3(0, 0.6, 0), Vector3.ZERO, 0.22, 2.2, 0.8, Color(1.0, 0.92, 0.70, 1.0), FLARE, 1.0); lay(a, 0.35, 0.7, 2.6, Color(c, 0.8), SHOCK, 0.4)
+			for i in 9:
+				var z := way.rotated(Vector3.UP, lerpf(-0.60, 0.60, i / 8.0)); var h := Vector3(0, 0.55, 0); var out := rng.randf_range(3.6, 5.0)
+				for k in 4: seg(a + h + z * lerpf(0.5, out, k / 4.0), a + h + z * lerpf(0.5, out, (k + 1) / 4.0), 0.17 - 0.02 * k, Color(1.0, 0.86, 0.52, 0.95 - 0.16 * k), 0.22 + 0.08 * k, 4.0)
+				add(a + h + z * 0.6, z * rng.randf_range(4.0, 7.0), rng.randf_range(0.35, 0.6), 0.16, 0.04, Color(1.0, 0.86, 0.50, 1.0), MOTE, 1.0, 1.0)
 func wade(p: Vector3, big: bool) -> void: ## one step through water
 	var s := 1.5 if big else 1.0; var w := Color(0.80, 0.90, 0.93, 0.8); lay(p, 1.2, 0.30 * s, 1.35 * s, Color(w, 0.56), SHOCK); lay(p, 0.5, 0.35 * s, 0.7 * s, Color(w, 0.40), SMOKE)
 	for i in 5 if big else 2: var a := rng.randf() * TAU; add(p + Vector3(0, 0.05, 0), Vector3(cos(a) * rng.randf_range(0.2, 0.7) * s, rng.randf_range(0.7, 1.5) * s, sin(a) * 0.4), rng.randf_range(0.3, 0.5), 0.11 * s, 0.05, w, MOTE, 0.3, 6.0)

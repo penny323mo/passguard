@@ -310,9 +310,9 @@ func use(i: int, to: Vector2) -> String:
 		"dash":
 			end = dry(Vector2(clampf(at.x + dir.x * float(S.range), 0.3 - HALF, HALF - 0.3), clampf(at.y + dir.y * float(S.range), 1.9, LONG - 2.2)), 0)
 			for j in _them(): var p := Vector2(x[j], d[j]); var u := Geometry2D.get_closest_point_to_segment(p, at, end); if p.distance_to(u) < float(S.wide): _stun(j, float(S.stun)); hurt(j, float(S.dmg) * g, u.x - dir.x * 0.3, u.y - dir.y * 0.3, Kind.GENERAL, float(S.push))
-			fly = {"x": end.x, "d": end.y, "t": 0.2}; want = end; walking = false; lock = -1
+			notes[-1].tx = end.x; notes[-1].td = end.y; fly = {"x": end.x, "d": end.y, "t": 0.2}; want = end; walking = false; lock = -1
 		"leap":
-			end = dry(Vector2(clampf(end.x, 0.3 - HALF, HALF - 0.3), clampf(end.y, 1.9, LONG - 2.2)), 0); _round(at, float(S.r), float(S.dmg) * g, 1.1, 0.4); fly = {"x": end.x, "d": end.y, "t": 0.24}; want = end; walking = false; lock = -1
+			end = dry(Vector2(clampf(end.x, 0.3 - HALF, HALF - 0.3), clampf(end.y, 1.9, LONG - 2.2)), 0); _round(at, float(S.r), float(S.dmg) * g, 1.1, 0.4); notes[-1].tx = end.x; notes[-1].td = end.y; fly = {"x": end.x, "d": end.y, "t": 0.24}; want = end; walking = false; lock = -1
 		"slam": _round(at, float(S.r), float(S.dmg) * g, float(S.push), 0.5); events.append([Ev.BOOM, at.x, at.y, 0]); events.append([Ev.SLAM, at.x, at.y, 0])
 		"heal":
 			for j in n: if alive[j] and not foe[j] and Vector2(x[j], d[j]).distance_to(at) < float(S.r): hp[j] = minf(full_of(j), hp[j] + full_of(j) * float(S.heal) * (1.0 + perk("art"))); events.append([Ev.MEND, x[j], d[j], j])
