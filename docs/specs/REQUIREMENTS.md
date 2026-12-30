@@ -168,6 +168,7 @@
 | PG-REQ-214 | `tests/arena_tests.gd` REQ-214；`tests/web/stages.test.mjs`（A04、B05、C05） | 石城大街：A04、B05、C05 改為有大石板車路、路邊細石、路緣、木桶、木箱、布袋、布棚及雜草的街道；雜物不進入可擺兵的格；黃昏時地面不再偏紅，紅甲敵軍可清楚分辨 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-215 | `tests/web/stages.test.mjs`（A01、A02、B01、B02、C01）；畫面檢查 | 林間古道：五個森林關卡的路面改為半埋泥中的古石路，有落葉、木欄、野花、倒木及里程碑；士兵、戰利品及障礙仍可清楚分辨 | Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-216 | `tests/arena_tests.gd` REQ-216；`tools/pipeline/weight.py` 的量度 | 戰鬥音效重造：兵器聲不再只有尖聲，重擊有中低音，並有場地回響（重擊類為立體聲）；聽感響度不變；重擊時音樂讓位，一秒內回復 | 自動測試及聲音量度；未有人聽過 | UNVERIFIED |
+| PG-REQ-217 | `tests/app_tests.gd` REQ-217；Mac 截圖 | 爆炸及塵土重新以流體模擬並按溫度上色；冰、雷、奧術、恐懼、落石命中時地面有煙塵或衝擊反應；大量同時命中時特效數量不超上限 | 自動測試及截圖目視；手機流暢度未知 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
