@@ -1,12 +1,13 @@
 class_name Wars
-## The wars of the strategy mode (PG-REQ-243): five lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
+## The wars of the strategy mode (PG-REQ-243): six lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
 ## Reads and writes the save: wars = {id: shields won, a bit for each}. No nodes.
-const LANDS: Array[String] = ["vale", "ford", "snow", "mesa", "crag"]
-static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow", "M": "mesa", "K": "crag"}[id[0]]
+const LANDS: Array[String] = ["vale", "ford", "snow", "mesa", "crag", "rift"]
+static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow", "M": "mesa", "K": "crag", "R": "rift"}[id[0]]
 static func aim(g: Dictionary) -> String: ## what a war is won by, in words
 	match String(g.type):
 		"hold": return Tx.t("w_goal_hold", int(g.secs))
 		"carts", "race": return Tx.t("w_goal_" + String(g.type), int(g.n))
+		"boats": return Tx.t("w_goal_boats", [int(g.n), int(g["let"])])
 		"raze": return Tx.t("w_goal_raze", (g.posts as Array).size())
 		"guard": return Tx.t("w_goal_guard", Tx.clock(int(g.secs)))
 		"last": return Tx.t("w_goal_last", Tx.clock(int(g.secs)))

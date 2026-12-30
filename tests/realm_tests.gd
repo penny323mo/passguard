@@ -109,8 +109,8 @@ func _ground() -> void:
 	var cs := Realm.new(conf, 7, "boom"); cs.follow(0, "siege"); cs.follow(1, "trade"); ok("REQ-241-trade", cs.fair(1) == plain.fair(1) + 20 and cs.side[1].stock[2] == plain.side[1].stock[2] + 80.0 and cs.gift(1, "road") > 0.5)
 	var S_ := Reign.begin(conf, 5, "bow"); var rw := Reign.raise(conf, S_, 3); ok("REQ-241-a-reign-has-one-creed", rw.creed[0] == "bow" and rw.creed[1] in conf.foe_creeds.rush and Reign.raise(conf, Reign.begin(conf, 5), 3).creed == ["", ""])
 	# the wars of the three lands
-	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-five-lands-of-five", wars_.size() == 25 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
-	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "K1" and Wars.next(conf, "K5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
+	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-six-lands-of-five", wars_.size() == 30 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
+	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "K1" and Wars.next(conf, "K5") == "R1" and Wars.next(conf, "R5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
 	for wd: Dictionary in wars_:
 		var rr := Wars.raise(conf, wd.id, "farm", 3)
 		for q in 120: rr.step()
@@ -134,6 +134,16 @@ func _ground() -> void:
 	var wl := Wars.raise(conf, "M4", "", 3); wl.brain.next = 1e9; wl.tally = [10.0, 20.0]; wl.tick = int(float(conf.limit) / Sim.DT)
 	wl.step(); ok("REQ-279-behind-at-sunset-is-lost", wl.out == Realm.Out.LOSE and wl.why == "race")
 	var wf := Realm.thaw(Wars.raise(conf, "M2", "", 3).freeze(), conf); ok("REQ-278-is-kept", wf != null and wf.lie != null and wf.goal.type == "race" and wf.tally.size() == 2)
+	# REQ-289: the grain boats
+	var bo := Wars.raise(conf, "R1", "", 3); bo.brain.next = 1e9; ok("REQ-289-the-river-country", bo.lie != null and bo.lie.river and bo.nodes.all(func(z: Dictionary) -> bool: return not bo.lie.closed(z.x, z.d)) and range(-17, 18).all(func(x_: int) -> bool: return bo.lie.at(x_, bo.stream(x_)) < -0.3))
+	for q in 60 * 56: bo.step()
+	ok("REQ-289-a-boat-comes", bo.boats.size() == 1 and bo.sent == 1); bo.boats[0].x = -1.0; var bg := bo.muster(0, Sim.Kind.GUARD); var by_ := Vector2(-0.5, bo.stream(-0.5)) - bo.centre(bg); bo.squads[bg].gx = -0.5; bo.squads[bg].gd = bo.stream(-0.5)
+	for i: int in bo.squads[bg].m: bo.x[i] += by_.x; bo.d[i] += by_.y; bo.px[i] = bo.x[i]; bo.pd[i] = bo.d[i]
+	var grain_: float = bo.side[0].stock[0]; for q in 60 * 12: bo.step()
+	ok("REQ-289-stripped-by-those-who-wade-to-it", bo.hauled[0] == 1 and bo.side[0].stock[0] >= grain_ + 80.0, "%s %.0f %.0f" % [bo.hauled, grain_, bo.side[0].stock[0]])
+	var bk := Realm.thaw(bo.freeze(), conf); ok("REQ-289-is-kept", bk != null and bk.hauled[0] == 1 and bk.sent == bo.sent and absf(bk.boat_t - bo.boat_t) < 0.001)
+	var bl := Wars.raise(conf, "R1", "", 3); bl.brain.next = 1e9; for q in 60 * 330: if bl.out == Realm.Out.RUN: bl.step()
+	ok("REQ-289-too-many-let-through", bl.out == Realm.Out.LOSE and bl.why == "boats" and bl.advice() == "boats" and Tx.t("r_tip_boats") != "r_tip_boats", "%s %s %.0f" % [bl.out, bl.why, bl.clock()])
 	var kr := Wars.raise(conf, "K1", "", 3); kr.brain.next = 1e9; ok("REQ-280-their-camps-stand", kr.posts().size() == 3 and kr.posts().all(func(z: Dictionary) -> bool: return z.own == 1 and z.fort == 1.0) and kr.nodes.all(func(z: Dictionary) -> bool: return not kr.lie.closed(z.x, z.d)))
 	for q in 60 * 20: kr.step()
 	ok("REQ-280-each-has-its-men", kr.squads.filter(func(g: Dictionary) -> bool: return g.has("stay")).size() == 3 and kr.squads.all(func(g: Dictionary) -> bool: return not g.has("stay") or kr.centre(kr.squads.find(g)).distance_to(Vector2(g.gx, g.gd)) < 1.5))

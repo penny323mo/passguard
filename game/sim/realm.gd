@@ -112,7 +112,7 @@ static func prize(conf: Dictionary, who_: String, won: bool, first: bool, secs: 
 func advice() -> String: ## the one thing that most held side 0 back, for the page after a lost war
 	if side[0].age < side[1].age: return "age"
 	if side[0].mined < side[1].mined * 0.8: return "mine"
-	if why == "late": return "late"
+	if why in ["late", "boats"]: return why
 	if why != "keep": return "sites"
 	return "army" if side[0].made < side[1].made else "home"
 static func record(land_: String, who_: String, level_ := 1) -> String: return ("" if land_ == "vale" else land_ + ":") + who_ + ["@0", ""][level_] ## the name a best time is kept under
@@ -322,7 +322,7 @@ func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _sides_(); _sites_(); _caravan(); _forts(); _arts(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)
@@ -394,6 +394,32 @@ func _sites_() -> void:
 		hold[s] = hold[s] + DT if all else (maxf(0.0, hold[s] - DT * 0.4) if s == 0 and goal.has("n") and goal.type == "hold" else 0.0) # early on the ground only pays; it wins a war that has gone on too long
 		if hold[s] >= hold_need(s): _end(s, "sites")
 
+## Grain boats (PG-REQ-289): on open country with a river the enemy's stores come down it. A boat shoots at whoever is near; men of ours who wade up to it slow it down and strip it. Enough of them taken wins, too many let through loses.
+var boats: Array = []; var boat_t := -1.0; var sent := 0
+func stream(x_: float) -> float: return LONG * 0.5 + lie.slope * x_ + lie.bend * sin(x_ * 0.5) ## the middle of the river
+func _boats() -> void:
+	if goal.type != "boats": return
+	var B: Dictionary = R.boats; if boat_t < 0.0: boat_t = float(goal.first)
+	boat_t -= DT
+	if boat_t <= 0.0:
+		sent += 1; boat_t = float(goal.gap); boats.append({"id": sent, "x": -HALF + 0.8, "d": stream(-HALF + 0.8), "hp": float(B.hp) * float(goal.get("tough", 1.0)), "full": float(B.hp) * float(goal.get("tough", 1.0)), "cd": 1.0, "held": 0}); notes.append({"type": "boat", "side": 1, "x": boats[-1].x, "d": boats[-1].d})
+	for b: Dictionary in boats.duplicate():
+		var p := Vector2(b.x, b.d); var c := []; b.held = 0
+		for i in n:
+			if not alive[i] or foe[i] or kind[i] == Kind.PEASANT: continue
+			var v := p.distance_to(Vector2(x[i], d[i])); if v < float(B.reach): b.held += 1
+			if v < float(B.shot) and not veil[i]: c.append([v, i])
+		b.cd -= DT
+		if b.cd <= 0.0 and not c.is_empty(): c.sort(); b.cd = float(B.period); for q in int(B.arrows): _shoot(b.x, b.d, 1.0, c[q % c.size()][1], float(B.dmg), 0)
+		b.hp -= minf(float(b.held), float(B.hands)) * DT
+		if b.hp <= 0.0:
+			boats.erase(b); hauled[0] += 1; for i in 3: side[0].stock[i] += float(B.load[i])
+			notes.append({"type": "boat_us", "side": 0, "x": b.x, "d": b.d, "id": b.id}); events.append([Ev.SPOIL, b.x, b.d, 1]); if hauled[0] >= int(goal.n): _end(0, "boats")
+			continue
+		var lean := lie.slope + lie.bend * 0.5 * cos(b.x * 0.5); b.x += float(B.pace) * (float(B.drag) if b.held > 0 else 1.0) * DT / sqrt(1.0 + lean * lean); b.d = stream(b.x)
+		if b.x > HALF - 0.8:
+			boats.erase(b); hauled[1] += 1; for i in 3: side[1].stock[i] += float(B.load[i])
+			notes.append({"type": "boat_foe", "side": 1, "x": b.x, "d": b.d, "id": b.id}); if hauled[1] >= int(goal["let"]): _end(1, "boats")
 func _caravan() -> void:
 	if not river.is_empty() or lie: return # no road for a wagon across a river or over cliffs
 	var C: Dictionary = R.caravan

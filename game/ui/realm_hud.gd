@@ -25,11 +25,13 @@ func aim_of() -> Variant: ## what the aim of this war is written with
 	match String(r.goal.type):
 		"hold": return int(r.goal.secs)
 		"carts", "race": return int(r.goal.n)
+		"boats": return [int(r.goal.n), int(r.goal["let"])]
 		"last": return Tx.clock(int(r.goal.secs))
 	return null
 func _aim_line() -> String: ## the aim, and how far it has come
 	match String(r.goal.type):
 		"carts": return Tx.t("w_now_carts", [r.hauled[0], int(r.goal.n)])
+		"boats": return Tx.t("w_now_boats", [r.hauled[0], int(r.goal.n), r.hauled[1], int(r.goal["let"])])
 		"raze": return Tx.t("w_now_raze", [int(r.tally[0]), r.posts().size()])
 		"guard": return Tx.t("w_now_guard", [r.posts().filter(func(z: Dictionary) -> bool: return z.own == 0).size(), r.posts().size(), Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock())))])
 		"race": return Tx.t("w_now_race", [int(r.tally[0]), int(r.goal.n), int(r.tally[1])])
@@ -55,6 +57,9 @@ func _show_lesson() -> void: ## a ring of light round what the lesson is about
 var tips := 0; var tip_t := 20.0 ## how often it was said that gold can be traded
 func plan(i: int) -> Vector2: var z: Dictionary = r.sites[i]; return spot(z.x, z.d) + Vector2(118.0 if z.x < 1.0 else -118.0, 62.0) * minf(k, 1.4) ## where the watchtower of a ring is ordered
 func _plans() -> void:
+	for b: Dictionary in r.boats: # what is left aboard, and whether anybody is at it
+		var c := spot(b.x, b.d, 1.9); var bw := 170.0 * minf(k, 1.4); if not Rect2(Vector2.ZERO, size).grow(-30.0).has_point(c) or c.y < top + 130.0 * k: continue
+		Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 18.0 * k), float(b.hp) / float(b.full), Color("7fd0ff") if b.held > 0 else Color("e8bd62"), 3.0)
 	for i in r.sites.size():
 		var z: Dictionary = r.sites[i]; var c := plan(i); var q := minf(k, 1.4)
 		if z.own == 0 and z.fort > 0.0 and z.fort < 1.0: Ui.gauge(self, Rect2(spot(z.x, z.d) + Vector2(-60, 70) * q, Vector2(120, 14) * q), z.fort, Ui.GOLD, 3.0)
@@ -284,6 +289,7 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 			var c := r.centre(id); if c == Vector2.ZERO: continue
 			if g.kind == Sim.Kind.PEASANT: draw_circle(h.on_map(c), 3.0 * u, Color(us if g.side == 0 else them, 0.7))
 			else: draw_circle(h.on_map(c), (6.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)
+		for b: Dictionary in r.boats: var o := h.on_map(Vector2(b.x, b.d)); var z := (13.0 + 2.0 * sin(h.t * 6.0)) * u; draw_colored_polygon(PackedVector2Array([o + Vector2(-z, -z * 0.4), o + Vector2(z, -z * 0.4), o + Vector2(z * 0.5, z * 0.6), o + Vector2(-z * 0.5, z * 0.6)]), Ui.GOLD); draw_colored_polygon(PackedVector2Array([o + Vector2(-z * 0.1, -z * 0.5), o + Vector2(-z * 0.1, -z * 1.5), o + Vector2(z * 0.7, -z * 0.6)]), them)
 		for v: Array in h.pings: var f := fposmod(v[1], 1.0); draw_arc(h.on_map(v[0]), (8.0 + 34.0 * f) * u, 0, TAU, 28, Color(1.0, 0.30, 0.16, 1.0 - f), 6.0 * u, true)
 		var l := PackedVector2Array() # what of it is on the screen
 		for v: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(0, 0)]: l.append(h.on_map(h.w.app.ground(v * h.size)).clamp(q.position, q.end))

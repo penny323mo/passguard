@@ -239,6 +239,8 @@
 | PG-REQ-285 | 前後對照截圖；arena_tests REQ-285 | 河水沿河道流動，中間深、岸邊淺，有碎浪、反光及濕岸；涉水的士兵帶起水紋、水花及水聲；河谷戰場有流水環境聲；草叢顏色融入草地 | Owner 美術方向（UE5 質感，不要鮮豔） | UNVERIFIED |
 | PG-REQ-286 | 每招施放後兩個時刻的截圖；tale_tests REQ-286；瀏覽器實際畫面 | 將星傳的突刺、衝陣、飛退、振軍、援軍、連珠各有獨立形狀及顏色的特效，一眼可分辨是哪一招，不遮住戰況 | Owner 對特效的意見（技能接近無特效） | UNVERIFIED |
 | PG-REQ-287 | tale_tests REQ-287；手機及內屏橫向截圖 | 將星傳 4、8 級各選一門絕學，九門各自改變一招的打法；已學的招式有記號；讀檔後保留；沒帶的將領自行選擇 | Owner：繼續開發新玩法 | UNVERIFIED |
+| PG-REQ-288 | 平地、雪地、開放地形截圖 | 爭霸的金礦在每張地圖都一眼認得（礦洞、礦車、金堆），金堆隨開採下沉，採盡消失 | Owner 美術方向 | UNVERIFIED |
+| PG-REQ-289 | realm_tests REQ-289；機械人對戰；截圖 | 爭霸第六章「滄江截糧」五關，用斜河谷；新目標截船：糧船順流而下並放箭，涉水圍住可截下糧木金，走漏達上限即輸；小地圖及船上有標記 | Owner：爭霸可以繼續擴展；關卡要固定 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

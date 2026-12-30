@@ -215,6 +215,9 @@ func _note(e: Dictionary) -> void:
 		"cart_home":
 			hud.say(Tx.t("r_cart_home" if us else "r_cart_lost", int(r.R.caravan.load[0])), 2.8, not us)
 			if us: s.play("merge"); for i in 3: hud.gains.add(Vector2(e.x + (i - 1) * 1.3, e.d), i, int(r.R.caravan.load[i]))
+		"boat": s.play("horn", -5.0, 0.85); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("r_boat"), 2.8, true)
+		"boat_us": s.play("cheer", -2.0); s.play("splash", -2.0, 0.7); jolt = maxf(jolt, 0.6); hud.say(Tx.t("r_boat_us", int(r.R.boats.load[0])), 2.8); for i in 3: hud.gains.add(Vector2(e.x + (i - 1) * 1.3, e.d), i, int(r.R.boats.load[i]))
+		"boat_foe": s.play("deny"); hud.say(Tx.t("r_boat_foe", int(r.goal["let"]) - r.hauled[1]), 3.2, true)
 		"razed": s.play("breach"); s.play("cheer", -3.0); jolt = 1.0; hud.say(Tx.t("r_razed", [int(r.tally[0]), r.posts().size()]), 3.0)
 		"brace": if us and e.on: s.play("drum"); hud.say(Tx.t("r_brace"), 3.0)
 		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
@@ -280,6 +283,22 @@ func _cart(v: float) -> void:
 	if ran > 0.0 and randf() < v * 5.0: app.fx.dust(wagon.position + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), 1, 0.7)
 	canvas_.set_shader_parameter("dye", DYE[z.own] if z.own >= 0 else Color(0.52, 0.44, 0.31))
 	var m: ShaderMaterial = pool.material_override; m.set_shader_parameter("col", Color(1.0, 0.80, 0.36, 0.8) if absf(z.take) < 0.02 else (Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9))); m.set_shader_parameter("k", maxf(absf(z.take), 0.12))
+var fleet := {} ## boat -> its node
+func _fleet(v: float) -> void:
+	var here := {}
+	for b: Dictionary in r.boats:
+		here[b.id] = true
+		if not fleet.has(b.id):
+			var n := Node3D.new(); add_child(n); n.scale = Vector3.ONE * 0.95; var g: Node = load("res://assets/env/boat.glb").instantiate()
+			for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; var stuff := String(q.name).get_slice("_", 1); c.material_override = _stuff("cloth", 1) if stuff == "cloth" else _lit(stuff); n.add_child(c)
+			g.free(); fleet[b.id] = n
+		var o: Node3D = fleet[b.id]; var sway := Time.get_ticks_msec() * 0.001 + float(b.id); var lean := r.lie.slope + r.lie.bend * 0.5 * cos(float(b.x) * 0.5)
+		o.position = Land.on(Vector3(b.x, 0.02 + 0.03 * sin(sway * 1.7), -b.d)); o.rotation = Vector3(0.025 * sin(sway * 1.3), atan2(-1.0, lean), 0.05 * sin(sway) + (0.07 * sin(sway * 7.0) if b.held > 0 else 0.0))
+		if v > 0.0 and randf() < v * 5.0: app.fx.wade(Vector3(b.x + randf_range(-0.5, 0.5), 0.0, -b.d + randf_range(-0.5, 0.5)), true)
+		if b.held > 0 and randf() < v * 6.0: app.fx.chips(o.position + Vector3(randf_range(-0.4, 0.4), 0.5, randf_range(-0.4, 0.4)), 2, 0.6)
+	for id: int in fleet.keys(): if not here.has(id): _founder(fleet[id]); fleet.erase(id)
+func _founder(n: Node3D) -> void: ## stripped, or gone down the river: it heels over and slips under
+	app.fx.chips(n.position + Vector3(0, 0.5, 0), 16, 1.2); app.fx.wade(Vector3(n.position.x, 0, n.position.z), true); var w := create_tween().set_parallel(); w.tween_property(n, "position:y", n.position.y - 1.6, 2.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE); w.tween_property(n, "rotation:z", 0.9, 2.0); w.chain().tween_callback(n.queue_free)
 var stuffs := {}
 func _stuff(k: String, s: int) -> Material:
 	var key := k + str(s) if k in ["cloth", "roof"] else k
@@ -355,7 +374,7 @@ func _marks(_dt: float) -> void:
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; rings[i].visible = not z.has("ash"); if z.has("ash"): _smoulder(z, _dt)
 		if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
-	_cart(_dt)
+	_cart(_dt); _fleet(_dt)
 	for s in 2: # the ground a commander holds sway over
 		if halos.size() <= s: var h: MeshInstance3D = app.machines.mark(4, Color(0.42, 0.70, 1.0, 0.55) if s == 0 else Color(1.0, 0.34, 0.16, 0.55)); h.reparent(self); h.scale = Vector3.ONE * float(r.R.lead.r); halos.append(h)
 		var l := r.chief(s); halos[s].visible = l >= 0; if l >= 0: halos[s].position = Vector3(r.x[l], 0.032, -r.d[l])

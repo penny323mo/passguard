@@ -20,7 +20,13 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_cast(r); _march(r, P)
+	_cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+var guard_t := 0.0 ## when a squad was last told off to walk beside a boat
+func _convoy(r: Realm) -> void:
+	if r.clock() < guard_t: return
+	var b: Dictionary = r.boats[-1]; var ahead := minf(float(b.x) + 6.0, r.HALF - 1.5); var to := Vector2(ahead, r.stream(ahead)); var best := -1; var bv := 1e9
+	for id in r.squads.size(): var q: Dictionary = r.squads[id]; if not q.dead and q.side == s and q.kind != Sim.Kind.PEASANT and q.kind != Sim.Kind.CATAPULT and not q.has("stay"): var v := r.centre(id).distance_to(to); if v < bv: bv = v; best = id
+	if best >= 0: guard_t = r.clock() + 14.0; r.send(best, to)
 func _cast(r: Realm) -> void: ## an art of war goes where most of those it is meant for stand together, if his own men are near enough to use it
 	for m: String in r.side[s].arts:
 		if r.why_not_cast(s, m) != "": continue
