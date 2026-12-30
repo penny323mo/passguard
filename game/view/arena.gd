@@ -6,7 +6,7 @@ var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstanc
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
 	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
-	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.sfx.muted = false; app.sfx.song("battle")
+	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = RealmHud.new(self); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	_reeds()
@@ -45,7 +45,7 @@ func _reeds() -> void: ## the high grass, standing
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = st.commit(); m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
 	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	if r.land == "snow": s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
-func _exit_tree() -> void: app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
+func _exit_tree() -> void: app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
 func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
@@ -64,7 +64,7 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v)
+	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v); _living(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
@@ -167,7 +167,7 @@ func _raise(s: int, m: String, at_once := false) -> void:
 	var n := Node3D.new(); add_child(n); var far := s == 1; var side := -1.0 if (PLOT[m] == 0) != far else 1.0; n.position = Vector3(side * (2.35 if far else 2.55), 0, -(Realm.LONG - 1.1 if far else 0.4)); n.scale = Vector3.ONE * float(BULK[m]); var g: Node = load("res://assets/env/mark_%s.glb" % m).instantiate(); _yard(n)
 	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _stuff(String(q.name).get_slice("_", 1), s); n.add_child(c)
 	if m == "market": for c: Node in n.get_children(): if c is MeshInstance3D and c.material_override == _stuff("cloth", s): c.material_override = c.material_override.duplicate(); c.material_override.next_pass = _coat(1.0)
-	g.free(); works.append([n, 9.0 if at_once else 0.0])
+	g.free(); works.append([n, 9.0 if at_once else 0.0, m])
 	if not at_once: app.fx.chips(Vector3(n.position.x, 0.4, n.position.z), 14, 1.2); jolt = 0.6
 var forts := {} ## ring -> [its watchtower, whose]
 func _fort(i: int, z: Dictionary) -> void:
@@ -246,6 +246,27 @@ func _burning(v: float) -> void:
 			if left < 0.5 and randf() < v * 8.0: fx.stand(p + Vector3(randf_range(-0.12, 0.12), -0.08, randf_range(-0.05, 0.08)), randf_range(0.35, 0.6), 0.7, randf_range(0.6, 1.0), Color(1, 1, 1, 1), Fx.FLAME, 0.0)
 		if left < 0.5 and glow <= 0.0: fx.lamp(base + Vector3(0, 1.3, 0.3), Color(1.0, 0.42, 0.10), 2.8, 2.2, 0.4, 0.4)
 	if glow <= 0.0: glow = 0.25
+## A keep that is lived in: from the second age two fires burn before its gate, and a foundry at work smokes.
+var ember := 0.0; var bowls := {}
+func _bowls(at_: Vector3) -> void: ## iron fire bowls on three legs
+	for x: float in [-1.45, 1.45]:
+		var c := CylinderMesh.new(); c.top_radius = 0.15; c.bottom_radius = 0.07; c.height = 0.11; c.radial_segments = 10; c.rings = 1; var b := MeshInstance3D.new(); b.mesh = c; b.material_override = app.machines.mats.iron; add_child(b); b.position = at_ + Vector3(x, 0.27, 0)
+		for i in 3: var l := CylinderMesh.new(); l.top_radius = 0.014; l.bottom_radius = 0.014; l.height = 0.30; l.radial_segments = 4; l.rings = 1; var g := MeshInstance3D.new(); g.mesh = l; g.material_override = app.machines.mats.iron; b.add_child(g); var a := i * TAU / 3.0; g.position = Vector3(cos(a) * 0.12, -0.13, sin(a) * 0.12); g.rotation = Vector3(-sin(a) * 0.25, 0, cos(a) * 0.25)
+func _living(v: float) -> void:
+	if v <= 0.0: return
+	var fx: Fx = app.fx; ember -= v; var lit_ := ember <= 0.0
+	if lit_: ember = 0.3
+	for s in 2:
+		if r.side[s].age < 2 or r.side[s].hp <= 0.0: continue
+		var k := r.keep_at(s); var front := -1.0 if s == 0 else 1.0
+		if not bowls.has(s): bowls[s] = true; _bowls(Vector3(k.x, 0.0, -k.y + front))
+		for x: float in [-1.45, 1.45]:
+			var p := Vector3(k.x + x, 0.30, -k.y + front)
+			if randf() < v * 9.0: fx.stand(p + Vector3(randf_range(-0.03, 0.03), 0.0, 0.0), randf_range(0.3, 0.5), 0.30, randf_range(0.38, 0.55), Color.WHITE, Fx.FLAME, 0.0)
+			if lit_: fx.lamp(p + Vector3(0, 0.5, 0), Color(1.0, 0.52, 0.16), 1.7, 1.3, 0.36, 0.4)
+	for w: Array in works:
+		if w[2] == "foundry" and w[1] >= 1.8 and randf() < v * 4.5: fx.add((w[0] as Node3D).to_global(Vector3(CHIMNEY.x, CHIMNEY.y, CHIMNEY.z)), Vector3(0.18, randf_range(0.5, 0.8), 0.05), randf_range(1.8, 2.6), 0.30, 1.15, Color(0.42, 0.40, 0.39, 0.75), Fx.SMOKE)
+const CHIMNEY := Vector3(0.62, 1.55, -0.30)
 const DYE := [Color(0.085, 0.145, 0.27), Color(0.30, 0.045, 0.035), Color(0.30, 0.28, 0.24)]
 func _marks(_dt: float) -> void:
 	for i in r.sites.size():
