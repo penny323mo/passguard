@@ -190,7 +190,7 @@
 | PG-REQ-236 | 畫面檢查 | 士兵受普通攻擊時以輪廓閃光為主，身體保留原色，不再整個變橙；元素效果的染色不變 | Mac 畫面 | UNVERIFIED |
 | PG-REQ-237 | 畫面檢查 | 進攻及爭霸中由紅染藍的我方布料改為深藍羊毛，與守城一致，仍可分辨敵我 | Mac 畫面 | UNVERIFIED |
 | PG-REQ-238 | 無 | 已收回（v1.8.27 前）：進攻派牌不重複派戰鼓或落石；抽樣顯示令進攻關卡過難 | 無 | 收回 |
-| PG-REQ-239 | `tests/web/rescue.test.mjs`、`tests/web/update.test.mjs` | 遊戲開啟期間主機換了新版，按更新仍會成功；大檔案分段下載，斷線只重試該段，再按會續傳；v1.8.10 之前安裝的 app 重開後取得新的更新程式；失敗時顯示原因 | 自動測試（真正的 v1.7.3 升級） | UNVERIFIED |
+| PG-REQ-239 | `tests/web/rescue.test.mjs`、`tests/web/update.test.mjs` | 遊戲開啟期間主機換了新版，按更新仍會成功；大檔案分段下載，斷線只重試該段，再按會續傳；v1.8.28 之前安裝的 app 重開後取得新的更新程式；失敗時顯示原因；Chrome 及 WebKit 皆須通過 | 自動測試（真正的 v1.7.3、v1.8.26、v1.8.27 升級） | UNVERIFIED |
 | PG-REQ-240 | `tests/web/fit.test.mjs` duo-open-cover-size | 摺機打開後，即使系統仍回報外屏尺寸，主畫面 app 亦填滿內屏 | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 

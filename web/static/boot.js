@@ -25,31 +25,32 @@ const PG = window.PG = (() => {
     const o = old && old.files.find(x => x.path === f.path), r = o && await old.c.match(base + f.path); if (!r) return null;
     if (o.sha256 === f.sha256) { count(f.size, 0); return r.arrayBuffer(); }
     if (!o.parts || !f.parts) return null;
-    const was = await r.blob(), at = new Map(), out = [], need = []; let p = 0; for (const [n, h] of o.parts) { at.set(h, [p, n]); p += n; } p = 0;
-    for (const [n, h] of f.parts) { const k = at.get(h), l = need[need.length - 1]; if (k && k[1] === n) out.push(was.slice(k[0], k[0] + n)); else if (l && l.to === p) l.to += n; else { need.push({ from: p, to: p + n, i: out.length }); out.push(null); } p += n; }
+    const was = new Uint8Array(await r.arrayBuffer()), at = new Map(), out = new Uint8Array(f.size), need = []; let p = 0; for (const [n, h] of o.parts) { at.set(h, [p, n]); p += n; } p = 0;
+    for (const [n, h] of f.parts) { const k = at.get(h), l = need[need.length - 1]; if (k && k[1] === n) out.set(was.subarray(k[0], k[0] + n), p); else if (l && l.to === p) l.to += n; else need.push({ from: p, to: p + n }); p += n; }
     const miss = need.reduce((s, x) => s + x.to - x.from, 0); if (p !== f.size || miss > f.size * 0.6) return null;
     count(f.size - miss, 0);
     for (const x of need) {
       const g = await fetch(f.path + '?v=' + v_(f), { cache: 'no-store', headers: { Range: `bytes=${x.from}-${x.to - 1}` } }); if (g.status !== 206 || g.headers.get('Content-Encoding') || !(g.headers.get('Content-Range') || '').endsWith('/' + f.size)) { g.body && g.body.cancel().catch(() => {}); throw Error('no ranges'); }
-      const b = await g.arrayBuffer(); if (b.byteLength !== x.to - x.from) throw Error('short range'); out[x.i] = b; count(b.byteLength, b.byteLength);
+      const b = await g.arrayBuffer(); if (b.byteLength !== x.to - x.from) throw Error('short range'); out.set(new Uint8Array(b), x.from); count(b.byteLength, b.byteLength);
     }
-    return new Blob(out).arrayBuffer();
+    return out.buffer;
   }
   const v_ = f => f.sha256.slice(0, 12);
   // A large file comes in pieces that are kept as they arrive: a dropped line repeats one piece, and a second attempt goes on where the first one stopped (PG-REQ-239).
   const PIECE = 8 << 20, rest = ms => new Promise(r => setTimeout(r, ms));
   async function pieces(f, c, count) { // the bytes of f, or null when the host cannot send pieces
-    const out = []; for (let a = 0; a < f.size; a += PIECE) {
-      const z = Math.min(f.size, a + PIECE), key = `${base}__piece/${f.sha256}/${a}`, kept = await c.match(key); if (kept) { const b = await kept.blob(); if (b.size === z - a) { out.push(b); count(z - a, 0); continue; } }
+    // Copied into one buffer: Safari's engine cannot read back a Blob put together from cached answers (NotReadableError).
+    const out = new Uint8Array(f.size); for (let a = 0; a < f.size; a += PIECE) {
+      const z = Math.min(f.size, a + PIECE), key = `${base}__piece/${f.sha256}/${a}`, kept = await c.match(key); if (kept) { const b = await kept.arrayBuffer().catch(() => null); if (b && b.byteLength === z - a) { out.set(new Uint8Array(b), a); count(z - a, 0); continue; } }
       for (let go = 0; ; go++) {
         try {
           const g = await fetch(f.path + '?v=' + v_(f), { cache: 'no-store', headers: { Range: `bytes=${a}-${z - 1}` } });
           if (g.status !== 206 || g.headers.get('Content-Encoding') || !(g.headers.get('Content-Range') || '').endsWith('/' + f.size)) { g.body && g.body.cancel().catch(() => {}); return null; }
-          const b = await g.arrayBuffer(); if (b.byteLength !== z - a) throw Error('short piece'); await c.put(key, new Response(b)); out.push(await (await c.match(key)).blob()); count(b.byteLength, b.byteLength); break;
+          const b = await g.arrayBuffer(); if (b.byteLength !== z - a) throw Error('short piece'); out.set(new Uint8Array(b), a); await c.put(key, new Response(b)); count(b.byteLength, b.byteLength); break;
         } catch (e) { if (go >= 5 || e.name === 'QuotaExceededError') throw e; console.warn('piece again', f.path, a, e.message); await rest(600 * 2 ** go); }
       }
     }
-    return new Blob(out).arrayBuffer();
+    return out.buffer;
   }
   const sweep = async c => { for (const r of await c.keys()) if (r.url.startsWith(base + '__piece/')) await c.delete(r); };
   async function install(v, onProgress) {
@@ -70,7 +71,7 @@ const PG = window.PG = (() => {
       if (hex(await crypto.subtle.digest('SHA-256', buf)) !== f.sha256) throw Error('檔案不完整 ' + f.path);
       await c.put(base + f.path, new Response(buf, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }));
     }
-    await c.put(base + '__files', new Response(JSON.stringify(v.files)));
+    await c.put(base + '__files', new Response(JSON.stringify(v.files))); await c.put(base + '__updater2', new Response('ok')); // sw.js: this updater works, no rescue needed
     await (await meta()).put(base + '__active', new Response(v.version));
     for (const k of await caches.keys()) if (k.startsWith(P) && k !== P + 'meta' && k !== P + v.version) await caches.delete(k);
   }
