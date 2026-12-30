@@ -12,12 +12,13 @@ J=[('card_hero',512,512,[('archer',0,0,2.5,'attack',12)],(0,1.05,3.2),(.10,.62),
 ('card_peasant',512,512,[('peasant',0,0,2.55,'attack',3)],(0,1.05,3),(-.02,.66),15.5,1),
 ('card_axe',512,512,[('axe',0,0,2.7,'attack',7)],(0,.95,3),(0,.60),21,1),('card_giant',512,512,[('giant',0,0,2.7,'attack',18)],(0,1.5,4.6),(0,.98),23,1),('card_general',512,512,[('general',0,0,2.6,'idle',0)],(0,1.4,4.4),(0,.98),22.5,1),
 ('red_archer',384,384,[('archer',0,0,2.6,'attack',13)],(0,.95,3),(.10,.56),20,0),('red_guard',384,384,[('guard',0,0,2.9,'brace',9)],(.3,.95,3),(0,.54),20,0),('red_hero',384,384,[('archer',0,0,2.5,'attack',12)],(0,1.05,3.2),(.10,.62),21.5,0),
-('lead_huo',512,640,[('general',0,0,2.75,'idle',0)],(0,1.45,4.0),(0,1.16),17.5,1),('lead_su',512,640,[('archer',0,0,2.5,'attack',12)],(0,1.0,3.0),(.05,.78),17,1),('lead_yue',512,640,[('giant',0,0,2.8,'idle',6)],(0,1.6,4.2),(0,1.18),19,1),('lead_cang',512,640,[('axe',0,0,2.55,'attack',7)],(0,1.0,3.0),(0,.80),17.5,1)]
+('lead_huo',512,640,[('general',0,0,2.75,'idle',0)],(0,1.45,4.0),(0,1.16),17.5,1),('lead_su',512,640,[('archer',0,0,2.5,'attack',12)],(0,1.0,3.0),(.05,.78),17,1),('lead_yue',512,640,[('giant',0,0,2.8,'idle',6)],(0,1.6,4.2),(0,1.18),19,1),('lead_cang',512,640,[('axe',0,0,2.55,'attack',7)],(0,1.0,3.0),(0,.80),17.5,1),
+('foe_fire',384,384,[('axe',0,0,2.55,'attack',9)],(0,1.05,3.0),(0,.80),19.5,0),('foe_frost',384,384,[('general',0,0,3.4,'attack',10)],(0,1.4,4.4),(0,1.05),21,0),('foe_thunder',384,384,[('giant',0,0,2.8,'attack',8)],(0,1.6,4.6),(0,1.10),23,0)]
 for n,w,h,U_,eye,tg,fov,blue in J:
     if ONLY and not n.startswith(ONLY): continue
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for u,x,d,yaw,clip,f in U_:
-        o=soldier(u,0,clip,f,bool(blue)); sc_=.68 if n in('card_hero','red_hero','lead_su','lead_cang') else SC[u]
+        o=soldier(u,0,clip,f,bool(blue)); sc_=.68 if n in('card_hero','red_hero','lead_su','lead_cang','foe_fire') else SC[u]
         def stand(o,x=x,d=d,yaw=yaw,sc_=sc_): o.location=(-x,-d,0); o.rotation_euler=(0,0,yaw-PI); o.scale=(sc_,)*3
         stand(o)
         if 1:

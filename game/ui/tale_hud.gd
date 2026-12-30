@@ -2,7 +2,7 @@ class_name TaleHud extends RealmHud
 ## What the hero story shows over the field: the aim, the two keeps, the commander's strength, his four skills, and the choice of a talent.
 const SKILL_PICS := {"lunge": "way_blade", "rally": "card_drum", "bulwark": "way_wall", "reserve": "card_guard", "volley": "card_archer", "frost": "el_ice", "spring": "way_swift", "rain": "el_fire", "quake": "card_rocks", "awe": "el_arcane", "charge": "card_cavalry", "storm": "el_thunder", "hook": "sk_hook", "axes": "sk_axes", "toss": "sk_toss", "whirl": "sk_whirl"}
 const PERK_PICS := {"hp": "res_food", "dmg": "way_blade", "cool": "way_swift", "foot": "card_cavalry", "leech": "el_tornado", "art": "el_arcane", "men": "card_guard", "tough": "way_wall"}
-const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "cang": "lead_cang", "fire": "foe_general", "frost": "foe_general", "thunder": "foe_general", "elder": "card_peasant", "scout": "card_light"}
+const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "cang": "lead_cang", "fire": "foe_fire", "frost": "foe_frost", "thunder": "foe_thunder", "elder": "card_peasant", "scout": "card_light"}
 const GEAR := ["blade", "mail", "boots", "jade", "cup", "flag"]
 var shop := false; var coin := -1.0; var more := 0.0; var more_t := 0.0 ## the armoury page; the silver last seen, and what has just come in
 var f: TaleField; var t_: Tale; var live: Live

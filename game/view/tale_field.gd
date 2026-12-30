@@ -182,10 +182,24 @@ func _note(e: Dictionary) -> void:
 		"saved": var g := Vector3(e.x, 0.0, -e.d); s.play("merge", -4.0, 1.2); fx.ring(g, Color(0.62, 1.0, 0.50, 0.9), 1.8, 0.4)
 		"burnt": var g := Vector3(e.x, 0.0, -e.d); s.play("breach", -1.0, 0.8); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.50, 0.14, 1.0), 5.0, 0.7); fx.billow(g, 14, 2.8, 1.7, Color(0.16, 0.14, 0.13, 0.7), 1.0); fx.lay(g, 60.0, 3.0, 3.2, Color(1, 1, 1, 0.8), Fx.SCORCH); Platform.vibrate(40); hud.say(Tx.t("t_burnt"), 2.4)
 		_: super(e)
-## Each commander has a body of his own (PG-REQ-293): the old general is the giant with the hammer, the riverman carries axes. And whoever is thrown, dragged or whirling is posed here.
+## Each commander has a body of his own (PG-REQ-293): the old general is the giant with blade and shield, the riverman carries axes. And whoever is thrown, dragged or whirling is posed here.
 var chains: Array = [] ## chains thrown out: {t, a (whose), i, gen (whom it caught), x, z}
 var iron := {} ## the links and the axe, by name: a pool of nodes
 var spun := 0.0
+## The three enemy commanders (PG-REQ-295): the butcher with his axe, the frost knight, the giant thunderer, each with his element about him.
+const LORDS := {"fire": {"kind": Sim.Kind.AXE, "scale": 0.84, "contact": 0.42, "own": 0.9, "tint": Color(1.25, 0.86, 0.70)}, "frost": {"kind": Sim.Kind.GENERAL, "scale": 0.86, "contact": 0.9, "own": 0.9, "tint": Color(0.74, 0.98, 1.34)}, "thunder": {"kind": Sim.Kind.GIANT, "scale": 0.94, "contact": 0.8, "own": 0.9, "tint": Color(0.92, 0.88, 1.22)}}
+func _aura(v: float) -> void:
+	if t.rival < 0 or not t.alive[t.rival] or t.veil[t.rival]: return
+	var o := Vector3(t.x[t.rival], 0.0, -t.d[t.rival]); var side_ := Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.3, 0.3)); var hot := 2.0 if t.raged else 1.0
+	match String(t.tale.lord):
+		"fire":
+			if randf() < v * 14.0 * hot: app.fx.spark(o + side_ + Vector3(0, 0.5, 0), Vector3(0, 1, 0), 1, Color(1.0, 0.52, 0.16))
+			if randf() < v * 5.0 * hot: app.fx.lamp(o + Vector3(0, 0.7, 0), Color(1.0, 0.45, 0.15), 1.9, 0.7, 0.35)
+		"frost":
+			if randf() < v * 6.0 * hot: app.fx.billow(o + side_, 1, 0.35, 0.8, Color(0.80, 0.93, 1.0, 0.30), 0.05)
+			if randf() < v * 3.0 * hot: app.fx.lay(o, 0.9, 0.9, 1.7, Color(0.70, 0.90, 1.0, 0.35), Fx.FROST)
+		"thunder":
+			if randf() < v * 5.0 * hot: var a := o + side_ + Vector3(0, 1.1, 0); app.fx.seg(Land.on(a), Land.on(o - side_ * 1.6 + Vector3(0, 0.15, 0)), 0.05, Color(0.72, 0.80, 1.0, 0.9), 0.09, 2.0); app.fx.lamp(o + Vector3(0, 0.8, 0), Color(0.60, 0.72, 1.0), 2.0, 0.8, 0.12)
 func _dress() -> void:
 	var an: AnimState = app.crowd.an; an.skin.clear(); an.pose.clear()
 	for j in maxi(1, t.team.size()):
@@ -193,6 +207,7 @@ func _dress() -> void:
 		var S: Dictionary = t.T.heroes[String(t.his(j, "who"))]
 		if S.has("skin"): an.skin[b] = {"kind": Sim.NAMES.find(S.skin.kind), "scale": float(S.skin.scale), "contact": float(S.skin.contact), "own": float(S.contact)}
 		if t.spins.has(j): an.pose[b] = {"clip": "attack", "at": 0.40, "yaw": -spun * 15.0, "up": 0.0}
+	if t.rival >= 0 and t.alive[t.rival] and LORDS.has(String(t.tale.lord)): an.skin[t.rival] = LORDS[String(t.tale.lord)]
 	for z: Dictionary in t.tugs:
 		var u := clampf(float(z.t) / float(z.dur), 0.0, 1.0); var over_him := float(z.up) > 0.0; an.pose[z.i] = {"clip": "hit", "at": 0.12, "yaw": t.yaw[z.i] + (u * 9.0 if over_him else 0.0), "up": float(z.up) * 4.0 * u * (1.0 - u) + (0.5 * (1.0 - u) if over_him else 0.0), "pitch": -1.2 * sin(u * PI) if over_him else -0.35}
 func _piece(k: String, i: int) -> Node3D: ## the i-th link or axe in sight
@@ -203,6 +218,7 @@ func _piece(k: String, i: int) -> Node3D: ## the i-th link or axe in sight
 		g.free(); iron[k].append(n)
 	return iron[k][i]
 func _arms(v: float) -> void: ## the chain and the axes in the air
+	_aura(v)
 	spun += v; var links := 0; var flown := 0
 	for z: Dictionary in chains:
 		z.t += v; var b := t.body(z.a); if b < 0: continue
