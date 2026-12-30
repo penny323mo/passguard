@@ -12,6 +12,27 @@ func _ready() -> void:
 	_reeds()
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
+## An ambush breaks out: the grass is thrown aside, straw and earth fly up under every man, and for as long as their blows fall harder their steps smoke.
+var reed: ShaderMaterial; var sway := 9.0; var straw := 0.0
+func _spring(id: int) -> void:
+	var q: Dictionary = r.squads[id]; var c := r.centre(id); if c == Vector2.ZERO: return
+	var fx: Fx = app.fx; var o := Vector3(c.x, 0.0, -c.y); sway = 0.0; reed.set_shader_parameter("burst", Vector4(o.x, o.z, 1.0, 0.0))
+	fx.ring(o, Color(0.55, 0.80, 1.0, 0.75) if q.side == 0 else Color(1.0, 0.42, 0.22, 1.0), 3.4, 0.55); fx.billow(o, 14, 2.6, 1.7, Color(0.80, 0.70, 0.52, 0.85), 0.8)
+	for i: int in q.m:
+		if r.alive[i]: var p := Vector3(r.x[i], 0.0, -r.d[i]); _straws(p, 16, (p - o).normalized() * 1.6 + Vector3(0, 1.0, 0)); fx.dust(p, 3, 1.3)
+	jolt = maxf(jolt, 0.55); app.sfx.play("reap", 0.0, 0.8); app.sfx.play("sweep", -3.0, 0.85)
+	if q.side == 0: app.sfx.play("cheer", -5.0, 1.15); Platform.vibrate(30)
+func _straws(p: Vector3, n: int, v: Vector3) -> void:
+	for k in n: var pale := randf_range(0.7, 1.15); app.fx.add(p + Vector3(randf_range(-0.2, 0.2), randf_range(0.15, 0.45), randf_range(-0.2, 0.2)), v + Vector3(randf_range(-0.8, 0.8), randf_range(1.4, 3.2), randf_range(-0.8, 0.8)), randf_range(0.5, 0.95), randf_range(0.12, 0.20), 0.09, Color(0.98 * pale, 0.86 * pale, 0.42 * pale) if r.land != "snow" else Color(0.72 * pale, 0.68 * pale, 0.58 * pale), 0.0, 0.0, 5.5)
+func _stir(v: float) -> void: ## men wading through it, seen or not, set a few stalks flying: the only sign an unseen enemy gives
+	if v <= 0.0: return
+	if sway < 1.4: sway += v; reed.set_shader_parameter("burst", Vector4(reed.get_shader_parameter("burst").x, reed.get_shader_parameter("burst").y, exp(-sway * 3.4) if sway < 1.4 else 0.0, sway))
+	straw -= v; var now := straw <= 0.0
+	if now: straw = 0.12
+	for q: Dictionary in r.squads:
+		if q.dead or q.kind == Sim.Kind.PEASANT: continue
+		if float(q.get("amb", 0.0)) > 0.0: for i: int in q.m: if r.alive[i] and randf() < v * 7.0: app.fx.dust(Vector3(r.x[i], 0.0, -r.d[i]), 1, 1.0)
+		if now: for i: int in q.m: if r.alive[i] and r.st[i] == Sim.St.MOVE and randf() < 0.22 and r.bush_at(Vector2(r.x[i], r.d[i])) >= 0: _straws(Vector3(r.x[i], 0.0, -r.d[i]), 1, Vector3.ZERO)
 func _reeds() -> void: ## the high grass, standing
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = 71
 	for b in 11:
@@ -22,7 +43,7 @@ func _reeds() -> void: ## the high grass, standing
 	for z: Array in r.bush:
 		for q in int(75.0 * float(z[2]) * float(z[2])): var a := g.randf() * TAU; var l := float(z[2]) * sqrt(g.randf()); at_.append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.8, 1.15) * (1.0 - 0.25 * pow(l / float(z[2]), 3.0))), Vector3(float(z[0]) + cos(a) * l, 0, -float(z[1]) - sin(a) * l)))
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = st.commit(); m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
-	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	if r.land == "snow": s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
 func _exit_tree() -> void: app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
@@ -43,7 +64,7 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v)
+	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
@@ -124,7 +145,7 @@ func _note(e: Dictionary) -> void:
 		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
 		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
-		"ambush": s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
+		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
 		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)
 		"cart_home":
