@@ -483,7 +483,8 @@ func tale_result(t: Tale, prize: int, fresh: bool, bits: int) -> void:
 	if win: var q := Ui.Plate.new(Vector2(1080, 300), Color(Ui.GOLD, 0.6)); box.add_child(q); var o: Array = t.tale.out; _pic(TaleHud.FACES[o[0]], Rect2(24, 24, 250, 250), q); _put(Ui.label(speaker(o[0]), 52, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(310, 40), q); _put(Ui.label(Ui.even(o[1], 16), 46, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(310, 124), q)
 	split = box.get_child_count()
 	var secs := int(t.clock()); var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0
-	for v: Array in [["time", Tx.clock(secs)], ["kills", str(t.kills)], ["t_lv", str(t.level)]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
+	var told: Array = [["time", Tx.clock(secs)], ["kills", str(t.kills)], ["t_lv", str(t.level)]] + ([["t_joint", str(t.joined)]] if not t.team.is_empty() else []); var wd := 1000.0 / told.size()
+	for v: Array in told: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(wd, 90); _put(a, Vector2(i * wd, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(wd, 50); _put(c, Vector2(i * wd, 120), p); i += 1
 	var trek_ := Trek.on_road(t.T, t.war); if win and not trek_: _shields(t.tale, bits)
 	if not win: box.add_child(Ui.label(Tx.t("r_tip_" + t.advice()), 44, Ui.PAPER))
 	if prize > 0: box.add_child(Ui.label(Tx.t("w_pay", prize), 50, Ui.GOLD, true))
@@ -493,7 +494,7 @@ func tale_result(t: Tale, prize: int, fresh: bool, bits: int) -> void:
 		gap(30); back = app.go_trek; box.add_child(_btn(Tx.t("trek_on"), app.go_trek, "main", Vector2(760, 170), 66)); return
 	var then := Tale.next(t.T, t.war) if win and t.rule == "" else ""; gap(14)
 	if then != "": box.add_child(_btn(Tx.t("w_next", Tx.t("w_" + then)), app.go_tale_page.bind(then), "main", Vector2(760, 170), 60))
-	elif win and t.rule == "": box.add_child(Ui.label(Tx.t("t_all"), 48, Ui.GOLD, true))
+	elif win and t.rule == "" and Tale.front(t.T, app.save.body) == "": box.add_child(Ui.label(Tx.t("t_all"), 48, Ui.GOLD, true))
 	box.add_child(_btn(Tx.t("r_again"), app.go_tale.bind(t.war, t.rule != ""), "plain" if win else "main", Vector2(760, 160), 66)); box.add_child(_btn(Tx.t("t_map"), app.go_tales.bind(t.tale.hero), "plain", Vector2(760, 150), 60))
 func realm_paused() -> void:
 	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); _creed_line(app.arena.r.creed[0], app.arena.r.creed[1]); gap(20); var foe: String = app.arena.r.brain.who

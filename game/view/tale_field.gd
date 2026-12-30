@@ -164,6 +164,10 @@ func _note(e: Dictionary) -> void:
 			var g := Vector3(e.x, 0.0, -e.d)
 			if e.id == "mail": s.play("enchant", 0.0, 0.8); fx.ring(g, Color(0.80, 0.88, 1.0, 0.95), 2.6, 0.5); fx.stand(g, 0.7, 1.0, 2.6, Color(0.70, 0.84, 1.0, 0.75), Fx.SHAFT)
 			else: s.play("slam", -6.0, 1.3); fx.ring(g, Color(1.0, 0.72, 0.34, 0.95), 2.8, 0.35); fx.billow(g, 5, 1.8, 0.9, Color(0.78, 0.66, 0.48, 0.6), 0.45)
+		"joint":
+			var a := Vector3(e.x, 0.0, -e.d); var big := float(e.k) - 1.0; s.play("breach", -4.0 + big, 1.1 - 0.1 * big); s.play("enchant", -5.0, 0.8); jolt = maxf(jolt, 0.5 + 0.2 * big); fx.feat("shock", a, a + Vector3(2.0 + 0.3 * big, 0, 0)); fx.ring(a, Color(1.0, 0.80, 0.34, 1.0), 4.2 + big, 0.55)
+			for q in int(e.k): var g := q * TAU / float(e.k); fx.stand(a + Vector3(cos(g), 0, sin(g)) * 0.8, 0.6, 0.8, 2.4 + 0.5 * big, Color(1.0, 0.80, 0.36, 0.75), Fx.SHAFT)
+			fx.lamp(a + Vector3(0, 1.0, 0), Color(1.0, 0.75, 0.35), 4.5, 2.4, 0.5); Platform.vibrate(30); hud.say(Tx.t("t_joint_%d" % mini(4, int(e.k))), 1.5)
 		"sap":
 			if t.rival >= 0: var q := Vector3(t.x[t.rival], 0.0, -t.d[t.rival]); var a := Vector3(e.x, 0.0, -e.d); fx.seg(a + Vector3(0, 0.4, 0), q + Vector3(0, 0.8, 0), 0.10, Color(1.0, 0.22, 0.10, 0.9), 0.35, 2.0); fx.ring(q, Color(1.0, 0.25, 0.12, 0.9), 1.8, 0.4); fx.stand(q, 0.5, 0.7, 1.9, Color(1.0, 0.25, 0.10, 0.6), Fx.SHAFT)
 		"stamp": s.play("slam", -4.0, 0.7)
@@ -222,6 +226,7 @@ func _piece(k: String, i: int) -> Node3D: ## the i-th link or axe in sight
 	return iron[k][i]
 func _arms(v: float) -> void: ## the chain and the axes in the air
 	_aura(v)
+	for l: Dictionary in t.links: if fposmod(float(l.t), 0.45) < v: app.fx.ring(Vector3(l.x, 0.0, -l.d), Color(1.0, 0.82, 0.38, 0.85), 2.3, 0.42) # the place is open: strike here too
 	spun += v; var links := 0; var flown := 0
 	for z: Dictionary in chains:
 		z.t += v; var b := t.body(z.a); if b < 0: continue

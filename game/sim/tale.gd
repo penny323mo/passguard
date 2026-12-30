@@ -181,6 +181,7 @@ func _own_step() -> void: _tend(); _whirl(); _think()
 func _think() -> void: ## one whom nobody leads: he goes with a company, fights what is near, uses his skills, and turns back when badly hurt
 	if cur == lead or not alive_me() or not fly.is_empty() or (tick + cur * 7) % 20 != 0: return
 	var here := at_me(); var part := hp[me] / max_hp(0, kind[me]); var home_ := keep_at(0)
+	if part > 0.28 and _answer(): return
 	if part < 0.28 or part < 0.85 and here.distance_to(home_) < float(T.rest.reach): go(home_ + Vector2(1.2 * (cur - 1), 1.8)); return
 	var near := 0; var t := -1; var best := 6.0
 	for i in n:
@@ -202,7 +203,7 @@ func _think() -> void: ## one whom nobody leads: he goes with a company, fights 
 				_: if near < 3 and (reach < 2.5 or best > float(S.range)): continue
 			use(i, aim_for(i)); return
 	var leash := home_ # where he would be if there were nothing to fight
-	if close: var b := int(team[lead].me); leash = (Vector2(x[b], d[b]) if b >= 0 else home_ + Vector2(0, 2)) + Vector2(1.3 * (1 if cur > lead else -1) * (2 if absi(cur - lead) > 1 else 1), -0.5)
+	if close: var b := int(team[lead].me); leash = (Vector2(x[b], d[b]) if b >= 0 else home_ + Vector2(0, 2)) + Vector2(1.3 * (1 if cur > lead else -1) * [0, 1, 2, -1][absi(cur - lead)], -0.5)
 	else:
 		var far_ := 1e9
 		for id in squads.size():
@@ -414,7 +415,28 @@ func use(i: int, to: Vector2) -> String:
 		"zone":
 			var P := S.duplicate(); P.dmg = float(S.dmg) * g; _zone(0, P, end)
 			if S.has("pull"): for j: int in _them(): var p := Vector2(x[j], d[j]); if p.distance_to(at) < float(S.r) and not kind[j] in [Kind.GENERAL, Kind.CATAPULT]: p = dry(p.lerp(at, float(S.pull)), 1); x[j] = p.x; d[j] = p.y
+	if not team.is_empty() and S.type in STRIKES: _join(at if S.type in ["leap", "slam", "whirl"] else at + dir * 1.2 if S.type == "hook" else end)
 	return ""
+## Striking together (PG-REQ-297): where one commander's skill falls among the enemy the place stays open for a moment, and another commander's skill on the same place breaks over all who stand there; the more join, the harder. With "follow" the others answer by themselves.
+const STRIKES := ["dash", "leap", "slam", "volley", "hook", "axe", "toss", "whirl", "zone"]
+var joined := 0
+var links: Array = [] ## {x, d, t, by: which commanders have struck here}
+func _join(p: Vector2) -> void:
+	var J: Dictionary = T.joint
+	for l: Dictionary in links:
+		if cur in l.by or Vector2(l.x, l.d).distance_to(p) > float(J.near): continue
+		joined += 1; l.by.append(cur); l.t = float(J.secs); var k: int = l.by.size(); var c := Vector2(l.x, l.d); _round(c, float(J.r), float(J.dmg[mini(k, J.dmg.size() - 1)]) * art_k(), 0.6, float(J.stun)); notes.append({"type": "joint", "side": 0, "x": l.x, "d": l.d, "k": k}); return
+	if _them().any(func(j: int) -> bool: return not veil[j] and Vector2(x[j], d[j]).distance_to(p) < 2.0): links.append({"x": p.x, "d": p.y, "t": float(J.secs), "by": [cur]})
+func _links() -> void:
+	for l: Dictionary in links: l.t -= DT
+	links = links.filter(func(l: Dictionary) -> bool: return l.t > 0.0)
+func _answer() -> bool: ## one who follows strikes where a comrade has just struck
+	if not close: return false
+	for l: Dictionary in links:
+		if cur in l.by: continue
+		var p := Vector2(l.x, l.d)
+		for i in 4: if H.skills[i].type in STRIKES and H.skills[i].type != "leap" and why_not(i) == "" and at_me().distance_to(p) < (float(H.skills[i].get("r", 1.6)) if H.skills[i].type in ["slam", "whirl"] else float(H.skills[i].range) + 0.8): use(i, p); return true
+	return false
 func _them() -> Array: return range(n).filter(func(j: int) -> bool: return alive[j] == 1 and foe[j] == 1)
 func _stun(j: int, secs: float) -> void: var big := 0.5 if kind[j] in [Kind.GIANT, Kind.GENERAL] else 1.0; slow_t[j] = secs * big; slow_k[j] = 1.0; cd[j] = maxf(cd[j], secs * big)
 func _round(at: Vector2, rr: float, dmg: float, push: float, stun: float) -> void: for j: int in _them(): if Vector2(x[j], d[j]).distance_to(at) < rr: _stun(j, stun); hurt(j, dmg, at.x, at.y, Kind.GENERAL, push)
@@ -430,7 +452,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -641,7 +663,7 @@ func advice() -> String: return "boats" if why == "boats" else "dawn" if why == 
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= maxi(1, team.size()))
-func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, lead, close, brought, burnt, traps, raid_t, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
+func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, links, lead, close, brought, burnt, traps, raid_t, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
 
 # ---------------------------------------------------------------- the way through the story, and the save
 static func won(b: Dictionary, id: String) -> bool: return b.get("tales", {}).has(id)

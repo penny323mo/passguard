@@ -194,4 +194,10 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		if l == "frost": g.hurt(man, 1.0, g.x[rv], g.d[rv], Sim.Kind.GENERAL); ok("REQ-296-his-cut-slows", g.slow_t[man] > 1.0)
 		if l == "thunder":
 			for q in 3: g.hurt(man, 0.1, g.x[rv], g.d[rv], Sim.Kind.GENERAL); g.hurt(g.squads[mine].m[1], 0.1, g.x[rv], g.d[rv], Sim.Kind.GENERAL); ok("REQ-296-third-blow-%d" % q, g.spells.size() == int(q == 2)); g.tick += 1
-
+	var G: Tale = Tale.new(c, T, "Z1", 9) # REQ-297: striking together
+	G.wave_t = 1e9; G.dens.clear(); var at7 := Vector2(-4.0, 9.0); for j in 3: var b7 := G.body(j); G.x[b7] = at7.x + j * 0.5; G.d[b7] = at7.y; G.px[b7] = G.x[b7]; G.pd[b7] = G.d[b7]
+	for j in 3: G._load(j); G.level = 6; G.want = Vector2(G.x[G.me], G.d[G.me]); G.walking = false
+	G._load(0); var id7 := foe_at(G, Sim.Kind.GIANT, at7 + Vector2(0.5, 1.4)); var g7: int = G.squads[id7].m[0]; G.hp[g7] = 5000.0; G.use(0, at7 + Vector2(0.5, 1.4)); ok("REQ-297-the-place-stays-open", G.links.size() == 1 and G.links[0].by == [0]); var h7: float = G.hp[g7]
+	var L7: Dictionary = G.links[0]; G._load(0); G._join(Vector2(L7.x, L7.d)); ok("REQ-297-not-with-himself", L7.by == [0]); G._load(1); G._join(Vector2(L7.x, L7.d)); var h8: float = G.hp[g7]; G._load(2); G._join(Vector2(L7.x, L7.d)); ok("REQ-297-the-more-the-harder", L7.by.size() == 3 and h7 - h8 > 20.0 and h8 - G.hp[g7] > h7 - h8, "%.0f %.0f" % [h7 - h8, h8 - G.hp[g7]])
+	G._load(0); G.links.clear(); G.close = true; G._load(1); G._join(at7 + Vector2(0.5, 1.4)); G._load(2); ok("REQ-297-who-follows-answers", G._answer() and G.links[0].by.size() == 2); G._load(0); G.close = false; G._load(1); ok("REQ-297-apart-he-does-not", not G._answer()); G._load(0); var g8 := Tale.wake(G.freeze(), c, T); ok("REQ-297-is-kept", g8 != null and g8.state_hash() == G.state_hash()); G.links[0].t = 0.01; G._links(); ok("REQ-297-it-closes", G.links.is_empty())
+	var solo := Tale.new(c, T, "H1", 9); foe_at(solo, Sim.Kind.GUARD, solo.at_me() + Vector2(0, 1.0)); solo.use(0, solo.at_me() + Vector2(0, 1.0)); ok("REQ-297-not-alone", solo.links.is_empty())
