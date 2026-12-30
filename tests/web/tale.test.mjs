@@ -10,6 +10,7 @@ const press = async k => { for (let i = 0; i < 40; i++) { const q = ((await st()
 try {
   await p.goto(url + '?probe=1', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await shot('title'); await press('將星傳'); await wait(500); await shot('map'); await press('守夜人'); await wait(500); await shot('page'); await press('迎戰'); await wait(2500);
   let s = await st(); ok('REQ-249-web-talk-first', s.talk > 0 && s.clock === 0, `lines ${s.talk}`); await shot('talk'); for (let i = 0; i < 8 && (await st()).talk; i++) await tap([.4, .4]);
+  s = await st(); ok('REQ-257-web-starts-with-silver', s.silver >= 120, `silver ${s.silver}`); await tap(s.purse); const c0 = (await st()).clock; await wait(700); s = await st(); ok('REQ-259-web-page-halts', s.shop && s.clock === c0); await shot('shop'); await tap(s.wares[0]); await tap(s.shut); s = await st(); ok('REQ-259-web-bought', s.gear.blade === 1 && !s.shop, JSON.stringify(s.gear));
   const t0 = Date.now(); let casts = 0, talents = 0, top = 1, last = 0, away = 0;
   while (Date.now() - t0 < 420000) {
     s = await st(); if (s.screen !== 'REALM_PLAY') break; top = Math.max(top, s.level);

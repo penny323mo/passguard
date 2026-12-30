@@ -373,7 +373,7 @@ func _sites_() -> void:
 		var h := 0
 		for z: Dictionary in sites: if z.own == s: h += 1; side[s].stock[Res.GOLD] += float(z.pay) * (1.0 + gift(s, "road")) * DT
 		var all := h >= (int(goal.n) if s == 0 and goal.type == "hold" and goal.has("n") else sites.size()) and clock() >= hold_from(s); if all: if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
-		hold[s] = hold[s] + DT if all else 0.0 # early on the ground only pays; it wins a war that has gone on too long
+		hold[s] = hold[s] + DT if all else (maxf(0.0, hold[s] - DT * 0.4) if s == 0 and goal.has("n") and goal.type == "hold" else 0.0) # early on the ground only pays; it wins a war that has gone on too long
 		if hold[s] >= hold_need(s): _end(s, "sites")
 
 func _caravan() -> void:

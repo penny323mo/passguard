@@ -101,8 +101,29 @@ def fire(): shape([(-.75, -.85), (.75, -.72), (.72, -.55), (-.78, -.68)], 'wood'
 def skull(): shape([(-.3, -.9), (.3, -.9), (.36, -.45), (.7, -.2), (.78, .35), (.5, .82), (0, .98), (-.5, .82), (-.78, .35), (-.7, -.2), (-.36, -.45)], 'paper', .15, .12, 0); [ball(.2, 'iron', (x, .1, .26), .4) for x in (-.33, .33)]; shape([(-.08, -.3), (.08, -.3), (0, -.08)], 'iron', .28, .01, .02); [shape([(x - .02, -.9), (x + .02, -.9), (x + .02, -.55), (x - .02, -.55)], 'iron', .28, .004, .02) for x in (-.14, 0, .14)]
 def question(): shape([(.62 * math.cos(a) , .35 + .62 * math.sin(a)) for a in [math.radians(170 - i * 14) for i in range(18)]] + [(.12, -.32), (.12, -.55), (-.14, -.55), (-.14, -.16)] + [(.34 * math.cos(a), .35 + .34 * math.sin(a)) for a in [math.radians(-50 + i * 15) for i in range(15)]], 'gold', .10, .05, .05); ball(.17, 'gold', (0, -.88, .1), .8)
 def crown(): shape([(-.78, -.55), (.78, -.55), (.98, .55), (.50, .10), (.0, .86), (-.50, .10), (-.98, .55)], 'gold', .16, .06, .06); shape([(-.82, -.80), (.82, -.80), (.80, -.52), (-.80, -.52)], 'gold', .22, .05, .08); [ball(.13, 'steel', (x, y, .10), 1) for x, y in ((-.98, .62), (0, .95), (.98, .62))]; [ball(.13, c, (x, -.66, .30), .8) for x, c in ((-.48, 'blue'), (0, 'red'), (.48, 'blue'))]
+def thing(name, fn): fn(); shot(name, 512, 512, 2.75, .22) # what a commander carries: no ring behind it, the game draws its own
+def g_blade(): sword(-.72, (.02, .02), 0, .68); shape([(-.10, 0), (.10, 0), (.16, -.55), (.02, -.44), (-.12, -.58)], 'red', .03, .03, .1, loc=(-.86, -.86), rot=-.25)
+def g_mail():
+    shape([(-.52, -1.02), (.52, -1.02), (.62, -.35), (.70, .30), (.62, .78), (.34, .96), (.20, .70), (-.20, .70), (-.34, .96), (-.62, .78), (-.70, .30), (-.62, -.35)], 'iron', .16, .09, 0)
+    for r in range(6):
+        for c in range(5 + r % 2): shape([(-.13, .12), (.13, .12), (.13, -.06), (0, -.16), (-.13, -.06)], 'steel', .025, .03, .27 + .012 * r, loc=((c - (4 + r % 2) / 2) * .235, -.86 + r * .235))
+    for x in (-1, 1): shape([(-.34, -.30), (.30, -.36), (.36, .10), (.12, .34), (-.24, .26)], 'steel', .12, .09, .24, loc=(x * .80, .56), sc=(x, 1, 1)); shape([(-.32, -.34), (.32, -.40), (.32, -.30), (-.32, -.24)], 'gold', .15, .03, .27, loc=(x * .80, .56), sc=(x, 1, 1))
+    shape([(-.60, -.62), (.60, -.62), (.61, -.46), (-.61, -.46)], 'hide', .20, .04, .20); shape(ring(.17), 'gold', .10, .05, .42, loc=(0, -.54))
+def g_boots():
+    for x, z in ((-.46, 0), (.34, .30)):
+        shape([(-.28, .95), (.26, .95), (.22, .10), (.30, -.32), (.86, -.56), (.92, -.80), (-.34, -.80), (-.36, -.40), (-.26, .05)], 'hide', .15, .10, z, loc=(x - .14, .02)); shape([(-.42, -.94), (.96, -.94), (.96, -.80), (-.42, -.80)], 'wood', .18, .04, z, loc=(x - .14, .02))
+        shape([(-.34, .78), (.32, .78), (.32, .98), (-.34, .98)], 'gold', .19, .05, z + .02, loc=(x - .14, .02)); shape([(-.32, -.12), (.30, -.22), (.32, -.10), (-.30, .0)], 'gold', .19, .03, z + .02, loc=(x - .14, .02))
+def g_jade():
+    MATS['jade'] = mat('jade', (.16, .50, .33), 0, .18, bump=.02, worn=.3); shape(ring(.86), 'jade', .10, .08, 0, hole=ring(.30), loc=(0, -.16)); shape(ring(.80), 'gold', .13, .015, .03, hole=ring(.765), loc=(0, -.16)); shape(ring(.40), 'gold', .13, .02, .03, hole=ring(.32), loc=(0, -.16))
+    for i in range(8): a = i * math.tau / 8; ball(.07, 'jade', (.585 * math.cos(a), -.16 + .585 * math.sin(a), .17), .7)
+    shape([(-.06, .55), (.06, .55), (.10, 1.10), (-.10, 1.10)], 'red', .06, .04, .12); ball(.15, 'gold', (0, .80, .20), .9)
+def g_cup():
+    rod(.62, .16, 'gold', (0, -.98, 0), (-math.pi / 2, 0, 0), .52); rod(.14, .62, 'gold', (0, -.62, 0), (-math.pi / 2, 0, 0), .12); ball(.21, 'gold', (0, -.58, 0), 1); rod(.26, .34, 'gold', (0, -.18, 0), (-math.pi / 2, 0, 0), .60); rod(.60, .78, 'gold', (0, .36, 0), (-math.pi / 2, 0, 0), .72); rod(.76, .12, 'steel', (0, .76, 0), (-math.pi / 2, 0, 0), .76)
+    for i in range(-2, 3): a = i * .56; ball(.13, 'red', (.67 * math.sin(a), .34, .67 * math.cos(a)), 1)
+    for x in (-1, 1): shape([(.62, .62), (1.02, .55), (1.06, .16), (.60, -.06), (.60, .06), (.94, .22), (.92, .44), (.62, .50)], 'gold', .05, .04, 0, sc=(x, 1, 1))
 JOBS = {'logo': logo, 'app': app, 'fr_main': lambda: frame('fr_main', 360, 180, 'red'), 'fr_plain': lambda: frame('fr_plain', 360, 180, 'navy'), 'fr_gold': lambda: frame('fr_gold', 240, 160, 'wood', studs=False), 'fr_panel': lambda: frame('fr_panel', 420, 420, 'hide'), 'fr_foe': lambda: frame('fr_foe', 360, 240, 'red', 'iron', False), 'fr_small': lambda: frame('fr_small', 240, 160, 'navy', studs=False)}
 for k, f in dict(ic_war=swords, ic_stand=keep, ic_run=flag, ic_camp=hammer, ic_log=scroll, ic_set=gear, ic_elite=helmet, ic_chest=chest, ic_rest=fire, ic_boss=skull, ic_event=question, ic_realm=crown).items(): JOBS[k] = (lambda k=k, f=f: icon(k, f))
+for k, f in dict(g_blade=g_blade, g_mail=g_mail, g_boots=g_boots, g_jade=g_jade, g_cup=g_cup, g_flag=flag).items(): JOBS[k] = (lambda k=k, f=f: thing(k, f))
 for k, f in JOBS.items():
     if ONLY and k not in ONLY: continue
     reset(); mats(); f()

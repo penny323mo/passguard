@@ -3,6 +3,8 @@ class_name TaleHud extends RealmHud
 const SKILL_PICS := {"lunge": "way_blade", "rally": "card_drum", "bulwark": "way_wall", "reserve": "card_guard", "volley": "card_archer", "frost": "el_ice", "spring": "way_swift", "rain": "el_fire", "quake": "card_rocks", "awe": "el_arcane", "charge": "card_cavalry", "storm": "el_thunder"}
 const PERK_PICS := {"hp": "res_food", "dmg": "way_blade", "cool": "way_swift", "foot": "card_cavalry", "leech": "el_tornado", "art": "el_arcane", "men": "card_guard", "tough": "way_wall"}
 const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "fire": "foe_general", "frost": "foe_general", "thunder": "foe_general", "elder": "card_peasant", "scout": "card_light"}
+const GEAR := ["blade", "mail", "boots", "jade", "cup", "flag"]
+var shop := false; var coin := -1.0; var more := 0.0; var more_t := 0.0 ## the armoury page; the silver last seen, and what has just come in
 var f: TaleField; var t_: Tale; var live: Live
 func _init(a: TaleField) -> void: super(a); f = a; t_ = a.t; live = Live.new(self); add_child(live); aim.visible = false
 func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind == Sim.Kind.GENERAL
@@ -17,22 +19,34 @@ func rad() -> float: return 98.0 * k
 func face() -> Vector2: return Vector2(30.0 * k + Platform.sides().x * size.x + 110.0 * k, size.y - low - 150.0 * k) if turned else Vector2((size.x - 1206.0 * k) * 0.5 + 146.0 * k, size.y - low - 150.0 * k)
 func perk(i: int) -> Rect2: var s := minf(k, 1.5); var sz := Vector2(1000, 230) * s; return Rect2(Vector2((size.x - sz.x) * 0.5, size.y * (0.5 if turned else 0.42) + (i - 1) * (sz.y + 22.0 * s) - sz.y * 0.5 + (50.0 * s if turned else 0.0)), sz)
 func map_() -> Rect2: var s := Vector2(290, 290) * k; return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 126.0 * k), s)
+func purse() -> Rect2: var q := map_(); return Rect2(Vector2(q.end.x + 14.0, q.position.y) if turned else Vector2(q.position.x, q.end.y + 14.0 * k), Vector2(290, 104) * k)
+func _shop() -> Dictionary: ## the page of six: two across on an upright phone, three on its side
+	var cols := 3 if turned else 2; var rows := 6 / cols; var s := minf(minf(k, 1.5), minf((size.x - 48.0) / (cols * 562.0), (size.y - top - low) / (rows * (404.0 if turned else 450.0) + 310.0))); var cell := Vector2(540, 384 if turned else 430) * s; var all := Vector2(cols * cell.x + (cols - 1) * 22.0 * s, rows * cell.y + (rows - 1) * 20.0 * s + 300.0 * s)
+	return {"s": s, "cols": cols, "cell": cell, "at": Vector2((size.x - all.x) * 0.5, top + (size.y - top - low - all.y) * 0.5), "all": all}
+func ware(i: int) -> Rect2: var g := _shop(); return Rect2(g.at + Vector2((i % int(g.cols)) * (g.cell.x + 22.0 * g.s), 160.0 * g.s + (i / int(g.cols)) * (g.cell.y + 20.0 * g.s)), g.cell)
+func shut_at() -> Rect2: var g := _shop(); return Rect2(Vector2(size.x * 0.5 - 240.0 * g.s, g.at.y + g.all.y - 120.0 * g.s), Vector2(480, 120) * g.s)
 func place(p: Vector2) -> Vector2: var q := map_(); var l := t_.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func skip_at() -> Rect2: var q := _book(); return Rect2(q.end - Vector2(240, 100) * k, Vector2(240, 100) * k)
 func _book() -> Rect2: var wide := minf(size.x - 40.0, 1160.0 * k); return Rect2((size.x - wide) * 0.5, size.y - low - 460.0 * k, wide, 440.0 * k)
 func over(p: Vector2) -> String:
 	if not f.talk.is_empty(): return "talk"
+	if shop:
+		for i in GEAR.size(): if ware(i).has_point(p): return "ware_" + GEAR[i]
+		return "shut" if shut_at().has_point(p) else "none"
 	if choosing:
 		for i in t_.offer.size(): if perk(i).has_point(p): return "perk_%d" % i
 		return "none"
 	for i in 4: if disc(i).distance_to(p) < rad() + 10.0: return "skill_%d" % i
 	if face().distance_to(p) < 122.0 * k: return "home"
 	if map_().has_point(p): return "map"
+	if purse().has_point(p): return "purse"
 	return ""
 # ---- drawing
 func _process(dt: float) -> void:
-	t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty()
-	var now := [size, down, choosing, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
+	t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing and not shop; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty()
+	if coin >= 0.0 and t_.silver - coin >= 20.0: more = (more if more_t > 0.0 else 0.0) + t_.silver - coin; more_t = 1.6
+	coin = t_.silver; more_t = maxf(0.0, more_t - dt)
+	var now := [shop, int(t_.silver), _ripe(), int(more_t * 10.0), str(t_.gear), size, down, choosing, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	live.queue_redraw()
 func _draw() -> void:
@@ -43,8 +57,10 @@ func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.30); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	if not f.talk.is_empty(): return
 	_person(); for i in 4: _skill(i)
+	if not shop: _purse()
 	if line.visible: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	if choosing: _talents()
+	elif shop: _armoury()
 func _person() -> void: ## his face, his level, his strength and how far to the next level
 	var c := face(); var rr := 112.0 * k; var up := t_.alive_me(); Ui.disc(self, c, rr + 8.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Color("1b2740")); var s := rr * 1.62; _pic(FACES[t_.who], Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), Color.WHITE if up else Color(0.34, 0.35, 0.40))
 	draw_arc(c, rr, 0, TAU, 56, Color(0.10, 0.12, 0.16), 14.0 * k, true); var full := t_.max_hp(0, t_.hero_kind()); var part := clampf(t_.hp[t_.me] / full, 0.0, 1.0) if up else 0.0
@@ -63,6 +79,33 @@ func _skill(i: int) -> void:
 		Ui.text(self, Ui.sans, str(ceili(left)), c, int(68 * k), Ui.PAPER, 14)
 	if shut: Ui.text(self, Ui.sans, Tx.t("t_at", int(S.at)), c, int(40 * k), Ui.PAPER, 12)
 	Ui.text(self, Ui.serif, Tx.t("t_" + S.id), c + Vector2(0, rr + 34.0 * k), int(42 * k), Ui.GOLD if hot else Ui.MUTED, 10)
+func _ripe() -> bool: return GEAR.any(func(g: String) -> bool: return t_.why_not_buy(g) == "") ## something can be bought here and now
+func _purse() -> void: ## his silver and what he carries; it shines when there is something to be bought
+	var q := purse(); var hot := _ripe(); var s := 74.0 * k; Ui.frame(self, "fr_plain", q, Color(0.7, 0.7, 0.75) if down == "purse" else Color.WHITE, 30.0)
+	if hot: draw_rect(q.grow(4.0 * k), Color(Ui.GOLD, 0.9), false, 5.0 * k)
+	_pic("res_gold", Rect2(q.position + Vector2(18, 15) * k, Vector2(s, s))); draw_string(Ui.sans, q.position + Vector2(100, 70) * k, str(int(t_.silver)), HORIZONTAL_ALIGNMENT_LEFT, -1, int(50 * k), Ui.GOLD if hot else Ui.PAPER)
+	if more_t > 0.0: Ui.text(self, Ui.sans, "+%d" % int(more), q.position + Vector2(232, 52 - 16.0 * (1.6 - more_t)) * k, int(38 * k), Color(1.0, 0.86, 0.45, minf(1.0, more_t * 2.0)), 10)
+	var names := t_.gear.keys()
+	for i in names.size(): var c := q.position + Vector2(48 + 97 * i, 150) * k; Ui.disc(self, c, 42.0 * k, Ui.GOLD if t_.rank(names[i]) > 1 else Color(0.42, 0.40, 0.36)); Ui.disc(self, c, 37.0 * k, Color("1b2740")); _pic("g_" + names[i], Rect2(c - Vector2.ONE * 32.0 * k, Vector2.ONE * 64.0 * k))
+func _armoury() -> void: ## six things to carry, three at most, each forged twice
+	var g := _shop(); var s: float = g.s; var home_ := t_.near_shop(); draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.78)); var x0: float = g.at.x; var y0: float = g.at.y
+	draw_string(Ui.serif, Vector2(x0 + 6.0 * s, y0 + 78.0 * s), Tx.t("t_shop"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(72 * s), Ui.GOLD); draw_string(Ui.sans, Vector2(x0 + 8.0 * s, y0 + 134.0 * s), Tx.t("t_shop_d" if home_ else "t_shop_far"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * s), Ui.PAPER if home_ else Color("ffb09a"))
+	var purse_ := str(int(t_.silver)); var wide := Ui.sans.get_string_size(purse_, HORIZONTAL_ALIGNMENT_LEFT, -1, int(66 * s)).x; var x1: float = x0 + g.all.x; draw_string(Ui.sans, Vector2(x1 - wide - 6.0 * s, y0 + 84.0 * s), purse_, HORIZONTAL_ALIGNMENT_LEFT, -1, int(66 * s), Ui.GOLD); _pic("res_gold", Rect2(Vector2(x1 - wide - 104.0 * s, y0 + 16.0 * s), Vector2(88, 88) * s))
+	for i in GEAR.size():
+		var id: String = GEAR[i]; var q := ware(i); var rk := t_.rank(id); var no := t_.why_not_buy(id); var tone := Color(0.72, 0.72, 0.76) if down == "ware_" + id else (Color.WHITE if no in ["", "top", "far"] else Color(0.62, 0.62, 0.66)); Ui.frame(self, "fr_plain", q, tone, 40.0)
+		if rk > 0: draw_rect(q.grow(-12.0 * s), Color(Ui.GOLD, 0.35 * rk), false, 4.0 * s)
+		var c := q.position + Vector2(104, 108) * s; Ui.disc(self, c, 78.0 * s, Ui.GOLD if rk > 0 else Color(0.36, 0.34, 0.30)); Ui.disc(self, c, 71.0 * s, Color("1b2740")); _pic("g_" + id, Rect2(c - Vector2.ONE * 62.0 * s, Vector2.ONE * 124.0 * s), Color.WHITE if no != "full" else Color(0.5, 0.5, 0.55))
+		draw_string(Ui.serif, q.position + Vector2(202, 96) * s, Tx.t("t_g_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(56 * s), Ui.GOLD)
+		for j in 2: var o := q.position + Vector2(218 + 44 * j, 138) * s; var z := 15.0 * s; draw_colored_polygon(PackedVector2Array([o + Vector2(0, -z), o + Vector2(z, 0), o + Vector2(0, z), o + Vector2(-z, 0)]), Ui.GOLD if j < rk else Color(0.30, 0.32, 0.38))
+		var y := q.position.y + 236.0 * s
+		for j in 2: # both ranks are always told: what it gives, and the power that comes with the second
+			for row: String in Ui.even(Tx.t("t_g_%s_%d" % [id, j + 1]), 13).split("\n"): draw_string(Ui.sans, Vector2(q.position.x + 32.0 * s, y), row, HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * s), Ui.PAPER if j < rk else (Color(Ui.PAPER, 0.85) if j == rk else Ui.MUTED)); y += 45.0 * s
+			y += 8.0 * s
+		var foot_ := q.end.y - (54.0 if not turned else 44.0) * s
+		if rk > 1: Ui.text(self, Ui.serif, Tx.t("t_g_top"), Vector2(q.get_center().x, foot_), int(42 * s), Ui.GOLD)
+		elif no == "full": Ui.text(self, Ui.serif, Tx.t("t_g_full"), Vector2(q.get_center().x, foot_), int(40 * s), Ui.MUTED)
+		else: _pic("res_gold", Rect2(Vector2(q.get_center().x - 86.0 * s, foot_ - 32.0 * s), Vector2(64, 64) * s)); Ui.text(self, Ui.sans, str(t_.cost_of(id)), Vector2(q.get_center().x + 36.0 * s, foot_), int(52 * s), Color("8fe07a") if no == "" else (Ui.PAPER if no == "far" else Color("e07a62")))
+	var b := shut_at(); Ui.frame(self, "fr_main", b, Color(0.72, 0.72, 0.72) if down == "shut" else Color.WHITE, 40.0); Ui.text(self, Ui.serif, Tx.t("t_g_shut"), b.get_center(), int(52 * s), Ui.PAPER)
 func _talents() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := minf(k, 1.5); Ui.text(self, Ui.serif, Tx.t("t_choose", t_.level), Vector2(size.x * 0.5, perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
 	for i in t_.offer.size():
@@ -76,7 +119,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 	func _draw() -> void:
 		var t: Tale = h.t_
 		if not h.f.talk.is_empty(): _talk(h.f.talk[0]); return
-		if h.choosing: return
+		if h.choosing or h.shop: return
 		_plan(t); for s in 2: if h.life(s).position.y > h.top + 120.0 * h.k and h.life(s).end.y < h.disc(0).y - h.rad() - 20.0 * h.k: Ui.gauge(self, h.life(s), float(t.side[s].hp) / float(t.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
 		if t.rival >= 0 and t.alive[t.rival] and not t.veil[t.rival]: bar(t.rival, Tx.t("t_lord_" + t.tale.lord), t.lord_level, t.hp[t.rival] / t.max_hp(1, Sim.Kind.GENERAL), Color("d8442e"))
 		if not t.alive_me(): return

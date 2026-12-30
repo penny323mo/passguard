@@ -208,6 +208,9 @@
 | PG-REQ-254 | `tests/tale_tests.gd` REQ-251 | 將星傳使用開放大地圖：面積不少於舊場地三倍，主城相距不少於 26 格，鏡頭跟隨主將，小地圖可點選前往 | 自動測試 | UNVERIFIED |
 | PG-REQ-255 | `tests/tale_tests.gd` REQ-255 | 每張開放地圖有四座山寨；清除後得經驗、回復體力並有一隊輕兵加入 | 自動測試 | UNVERIFIED |
 | PG-REQ-256 | `tests/tale_tests.gd` REQ-256 | 鏡頭跟隨主將時，手指點的位置與地面位置一致（誤差少於 0.25 格） | 自動測試 | UNVERIFIED |
+| PG-REQ-257 | `tests/tale_tests.gd` REQ-257 | 將星傳戰場內可得銀兩並購買六件裝備：只可在主城附近或重整時購買，最多三件，每件兩級；隨存檔保留 | 自動測試 | UNVERIFIED |
+| PG-REQ-258 | `tests/tale_tests.gd` REQ-258 | 裝備第二級帶來獨有效果（第三擊震開敵人、重傷護體等） | 自動測試 | UNVERIFIED |
+| PG-REQ-259 | `tests/tale_tests.gd` REQ-259、`tests/web/tale.test.mjs` | 軍械頁以觸控開關及購買，打開時戰局暫停；各種螢幕比例不重疊、不出界 | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

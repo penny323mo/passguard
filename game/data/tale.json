@@ -613,7 +613,7 @@
    "sky": "mist",
    "goal": {
     "type": "hold",
-    "secs": 30,
+    "secs": 25,
     "n": 3
    },
    "par": 480,
@@ -729,7 +729,14 @@
    "keep": 0.45
   }
  ],
- "camp": {
+ "gear": {"start": 130, "slots": 3, "wait": 0.5, "near": 8.0, "camp": 60, "site": 25, "kill": {"light": 2, "archer": 3, "guard": 4, "lancer": 5, "giant": 15, "catapult": 12, "general": 55}, "items": {
+    "blade": {"price": [120, 260], "gives": {"dmg": 0.16}, "every": 3, "r": 1.4, "k": 0.7},
+    "mail": {"price": [120, 260], "gives": {"hp": 0.14, "tough": 0.06}, "below": 0.35, "secs": 3.0, "again": 40.0, "cut": 0.65},
+    "boots": {"price": [120, 240], "gives": {"foot": 0.11}, "calm": 5.0, "heal": 0.03},
+    "jade": {"price": [130, 280], "gives": {"cool": 0.09, "art": 0.08}, "back": 0.5},
+    "cup": {"price": [130, 270], "gives": {"leech": 0.06}, "heal": 0.035},
+    "flag": {"price": [120, 250], "gives": {}, "near": 4.2, "less": 0.16, "heal": 0.025}}},
+  "camp": {
   "men": [
    "light",
    "archer"

@@ -9,6 +9,7 @@ var ward := 0.0; var fly := {} ## a dash: {x, d (to), t}
 var rival := -1; var lord_back := 0.0; var lord_level := 1; var lord_cool := 9.0; var felled := 0; var lord_runs := false; var turn := 0; var chase := [] ## which of his two arts comes next; bolts still to be sent after the hero
 var raged := false ## below half his strength he strikes sooner, once a life
 var dens: Array = [] ## the outlaw camps off the roads: {x, d, ids, t (seconds until others move in)}
+var silver := 0.0; var gear := {}; var blows := 0; var aegis := 0.0; var aegis_t := 0.0; var calm := 0.0 ## what he carries: {name: rank}; the clocks of its second-rank powers
 var wave_t := 0.0; var waves := 0; var hush := false ## held still while they talk
 
 static func conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/tale.json"))
@@ -20,7 +21,7 @@ static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy m
 	for k: String in t.wave.men: o.train[k].men = t.wave.men[k]
 	o.train.hero = {"men": 1, "age": 1}; return o
 func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1) -> void:
-	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; tale = w; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.hero; H = t.heroes[who]
+	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); tale = w; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.hero; H = t.heroes[who]
 	side[1].full = roundf(side[1].full * float(w.get("keep", 1.0))); side[1].hp = side[1].full; wave_t = float(t.wave.first)
 	if w.has("rings"): sites = (w.rings as Array).map(func(k: float) -> Dictionary: return sites[int(k)])
 	for z: Dictionary in sites:
@@ -31,7 +32,23 @@ func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1) -> void:
 	events.clear(); notes.clear()
 
 # ---------------------------------------------------------------- strengths
-func perk(k: String) -> float: return float(T.perks[k]) * perks.count(k)
+func perk(k: String) -> float: ## what talents and gear give together
+	var v := float(T.perks[k]) * perks.count(k)
+	for g: String in gear: v += float(T.gear.items[g].gives.get(k, 0.0)) * int(gear[g])
+	return v
+func rank(g: String) -> int: return int(gear.get(g, 0))
+func cost_of(g: String) -> int: return int(T.gear.items[g].price[rank(g)]) if rank(g) < 2 else 0
+func near_shop() -> bool: return not alive_me() or at_me().distance_to(keep_at(0)) < float(T.rest.reach)
+func why_not_buy(g: String) -> String:
+	if rank(g) >= 2: return "top"
+	if rank(g) == 0 and gear.size() >= int(T.gear.slots): return "full"
+	if silver < cost_of(g): return "poor"
+	return "" if near_shop() else "far"
+func buy(g: String) -> String:
+	var no := why_not_buy(g); if no != "": return no
+	var was := max_hp(0, hero_kind()); silver -= cost_of(g); gear[g] = rank(g) + 1; _write(0, ["buy", g])
+	if alive_me(): hp[me] += max_hp(0, hero_kind()) - was
+	return ""
 func hero_kind() -> int: return kind_id(H.kind)
 func max_hp(s: int, k: int) -> float:
 	if T.is_empty(): return super(s, k)
@@ -59,7 +76,7 @@ func _dens() -> void:
 			if c.ids.any(func(id: int) -> bool: return not squads[id].dead): continue
 			c.ids = []; c.t = float(C.back)
 			if alive_me() and at_me().distance_to(Vector2(c.x, c.d)) < float(C.near):
-				gain(float(C.xp)); hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(C.heal)); var id := muster(0, kind_id(C.freed)); _put(id, Vector2(c.x, c.d)); notes.append({"type": "camp", "side": 0, "x": c.x, "d": c.d})
+				gain(float(C.xp)); silver += float(T.gear.camp); hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(C.heal)); var id := muster(0, kind_id(C.freed)); _put(id, Vector2(c.x, c.d)); notes.append({"type": "camp", "side": 0, "x": c.x, "d": c.d})
 		elif c.t > 0.0: c.t -= DT
 		else:
 			for j in (C.men as Array).size(): var id := muster(1, kind_id(C.men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j - 0.5) * 1.1, c.d)); c.ids.append(id)
@@ -138,9 +155,11 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _dens(); _send_waves(); _sites_(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _tend(); _men(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _tend(); _men(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
+func _paid() -> void: ## a ring newly ours pays, once every time it is won
+	for e: Dictionary in notes: if e.type == "site" and e.side == 0 and not e.has("paid"): e.paid = true; silver += float(T.gear.site)
 func _refort() -> void: for z: Dictionary in sites: if z.own >= 0 and z.fort <= 0.0: z.fort = 0.001 # whoever takes a ring has a watchtower there without asking
 func _send_waves() -> void:
 	wave_t -= DT
@@ -170,7 +189,7 @@ func _send_waves() -> void:
 func _flies(i: int) -> bool: return i == me and not fly.is_empty()
 func _tend() -> void: ## the hero's own clock: skills, wounds, the way back
 	for i in 4: cool[i] = maxf(0.0, cool[i] - DT)
-	ward = maxf(0.0, ward - DT); gain(float(T.xp["wait"]) * DT)
+	ward = maxf(0.0, ward - DT); gain(float(T.xp["wait"]) * DT); silver += float(T.gear["wait"]) * DT; _gear()
 	if not alive_me():
 		if back <= 0.0: return
 		back -= DT; if back <= 0.0: back = 0.0; _rise(); notes.append({"type": "risen", "side": 0})
@@ -178,6 +197,17 @@ func _tend() -> void: ## the hero's own clock: skills, wounds, the way back
 	hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * DT * (float(T.rest.home) if at_me().distance_to(keep_at(0)) < float(T.rest.reach) else float(T.rest.field)))
 	if not fly.is_empty():
 		var t := minf(1.0, DT / maxf(DT, float(fly.t))); x[me] = lerpf(x[me], fly.x, t); d[me] = lerpf(d[me], fly.d, t); fly.t -= DT; if fly.t <= 0.0: fly = {}
+func _gear() -> void: ## the powers that need a clock
+	aegis = maxf(0.0, aegis - DT); aegis_t = maxf(0.0, aegis_t - DT); calm += DT
+	if not alive_me() or tick % 30 != 3: return
+	if rank("boots") > 1 and calm > float(T.gear.items.boots.calm): hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(T.gear.items.boots.heal) * 0.5)
+	if rank("flag") > 1:
+		for j in n: if alive[j] and not foe[j] and j != me and _by_flag(j): hp[j] = minf(max_hp(0, kind[j]), hp[j] + max_hp(0, kind[j]) * float(T.gear.items.flag.heal) * 0.5)
+func _by_flag(j: int) -> bool: return Vector2(x[j], d[j]).distance_to(at_me()) < float(T.gear.items.flag.near)
+func _cleave(p: Vector2) -> void: ## every third blow of a tempered blade breaks over all who stand about
+	var I: Dictionary = T.gear.items.blade; blows += 1
+	if rank("blade") < 2 or blows % int(I.every) != 0: return
+	_round(p, float(I.r), blow() * float(I.k), 0.5, 0.2); notes.append({"type": "gear", "side": 0, "id": "blade", "x": p.x, "d": p.y})
 func _lord_art(k: float) -> Dictionary: var P: Dictionary = (T.lord.arts[tale.lord] as Dictionary).duplicate(); P.warn = float(T.lord.warn); P.dmg = float(P.dmg) * float(tale.might) * (1.0 + 0.06 * (lord_level - 1)) * k; return P
 ## His second art, one of his own to each: a road of fire, a cage of frost with one way out, lightning that follows the hero.
 func _great(here: Vector2) -> void:
@@ -252,16 +282,24 @@ func _strike(i: int, q: Dictionary) -> void:
 		else:
 			events.append([Ev.SWEEP, x[i], d[i], yaw[i]])
 			for j: int in _them(): var v := Vector2(x[j] - x[i], d[j] - d[i]); if v.length() < float(H.reach) + 0.25 and absf(angle_difference(yaw[i], atan2(v.x, -v.y))) < deg_to_rad(float(H.arc) * 0.5): hurt(j, blow(), x[i], d[i], Kind.GENERAL, 0.4); _sip(blow())
+		if t >= 0: _cleave(Vector2(x[t], d[t]))
 	if st_t[i] >= float(H.total): _state(i, St.IDLE)
-func _sip(v: float) -> void: if "leech" in perks and alive_me(): hp[me] = minf(max_hp(0, kind[me]), hp[me] + v * perk("leech"))
+func _sip(v: float) -> void: if perk("leech") > 0.0 and alive_me(): hp[me] = minf(max_hp(0, kind[me]), hp[me] + v * perk("leech"))
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
-	if i == me: dmg *= (1.0 - minf(0.4, perk("tough"))) * (1.0 - float(H.skills[2].get("cut", 0.0)) if ward > 0.0 else 1.0); push = 0.0
+	if i == me:
+		dmg *= (1.0 - minf(0.4, perk("tough"))) * (1.0 - float(H.skills[2].get("cut", 0.0)) if ward > 0.0 else 1.0) * (1.0 - float(T.gear.items.mail.cut) if aegis > 0.0 else 1.0); push = 0.0; calm = 0.0
+	elif gear.has("flag") and not foe[i] and alive_me() and _by_flag(i): dmg *= 1.0 - float(T.gear.items.flag.less) * rank("flag")
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
 	if i == me and st[i] == St.HIT: _state(i, St.IDLE)
+	if i == me and alive[i] and rank("mail") > 1 and aegis_t <= 0.0 and hp[i] < max_hp(0, kind[i]) * float(T.gear.items.mail.below): aegis = float(T.gear.items.mail.secs); aegis_t = float(T.gear.items.mail.again); notes.append({"type": "gear", "side": 0, "id": "mail", "x": x[i], "d": d[i]})
 	if not was or alive[i]: return
 	if i == me: fallen += 1; back = float(T.back[0]) + float(T.back[1]) * level; me = -1; notes.append({"type": "down", "side": 0})
 	elif foe[i]:
 		if alive_me() and Vector2(x[i], d[i]).distance_to(at_me()) < float(T.xp.near): gain(float(T.xp.kill.get(kind_name(kind[i]), 9)))
+		if alive_me() and Vector2(x[i], d[i]).distance_to(at_me()) < float(T.gear.near):
+			silver += float(T.gear.kill.get(kind_name(kind[i]), 4))
+			if rank("cup") > 1: hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(T.gear.items.cup.heal))
+			if rank("jade") > 1: for q in 4: cool[q] = maxf(0.0, cool[q] - float(T.gear.items.jade.back))
 		if i == rival:
 			felled += 1; rival = -1; lord_back = float(T.lord.back); lord_cool = 6.0
 			if goal.type == "duel" and felled >= int(goal.n): _end(0, "duel")
@@ -269,7 +307,7 @@ func advice() -> String: return "fallen" if fallen > 2 else "tale"
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= 1)
-func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves])
+func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear])
 
 # ---------------------------------------------------------------- the way through the story, and the save
 static func won(b: Dictionary, id: String) -> bool: return b.get("tales", {}).has(id)
