@@ -30,6 +30,9 @@ func grant(s: int, l: Array) -> void: ## given once, before the first step
 	for i in n: if alive[i] and int(foe[i]) == s: hp[i] = max_hp(s, kind[i])
 	events.clear(); notes.clear()
 func toll(s: int) -> Array: return R.ages[mini(side[s].age, R.ages.size()) - 1].cost.map(func(v: float) -> float: return roundf(v * (1.0 - gift(s, "tax")))) ## the price of the next age
+## A merchant's wagon that crosses the middle of the valley now and then (PG-REQ-218). Whoever stands by it alone takes it, and it drives to his keep;
+## on the way it can be taken back. {x, d, own (-1 nobody), take (-1 to 1), yaw, from (-1 or 1: the side it came in by), halt}. Empty when there is none. Not in the ford: the river lies across its road.
+var cart := {}; var cart_t := 0.0; var carts := 0
 var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a river {half, fords: [x...], wide} lies across the middle and is crossed only where it is shallow
 func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_ := 1) -> void:
 	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {})
@@ -45,7 +48,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
-	brain = RealmBrain.new(1, foe_, level_); events.clear(); notes.clear()
+	cart_t = float(R.caravan.first); brain = RealmBrain.new(1, foe_, level_); events.clear(); notes.clear()
 
 ## Gold for the war chest of the other modes: the harder the foe the more, and more again the first time. A lost war that was truly fought still pays a little.
 static func prize(conf: Dictionary, who_: String, won: bool, first: bool, secs: float, level_ := 1) -> int:
@@ -260,7 +263,7 @@ func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _sides_(); _sites_(); _forts(); _arts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _forts(); _arts(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)
@@ -315,6 +318,31 @@ func _sites_() -> void:
 		hold[s] = hold[s] + DT if h == sites.size() and clock() >= float(R.site.from) else 0.0 # early on the ground only pays; it wins a war that has gone on too long
 		if hold[s] >= float(R.site.win): _end(s, "sites")
 
+func _caravan() -> void:
+	if not river.is_empty(): return
+	var C: Dictionary = R.caravan
+	if cart.is_empty():
+		var was := cart_t; cart_t -= DT
+		if was > float(C.warn) and cart_t <= float(C.warn): notes.append({"type": "cart_soon", "side": -1})
+		if cart_t > 0.0: return
+		var from := 1.0 if carts % 2 == 0 else -1.0; carts += 1; cart = {"x": from * (HALF + 0.9), "d": float(C.d), "own": -1, "take": 0.0, "yaw": -from * PI * 0.5, "from": from, "halt": false, "gone": 0.0}; return
+	var here := [0, 0]; var p := Vector2(cart.x, cart.d)
+	for i in n: if alive[i] and kind[i] != Kind.PEASANT and Vector2(x[i], d[i]).distance_to(p) < float(C.reach): here[foe[i]] += 1
+	cart.halt = here[0] + here[1] > 0 if cart.own < 0 else here[1 - int(cart.own)] > 0 # a merchant stops for anyone, a prize only for the enemy
+	if (here[0] > 0) != (here[1] > 0):
+		var s := 0 if here[0] > 0 else 1; var way := 1.0 if s == 0 else -1.0
+		cart.take = clampf(cart.take + DT / float(C.take) * way, -1.0, 1.0)
+		if cart.own != s and cart.take * way >= 0.999: cart.own = s; cart.halt = false; notes.append({"type": "cart", "side": s}); events.append([Ev.SPOIL, cart.x, cart.d, 1])
+	elif here[0] == 0: cart.take = move_toward(cart.take, 0.0 if cart.own < 0 else (1.0 if cart.own == 0 else -1.0), DT * 0.3)
+	if cart.halt: return
+	var to := Vector2(-cart.from * (HALF + 1.2), C.d) if cart.own < 0 else keep_at(cart.own) + Vector2(0, 1.7 if cart.own == 0 else -1.7)
+	var v := to - p; var l := v.length(); var turn := atan2(v.x, v.y)
+	if l < 0.1:
+		if cart.own >= 0:
+			for i in 3: side[cart.own].stock[i] += float(C.load[i])
+			notes.append({"type": "cart_home", "side": cart.own, "x": cart.x, "d": cart.d})
+		cart = {}; cart_t = float(C.every); return
+	cart.yaw = lerp_angle(cart.yaw, turn, minf(1.0, DT * 1.6)); v = v / l * minf(l, float(C.pace if cart.own < 0 else C.home) * DT * clampf(cos(angle_difference(cart.yaw, turn)), 0.25, 1.0)); cart.x += v.x; cart.d += v.y; cart.gone += v.length()
 func _men() -> void:
 	for q: Dictionary in squads:
 		if q.dead: continue
@@ -487,7 +515,7 @@ func _ends() -> void:
 		var g := [0, 0]; for z: Dictionary in sites: if z.own >= 0: g[z.own] += 1
 		_end((0 if g[0] > g[1] else 1) if g[0] != g[1] else (0 if side[0].hp > side[1].hp else 1), "time")
 
-func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out])
+func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out, cart, cart_t])
 # ---------------------------------------------------------------- snapshot
 func freeze() -> String:
 	var v := Battle._vars(self, ["cfg", "K", "R", "events", "notes", "beats", "walls", "brain"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "sum": JSON.stringify(R).md5_text(), "sim": v, "brain": Battle._vars(brain, [])}).compress(FileAccess.COMPRESSION_DEFLATE))

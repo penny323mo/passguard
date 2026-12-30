@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -131,6 +131,16 @@ func _match() -> void: ## a whole war between two computers, then the same again
 			if half == "": continue
 			var a := Realm.thaw(half, conf); var b := Realm.thaw(half, conf); for i in 1800: a.step(); b.step(); a.events.clear(); b.events.clear()
 			ok("REQ-177-kept-and-opened-again", a.tick == 10800 and a.state_hash() == b.state_hash())
+func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
+	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - Realm.LONG * 0.5) < 0.01)
+	run(r, 60.0); ok("REQ-218-it-leaves-if-nobody-cares", r.cart.is_empty() and r.cart_t > 0.0)
+	r.cart_t = 0.01; run(r, 12.0); var q := r.muster(0, Sim.Kind.LIGHT); var put := func(id: int, x_: float, d_: float) -> void: for i: int in r.squads[id].m: r.x[i] = x_ + 0.1 * (i % 3); r.d[i] = d_; r.squads[id].gx = x_; r.squads[id].gd = d_
+	put.call(q, r.cart.x, r.cart.d); var was: float = r.cart.x; run(r, 1.0); ok("REQ-218-it-stops-for-soldiers", absf(r.cart.x - was) < 0.02 and r.cart.take > 0.2)
+	run(r, 2.6); ok("REQ-218-three-seconds-and-it-is-ours", r.cart.own == 0)
+	put.call(q, 4.5, 4.0); run(r, 3.0); var e := r.muster(1, Sim.Kind.LIGHT); put.call(e, r.cart.x, r.cart.d); run(r, 6.5); ok("REQ-218-it-can-be-taken-back", not r.cart.is_empty() and r.cart.own == 1, str(r.cart))
+	put.call(e, 4.5, 18.0); var had: Array = r.side[1].stock.duplicate(); run(r, 40.0); ok("REQ-218-it-pays-at-the-keep", r.cart.is_empty() and r.side[1].stock[0] >= had[0] + 90.0 and r.side[1].stock[2] >= had[2] + 90.0, "%s %s" % [had, r.side[1].stock])
+	r = Realm.new(conf, 1, "boom", "ford"); r.brain.next = 1e9; run(r, 140.0); ok("REQ-218-no-wagon-through-the-river", r.cart.is_empty())
+	r = mk(); r.cart_t = 0.01; run(r, 5.0); var c := Realm.thaw(r.freeze(), conf); run(r, 8.0); run(c, 8.0); ok("REQ-218-a-saved-war-keeps-its-wagon", c.state_hash() == r.state_hash() and not c.cart.is_empty())
 func _lord() -> void: ## the commander (PG-REQ-213)
 	var r := mk(); clear(r); r.step(); r.side[0].stock = [900.0, 900.0, 900.0]; ok("REQ-213-only-from-the-second-age", r.train(0, "general") == "age"); r.side[0].age = 2
 	ok("REQ-213-only-one", r.train(0, "general") == "" and r.train(0, "general") == "one"); run(r, 19.0); var l := r.chief(0); ok("REQ-213-he-comes", l >= 0 and r.chief(1) < 0 and r.train(0, "general") == "one")

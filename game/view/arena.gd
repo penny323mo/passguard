@@ -111,6 +111,11 @@ func _note(e: Dictionary) -> void:
 		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
 		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
+		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
+		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)
+		"cart_home":
+			hud.say(Tx.t("r_cart_home" if us else "r_cart_lost", int(r.R.caravan.load[0])), 2.8, not us)
+			if us: s.play("merge"); for i in 3: hud.gains.add(Vector2(e.x + (i - 1) * 1.3, e.d), i, int(r.R.caravan.load[i]))
 		"brace": if us and e.on: s.play("drum"); hud.say(Tx.t("r_brace"), 3.0)
 		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
 		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us" if us else "r_hold_foe"), 3.0, not us)
@@ -137,6 +142,27 @@ func _fort(i: int, z: Dictionary) -> void:
 	(poles[i] as Node3D).position.x = z.x + (0.0 if z.fort <= 0.0 else 0.62) # the standard stands beside it
 	var t: Node3D = forts[i]; t.position = Vector3(z.x, -1.9 * (1.0 - z.fort), -z.d - 0.62)
 	if z.fort < 1.0 and randf() < 0.10: app.fx.chips(Vector3(z.x, 0.1, -z.d - 0.3), 1, 0.5)
+## The merchant's wagon: drawn from the same model in every state, its horse stepping through twelve poses of a walk.
+var wagon: Node3D; var steps: Array[MeshInstance3D] = []; var wheels: Array[Node3D] = []; var gone := 0.0; var pool: MeshInstance3D; var canvas_: ShaderMaterial
+const CART := 0.52
+func _cart(v: float) -> void:
+	if r.cart.is_empty():
+		if wagon: wagon.visible = false; pool.visible = false
+		gone = 0.0; return
+	if not wagon:
+		wagon = Node3D.new(); add_child(wagon); wagon.scale = Vector3.ONE * CART; var g: Node = load("res://assets/env/caravan.glb").instantiate()
+		for q: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+			var c := MeshInstance3D.new(); c.mesh = q.mesh; c.transform = q.transform; c.material_override = _stuff(String(q.name).get_slice("_", 1), 2); wagon.add_child(c)
+			if String(q.name).begins_with("step"): steps.append(c); c.visible = false
+			elif String(q.name).begins_with("wheel"): wheels.append(c)
+			elif String(q.name).begins_with("roof"): canvas_ = c.material_override.duplicate(); c.material_override = canvas_
+		g.free(); pool = app.machines.mark(4, Color.WHITE); pool.reparent(self); pool.scale = Vector3.ONE * float(r.R.caravan.reach)
+	var z: Dictionary = r.cart; wagon.visible = true; pool.visible = true; wagon.position = Vector3(z.x, 0.0, -z.d); wagon.rotation.y = PI - float(z.yaw); pool.position = Vector3(z.x, 0.034, -z.d)
+	var ran := float(z.gone) - gone; gone = z.gone; for w: Node3D in wheels: w.rotate_x(ran / (CART * 0.48))
+	for i in steps.size(): steps[i].visible = i == int(float(z.gone) / (CART * 1.35) * steps.size()) % steps.size()
+	if ran > 0.0 and randf() < v * 5.0: app.fx.dust(wagon.position + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), 1, 0.7)
+	canvas_.set_shader_parameter("dye", DYE[z.own] if z.own >= 0 else Color(0.52, 0.44, 0.31))
+	var m: ShaderMaterial = pool.material_override; m.set_shader_parameter("col", Color(1.0, 0.80, 0.36, 0.8) if absf(z.take) < 0.02 else (Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9))); m.set_shader_parameter("k", maxf(absf(z.take), 0.12))
 var stuffs := {}
 func _stuff(k: String, s: int) -> Material:
 	var key := k + str(s) if k in ["cloth", "roof"] else k
@@ -145,6 +171,7 @@ func _stuff(k: String, s: int) -> Material:
 	match k:
 		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s] * (0.85 if s == 0 else 1.1)); m.set_shader_parameter("badge", 0.0)
 		"roof": m = app.machines.mats.stone.duplicate(); m.albedo_color = Color(0.40, 0.66, 1.25) if s == 0 else Color(0.90, 0.36, 0.30)
+		"hide": m = StandardMaterial3D.new(); m.albedo_color = Color(0.150, 0.095, 0.062); m.roughness = 0.86
 		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
 		_: m = app.machines.mats[k]
 	stuffs[key] = m; return m
@@ -183,6 +210,7 @@ func _marks(_dt: float) -> void:
 	for i in r.sites.size():
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
+	_cart(_dt)
 	for s in 2: # the ground a commander holds sway over
 		if halos.size() <= s: var h: MeshInstance3D = app.machines.mark(4, Color(0.42, 0.70, 1.0, 0.55) if s == 0 else Color(1.0, 0.34, 0.16, 0.55)); h.reparent(self); h.scale = Vector3.ONE * float(r.R.lead.r); halos.append(h)
 		var l := r.chief(s); halos[s].visible = l >= 0; if l >= 0: halos[s].position = Vector3(r.x[l], 0.032, -r.d[l])
@@ -201,6 +229,7 @@ func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if skill != "": return "r_art_" + skill
 	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_go"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
+	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0: return "r_take"
 	return "r_go"
 func _drop() -> void: held = -1; horn = false; skill = ""; index = -1; hud.pressed("")

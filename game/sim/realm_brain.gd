@@ -83,6 +83,9 @@ func _march(r: Realm, P: Dictionary) -> void:
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * 1.05: attack = true # a keep under siege is struck at with less
 	if r.hold[1 - s] > [45.0, 20.0][level] or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
 	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return
+	if not attack and not r.cart.is_empty() and r.cart.own != s and army >= 2: # a merchant is worth the walk, a stolen one even more, if there are men enough to take him
+		var c := Vector2(r.cart.x, r.cart.d); var guard := _near(r, c, 2.4, 1 - s); var late: bool = level > 0 or r.cart.own >= 0 or r.cart.x * r.cart.from < 0.0
+		if late and absf(c.x) < Realm.HALF and guard * 1.15 < mine: r.send_all(s, c); return
 	var to := Vector2.INF; var near := 99.0
 	for z: Dictionary in r.sites:
 		if z.own == s: continue

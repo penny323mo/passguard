@@ -291,7 +291,8 @@
   "market": {"r": 2.0, "beats": 3, "gap": 0.5, "heal": 0.15}
  },
  "brace": {"under": 0.5, "from": 60, "speed": 1.8, "off": 0.25},
- "trade": {"gold": 100, "get": 60, "market": 80},
+ "caravan": {"first": 110, "every": 130, "warn": 8, "d": 11.0, "pace": 0.26, "home": 0.62, "reach": 1.45, "take": 3.0, "load": [90, 90, 90]},
+  "trade": {"gold": 100, "get": 60, "market": 80},
  "site": {"siege": 240, "siege_hurt": 2.0, "siege_arrows": 0.5,
   "fort": {"wood": 90, "time": 7.0, "reach": 2.7, "arrows": 2, "dmg": 7, "period": 1.4, "hold": 0.5},
   "reach": 0.95,
