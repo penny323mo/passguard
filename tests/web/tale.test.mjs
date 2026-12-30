@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from
 const [url, out] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const prof = mkdtempSync(tmpdir() + '/pg-tale-'), W = 402, H = 874, errs = []; let fails = 0;
 const b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
 const p = await b.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+p.on('error', e => console.log('PAGE CRASHED', e.message)); b.on('disconnected', () => console.log('BROWSER GONE', new Date().toISOString())); // says which of the two it was when a run breaks off
 const ok = (id, c, note = '') => { fails += !c; console.log((c ? 'PASS ' : 'FAIL ') + id + '  ' + note); }, wait = ms => new Promise(r => setTimeout(r, ms));
 const st = () => p.evaluate(() => window.PG.state ? JSON.parse(window.PG.state) : {}), shot = t => p.screenshot({ path: `${out}/tale_${t}.png` });
 const tap = async (q, ms = 60) => { await p.touchscreen.touchStart(q[0] * W, q[1] * H); await wait(ms); await p.touchscreen.touchEnd(); await wait(120); };
@@ -20,7 +21,7 @@ try {
     const men = Object.values(s.men).filter(m => m[0] !== 'general').sort((x, y) => x[2] - y[2])[0];
     const i = s.skills.findIndex(k => k[0] === ''); if (i >= 0 && s.clock > 12) { await tap(s.skills[i].slice(1)); const n = (await st()).skills[i][0]; if (n === 'cool' && !casts++) { await wait(150); await shot('skill'); } }
     if (men && men[2] > .12 && men[2] < .84) await tap([Math.min(.95, Math.max(.05, men[1])), men[2]], 300); else await tap([s.hero[0], Math.max(.2, s.hero[1] - .22)], 500);
-    if (s.clock - last > 30) { last = s.clock; console.log(`${s.clock.toFixed(0)} s: level ${s.level} hp ${(s.hp * 100).toFixed(0)}% kills ${s.kills} sites ${s.sites} fallen ${s.fallen}`); await shot('t' + Math.round(s.clock / 30)); }
+    if (s.clock - last > 30) { last = s.clock; console.log(`${s.clock.toFixed(0)} s: level ${s.level} hp ${(s.hp * 100).toFixed(0)}% kills ${s.kills} sites ${s.sites} fallen ${s.fallen} heap ${((await p.metrics()).JSHeapUsedSize / 1048576).toFixed(0)} MB`); await shot('t' + Math.round(s.clock / 30)); }
     await wait(150);
   }
   ok('REQ-245-web-skills-by-touch', casts > 0, `cast ${casts}`); ok('REQ-246-web-talent-by-touch', talents > 0, `chosen ${talents}, level ${top}, went home ${away}`); s = await st(); ok('REQ-248-web-ended', s.screen === 'REALM_OVER', s.screen); await wait(4500); await shot('result'); s = await st(); const won = Object.keys(s.buttons).some(k => k.includes('放火的人')); ok('REQ-248-web-next-offered', won, Object.keys(s.buttons).join(' '));
