@@ -129,6 +129,15 @@ func run() -> void:
 	stay.call(3.0); ok("REQ-268-takes-time", f1.burnt == 0 and float(den.get("fire", 0.0)) > 0.2); stay.call(5.0); ok("REQ-268-burns-for-good", f1.burnt == 1 and den.has("ash"))
 	var f2 := Tale.new(c, T, "P3", 3); f2.tick = int(float(f2.goal.secs) * 60.0) + 1; steps(f2, 0.1); ok("REQ-268-dawn-ends-it", f2.out == Realm.Out.LOSE and f2.why == "late")
 	var fd := Tale.new(c, T, "H1", 5); fd.hush = false; fd.use(0, fd.at_me() + Vector2(0.3, 0.6)); ok("REQ-286-shown-where-it-ends", fd.notes[-1].type == "skill" and Vector2(fd.notes[-1].tx, fd.notes[-1].td).distance_to(Vector2(fd.fly.x, fd.fly.d)) < 0.01)
+	# REQ-287: masteries
+	ok("REQ-287-words", T.mastery.keys().all(func(k_: String) -> bool: return tx.has("t_p_x_" + k_) and tx.has("t_p_x_%s_d" % k_)) and T.mastery.size() == 9)
+	var ms := Tale.new(c, T, "H1", 5); ms.hush = false; ms.level = 3; ms.xp = 0.0; ms.gain(ms.need()); ok("REQ-287-offered-at-four", ms.level == 4 and ms.offer == ["x_lunge", "x_rally", "x_bulwark"], str(ms.offer))
+	ms.take(0); ok("REQ-287-only-his", ms.H.skills[0].has("twice") and not T.heroes.huo.skills[0].has("twice")); var m1 := ms.use(0, ms.at_me() + Vector2(0, 3)); for q in 40: ms.step()
+	var m2 := ms.use(0, ms.at_me() + Vector2(0, 3)); ok("REQ-287-lunge-twice", m1 == "" and m2 == "" and ms.cool[0] > 4.0, "%s %s %.1f" % [m1, m2, ms.cool[0]])
+	var mo := Tale.new(c, T, "H1", 5); mo.hush = false; mo.perks = ["x_lunge"]; mo._learnt(); mo.use(0, mo.at_me() + Vector2(0, 3)); steps(mo, 3.3); ok("REQ-287-unused-second-waits", mo.cool[0] > 3.0 and not mo.combo.has(0), "%.1f" % mo.cool[0])
+	var mw := Tale.new(c, T, "H1", 5); mw.hush = false; mw.level = 5; mw.perks = ["x_bulwark"]; mw._learnt(); mw.use(2, mw.at_me()); steps(mw, 4.3); var fb := foe_at(mw, Sim.Kind.GUARD, mw.at_me() + Vector2(0, 1.0)); var hb: float = mw.hp[mw.squads[fb].m[0]]; steps(mw, 0.4); ok("REQ-287-ward-bursts", mw.ward == 0.0 and mw.hp[mw.squads[fb].m[0]] < hb - 30.0, "%.0f %.0f" % [hb, mw.hp[mw.squads[fb].m[0]]])
+	var my := Tale.new(c, T, "Y1", 5); my.hush = false; my.perks = ["x_quake", "x_awe"]; my._learnt(); my.use(0, my.at_me()); var ow := my.owed.size(); var wk := Tale.wake(my.freeze(), c, T); steps(my, 1.0); ok("REQ-287-second-shock", ow == 1 and my.owed.is_empty() and float(my.H.skills[1].r) > 3.0); ok("REQ-287-saved", wk != null and wk.H.skills[0].has("echo") and wk.owed.size() == 1)
+	var mx := Tale.new(c, T, "X1", 5); mx.hush = false; mx.level = 5; mx.perks = ["x_spring"]; mx._learnt(); mx.use(2, mx.at_me() + Vector2(0, 2)); ok("REQ-287-leaves-frost", mx.spells.size() == 1 and mx.spells[0].what == "tower")
 	var looks := []
 	for f: String in ["dash", "leap", "heal", "call", "volley"]: app.fx.P.clear(); app.fx.segs.clear(); app.fx.feat(f, Vector3.ZERO, Vector3(0, 0, -3)); looks.append([app.fx.P.size(), app.fx.segs.size()]); app.fx.feat(f, Vector3.ZERO, Vector3.ZERO)
 	ok("REQ-286-feats-are-seen", looks.all(func(z: Array) -> bool: return z[0] + z[1] >= 40 and z[0] < 200) and range(5).all(func(i: int) -> bool: return looks.count(looks[i]) == 1), str(looks)); app.fx.P.clear(); app.fx.segs.clear()

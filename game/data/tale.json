@@ -49,12 +49,12 @@
   5,
   1.6
  ],
- "talents": [
-  2,
-  4,
-  6,
-  8
- ],
+ "talents": [2, 6, 9], "masters": [4, 8],
+  "mastery": {
+    "lunge": {"twice": 3.0}, "rally": {"r": 3.4, "fury": 6.0}, "bulwark": {"burst": {"r": 2.4, "dmg": 60, "push": 1.4, "stun": 0.8}},
+    "volley": {"arrows": 13, "range": 6.4}, "frost": {"r": 2.3, "beats": 7}, "spring": {"leave": {"look": "tower", "r": 1.6, "beats": 4, "gap": 0.4, "dmg": 12, "slow": 3.0, "k": 0.5, "warn": 0.15}},
+    "quake": {"echo": {"wait": 0.7, "r": 3.0, "dmg": 40, "push": 1.0, "stun": 0.6}}, "awe": {"r": 3.4, "pull": 0.55}, "charge": {"range": 5.0, "hunt": 0.3}
+  },
  "perks": {
   "hp": 0.22,
   "dmg": 0.18,

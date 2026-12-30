@@ -196,6 +196,9 @@ func feat(type: String, a: Vector3, b: Vector3) -> void:
 			var c := Color(1.0, 0.80, 0.40); lamp(a + Vector3(0, 1.4, 0), c, 7.0, 4.4, 1.2, 0.1); lay(a, 1.5, 1.8, 5.0, Color(c, 0.95), SIGN, 0.3); lay(a, 0.8, 0.8, 6.0, Color(c, 0.95), SHOCK, 0.4)
 			for i: float in [-1.0, 1.0]: var q := a + side * i + way * 0.9; stand(q, 1.3, 1.3, 5.4, Color(c, 0.95), SHAFT); stand(q, 0.7, 0.5, 5.8, Color(1.0, 0.96, 0.84, 0.8), SHAFT); billow(q, 9, 1.9, 1.2, Color(0.78, 0.67, 0.50, 0.65), 0.6)
 			for i in 34: var g := rng.randf() * TAU; add(a + way * 0.6 + Vector3(cos(g), 0.1, sin(g)) * rng.randf_range(0.4, 1.8), Vector3(0, rng.randf_range(1.0, 3.0), 0), rng.randf_range(0.8, 1.6), 0.16, 0.04, Color(1.0, 0.86, 0.50, 1.0), MOTE, 1.0)
+		"shock": # the ground gives a second time, as wide as `far`
+			var c := Color(1.0, 0.66, 0.28); lamp(a + Vector3(0, 0.8, 0), c, 5.0, 4.6, 0.5); lay(a, 0.6, 0.8, far * 2.3, Color(c, 1.0), SHOCK, 0.4); lay(a, 0.4, 0.6, far * 1.5, Color(1.0, 0.90, 0.66, 0.9), SHOCK, 0.4); lay(a, 4.0, far * 0.9, far * 1.15, Color(1, 1, 1, 0.95), CRACK); shatter(a, 10); billow(a, 14, far * 1.1, 1.3, Color(0.72, 0.60, 0.44, 0.65), 0.7)
+			for i in 26: var g := rng.randf() * TAU; add(a + Vector3(cos(g) * 0.4, 0.2, sin(g) * 0.4), Vector3(cos(g) * far, rng.randf_range(1.0, 3.4), sin(g) * far), rng.randf_range(0.4, 0.9), 0.15, 0.03, Color(1.0, 0.70, 0.30, 1.0), MOTE, 1.0, 7.0)
 		"volley": # one draw, a fan of light: it shows the whole breadth that is struck
 			var c := Color(1.0, 0.84, 0.50); lamp(a + way + Vector3(0, 0.8, 0), c, 4.6, 3.4, 0.35); add(a + way * 0.5 + Vector3(0, 0.6, 0), Vector3.ZERO, 0.22, 2.2, 0.8, Color(1.0, 0.92, 0.70, 1.0), FLARE, 1.0); lay(a, 0.35, 0.7, 2.6, Color(c, 0.8), SHOCK, 0.4)
 			for i in 9:

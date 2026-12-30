@@ -6,6 +6,7 @@ const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "fire": "
 const GEAR := ["blade", "mail", "boots", "jade", "cup", "flag"]
 var shop := false; var coin := -1.0; var more := 0.0; var more_t := 0.0 ## the armoury page; the silver last seen, and what has just come in
 var f: TaleField; var t_: Tale; var live: Live
+static func pic_of(k: String) -> String: return SKILL_PICS[k.substr(2)] if k.begins_with("x_") else PERK_PICS[k]
 func _init(a: TaleField) -> void: super(a); f = a; t_ = a.t; live = Live.new(self); add_child(live); aim.visible = false
 func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind in [Sim.Kind.GENERAL, Sim.Kind.HERO]
 func others() -> Array: return range(t_.team.size()).filter(func(j: int) -> bool: return j != t_.lead)
@@ -94,7 +95,8 @@ func _mates() -> void: ## those who fight for themselves: a tap on one, and the 
 		var m := c + Vector2(54, 52) * k; Ui.disc(self, m, 26.0 * k, Ui.GOLD); Ui.disc(self, m, 22.0 * k, Color("2a1a06")); Ui.text(self, Ui.sans, str(t_.his(j, "level")), m, int(32 * k), Ui.GOLD)
 	var g := mate(2); var z := 62.0 * k; Ui.disc(self, g, z + 5.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, g, z, Ui.GOLD if t_.close else Color(0.42, 0.40, 0.36)); Ui.disc(self, g, z * 0.90, Color("35568c") if down == "gather" else (Color("24406e") if t_.close else Color("1a2130"))); _pic("rally" if t_.close else "g_flag", Rect2(g - Vector2.ONE * z * 0.66, Vector2.ONE * z * 1.32)); Ui.text(self, Ui.serif, Tx.t("t_close" if t_.close else "t_apart"), g + Vector2(0, z + 24.0 * k), int(34 * k), Ui.GOLD if t_.close else Ui.PAPER, 10)
 func _skill(i: int) -> void:
-	var S: Dictionary = t_.H.skills[i]; var c := disc(i); var rr := rad(); var no := t_.why_not(i); var shut := no == "level"; var hot := no == ""; var on := down == "skill_%d" % i
+	var S: Dictionary = t_.H.skills[i]; if t_.combo.has(t_.cur) and i == 0: draw_arc(disc(0), rad() + 14.0 * k, -PI * 0.5, -PI * 0.5 + TAU * clampf(float(t_.combo[t_.cur]) / float(S.get("twice", 3.0)), 0.0, 1.0), 40, Color("ffb45a"), 9.0 * k) # time left for the second charge
+	var own: bool = "x_" + String(S.id) in t_.perks; var c := disc(i); var rr := rad(); var no := t_.why_not(i); var shut := no == "level"; var hot := no == ""; var on := down == "skill_%d" % i
 	Ui.disc(self, c, rr + 6.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Ui.GOLD if hot else Color(0.36, 0.32, 0.26)); Ui.disc(self, c, rr * 0.91, Color("35568c") if on else (Color("24406e") if hot else Color("1a2130"))); var s := rr * 1.42; _pic(SKILL_PICS[S.id], Rect2(c - Vector2.ONE * s * 0.5, Vector2.ONE * s), Color(1, 1, 1, 1.0) if hot else Color(0.55, 0.58, 0.66, 0.35 if shut else 0.8))
 	var cd := t_.wait_of(S); var left: float = t_.cool[i]
 	if left > 0.0:
@@ -103,6 +105,7 @@ func _skill(i: int) -> void:
 		Ui.text(self, Ui.sans, str(ceili(left)), c, int(68 * k), Ui.PAPER, 14)
 	if shut: Ui.text(self, Ui.sans, Tx.t("t_at", int(S.at)), c, int(40 * k), Ui.PAPER, 12)
 	Ui.text(self, Ui.serif, Tx.t("t_" + S.id), c + Vector2(0, rr + 34.0 * k), int(42 * k), Ui.GOLD if hot else Ui.MUTED, 10)
+	if own: var o := c + Vector2(0, -rr - 2.0 * k); var z := 19.0 * k; for g: Array in [[z + 6.0 * k, Color("2a1c08")], [z, Ui.GOLD]]: draw_colored_polygon(PackedVector2Array([o + Vector2(0, -g[0]), o + Vector2(g[0], 0), o + Vector2(0, g[0]), o + Vector2(-g[0], 0)]), g[1]) # a mastered skill wears a gold stud
 func _ripe() -> bool: return GEAR.any(func(g: String) -> bool: return t_.why_not_buy(g) == "") ## something can be bought here and now
 func _purse() -> void: ## his silver and what he carries; it shines when there is something to be bought
 	var q := purse(); var hot := _ripe(); var s := 74.0 * k; Ui.frame(self, "fr_plain", q, Color(0.7, 0.7, 0.75) if down == "purse" else Color.WHITE, 30.0)
@@ -132,9 +135,9 @@ func _armoury() -> void: ## six things to carry, three at most, each forged twic
 		else: _pic("res_gold", Rect2(Vector2(q.get_center().x - 86.0 * s, foot_ - 32.0 * s), Vector2(64, 64) * s)); Ui.text(self, Ui.sans, str(t_.cost_of(id)), Vector2(q.get_center().x + 36.0 * s, foot_), int(52 * s), Color("8fe07a") if no == "" else (Ui.PAPER if no == "far" else Color("e07a62")))
 	var b := shut_at(); Ui.frame(self, "fr_main", b, Color(0.72, 0.72, 0.72) if down == "shut" else Color.WHITE, 40.0); Ui.text(self, Ui.serif, Tx.t("t_g_shut"), b.get_center(), int(52 * s), Ui.PAPER)
 func _talents() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := _big(); Ui.text(self, Ui.serif, Tx.t("t_choose", t_.level), Vector2(_mid_x(), perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := _big(); Ui.text(self, Ui.serif, Tx.t("t_master") if String(t_.offer[0]).begins_with("x_") else Tx.t("t_choose", t_.level), Vector2(_mid_x(), perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
 	for i in t_.offer.size():
-		var q := perk(i); var id: String = t_.offer[i]; var c := q.position + Vector2(130, 115) * s; Ui.frame(self, "fr_plain", q, Color(0.72, 0.72, 0.76) if down == "perk_%d" % i else (Color(0.5, 0.5, 0.54) if settle < CALM else Color.WHITE), 40.0); Ui.disc(self, c, 86.0 * s, Ui.GOLD); Ui.disc(self, c, 79.0 * s, Color("1b2740")); _pic(PERK_PICS[id], Rect2(c - Vector2(58, 58) * s, Vector2(116, 116) * s))
+		var q := perk(i); var id: String = t_.offer[i]; var c := q.position + Vector2(130, 115) * s; Ui.frame(self, "fr_plain", q, Color(0.72, 0.72, 0.76) if down == "perk_%d" % i else (Color(0.5, 0.5, 0.54) if settle < CALM else Color.WHITE), 40.0); Ui.disc(self, c, 86.0 * s, Ui.GOLD); Ui.disc(self, c, 79.0 * s, Color("1b2740")); _pic(pic_of(id), Rect2(c - Vector2(58, 58) * s, Vector2(116, 116) * s))
 		draw_string(Ui.serif, q.position + Vector2(250, 100) * s, Tx.t("t_p_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * s), Ui.GOLD); draw_string(Ui.sans, q.position + Vector2(250, 172) * s, Tx.t("t_p_%s_d" % id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(42 * s), Ui.PAPER)
 class Live extends Control: ## what moves with the men: the bars over the two commanders, the line of a skill, and the talk before a chapter
 	var h: TaleHud

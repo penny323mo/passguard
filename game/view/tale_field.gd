@@ -144,6 +144,7 @@ func _note(e: Dictionary) -> void:
 	match e.type:
 		"level": s.play("enchant", -2.0, 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 3.0, 0.6); fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.35), 3.0, 3.0, 0.8); fx.stand(o, 0.8, 1.0, 3.2, Color(1.0, 0.82, 0.40, 0.8), Fx.SHAFT); hud.say(Tx.t("t_level", int(e.level)), 1.6)
 		"skill": _show_skill(e)
+		"shock": app.sfx.play("slam", 1.0, 0.8); app.fx.feat("shock", Vector3(e.x, 0.0, -e.d), Vector3(e.x + e.r, 0.0, -e.d)); jolt = maxf(jolt, 0.8)
 		"down" when not e.led: s.play("deny"); hud.say(Tx.t("t_mate_down", Tx.t("lead_" + e.who)), 1.8, true)
 		"risen" when not e.led: pass
 		"lead": _drop(); s.play("pick"); Platform.vibrate(15); hud.say(Tx.t("t_led", Tx.t("lead_" + e.who)), 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 2.4, 0.45)
