@@ -59,7 +59,7 @@ const PG = window.PG = (() => {
       if (await c.match(base + f.path)) { done += f.size; onProgress(done / total); continue; }
       const from = done; let had = null; try { had = await reuse(f, old, (n, got) => { done += n; log.download_bytes += got; onProgress(done / total); }); if (had && hex(await crypto.subtle.digest('SHA-256', had)) !== f.sha256) had = null; } catch (e) { had = null; plain = plain || e.message === 'no ranges'; console.warn('fetching whole', f.path, e.message); }
       if (had) { await c.put(base + f.path, new Response(had, { headers: { 'Content-Type': TYPE[f.path.split('.').pop()] || 'application/octet-stream' } })); done = from + f.size; continue; }
-      done = from; if (f.size > PIECE && !plain) {
+      done = from; if (f.size > PIECE && !plain && !f.path.endsWith('.wasm')) { // the host packs the engine to a quarter when it is asked for whole
         const b = await pieces(f, c, (n, got) => { done += n; log.download_bytes += got; onProgress(done / total); });
         if (b) { const good = hex(await crypto.subtle.digest('SHA-256', b)) === f.sha256; if (!good) { await sweep(c); throw Error('檔案不完整 ' + f.path); } await c.put(base + f.path, new Response(b, { headers: { 'Content-Type': TYPE[f.path.split('.').pop()] || 'application/octet-stream' } })); await sweep(c); done = from + f.size; continue; }
         done = from;
