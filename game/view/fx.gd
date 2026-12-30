@@ -167,6 +167,9 @@ func splinters(p: Vector3, dir: Vector3, n: int) -> void:
 	if segs.size() > 220: return
 	p += (cam.global_position - p).normalized() * 0.5
 	for i in n: var v := (dir * rng.randf_range(0.3, 1.0) + Vector3(rng.randfn(0, 0.55), rng.randf_range(0.1, 1.0), rng.randfn(0, 0.55))).normalized(); var far := pow(rng.randf(), 2.0) * 0.42 + 0.10; seg(p + v * far * 0.45, p + v * far, 0.055, Color(1.0, rng.randf_range(0.55, 0.85), 0.30, 1.0), rng.randf_range(0.08, 0.20))
+func wade(p: Vector3, big: bool) -> void: ## one step through water
+	var s := 1.5 if big else 1.0; var w := Color(0.80, 0.90, 0.93, 0.8); lay(p, 1.2, 0.30 * s, 1.35 * s, Color(w, 0.56), SHOCK); lay(p, 0.5, 0.35 * s, 0.7 * s, Color(w, 0.40), SMOKE)
+	for i in 5 if big else 2: var a := rng.randf() * TAU; add(p + Vector3(0, 0.05, 0), Vector3(cos(a) * rng.randf_range(0.2, 0.7) * s, rng.randf_range(0.7, 1.5) * s, sin(a) * 0.4), rng.randf_range(0.3, 0.5), 0.11 * s, 0.05, w, MOTE, 0.3, 6.0)
 func ring(p: Vector3, c: Color, s1: float, life := 0.4) -> void: add(p + Vector3(0, 0.05, 0), Vector3.ZERO, life, 0.3, s1 * 1.15, c, SHOCK, 0.2, 0.0, true)
 func chips(p: Vector3, n: int, s := 1.0) -> void: # splinters of a wooden gate, thrown at the attacker
 	for i in n: add(p + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.1, 0.7), 0.05), Vector3(rng.randfn(0, 0.9), rng.randf_range(1.0, 2.8), -rng.randf_range(0.4, 1.8)) * s, rng.randf_range(0.4, 0.8), 0.09 * s, 0.05, Color(0.42, 0.27, 0.15, 1.0), 0.0, 0.0, 7.0)

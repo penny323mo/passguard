@@ -100,7 +100,7 @@ func _process(dt: float) -> void:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
 	beat -= dt
-	if beat <= 0.0: beat = 0.2; _noise()
+	if beat <= 0.0: beat = 0.2; _noise(); _wade()
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if app.opt.shake and held < 0 else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
 	if at == At.PLAY:
 		snap += dt; if snap > 8.0: keep()
@@ -129,6 +129,16 @@ func _pace(dt: float) -> void: ## once a second the usual frame decides whether 
 	if span < 1.0: return
 	ages.sort(); var mid := ages[ages.size() / 2]; app._adapt(1000.0 / maxf(1.0, mid) if ages.size() > 5 else 60.0, absf(mid - 33.3) < 0.9 and ages[int(ages.size() * 0.95)] < 37.0); ages.clear(); span = 0.0
 var walk := 0.0
+func wet(p: Vector2) -> bool: ## whether one who stands there stands in water
+	if r.lie: return r.lie.river and r.lie.at(p.x, p.y) < -0.22
+	return not r.river.is_empty() and absf(p.y - r.LONG * 0.5) < float(r.river.half) * 0.9
+func _wade() -> void: ## whoever goes through water parts it: a widening ring, a little spray; a horse throws up more
+	var many := 0; var from := randi() % maxi(1, r.n)
+	for k in r.n:
+		var i := (from + k) % r.n; if not r.alive[i] or r.st[i] != Sim.St.MOVE or not wet(Vector2(r.x[i], r.d[i])): continue
+		many += 1; if many > 7: break
+		var big := r.kind[i] in [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL, Sim.Kind.HERO]; app.fx.wade(Vector3(r.x[i], 0.0, -r.d[i]), big)
+	if many > 0 and randf() < 0.10 + 0.05 * many: app.sfx.play("splash", -19.0 + many, randf_range(1.15, 1.6))
 func _noise() -> void:
 	var men := 0; walk = 0.0
 	if at == At.PLAY: for i in r.n: if r.alive[i]: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)

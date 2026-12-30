@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
 // High grass that men lie in wait in: real blades standing over the painted ones, bending in the wind.
 #include "res://shaders/land.gdshaderinc"
-uniform vec3 root : source_color = vec3(0.20, 0.23, 0.08); uniform vec3 tip : source_color = vec3(0.60, 0.56, 0.27);
+uniform vec3 root : source_color = vec3(0.21, 0.25, 0.13); uniform vec3 tip : source_color = vec3(0.50, 0.53, 0.33);
 uniform vec4 burst = vec4(0.0); // where men have just broken out of it (x, z), how hard it still sways, and for how long it has
 varying float up; varying float odd; varying vec3 sky;
 void vertex() {
@@ -11,4 +11,4 @@ void vertex() {
 	VERTEX += (inverse(mat3(MODEL_MATRIX)) * vec3(0.09, 0.0, 0.03)) * gust * up * up;
 	vec2 off = o.xz - burst.xy; float l = length(off); float push = burst.z * smoothstep(2.0, 0.3, l) * (0.55 + 0.45 * cos(burst.w * 13.0 - l * 2.0)); VERTEX += (inverse(mat3(MODEL_MATRIX)) * vec3(off.x / (l + 0.05) * 0.42, -0.16, off.y / (l + 0.05) * 0.42)) * push * up; sky = normalize(mat3(VIEW_MATRIX) * vec3(0.25, 1.0, 0.25));
 }
-void fragment() { ALBEDO = mix(root, tip, smoothstep(0.05, 0.95, up)) * mix(0.75, 1.2, odd); ROUGHNESS = 1.0; NORMAL = normalize(sky); }
+void fragment() { vec3 c = mix(root, tip, smoothstep(0.05, 0.95, up)) * mix(0.72, 1.12, odd); ALBEDO = mix(c, c * vec3(1.16, 1.0, 0.84), step(0.72, fract(odd * 7.3)) * up); /* a dry blade here and there */ ROUGHNESS = 1.0; NORMAL = normalize(sky); }
