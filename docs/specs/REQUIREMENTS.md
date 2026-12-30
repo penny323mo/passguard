@@ -170,6 +170,7 @@
 | PG-REQ-216 | `tests/arena_tests.gd` REQ-216；`tools/pipeline/weight.py` 的量度 | 戰鬥音效重造：兵器聲不再只有尖聲，重擊有中低音，並有場地回響（重擊類為立體聲）；聽感響度不變；重擊時音樂讓位，一秒內回復 | 自動測試及聲音量度；未有人聽過 | UNVERIFIED |
 | PG-REQ-217 | `tests/app_tests.gd` REQ-217；Mac 截圖 | 爆炸及塵土重新以流體模擬並按溫度上色；冰、雷、奧術、恐懼、落石命中時地面有煙塵或衝擊反應；大量同時命中時特效數量不超上限 | 自動測試及截圖目視；手機流暢度未知 | UNVERIFIED |
 | PG-REQ-218 | `tests/realm_tests.gd` REQ-218；`tests/web/realm_whole.mjs` | 爭霸商隊（DEC-025 範圍內擴展）：約兩分鐘一次有貨車橫過戰場中線；單方部隊圍住三秒即得，貨車自動駛返該方主城，途中可被奪回，入城得糧木金各 90；電腦對手按同一規則爭奪；渡口地圖因河流阻路而沒有商隊 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
+| PG-REQ-219 | `tools/pipeline/orchestra.py`；頻譜、強弱及接駁位量度 | 四首配樂重造：弦樂及圓號由獨奏改為多人合奏，每首有由細到大的起伏，回響加長，補回低音並加低音泛音供細喇叭播放；循環接駁位沒有爆音；曲調不變 | 聲音量度；未有人聽過 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

@@ -52,13 +52,26 @@ class Ins:
 class Track:
     def __init__(s,sec): s.n=int(sec*SR); s.dry=np.zeros((s.n*2+SR*12,2)); s.send=np.zeros_like(s.dry)
     def put(s,x,t,v=1.,pan=0.,far=.35): a=int(max(0,t+rng.normal()*.004)*SR); x=x*v*np.array([np.cos((pan+1)*np.pi/4),np.sin((pan+1)*np.pi/4)])*1.41; s.dry[a:a+len(x)]+=x; s.send[a:a+len(x)]+=x*far
-    def out(s,name,peak,drive=1.6):
-        F=lambda q:np.fft.rfft(q,s.n,axis=0); w=lambda b:sum(np.pad(b[i*s.n:(i+1)*s.n],((0,max(0,s.n-len(b[i*s.n:(i+1)*s.n]))),(0,0))) for i in range(3)); ir=hall(2.3,8); y=w(s.dry)+np.fft.irfft(F(w(s.send))*F(ir[:s.n]),s.n,axis=0); y=tilt(band(y,32,17000),-4,8) # tails wrap round: no seam
-        e=np.sqrt(np.convolve((y**2).mean(1),np.ones(4410)/4410,'same')); y=y/(np.maximum(e,np.percentile(e,30))[:,None]/np.percentile(e,80))**.30; y=y/np.percentile(np.abs(y),99.7); y=np.tanh(y*drive*.62)/np.tanh(drive*.62*1.5); save(name,y,peak,False,True)
+    def out(s,name,peak,shape=((0,0),(1,0))):
+        """shape: (place in the piece 0..1, dB) - how the whole orchestra grows and falls away; the last must equal the first, the piece goes round."""
+        F=lambda q:np.fft.rfft(q,s.n,axis=0); w=lambda b:sum(np.pad(b[i*s.n:(i+1)*s.n],((0,max(0,s.n-len(b[i*s.n:(i+1)*s.n]))),(0,0))) for i in range(3)) # tails wrap round: no seam
+        u=np.arange(s.n)/s.n; g=10**(np.interp(u,[a for a,_ in shape],[b for _,b in shape])/20)[:,None]; ir=hall(3.0,8); dry,send=w(s.dry)*g,w(s.send)*g
+        y=dry+1.25*np.fft.irfft(F(send)*F(ir[:s.n]),s.n,axis=0); y=tilt(band(y,34,16000),2.5,3.0)
+        low=band(y,45,150); k=np.percentile(np.abs(low),99); y=y+.30*band(np.tanh(low/k*2.2)*k,150,520) # a small speaker cannot sound the basses: their overtones let the ear hear them all the same
+        e=np.sqrt(np.convolve((y**2).mean(1),np.ones(8820)/8820,'same')); y=y/(np.maximum(e,np.percentile(e,20))[:,None]/np.percentile(e,80))**.10
+        y=y/np.percentile(np.abs(y),99.9); y=np.where(np.abs(y)>.8,np.sign(y)*(.8+.2*np.tanh((np.abs(y)-.8)/.2)),y); save(name,y,peak,False,True)
+class Many: # a section: the same line from several players, none quite together or quite in tune, spread over their seats
+    def __init__(s,ins,n=3,cents=7,late=.022): s.i,s.k,s.c,s.l=ins,n,cents,late
+    def __call__(s,n,d,hard=1.,rel=.18,at=0.):
+        o=np.zeros((int((d+rel+.2)*SR),2))
+        for q in range(s.k):
+            x=s.i(n+rng.normal()*s.c/100,d,min(1.,max(.05,hard+rng.normal()*.06)),rel,at); m=np.arange(len(x))/max(1,len(x)); x=x*(.80+.20*np.sin(np.pi*np.minimum(1,m*1.15)))[:,None] # every long note leans forward and lets go
+            p=(q-(s.k-1)/2)/max(1,s.k)*.9; a=int(abs(rng.normal())*s.l*SR) if q else 0; x=x[:len(o)-a]; o[a:a+len(x)]+=x*np.array([1-p*.5,1+p*.5])
+        return o/s.k**.62
 D3=50
 def music():
-    vln=Ins('Strings/Violin Section/susVib/*.wav'); vla=Ins('Strings/Viola Section/susvib/*.wav'); vc=Ins('Strings/Cello Section/susvib/*.wav'); cb=Ins('Strings/Solo Contrabass/SusVib/*.wav'); vcs=Ins('Strings/Cello Section/spic/*.wav'); vas=Ins('Strings/Viola Section/spic/*.wav'); vns=Ins('Strings/Violin Section/Spic/*.wav'); cbs=Ins('Strings/Solo Contrabass/Spic/*.wav'); vtr=Ins('Strings/Violin Section/Trem/*.wav')
-    hn=Ins('Brass/F Horn/sus/*.wav'); hns=Ins('Brass/F Horn/stac/*.wav'); tb=Ins('Brass/Tenor Trombone/sus/*.wav'); tbs=Ins('Brass/Tenor Trombone/stac/*.wav'); tp=Ins('Brass/Trumpet/sus/*.wav'); hp=Ins('Strings/Harp/*.wav'); fl=Ins('Woodwinds/Flute/susvib/*.wav')
+    vln=Many(Ins('Strings/Violin Section/susVib/*.wav')); vla=Many(Ins('Strings/Viola Section/susvib/*.wav')); vc=Many(Ins('Strings/Cello Section/susvib/*.wav')); cb=Ins('Strings/Solo Contrabass/SusVib/*.wav'); vcs=Ins('Strings/Cello Section/spic/*.wav'); vas=Ins('Strings/Viola Section/spic/*.wav'); vns=Ins('Strings/Violin Section/Spic/*.wav'); cbs=Ins('Strings/Solo Contrabass/Spic/*.wav'); vtr=Ins('Strings/Violin Section/Trem/*.wav')
+    hn=Many(Ins('Brass/F Horn/sus/*.wav')); hns=Ins('Brass/F Horn/stac/*.wav'); tb=Ins('Brass/Tenor Trombone/sus/*.wav'); tbs=Ins('Brass/Tenor Trombone/stac/*.wav'); tp=Ins('Brass/Trumpet/sus/*.wav'); hp=Ins('Strings/Harp/*.wav'); fl=Ins('Woodwinds/Flute/susvib/*.wav')
     P='VSCO 1 Percussion/drums/'; big=[load(p) for p in pick(P+'bass/bdrum_f*_1.wav')+pick(P+'bass/bdrum3_fff*.wav')]; tai=[load(p) for p in pick(P+'other/ethnic/giant/sticks/*_f_*.wav')+pick(P+'other/ethnic/giant/mallet/*_f*.wav')]; ten=[load(p) for p in pick(P+'tenor/tenor_lower/tenor_f*.wav')+pick(P+'tenor/tenor_higher/tenorH_f*.wav')]; crash=load(pick('Percussion/cymbal-crash1_ff_rr1.wav')[0]); swell=load(pick('Percussion/susCymb1-cresc-Median*.wav')[0]); snr=[load(p) for p in pick(P+'snare/drum3_marching/snare3_[fm]*.wav')]; gong=load(pick('VSCO 1 Percussion/varMetal/Gong/gong_hit_f.wav')[0]); tim=[load(p) for p in pick('Percussion/Timpani/Timpani[23]_Hit_v[34]*.wav')]
     one=lambda l:nz(l[rng.integers(len(l))])
     # ---- battle: D minor, 126 beats a minute, 32 bars
@@ -93,7 +106,7 @@ def music():
             if sec==3: t.put(tp(D3+12+k,L,.85),at,.44,.25,.6); t.put(hn(D3+k,L,.95),at,.55,-.35,.6); t.put(vln(D3+24+k,L,.9,.2,.02),at,.42,-.4,.5); t.put(vln(D3+12+k,L,.9,.2,.02),at,.34,-.2,.5)
         if sec==2:
             for bar in range(8): r,c=prog[bar]; [t.put(vtr(D3+12+r+q,4*b,.3+.08*bar,.3,.15),(64+bar*4)*b,.15+.025*bar,-.3,.5) for q in c]
-    t.out('music_battle',.84,1.7)
+    t.out('music_battle',.88,((0,-5),(.10,-3.5),(.24,-1),(.25,0),(.48,1),(.51,-6),(.62,-5),(.74,-.5),(.75,1),(.96,2),(.985,-2),(1,-5)))
     # ---- menu: the same tune, slow: harp and strings, a horn far off, then flute
     b=60/69; t=Track(16*4*b); chords=[(0,(0,3,7)),(-4,(0,4,7)),(3,(0,4,7)),(-2,(0,4,7)),(0,(0,3,7)),(-4,(0,4,7)),(-7,(0,3,7)),(-5,(0,4,7))]; song=[(0,7,3),(3,8,.5),(3.5,7,.5),(4,3,3),(7,5,1),(8,7,2),(10,10,2),(12,9,1.5),(13.5,7,.5),(14,5,2),(16,7,3),(19,10,1),(20,12,2.5),(22.5,10,.5),(23,8,1),(24,7,2),(26,5,1),(27,3,1),(28,4,3.5)]
     for bar in range(16):
@@ -105,11 +118,11 @@ def music():
         if bar in(7,15): s=nz(swell); t.put(cut(s,4*b,.1),at,.13,.2,.6)
     for s0,k,d in song:
         L=d*b*.98; t.put(hn(D3+k,L,.45,.3,.05),s0*b,.60,-.3,.8); t.put(fl(D3+24+k,L,.6,.25,.04),(32+s0)*b,.34,.25,.7); t.put(vln(D3+12+k,L,.6,.3,.08),(32+s0)*b,.42,-.3,.6); t.put(vc(D3+k,L,.7,.3,.08),(32+s0)*b,.40,0,.5)
-    t.out('music_menu',.80,1.2); globals().update(hn=hn,tb=tb,tp=tp,hp=hp,vc=vc,vtr=vtr,tbs=tbs,vns=vns,vcs=vcs)
+    t.out('music_menu',.84,((0,-5),(.20,-2.5),(.45,-3.5),(.52,-1),(.78,1.5),(.90,-1),(1,-5))); globals().update(hn=hn,tb=tb,tp=tp,hp=hp,vc=vc,vtr=vtr,tbs=tbs,vns=vns,vcs=vcs)
 def more():
     """Two more battle pieces: a march in six-eight for the attack, and a hunt for the enemy general."""
-    I=Ins; vcs=I('Strings/Cello Section/spic/*.wav'); vas=I('Strings/Viola Section/spic/*.wav'); vns=I('Strings/Violin Section/Spic/*.wav'); cbs=I('Strings/Solo Contrabass/Spic/*.wav'); vtr=I('Strings/Violin Section/Trem/*.wav'); vln=I('Strings/Violin Section/susVib/*.wav'); vla=I('Strings/Viola Section/susvib/*.wav'); vc=I('Strings/Cello Section/susvib/*.wav')
-    hn=I('Brass/F Horn/sus/*.wav'); hns=I('Brass/F Horn/stac/*.wav'); tb=I('Brass/Tenor Trombone/sus/*.wav'); tbs=I('Brass/Tenor Trombone/stac/*.wav'); tp=I('Brass/Trumpet/sus/*.wav')
+    I=Ins; vcs=I('Strings/Cello Section/spic/*.wav'); vas=I('Strings/Viola Section/spic/*.wav'); vns=I('Strings/Violin Section/Spic/*.wav'); cbs=I('Strings/Solo Contrabass/Spic/*.wav'); vtr=I('Strings/Violin Section/Trem/*.wav'); vln=Many(I('Strings/Violin Section/susVib/*.wav')); vla=Many(I('Strings/Viola Section/susvib/*.wav')); vc=Many(I('Strings/Cello Section/susvib/*.wav'))
+    hn=Many(I('Brass/F Horn/sus/*.wav')); hns=I('Brass/F Horn/stac/*.wav'); tb=I('Brass/Tenor Trombone/sus/*.wav'); tbs=I('Brass/Tenor Trombone/stac/*.wav'); tp=I('Brass/Trumpet/sus/*.wav')
     P='VSCO 1 Percussion/drums/'; big=[load(p) for p in pick(P+'bass/bdrum_f*_1.wav')+pick(P+'bass/bdrum3_fff*.wav')]; tai=[load(p) for p in pick(P+'other/ethnic/giant/sticks/*_f_*.wav')+pick(P+'other/ethnic/giant/mallet/*_f*.wav')]; ten=[load(p) for p in pick(P+'tenor/tenor_lower/tenor_f*.wav')+pick(P+'tenor/tenor_higher/tenorH_f*.wav')]; snr=[load(p) for p in pick(P+'snare/drum3_marching/snare3_[fm]*.wav')]; crash=load(pick('Percussion/cymbal-crash1_ff_rr1.wav')[0]); one=lambda l:nz(l[rng.integers(len(l))])
     # ---- siege: G minor, two swinging beats to the bar, 48 bars. Drums and low brass first, then horns, then everyone
     e=60/100/3; R=43; t=Track(48*6*e); prog=[(0,(0,3,7)),(0,(0,3,7)),(-2,(0,4,7)),(-2,(0,4,7)),(-4,(0,4,7)),(-4,(0,4,7)),(-5,(0,3,7)),(-5,(0,4,7))]
@@ -134,7 +147,7 @@ def more():
             at=(sec*96+s0)*e; L=d*e*.95
             t.put(hn(R+12+k,L,.9),at,.60,-.35,.6); t.put(hn(R+12+k+.06,L,.75),at+.01,.32,-.5,.6); t.put(vc(R+12+k,L,.85),at,.30,0,.4)
             if sec==2: t.put(tp(R+24+k,L,.85),at,.42,.25,.6); t.put(vln(R+24+k,L,.9,.2,.02),at,.40,-.4,.5); t.put(vln(R+36+k,L,.8,.2,.02),at,.22,-.2,.5)
-    t.out('music_siege',.84,1.7)
+    t.out('music_siege',.88,((0,-5),(.30,-2),(.335,-1),(.60,0),(.665,.5),(.95,2),(.985,-2),(1,-5)))
     # ---- the general: C minor with the flat second leaning on it, 148 beats a minute, 32 bars
     b=60/148; R=48; t=Track(128*b); prog=[0,0,1,0,0,-4,1,-1]; cry=[(0,0,1.5),(1.5,1,.5),(2,3,1),(3,1,1),(4,0,4),(8,3,1.5),(9.5,5,.5),(10,6,1),(11,5,1),(12,3,4),(16,7,1.5),(17.5,8,.5),(18,10,1),(19,8,1),(20,7,2),(22,8,2),(24,6,1.5),(25.5,5,.5),(26,3,1),(27,1,1),(28,-1,4)]
     for bar in range(32):
@@ -157,7 +170,7 @@ def more():
             at=(sec*32+s0)*b; L=d*b*.95; t.put(hn(R+k,L,.95),at,.60,-.35,.6); t.put(tb(R-12+k,L,.95),at,.36,.3,.5)
             if sec!=1: t.put(vln(R+12+k,L,.9,.2,.02),at,.40,-.4,.5)
             if sec==3: t.put(tp(R+12+k,L,.95),at,.46,.25,.6); t.put(vln(R+24+k,L,.9,.2,.02),at,.32,-.2,.5)
-    t.out('music_boss',.84,1.8)
+    t.out('music_boss',.88,((0,-4),(.22,-1),(.25,0),(.48,1),(.51,-5),(.70,-2),(.75,1),(.96,2),(.985,-1.5),(1,-4)))
 # ---------------------------------------------------------------- sounds
 def noise(s,lo,hi): return band(np.repeat(rng.normal(size=(int(s*SR),1)),2,1),lo,hi)
 def bell(n,at): t=np.arange(n)/SR; return (np.minimum(t/at,1)*np.exp(-np.maximum(t-at,0)*0))[:,None]

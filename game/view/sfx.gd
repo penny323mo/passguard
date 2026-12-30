@@ -74,7 +74,7 @@ func song(n: String) -> void:
 	if not music_on or n == "": music.stop(); leaving.stop(); return
 	var s: AudioStreamWAV = load("res://assets/audio/music_%s.wav" % n)
 	if music.stream == s and music.playing: return
-	var loud := -8.0 if n == "menu" else -11.0; level = loud
+	var loud := -6.5 if n == "menu" else -9.0; level = loud
 	if turnover: turnover.kill()
 	if music.playing: # one piece gives way to the other, with no hole between them
 		if leaving.get_parent() == null: add_child(leaving)
