@@ -4,13 +4,18 @@ const PIC := {"fight": "ic_war", "elite": "ic_elite", "chest": "ic_chest", "rest
 static func relic_pic(k: String, lead: String) -> Texture2D: var n: String = Expedition.RELICS[k][1]; return Ui.art(n if n != "lead" else "lead_" + lead)
 
 class Road extends Control: ## the way from the gate at the bottom to the warlord at the top
-	var e: Expedition; const W := 1080.0
-	func _init(x: Expedition, h: float) -> void: e = x; custom_minimum_size = Vector2(W, h); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func spot(y: int, c: int) -> Vector2: var h := custom_minimum_size.y; return Vector2(W * 0.5 + (c - 1) * 330.0 + (18.0 if y % 2 else -18.0) if y < Expedition.ROWS - 1 else W * 0.5, h - 100.0 - y * (h - 210.0) / (Expedition.ROWS - 1))
+	var e: Expedition; const W := 1080.0; const FLAT := Vector2(2130, 980); var flat := false ## on a screen turned on its side the road runs from left to right (PG-REQ-277)
+	func _init(x: Expedition, h: float, lying := false) -> void: e = x; flat = lying; custom_minimum_size = FLAT if flat else Vector2(W, h); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func spot(y: int, c: int) -> Vector2:
+		if flat: return Vector2(120.0 + y * (FLAT.x - 250.0) / (Expedition.ROWS - 1), FLAT.y * 0.5 - 10.0 + ((c - 1) * 300.0 + (18.0 if y % 2 else -18.0) if y < Expedition.ROWS - 1 else 0.0))
+		var h := custom_minimum_size.y; return Vector2(W * 0.5 + (c - 1) * 330.0 + (18.0 if y % 2 else -18.0) if y < Expedition.ROWS - 1 else W * 0.5, h - 100.0 - y * (h - 210.0) / (Expedition.ROWS - 1))
 	func _draw() -> void:
 		var all := Rect2(Vector2.ZERO, custom_minimum_size); var way: Array = e.s.path; draw_rect(all.grow(10.0), Color("120c06")); draw_rect(all.grow(7.0), Color("9a7434")); draw_rect(all.grow(3.0), Color("1c1309"))
-		var m := Ui.art("war_map"); var ms := Vector2(m.get_size()); var cut := minf(ms.x, ms.y * all.size.x / all.size.y); draw_texture_rect_region(m, all, Rect2((ms.x - cut) * 0.5, 0.0, -cut, cut * all.size.y / all.size.x), Color(0.66, 0.60, 0.58)) # the campaign country from its far side, at dusk
-		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(all.size.x, 0), Vector2(all.size.x, 420), Vector2(0, 420)]), PackedColorArray([Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.0), Color(0.10, 0.03, 0.02, 0.0)]))
+		var m := Ui.art("war_map"); var ms := Vector2(m.get_size()); var cut := minf(ms.x, ms.y * all.size.x / all.size.y);
+		if flat: draw_texture_rect_region(m, all, Rect2(0.0, ms.y * 0.36, -ms.x, ms.x * all.size.y / all.size.x), Color(0.66, 0.60, 0.58))
+		else: draw_texture_rect_region(m, all, Rect2((ms.x - cut) * 0.5, 0.0, -cut, cut * all.size.y / all.size.x), Color(0.66, 0.60, 0.58)) # the campaign country from its far side, at dusk
+		if flat: var x0 := all.size.x - 520.0; draw_polygon(PackedVector2Array([Vector2(all.size.x, 0), all.size, Vector2(x0, all.size.y), Vector2(x0, 0)]), PackedColorArray([Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.0), Color(0.10, 0.03, 0.02, 0.0)]))
+		else: draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(all.size.x, 0), Vector2(all.size.x, 420), Vector2(0, 420)]), PackedColorArray([Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.62), Color(0.10, 0.03, 0.02, 0.0), Color(0.10, 0.03, 0.02, 0.0)]))
 		for part in 3: for y in Expedition.ROWS - 1: for c in 3: for t: Variant in e.s.map[y][c].to:
 			var a := spot(y, c); var b := spot(y + 1, int(t)); var been := way.size() > y + 1 and int(way[y]) == c and int(way[y + 1]) == int(t); var lead := int(e.s.row) == y and int(e.s.col) == c; var line := PackedVector2Array(); var side := (b - a).orthogonal().normalized() * (16.0 if (y + c + int(t)) % 2 else -16.0)
 			for k in 13: var u := k / 12.0; line.append(a.lerp(b, u) + side * sin(u * TAU))
@@ -26,6 +31,7 @@ class Node_ extends Ui.Btn:
 		if on: for k in 3: Ui.disc(self, mid, r + 26.0 - k * 7.0 + beat * 8.0, Color(1.0, 0.75, 0.32, 0.13 + 0.07 * beat))
 		Ui.disc(self, mid + Vector2(0, 7), r + 5.0, Color(0, 0, 0, 0.5)); draw_texture_rect(Ui.art(PIC[n.t]), Rect2(mid - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color.WHITE if on or been else (Color(0.36, 0.35, 0.35) if past else Color(0.86, 0.84, 0.82)))
 		if been: Ui.disc(self, mid + Vector2(44, 40), 17, Color("2a1608")); Ui.diamond(self, mid + Vector2(44, 40), 11, Ui.GOLD)
+		if n.t == "boss" and e.lord() != "": Ui.text(self, Ui.sans, Tx.t("lord_way_" + e.lord()), Vector2(size.x * 0.5, 152), 32, Color("ffb79a"), 10)
 		if n["trait"] != "": Ui.text(self, Ui.sans, Tx.t("trait_" + n["trait"]), Vector2(size.x * 0.5, 138), 30, Color("ff9f7a") if not past or been else Ui.MUTED, 10)
 
 class School extends Ui.Btn:

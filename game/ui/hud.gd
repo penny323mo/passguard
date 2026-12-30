@@ -181,7 +181,7 @@ func _boss() -> void:
 	for c: int in b.boss.cells: _corners(c, Color(1.0, 0.42 + 0.4 * beat, 0.22 + 0.35 * beat))
 	var w := _span() - 270.0; var y := top_y + 140.0; var x0 := size.x * 0.5 - w * 0.5; var f: float = clampf(b.sim.hp[b.boss.i] / float(b.boss.max), 0.0, 1.0); Ui.gauge(self, Rect2(x0, y, w, 28), f, Color("c02a1c").lerp(Color("ff7a3c"), beat * 0.4 * b.boss.phase))
 	for k in 2: draw_rect(Rect2(x0 + w * (k + 1) / 3.0 - 2, y, 4, 28), Color(0, 0, 0, 0.9))
-	Ui.text(self, Ui.serif, Tx.t("boss_name_" + HardStage.city(b.id)), Vector2(size.x * 0.5, y + 62), 46, Color("ffd9a0"), 12)
+	Ui.text(self, Ui.serif, Tx.t("boss_name_" + HardStage.city(b.lord_key())), Vector2(size.x * 0.5, y + 62), 46, Color("ffd9a0"), 12)
 const FACE := {"huo": Rect2(80, 135, 250, 250), "su": Rect2(172, 30, 245, 245), "yue": Rect2(105, 180, 245, 245)} ## the face in each commander's picture
 var medal: ColorRect
 func _medal() -> void:

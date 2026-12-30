@@ -226,6 +226,9 @@
 | PG-REQ-272 | `tests/tale_tests.gd` REQ-272 | 將星傳的勝場及擊倒計入每日軍令；功勳頁設「將星」一欄，正傳、盾數及重戰各有獎賞 | 自主修正（軍令寫明任何模式均計算） | UNVERIFIED |
 | PG-REQ-273 | `tests/battle_tests.gd` REQ-273、電腦代打 | 戰役十八城佔領後各有一場「險戰」：夜間、敵軍強一成半，另加該城固定的一條規則；首勝賞金較高，地圖添赤印；不影響佔城紀錄；重播及中途接續有效 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
 | PG-REQ-274 | `tests/tale_tests.gd` REQ-274、`tests/web/tale.test.mjs` | 戰鬥中彈出的天賦及增益選擇，頭 0.7 秒不接受觸控並以暗色顯示，避免連續點地時誤選 | 2026-12-30 自動試玩發現四個天賦全被誤選 | UNVERIFIED |
+| PG-REQ-275 | `tests/battle_tests.gd` REQ-275 | 遠征新增四種奇遇：路邊鐵匠、林中伏兵、失散糧隊、廢棄烽火台，各有取捨及自製場景圖 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
+| PG-REQ-276 | `tests/battle_tests.gd` REQ-276、電腦代打 | 遠征守城路線的敵帥有三種打法：投石、號角（突襲最空一路）、鐵衛（近衛在旁即回氣）；出發時地圖已標明 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
+| PG-REQ-277 | 五個姿勢截圖 | 屏幕打橫時遠征地圖由左至右鋪滿闊度 | Owner 2026-12-30「亦都唔好浪費空間」 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

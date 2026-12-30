@@ -190,7 +190,7 @@ func _init() -> void:
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	_hard(); _works(); _ground(); _sally(); _supplies(); _raiders(); _rally_(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+	_road(); _hard(); _works(); _ground(); _sally(); _supplies(); _raiders(); _rally_(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 ## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
 func _works() -> void: # PG-REQ-141: what is built on the road
 	var K := Sim.Kind; var gone := [{"t": 170, "foes": [["light", 5, 1, 1]]}]
@@ -322,3 +322,19 @@ func _hard() -> void: # REQ-273: the harder battle of a held city
 	var body := {}; var g := HardStage.settle(w, body, "A01x", true, 3); ok("REQ-273-pays", g.hard and g.gold > HardStage.settle(w, body, "A01x", true, 1).gold and int(body.hard.A01) == 3 and w.s.held == {"A01": 2} and HardStage.settle(w, body, "A01x", false, 0).gold == 20)
 	var b := Siege.make(conf, "B01x", st.B01x, HardStage.loadout(w, "B01x")); for i in 600: b.step()
 	var t := Battle.thaw(b.freeze(), conf, st); ok("REQ-273-kept-in-the-save", t != null and t.state_hash() == b.state_hash())
+func _road() -> void: # REQ-275, 276: what is met on the road, and the three warlords
+	var at := func(ev: String) -> Expedition: var e := Expedition.start(11, "B", 1, "huo", {}); e.enter(1); e.s.fight = false; e.s.event = ev; return e
+	var e: Expedition = at.call("smith"); ok("REQ-275-nothing-to-forge", not e.can("reforge") and not e.can("melt") and e.can("leave")); e._own("grain"); var top := int(e.s.top); e.answer("melt"); ok("REQ-275-melted", e.s.relics.size() == 1 and int(e.s.drill) == 2 and int(e.s.top) == top - 4 and int(e.s.hp) <= int(e.s.top))
+	e = at.call("smith"); e._own("plate"); e.answer("reforge"); ok("REQ-275-reforged", e.s.relics.size() == 1 and e.s.choice.size() == 3)
+	e = at.call("ambush"); e.answer("break_out"); var x := Expedition.new(JSON.parse_string(JSON.stringify(e.s))); ok("REQ-275-ambush-is-a-fight", x.s.fight and x.here().t == "elite" and x.here()["trait"] in Expedition.TRAITS and not x.stage().waves.is_empty()); x.settle(true, 9, 1); ok("REQ-275-ambush-pays", x.s.choice.size() == 3)
+	e = at.call("convoy"); e.answer("escort"); ok("REQ-275-convoy", int(e.s.hp) == Expedition.HP - 3 and int(e.s.top) == Expedition.HP + 5)
+	e = at.call("beacon"); var foe := int(e.loadout().foe); e.answer("light_up"); ok("REQ-275-beacon", int(e.loadout().foe) == foe - Expedition.SPIED); e.s.fight = true; e.settle(true, 9, 1); ok("REQ-275-beacon-once", int(e.loadout().foe) == foe)
+	ok("REQ-275-words", Expedition.EVENTS.keys().all(func(k: String) -> bool: return Tx.t("event_%s_d" % k) != "event_%s_d" % k and Expedition.EVENTS[k].all(func(o: String) -> bool: return Tx.t("do_" + o) != "do_" + o)))
+	var seen := {}; for q in 24: seen[Expedition.start(q, "B", 1, "huo", {}).lord()] = true
+	ok("REQ-276-three-warlords", seen.size() == 3 and Expedition.start(3, "C", 1, "huo", {}).lord() == "" and Expedition.LORDS.all(func(k: String) -> bool: return Tx.t("node_boss_d_" + k) != "node_boss_d_" + k))
+	for k: String in ["horn", "iron"]:
+		e = Expedition.start(11, "B", 1, "huo", {}); e.s.row = 9; e.s.col = 1; var st := e.stage(); st.boss.style = k; st.boss.t = 0.5; var b := Siege.make(conf, Expedition.ID, st, e.loadout()); var got := 0; var axes := 0
+		for i in 1300:
+			b.step(); b.sim.events.clear(); for v: Dictionary in b.events: got += int(v.type == ("danger" if k == "horn" else "mend"))
+			b.events.clear()
+		ok("REQ-276-" + k, b.lord_key() == "R01_" + k and Tx.t("boss_name_R01_" + k) != "boss_name_R01_" + k and got > 0 and b.sim.stones.is_empty(), "%d" % got)

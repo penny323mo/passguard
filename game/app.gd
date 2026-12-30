@@ -51,7 +51,7 @@ func _gaze(aim: Vector3, turn: float, narrow: float) -> void:
 ## While the enemy commander is announced the eye turns to him, and comes back.
 func _watch() -> void:
 	if expected > 0.0 and at == At.BATTLE and b.sim.lord >= 0: # on a wide screen he is announced when he has walked into the picture
-		var head := cam.unproject_position(Vector3(b.sim.x[b.sim.lord], 1.9, -b.sim.d[b.sim.lord])); if head.y > get_viewport().get_visible_rect().size.y * 0.02: expected = 0.0; herald.announce(b.id); sfx.play("roar"); fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
+		var head := cam.unproject_position(Vector3(b.sim.x[b.sim.lord], 1.9, -b.sim.d[b.sim.lord])); if head.y > get_viewport().get_visible_rect().size.y * 0.02: expected = 0.0; herald.announce(b.lord_key()); sfx.play("roar"); fx.rage(Vector3(b.sim.x[b.sim.lord], 0, -b.sim.d[b.sim.lord]))
 	var k := herald.shown() if at == At.BATTLE and herald.live() and b.sim.lord >= 0 and held < 0 and hud.sel < 0 else 0.0
 	if k == heard: return
 	heard = k; _frame(); hud.modulate.a = 1.0 - k
@@ -340,7 +340,9 @@ func _step() -> void:
 			elif e.type == "say" and e.key == "boss_down": falls = 0.9; jolt = 1.0; sfx.play("slam", 2.0, 0.6)
 			elif e.type == "danger":
 				for c: int in b.boss.cells: fx.lamp(Vector3(b.sim.cell_x(c), 0.7, -b.sim.cell_d(c)), Color(1.0, 0.12, 0.04), 1.0, 5.0, Battle.WARN * 1.3, 0.55)
-				sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger"))
+				sfx.play("horn", -4.0, 1.3); hud.complain(Tx.t("boss_danger" if b.style() == "stone" else "boss_danger_horn"))
+			elif e.type == "mend":
+				fx.ring(Vector3(b.sim.x[b.boss.i], 0, -b.sim.d[b.boss.i]), Color(1.0, 0.35, 0.22, 0.9), 2.2, 0.5); sfx.play("cheer", -8.0); hud.complain(Tx.t("boss_mend"))
 			elif e.type == "spoil": sfx.play("pick", 4.0); hud.say(Tx.t("sally_how") if hud.teach and not b is Siege else Tx.t(("own_" if b is Siege else "") + "spoil_" + e.kind), 4.0 if hud.teach else 2.6)
 			elif e.type == "seized": sfx.play("deny", 3.0); hud.complain(Tx.t("spoil_lost"))
 			elif e.type == "taken": sfx.play("merge", 1.0); Platform.vibrate(25); hud.say(Tx.t(("own_" if b is Siege else "") + "taken_" + e.kind), 1.8)

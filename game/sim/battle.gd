@@ -66,6 +66,13 @@ func _waves() -> void:
 
 # ---------------------------------------------------------------- the warlord: three phases, and blows that are shown before they land
 const WARN := 2.6; const FLIGHT := 1.25
+func style() -> String: return stage.get("boss", {}).get("style", "stone")
+func lord_key() -> String: return id if style() == "stone" else id + "_" + style() ## whose name and words are shown
+func _near(b: int) -> int: return range(sim.n).filter(func(i: int) -> bool: return i != b and sim.foe[i] and sim.alive[i] and Vector2(sim.x[i] - sim.x[b], sim.d[i] - sim.d[b]).length() < 1.7).size()
+func _thin() -> int: ## the column with the fewest of the defenders
+	var w := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for i in sim.n: if not sim.foe[i] and sim.alive[i]: w[clampi(int(floor(sim.x[i] + 2.5)), 0, 4)] += sim.hp[i]
+	return w.find(w.min())
 func _boss() -> void:
 	if not stage.has("boss") or boss.get("dead", false): return
 	if boss.is_empty():
@@ -78,15 +85,25 @@ func _boss() -> void:
 	if ph > boss.phase: # wounded and furious: his guard comes running
 		boss.phase = ph; boss.next = clock() + 2.0; events.append({"type": "say", "key": "boss_rage"}); events.append({"type": "boss"})
 		for c in [-1.5, 1.5]: sim.add_wave(Sim.Kind.LIGHT, clampf(sim.x[b] + c, -1.8, 1.8), minf(sim.d[b] + 2.5, float(sim.cfg.trial.entry_depth)), 3, 1 + ph)
+	if style() == "iron": # his guard keeps him on his feet: while three of them stand by him he mends
+		if clock() < boss.next: return
+		boss.next = clock() + 5.0 - 0.6 * boss.phase
+		if _near(b) >= 3: sim.hp[b] = minf(sim.hp[b] + float(boss.max) * 0.05, float(boss.max) * (3 - boss.phase) / 3.0); events.append({"type": "mend"})
+		else: sim.add_wave(Sim.Kind.LIGHT, clampf(sim.x[b], -1.6, 1.6), minf(sim.d[b] + 1.0, float(sim.cfg.trial.entry_depth)), 3, 1)
+		return
 	if boss.cells.is_empty():
 		if clock() < boss.next: return
+		if style() == "horn": var c := _thin(); boss.cells = [c, c + 5]; boss.t = WARN; boss.thrown = false; events.append({"type": "danger"}); return
 		var l: Array = sim.mine.filter(func(q: int) -> bool: return not sim.squads[q].dead and sim.squads[q].cell >= 0); var men := func(q: int) -> int: return sim.squads[q].m.reduce(func(n: int, i: int) -> int: return n + sim.alive[i], 0) * 10 - sim.squads[q].cell
 		l.sort_custom(func(p: int, q: int) -> bool: return men.call(p) > men.call(q))
 		if l.is_empty(): boss.next = clock() + 1.0; return
 		boss.cells = l.slice(0, 1 + boss.phase).map(func(q: int) -> int: return sim.squads[q].cell); boss.t = WARN; boss.thrown = false; events.append({"type": "danger"})
 	boss.t -= DT
-	if not boss.thrown and boss.t <= FLIGHT: boss.thrown = true; for c: int in boss.cells: sim.cmd_rocks(c)
+	if not boss.thrown and boss.t <= FLIGHT: boss.thrown = true; _blow()
 	if boss.t <= -0.2: boss.cells = []; boss.next = clock() + 7.5 - 1.2 * boss.phase
+func _blow() -> void:
+	if style() == "horn": sim.add_wave(Sim.Kind.AXE, float(int(boss.cells[0]) - 2), float(sim.cfg.trial.entry_depth) * 0.62, 2, 1 + boss.phase); return
+	for c: int in boss.cells: sim.cmd_rocks(c)
 
 # ---------------------------------------------------------------- supplies lost on the road: whoever stands by them long enough, with no enemy at hand, has them (PG-REQ-166)
 var spoil := {}; var spoils := 0; var next_spoil := -1.0; var taken := 0 ## spoil: {kind, x, d, left, held, met}

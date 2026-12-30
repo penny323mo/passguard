@@ -11,7 +11,11 @@ const RELICS := {
 	"third": ["E", "card_hero"], "prism": ["E", "el_arcane"], "shatter": ["E", "el_ice"], "wildfire": ["E", "el_fire"], "gale": ["E", "el_tornado"],
 	"vanguard": ["C", "card_light"], "orders": ["C", "ic_war"], "ram": ["C", "ic_stand"], "martyr": ["C", "card_axe"], "bargain": ["C", "card_giant"], "wardrum": ["C", "card_drum"]}
 const TRAITS := ["iron", "haste", "fury", "horde", "fog"] ## what makes an elite, shown before the road is chosen
-const EVENTS := {"altar": ["blood_price", "leave"], "deserter": ["take_in", "leave"], "gambler": ["gamble", "leave"], "well": ["drink", "drill"]}
+const EVENTS := {"altar": ["blood_price", "leave"], "deserter": ["take_in", "leave"], "gambler": ["gamble", "leave"], "well": ["drink", "drill"],
+	"smith": ["reforge", "melt", "leave"], "ambush": ["break_out", "detour"], "convoy": ["escort", "leave"], "beacon": ["light_up", "strip"]} ## the second line: PG-REQ-275
+const LORDS := ["stone", "horn", "iron"] ## how the warlord at the end of the road fights (PG-REQ-276); told on the map from the first step
+func lord() -> String: return "" if s.school == "C" else LORDS[_rng([s.seed, "lord"]).randi() % LORDS.size()]
+const SPIED := 18 ## percent the next enemy is weaker once the beacon burns
 var s: Dictionary
 func _init(state: Dictionary) -> void: s = state
 static func start(seed_: int, school: String, tier: int, lead: String, lv: Dictionary, daily := "") -> Expedition:
@@ -63,7 +67,10 @@ func _own(k: String) -> void:
 	s.relics.append(k); if k == "grain": s.top = int(s.top) + 4; heal(4)
 func heal(n: int) -> void: s.hp = mini(int(s.top), int(s.hp) + n)
 func options() -> Array: return ["mend", "drill"] if s.event == "camp" else EVENTS.get(s.event, [])
-func can(o: String) -> bool: return int(s.hp) > {"blood_price": 4, "gamble": 3, "take_in": 2}.get(o, 0)
+func can(o: String) -> bool:
+	if o in ["reforge", "melt"] and s.relics.size() < 2: return false
+	return int(s.hp) > {"blood_price": 4, "gamble": 3, "take_in": 2, "detour": 2, "escort": 3}.get(o, 0)
+func _lose_last() -> void: if s.relics.pop_back() == "grain": s.top = int(s.top) - 4; s.hp = mini(int(s.hp), int(s.top))
 ## Returns what came of it: a text key.
 func answer(o: String) -> String:
 	if not o in options() or not can(o): return ""
@@ -74,18 +81,25 @@ func answer(o: String) -> String:
 		"drill": s.drill = int(s.drill) + 1
 		"blood_price": s.hp = int(s.hp) - 4; _choose(3)
 		"take_in": s.hp = int(s.hp) - 2; s.drill = int(s.drill) + 2
+		"reforge": _lose_last(); _choose(3)
+		"melt": _lose_last(); s.drill = int(s.drill) + 2
+		"break_out": var n := here(); n.t = "elite"; n["trait"] = TRAITS[_rng([s.seed, s.row, "ambush"]).randi() % 5]; s.fight = true
+		"detour": s.hp = int(s.hp) - 2
+		"escort": s.hp = int(s.hp) - 3; s.top = int(s.top) + 5
+		"light_up": s.spy = 1
+		"strip": heal(3)
 		"gamble":
 			if _rng([s.seed, s.row, "dice"]).randf() < 0.5: _choose(3); return "gamble_won"
 			s.hp = int(s.hp) - 3; return "gamble_lost"
 	return "did_" + o
 ## What the battle is fought with. relics and drill are read by Battle, Siege and arm() below.
-func loadout() -> Dictionary: return {"lead": s.lead, "lv": s.lv.duplicate(), "raid": false, "foe": 100 + 8 * int(s.row) + 24 * (int(s.tier) - 1), "relics": s.relics.duplicate(), "drill": int(s.drill), "trait": here().get("trait", "")}
+func loadout() -> Dictionary: return {"lead": s.lead, "lv": s.lv.duplicate(), "raid": false, "foe": 100 + 8 * int(s.row) + 24 * (int(s.tier) - 1) - SPIED * int(s.get("spy", 0)), "relics": s.relics.duplicate(), "drill": int(s.drill), "trait": here().get("trait", "")}
 func settle(win: bool, gate: int, kills: int) -> void:
 	s.fight = false; s.kills = int(s.kills) + kills
 	if s.school != "C": s.hp = clampi(gate, 0, int(s.top)) if win else 0
 	elif not win: s.worn = maxi(1, gate); s.hp = maxi(0, int(s.hp) - 5) # the breach stays open for the next attempt; a beaten assault costs men; the road is still open while any are left
 	if int(s.hp) <= 0: s.end = "lost"; return
-	if win: s.wins = int(s.wins) + 1; s.worn = 0
+	if win: s.wins = int(s.wins) + 1; s.worn = 0; s.spy = 0
 	if here().t == "boss":
 		if win: s.end = "won"
 		else: s.fight = true
@@ -115,7 +129,7 @@ func stage() -> Dictionary:
 	var places := ["F1", "F2", "F3", "F4", "F5", "R1", "R2", "R3", "R4", "R5"]; var ground := {}; var rg := _rng([s.seed, s.row, s.col, "ground"])
 	for z: String in ["hill", "well", "rubble"] + (["hill"] if L > 5 else []): ground[places.pop_at(rg.randi() % places.size())] = z
 	st.ground = ground
-	if boss: st.boss = {"col": 3, "hp": 2.6, "t": t - 6.0}
+	if boss: st.boss = {"col": 3, "hp": 2.6, "t": t - 6.0, "style": lord()}
 	return st
 func _assault(L: int, r: RandomNumberGenerator, boss: bool, horde: bool, scene: String) -> Dictionary:
 	var cells := ["R1", "R2", "R3", "R4", "R5", "F1", "F2", "F3", "F4", "F5"]; var start_: Array = []; var W: Array = []; var free := cells.duplicate(); var n := mini(8, 2 + L / 2 + ((2 if L > 3 else 1) if horde else 0) + (1 if boss else 0)); var put := func(late: bool) -> Array:
