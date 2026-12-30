@@ -223,7 +223,7 @@ func _arms(v: float) -> void: ## the chain and the axes in the air
 		var o := Land.on(Vector3(t.x[b], 0.0, -t.d[b])); var rr := float(t.T.heroes.cang.skills[3].r)
 		for q in 2:
 			var g := -spun * 15.0 + q * PI; for w in 3: app.fx.seg(o + Vector3(cos(g + w * 0.35), 0, -sin(g + w * 0.35)) * rr * (0.62 + 0.18 * q) + Vector3(0, 0.45 + 0.2 * q, 0), o + Vector3(cos(g + (w + 1) * 0.35), 0, -sin(g + (w + 1) * 0.35)) * rr * (0.62 + 0.18 * q) + Vector3(0, 0.45 + 0.2 * q, 0), 0.22, Color(1.0, 0.90, 0.70, 0.95 - 0.22 * w), 0.14, 4.0)
-		if randf() < v * 9.0: app.fx.lay(o, 0.30, rr * 1.5, rr * 2.2, Color(1.0, 0.80, 0.52, 0.42), Fx.WHIRL, 0.4); app.fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.72, 0.40), 3.2, 1.6, 0.25)
+		if randf() < v * 9.0: app.fx.lay(o, 0.30, rr * 1.5, rr * 2.2, Color(1.0, 0.80, 0.52, 0.24), Fx.WHIRL, 0.15); app.fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.72, 0.40), 2.6, 0.5, 0.25)
 		if randf() < v * 16.0: app.fx.dust(o + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * rr * 0.7, 1, 0.9)
 func _show_skill(e: Dictionary) -> void:
 	var fx: Fx = app.fx; var s: Sfx = app.sfx; var a := Vector3(e.x, 0.0, -e.d); var b := Vector3(e.tx, 0.0, -e.td)
