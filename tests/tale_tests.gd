@@ -102,6 +102,15 @@ func run() -> void:
 	# REQ-272: the story counts for merits and orders
 	var mb := {"tales": {"H1": 7, "H2": 1, "H3": 3, "H4": 7}, "trials": {"H1": 1}}; Merits.tale(mb, true, 12); ok("REQ-272-counted", Merits.count(mb, "won") == 1 and Merits.count(mb, "tale_won") == 1 and Merits.count(mb, "kills") == 12 and Merits.count(mb, "tales") == 4 and Merits.count(mb, "tstars") == 9 and Merits.count(mb, "trials") == 1)
 	Merits.tale(mb, false, 5); ok("REQ-272-lost-counts-kills", Merits.count(mb, "won") == 1 and Merits.count(mb, "kills") == 17 and Merits.claim(mb, "tale4") == 150 and Merits.claim(mb, "tale4") == 0 and Merits.claim(mb, "trial5") == 0)
+	# REQ-284: the road of beacons
+	var S284 := Trek.begin(T, 7); ok("REQ-284-opens-after-the-third-chapter", not Trek.can({"tales": {"Y3": 1}}) and Trek.can({"tales": {"Y4": 1}}) and Trek.war(T, S284).id == "T1")
+	ok("REQ-284-a-defeat-costs-a-flag", Trek.over(T, S284, "T1", false, 50.0) == 0 and S284.flags == 2 and S284.step == 0); ok("REQ-284-another-war-counts-for-nothing", Trek.over(T, S284, "H1", true, 9.0) == 0 and S284.step == 0)
+	for j in 6:
+		var t284 := Trek.raise(c, T, S284, 5); var id_: String = t284.war; ok("REQ-284-battle-%d" % (j + 1), id_ == "T%d" % (j + 1) and t284.boons.size() == j and tx.has("w_" + id_) and is_equal_approx(t284.hp[t284.me], t284.max_hp(0, t284.hero_kind()))); steps(t284, 2.0)
+		if j == 3: var w284 := Tale.wake(t284.freeze(), c, T); ok("REQ-284-kept-in-the-save", w284 != null and w284.boons == t284.boons and w284.state_hash() == t284.state_hash())
+		var paid := Trek.over(T, S284, id_, true, 60.0); ok("REQ-284-pays-%d" % (j + 1), paid == int(T.trek.pay[j]) + (int(T.trek.crown) if j == 5 else 0) and S284.offer.size() == (3 if j < 5 else 0)); Trek.take(S284, 0)
+	var td := Tale.new(c, T, "T1", 3); td.tick = int(float(td.tale.dawn) * 60.0) - 5; steps(td, 0.3); ok("REQ-284-day-breaks", td.out == Realm.Out.LOSE and td.why == "dawn" and td.advice() == "dawn")
+	ok("REQ-284-won", S284.end == "won" and S284.gifts.size() == 5); var b284 := Tale.new(c, T, "T1", 3); var h284 := b284.max_hp(0, b284.hero_kind()); b284.bless(["hp", "purse"]); ok("REQ-284-boons-work", b284.max_hp(0, b284.hero_kind()) > h284 * 1.2 and b284.silver == float(T.gear.start) + 110.0)
 	# REQ-266 to 269: the road home
 	var e1 := Tale.new(c, T, "P1", 3); steps(e1, 6.0); var c0 := Vector2(e1.cart.x, e1.cart.d); ok("REQ-266-nobody-near-it-waits", e1.at_me().distance_to(c0) > 3.0 or not e1.cart.halt)
 	e1.x[e1.me] = c0.x; e1.d[e1.me] = c0.y + 0.6; e1.go(e1.at_me()); steps(e1, 3.0); ok("REQ-266-walks-beside-him", Vector2(e1.cart.x, e1.cart.d).distance_to(c0) > 0.8)

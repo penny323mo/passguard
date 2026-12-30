@@ -418,8 +418,35 @@ func tales(T: Dictionary, hero: String) -> void: ## a chapter to each commander,
 	if B.get("tale_war", "") != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.wake_tale, "main", Vector2(1080, 170)))
 	split = box.get_child_count(); var road := WarRoad.new(list.filter(func(w: Dictionary) -> bool: return Tale.won(B, w.id)).size(), 4); box.add_child(road); _faces(hero, Rect2(640, -10, 460, 460), road)
 	for i in 4: var w: Dictionary = list[i]; var m := WarMark.new(w, Tale.stars(B, w.id), Tale.open(T, B, w.id), w.id == front, _tight("city_blue_keep" if w.goal.type == "keep" and Tale.won(B, w.id) else TALE_PICS[w.goal.type]), func() -> void: app.sfx.play("tap"); app.go_tale_page(w.id)); m.crown = Tale.tried(B, w.id); m.size = m.custom_minimum_size; m.position = WarRoad.AT[i] - Vector2(150, 108); road.add_child(m)
-	if front == "": box.add_child(Ui.label(Tx.t("t_all"), 48, Ui.GOLD, true))
+	if Trek.can(B): box.add_child(_tile(Tx.t("trek"), Tx.t("trek_sub"), "way_fire", app.go_trek, "plain", Vector2(1080, 170)))
+	elif front == "": box.add_child(Ui.label(Tx.t("t_all"), 48, Ui.GOLD, true))
 	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 130), 52))
+func _boons(l: Array) -> void:
+	if l.is_empty(): return
+	box.add_child(Ui.label(Tx.t("trek_ours"), 44, Ui.GOLD, true)); var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 14); box.add_child(row)
+	for k: String in l: var p := Ui.Plate.new(Vector2(200, 190), Color(Ui.GOLD, 0.5)); row.add_child(p); _pic(_boon_pic(k), Rect2(45, 10, 110, 110), p); var q := Ui.label(Tx.t("t_p_" + k), 40, Ui.PAPER, true); q.size = Vector2(200, 50); _put(q, Vector2(0, 126), p)
+static func _boon_pic(k: String) -> String: return "res_gold" if k == "purse" else TaleHud.PERK_PICS[k]
+func trek(T: Dictionary, S: Dictionary) -> void: ## the road of beacons: how it goes, what was won, the next battle
+	_new(0.0, 22); _backdrop(0.68); back = app.go_tales; _head(Tx.t("trek")); var B: Dictionary = app.save.body
+	if S.is_empty():
+		for k: String in ["trek_how_1", "trek_how_2", "reign_how_3"]: box.add_child(Ui.label(Tx.t(k), 46, Ui.PAPER))
+		if int(B.get("treks", 0)) > 0: box.add_child(Ui.label(Tx.t("trek_done", int(B.treks)), 46, Ui.GOLD, true))
+		gap(20); box.add_child(_btn(Tx.t("trek_begin"), app.trek_begin, "main", Vector2(760, 170), 68)); box.add_child(_btn(Tx.t("back"), app.go_tales, "plain", Vector2(420, 140), 56)); return
+	box.add_child(Road.new(int(S.step), T.trek.road.size())); var secs := int(S.time)
+	if S.end != "":
+		box.add_child(Ui.label(Tx.t("trek_" + S.end), 110, Color("f7dc94") if S.end == "won" else Color("e08a78"), true)); box.add_child(Ui.label(Tx.t("reign_tally", [int(S.step), secs / 60, secs % 60]), 48, Ui.PAPER)); _boons(S.gifts)
+		gap(20); box.add_child(_btn(Tx.t("reign_leave"), app.trek_close, "main", Vector2(760, 170), 64)); return
+	if not S.offer.is_empty():
+		box.add_child(Ui.label(Tx.t("trek_pick"), 56, Ui.GOLD, true)); split = box.get_child_count()
+		for i in S.offer.size(): box.add_child(_tile(Tx.t("t_p_" + S.offer[i]), Tx.t("t_p_%s_d" % S.offer[i]), _boon_pic(S.offer[i]), func() -> void: app.sfx.play("enchant"); app.trek_take(i), "plain", Vector2(1080, 230)))
+		_boons(S.gifts); return
+	var w := Trek.war(T, S); var fl := HBoxContainer.new(); fl.alignment = BoxContainer.ALIGNMENT_CENTER; fl.add_theme_constant_override("separation", 10); box.add_child(fl)
+	for i in int(T.trek.flags): var p := Control.new(); p.custom_minimum_size = Vector2(120, 130); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; fl.add_child(p); _trim("spoil_flag", Rect2(0, 0, 120, 130), p, 1.0 if i < int(S.flags) else 0.18)
+	box.add_child(Ui.label(Tx.t("reign_flags", int(S.flags)), 42, Ui.MUTED)); _boons(S.gifts); split = box.get_child_count()
+	var g := Ui.Plate.new(Vector2(1080, 400), Color(Ui.GOLD, 0.6)); box.add_child(g); _faces(w.hero, Rect2(20, 40, 320, 320), g)
+	for l: Array in [[Tx.t("trek_nth", int(S.step) + 1), 44, Ui.GOLD, 36], [Tx.t("w_" + w.id), 72, Ui.PAPER, 92], [_tale_line(w, 0), 48, Ui.GOLD, 190], ["" if not w.has("dawn") else Tx.t("trek_dawn", Tx.clock(int(w.dawn))), 42, Ui.PAPER, 254], [Tx.t("t_no_lord") if w.lord == "" else Tx.t("trek_foe", "、".join((w.get("lords", [w.lord]) as Array).map(func(k: String) -> String: return Tx.t("t_lord_" + k)))), 42, Color("f0937e"), 316]]: _put(Ui.label(l[0], l[1], l[2], true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(370, l[3]), g)
+	gap(20); var on: Tale = Tale.wake(String(B.get("tale_war", "")), app._realm_conf(), T) if B.get("tale_war", "") != "" else null; var mine: bool = on != null and on.war == w.id
+	box.add_child(_btn(Tx.t("resume_battle" if mine else "fight"), app.wake_tale if mine else app.trek_fight, "main", Vector2(760, 180), 76)); box.add_child(_btn(Tx.t("back"), app.go_tales, "plain", Vector2(420, 140), 56))
 func _faces(hero: String, at: Rect2, to: Control) -> void: ## one commander, or the three together
 	if hero not in ["all", "road"]: _pic("lead_" + hero, at, to); return
 	var s := at.size * 0.66; for v: Array in [["lead_su", 0.0, 0.0], ["lead_yue", 0.42, 0.02], ["lead_huo", 0.19, 0.30]]: _pic(v[0], Rect2(at.position + at.size * Vector2(v[1], v[2]), s), to)
@@ -447,18 +474,21 @@ func tale_paused(t: Tale) -> void:
 	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("w_" + t.war), 64, Ui.PAPER, true)); box.add_child(Ui.label(_tale_line(t.tale, 0), 46, Ui.GOLD))
 	if t.rule != "": box.add_child(Ui.label(Tx.t("t_trial") + "　" + Tx.t("t_rule_" + t.rule), 44, Color("f0a070")))
 	if not t.perks.is_empty(): box.add_child(Ui.label("、".join(t.perks.map(func(k: String) -> String: return Tx.t("t_p_" + k))), 44, Ui.PAPER))
-	gap(20); for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_tale.bind(t.war, t.rule != ""), "plain"], ["quit", app.go_tales.bind(t.tale.hero), "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+	gap(20); for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_tale.bind(t.war, t.rule != ""), "plain"], ["quit", app.go_trek if Trek.on_road(t.T, t.war) else app.go_tales.bind(t.tale.hero), "plain"]].filter(func(q: Array) -> bool: return q[0] != "restart" or not Trek.on_road(t.T, t.war)): box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 func tale_result(t: Tale, prize: int, fresh: bool, bits: int) -> void:
-	var win := t.out == Realm.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 28); back = app.go_tales.bind(t.tale.hero); var l := Ui.label(Tx.t("w_" + t.war) if win else Tx.t("r_lose"), 170, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("r_why_%s_%s" % [t.why, end]), 54, Ui.PAPER))
+	var win := t.out == Realm.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 28); back = app.go_tales.bind(t.tale.hero); var l := Ui.label(Tx.t("w_" + t.war) if win else Tx.t("t_lose_" + t.why if t.why in ["late", "dawn", "escort"] else "r_lose"), 170, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("r_why_%s_%s" % [t.why, end]), 54, Ui.PAPER))
 	if win: l.add_child(Glory.new())
 	if win: var q := Ui.Plate.new(Vector2(1080, 300), Color(Ui.GOLD, 0.6)); box.add_child(q); var o: Array = t.tale.out; _pic(TaleHud.FACES[o[0]], Rect2(24, 24, 250, 250), q); _put(Ui.label(speaker(o[0]), 52, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(310, 40), q); _put(Ui.label(Ui.even(o[1], 16), 46, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(310, 124), q)
 	split = box.get_child_count()
 	var secs := int(t.clock()); var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0
 	for v: Array in [["time", Tx.clock(secs)], ["kills", str(t.kills)], ["t_lv", str(t.level)]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
-	if win: _shields(t.tale, bits)
-	else: box.add_child(Ui.label(Tx.t("r_tip_" + t.advice()), 44, Ui.PAPER))
+	var trek_ := Trek.on_road(t.T, t.war); if win and not trek_: _shields(t.tale, bits)
+	if not win: box.add_child(Ui.label(Tx.t("r_tip_" + t.advice()), 44, Ui.PAPER))
 	if prize > 0: box.add_child(Ui.label(Tx.t("w_pay", prize), 50, Ui.GOLD, true))
 	if win and t.rule != "": box.add_child(Ui.label(Tx.t("t_trial_won"), 50, Color("f0a070"), true))
+	if trek_:
+		var S: Dictionary = app.save.body.get("trek", {}); if not win and not S.is_empty(): box.add_child(Ui.label(Tx.t("reign_flags", int(S.flags)), 48, Color("f0937e")))
+		gap(30); back = app.go_trek; box.add_child(_btn(Tx.t("trek_on"), app.go_trek, "main", Vector2(760, 170), 66)); return
 	var then := Tale.next(t.T, t.war) if win and t.rule == "" else ""; gap(14)
 	if then != "": box.add_child(_btn(Tx.t("w_next", Tx.t("w_" + then)), app.go_tale_page.bind(then), "main", Vector2(760, 170), 60))
 	elif win and t.rule == "": box.add_child(Ui.label(Tx.t("t_all"), 48, Ui.GOLD, true))

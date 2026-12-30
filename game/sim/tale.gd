@@ -162,6 +162,7 @@ func _think() -> void: ## one whom nobody leads: he goes with a company, fights 
 static func conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/tale.json"))
 static func war_of(t: Dictionary, id: String) -> Dictionary:
 	for w: Dictionary in t.wars: if w.id == id: return w
+	for w: Dictionary in t.trek.road: if w.id == id: return w
 	return {}
 static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy mode's rules without its economy
 	var o := c.duplicate(true); o.start = {"stock": [0, 0, 0], "peasant": 0, "light": 0}; o.limit = 900.0; o.caravan.first = 1e9; o.site.siege = 1e9; o.site.from = 1e9; o.brace.from = 1e9
@@ -184,8 +185,12 @@ func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1, again := false)
 	events.clear(); notes.clear()
 
 # ---------------------------------------------------------------- strengths
+var boons: Array = [] ## what the road of beacons gave (sim/trek.gd): it holds for every commander on the field
+func bless(l: Array) -> void:
+	boons = l.duplicate(); if "purse" in boons: silver += float(T.trek.purse)
+	for i in n: if alive[i] and owner_of(i) >= 0: hp[i] = full_of(i)
 func perk(k: String) -> float: ## what talents and gear give together
-	var v := float(T.perks[k]) * perks.count(k)
+	var v := float(T.perks[k]) * (perks.count(k) + boons.count(k))
 	for g: String in gear: v += float(T.gear.items[g].gives.get(k, 0.0)) * int(gear[g])
 	return v
 func rank(g: String) -> int: return int(gear.get(g, 0))
@@ -347,7 +352,7 @@ func _send_waves() -> void:
 		wave_t = float(T.wave.every); waves += 1
 		for s in 2:
 			var l := ["light", "archer"]; if waves % 3 == 0: l.append("guard" if s == 0 or waves % 2 else "lancer")
-			if s == 0 and "men" in perks and waves % 2 == 0: l.append("guard")
+			if s == 0 and ("men" in perks or "men" in boons) and waves % 2 == 0: l.append("guard")
 			if s == 1 and rule == "tide": l.push_front("lancer")
 			if s == 1 and int(tale.hard) >= 3 and waves % 2 == 0: l.append("light")
 			if s == 1 and goal.type == "last" and waves % 2 == 1: l.append("lancer")
@@ -521,8 +526,10 @@ func _learns(p: Vector2, k: String) -> void: ## a foe has fallen near him
 	if p.distance_to(at_me()) < float(T.xp.near): gain(float(T.xp.kill.get(k, 9)))
 	if rank("cup") > 1: hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * float(T.gear.items.cup.heal))
 	if rank("jade") > 1: for q in 4: cool[q] = maxf(0.0, cool[q] - float(T.gear.items.jade.back))
-func _ends() -> void: super(); if goal.type == "burn" and clock() >= float(goal.secs): _end(1, "late")
-func advice() -> String: return "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else "fallen" if fallen > 2 else "tale"
+func _ends() -> void:
+	super(); if goal.type == "burn" and clock() >= float(goal.secs): _end(1, "late")
+	if tale.has("dawn") and out == Out.RUN and clock() >= float(tale.dawn): _end(1, "dawn") # on the road of beacons every fire must be lit before day
+func advice() -> String: return "dawn" if why == "dawn" else "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else "fallen" if fallen > 2 else "tale"
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= maxi(1, team.size()))

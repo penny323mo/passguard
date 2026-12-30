@@ -148,6 +148,12 @@ func _enter(r: Realm) -> void: _menu(); show_bot = null; low = 0.0; menus.close(
 func go_tales(hero := "") -> void: _menu(); get_viewport().disable_3d = true; var T := Tale.conf(); var f := Tale.front(T, save.body); menus.tales(T, hero if hero != "" else String(Tale.war_of(T, f if f != "" else "P4").hero))
 func go_tale_page(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.tale_page(Tale.conf(), id)
 func go_tale(id: String, again := false) -> void: var T := Tale.conf(); if Tale.open(T, save.body, id): _enter(Tale.new(_realm_conf(), T, id, randi() & 0x3fffffff, again and Tale.won(save.body, id)))
+# the road of beacons: six battles in a row, see sim/trek.gd
+func go_trek() -> void: _menu(); get_viewport().disable_3d = true; menus.trek(Tale.conf(), save.body.get("trek", {}))
+func trek_begin() -> void: save.body.trek = Trek.begin(Tale.conf(), randi() & 0xffffff); _store(); go_trek()
+func trek_take(i: int) -> void: Trek.take(save.body.trek, i); _store(); go_trek()
+func trek_close() -> void: save.body.treks = int(save.body.get("treks", 0)) + int(save.body.trek.end == "won"); save.body.erase("trek"); _store(); go_tales()
+func trek_fight() -> void: _enter(Trek.raise(_realm_conf(), Tale.conf(), save.body.trek, randi() & 0x3fffffff))
 func wake_tale() -> void:
 	var r := Tale.wake(String(save.body.get("tale_war", "")), _realm_conf(), Tale.conf()) if save.body.get("tale_war", "") != "" else null
 	if r == null: save.body.erase("tale_war"); _store(); go_tales(); return # begun under older rules

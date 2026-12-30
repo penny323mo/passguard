@@ -11,6 +11,9 @@ func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind in [Sim.Ki
 func others() -> Array: return range(t_.team.size()).filter(func(j: int) -> bool: return j != t_.lead)
 func mate(n_: int) -> Vector2: return face() + (Vector2(232.0 + 172.0 * n_, 34.0) if turned else Vector2(-30.0, -238.0 - 186.0 * n_ - (34.0 if n_ == 2 else 0.0))) * k ## the other two, and after them the button that calls them to his side
 func aim_of() -> Variant: return [Tx.clock(int(t_.goal.secs)), int(t_.goal.n)] if t_.goal.type == "burn" else int(t_.goal.n) if t_.goal.type in ["escort", "bring"] else int(t_.goal.n) if t_.goal.type == "duel" else [int(t_.goal.n), int(t_.goal.secs)] if t_.goal.type == "hold" else super()
+func _hour(at: Vector2) -> void: ## how long it has gone on; on the road of beacons, how long until day
+	if not t_.tale.has("dawn"): Ui.text(self, Ui.sans, Tx.clock(int(r.clock())), at - Vector2(90.0 * k, 0), int(44 * k), Ui.GOLD); return
+	var left := maxi(0, ceili(float(t_.tale.dawn) - r.clock())); Ui.text(self, Ui.serif, Tx.t("t_dawn", Tx.clock(left)), at - Vector2(128.0 * k, 0), int(42 * k), Color("ff8a6a") if left <= 30 else Ui.GOLD)
 func _aim_line() -> String:
 	match String(t_.goal.type):
 		"escort", "bring": return Tx.t("t_now_" + t_.goal.type, [mini(t_.brought, int(t_.goal.n)), int(t_.goal.n)])
@@ -62,7 +65,7 @@ func _process(dt: float) -> void:
 	live.queue_redraw()
 func _draw() -> void:
 	var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := end - x0 if not turned else 900.0 * k
-	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); draw_string(Ui.serif, Vector2(x0 + 34.0 * k, top + 72.0 * k), _aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * k), Ui.PAPER); Ui.text(self, Ui.sans, Tx.clock(int(r.clock())), Vector2(x0 + wide - 90.0 * k, top + h * 0.5), int(44 * k), Ui.GOLD)
+	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); draw_string(Ui.serif, Vector2(x0 + 34.0 * k, top + 72.0 * k), _aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * k), Ui.PAPER); _hour(Vector2(x0 + wide, top + h * 0.5))
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, size.y * 0.30); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)

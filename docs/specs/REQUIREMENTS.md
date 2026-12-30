@@ -235,6 +235,7 @@
 | PG-REQ-281 | realm_tests REQ-281；截圖 | 新目標「護寨」：開局有三座自己的哨寨，失去可奪回，全失即敗，守到時限即勝 | 同上 | UNVERIFIED |
 | PG-REQ-282 | realm_tests REQ-282；截圖 | 贏過一次霸業並攻下第四章後，霸業自動變成「帝業」：連戰八場、走遍五地，每戰目標及天色不同；未完成的舊霸業照舊規則打完 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-283 | arena_tests REQ-283；五個姿勢截圖 | 開放地圖上，畫面外的己方部隊在畫面邊以兵種標記顯示方向、體力及是否交戰；拖標記可直接下令，輕按跳到該處；主城受襲或據點失守時小地圖閃紅圈 | 自主設計（補足 PG-REQ-278 的可用性） | UNVERIFIED |
+| PG-REQ-284 | tale_tests REQ-284；五個姿勢截圖 | 將星傳第三章全勝後開放「烽火路」：固定六場連戰，三將輪流上陣，每場戰場、目標、敵將已定；每勝一場三項加護選一，全程有效；三面軍旗，每敗失一面；進度及未打完的一場會保存 | 自主設計（目標「繼續開發新玩法」） | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
