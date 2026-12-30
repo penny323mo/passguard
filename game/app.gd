@@ -186,8 +186,9 @@ func _finish() -> void:
 	elif b.out == Battle.Out.WIN: fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
 	if not b.stage.has("endless"): gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
 	if not arg.has("tour"): _store()
-func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
+func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + (RULES_ATTACK if stages[id].mode == "C" else RULES)).md5_text()
 const RULES := "3" ## raise when battle code changes in a way that would alter an old replay
+const RULES_ATTACK := "4" ## the same for the attack alone
 var paces := PackedFloat32Array(); var fine := 1.0 ## drawn frames in each second of this battle, and the fewest pixels it fell back to
 func mean_pace() -> float:
 	var sum := 0.0; for v in paces: sum += v

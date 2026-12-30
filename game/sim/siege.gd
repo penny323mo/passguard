@@ -30,6 +30,10 @@ func _garrison(u: Array) -> void: # [kind, cell, tier or element, element tier]
 	else: sim.add_friend(UNIT[u[0]], c, int(u[2]) if u.size() > 2 else 1)
 	sim.events.append([Sim.Ev.DROP, sim.cell_x(c), sim.cell_d(c), 0])
 func _draw() -> void:
+	for q in stage.deck.size(): # an order still in hand is not dealt again (PG-REQ-238): two drums would leave nothing to choose
+		var k: String = stage.deck[deck_i % stage.deck.size()]
+		if not k in ["drum", "rocks"] or not hand.any(func(h: Dictionary) -> bool: return h.card == k): break
+		deck_i += 1
 	var c := {"uid": next_uid, "card": stage.deck[deck_i % stage.deck.size()]}; next_uid += 1; deck_i += 1; dealt += 1; hand.append(c); events.append({"type": "card", "uid": c.uid, "card": c.card, "at": Vector2.INF, "why": "deck", "queued": false})
 
 func left() -> float: return maxf(0.0, float(stage.time) - clock())

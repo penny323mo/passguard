@@ -105,6 +105,9 @@ func _init() -> void:
 	var gone_ := 0; for x: String in kinds: gone_ += int(pick3.leave(x, stages.C06.deck))
 	pick3.s.bring["B"] = "guard"; var sk := Siege.make(conf, "C06", stages.C06, pick3.loadout("C06")); var br := Siege.make(conf, "B02", stages.B02, pick3.loadout("B02")); var br0 := Battle.new(conf, "B02", stages.B02)
 	ok("REQ-112-own-choice-of-cards", gone_ == kinds.size() - 3 and not sk.stage.deck.any(func(x: String) -> bool: return x in pick3.s.skip) and br.hand.size() + br.queue.size() == br0.hand.size() + 1 and Battle.thaw(sk.freeze(), conf, stages) != null and Battle.thaw(br.freeze(), conf, stages) != null, "%d kinds of card" % kinds.size())
+	var dk := Siege.new(conf, "C04", stages.C04); dk.hand.clear()
+	for turn_ in 24: dk._draw(); if dk.hand.size() > 5: dk.hand = dk.hand.filter(func(h: Dictionary) -> bool: return h.card in ["drum", "rocks"])
+	ok("REQ-238-no-second-drum-in-hand", dk.hand.filter(func(h: Dictionary) -> bool: return h.card == "drum").size() == 1 and dk.hand.filter(func(h: Dictionary) -> bool: return h.card == "rocks").size() == 1, str(dk.hand.map(func(h: Dictionary) -> String: return h.card)))
 	var late := Campaign.new({}); for x: String in ["A01", "B01", "C01"]: late.settle(x, true, 3)
 	var weak: String = late.s.raid; var fell := ""; for x in 3: fell += late.settle("C01", true, 1).fell
 	ok("REQ-110-ignored-city-falls", fell == weak and not late.held(weak) and late.s.raid == "")
