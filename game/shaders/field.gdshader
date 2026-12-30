@@ -11,6 +11,7 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp,
 void fragment() {
 	vec2 uv = q.xy / q.w * vec2(0.5, -0.5) + 0.5; float wood = smoothstep(3.3, 4.6, abs(wp.x)); float t = TIME * 1.1 + wp.x * 1.7 + wp.z * 1.3;
 	uv += vec2(sin(t) + 0.5 * sin(t * 2.3 + wp.z), 0.5 * cos(t * 0.8)) * 0.0007 * wood; // leaves stir, the road does not
+	uv = 1.0 - abs(1.0 - abs(uv)); // beyond the edge of the picture the wood goes on, mirrored
 	vec3 c = texture(plate, uv).rgb;
 	if (soothe > 0.0) {
 		vec3 m = textureLod(plate, uv, 5.0).rgb; float dark = smoothstep(0.92, 0.55, dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(m, vec3(0.3, 0.6, 0.1)), 0.02)); float lawn = smoothstep(1.02, 1.10, m.g / (m.r + 0.002)) * smoothstep(6.9, 6.2, abs(wp.x)) * smoothstep(-27.6, -26.6, wp.z);
