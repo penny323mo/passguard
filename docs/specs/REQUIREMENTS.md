@@ -188,6 +188,7 @@
 | PG-REQ-234 | `tests/arena_tests.gd` REQ-234 | 爭霸兵種圓章遇上主城血條及時代名時移到血條上方，不被遮住 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-235 | `tests/app_tests.gd` REQ-235 | 主將技能「箭雨」以真實箭矢模型成批斜落，逐支插地、揚塵及濺出火星，取代白色直線；同時在空中的箭有上限 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-236 | 畫面檢查 | 士兵受普通攻擊時以輪廓閃光為主，身體保留原色，不再整個變橙；元素效果的染色不變 | Mac 畫面 | UNVERIFIED |
+| PG-REQ-237 | 畫面檢查 | 進攻及爭霸中由紅染藍的我方布料改為深藍羊毛，與守城一致，仍可分辨敵我 | Mac 畫面 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

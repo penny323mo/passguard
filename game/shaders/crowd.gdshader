@@ -62,7 +62,7 @@ void fragment() {
 	if (turned > 0.0) { // the same men on the other side
 		vec4 h = al.r > al.b ? vec4(mix(0.30, 0.12, pink), mix(0.50, 0.30, pink), mix(0.30, 0.50, pink), mix(0.42, 0.85, pink)) : vec4(0.30, 0.50, 0.35, 0.75);
 		float cloth_hue = (1.0 - skin) * smoothstep(h.x, h.y, sat) * (1.0 - smoothstep(h.z, h.w, gr)) * (al.r > al.b ? smoothstep(0.02, 0.05, al.r) : 1.0);
-		al = mix(al, al.r > al.b ? vec3(0.40, 0.72, 1.45) * al.r + vec3(0.006, 0.014, 0.034) : vec3(0.62, 0.105, 0.070) * al.b * mix(0.55, 1.0, smoothstep(0.05, 0.35, al.b)), turned * (al.r > al.b ? cloth_hue : smoothstep(0.0, 0.45, cloth_hue))); // madder red, all of it or none: half-turned grey wool looks pink
+		al = mix(al, al.r > al.b ? vec3(0.24, 0.40, 0.78) * al.r + vec3(0.004, 0.009, 0.020) : vec3(0.62, 0.105, 0.070) * al.b * mix(0.55, 1.0, smoothstep(0.05, 0.35, al.b)), turned * (al.r > al.b ? cloth_hue : smoothstep(0.0, 0.45, cloth_hue))); // madder red, all of it or none: half-turned grey wool looks pink
 	}
 	al *= mix(1.0, 0.50, smoothstep(0.40, 0.75, mx) * (1.0 - smoothstep(0.15, 0.40, sat)) * (1.0 - skin) * (1.0 - o.b)); // goose feathers and linen: never paper white
 	al *= mix(vec3(1.0), mix(vec3(0.50, 0.50, 0.58), vec3(1.42, 1.34, 1.20), w1), dyed); al *= mix(vec3(0.80, 0.78, 0.76), vec3(1.12, 1.08, 1.04), w2) * (1.0 - dyed) + dyed;
