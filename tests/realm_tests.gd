@@ -162,6 +162,11 @@ func _ground() -> void:
 	ok("REQ-242-orders-pay-once", Merits.waiting(B) >= 3 and Merits.obey(B, 0) == 60 and Merits.obey(B, 1) == 60 and Merits.obey(B, 0) == 0 and Merits.count(B, "orders") == 2 and Merits.count(B, "creeds") == 1)
 	var B2: Dictionary = JSON.parse_string(JSON.stringify(B)); ok("REQ-242-survives-the-save", Merits.obey(B2, 1) == 0 and Merits.obey(B2, 2) == 60 and Merits.claim(B2, "city1") == 0 and Merits.day(B2, "2027-01-03").got.is_empty())
 	ok("REQ-242-every-word", Merits.LIST.values().all(func(l: Array) -> bool: return l.all(func(m: Array) -> bool: return Tx.t("m_" + m[1]) != "m_" + m[1])) and Merits.ORDERS.all(func(o: Array) -> bool: return Tx.t("o_" + o[0]) != "o_" + o[0]) and conf.creeds.keys().all(func(c: String) -> bool: return Tx.t("c_%s_d" % c) != "c_%s_d" % c))
+	var E := Reign.begin(conf, 9, "farm", true); ok("REQ-282-the-greater-road", not Reign.can_great({"reigns": 1}) and Reign.can_great({"reigns": 1, "wars": {"M5": 1}}) and Reign.war(conf, E).size() == 5)
+	for j in 8:
+		var er := Reign.raise(conf, E, 3); er.brain.next = 1e9; for q in 60: er.step()
+		ok("REQ-282-war-%d" % j, er.out == Realm.Out.RUN and er.goal.type == Reign.war(conf, E)[3].type and er.land == Reign.war(conf, E)[1] and Wars.aim(er.goal) != "w_goal_" + er.goal.type); Reign.over(conf, E, true, 100.0); Reign.take(E, 0)
+	ok("REQ-282-won-after-eight", E.end == "won" and E.gifts.size() == 7)
 	# a reign: six wars, gifts and flags
 	var S := Reign.begin(conf, 5); ok("REQ-195-begins", Reign.war(conf, S)[0] == "rush" and S.flags == 3 and Reign.theirs(conf, S).is_empty())
 	ok("REQ-195-a-lost-war-costs-a-flag", Reign.over(conf, S, false, 100.0) == 0 and S.flags == 2 and S.step == 0 and S.offer.is_empty())

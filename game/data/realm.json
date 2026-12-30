@@ -320,11 +320,15 @@
   "crag": [
    {"id": "K1", "foe": "wall", "level": 0, "sky": "dusk", "goal": {"type": "raze", "posts": [0, 2, 3], "men": [["light"], ["light"], ["archer"]]}, "par": 420, "pay": 320, "hard": 3, "creed": "shield", "our_troops": ["guard", "archer"]},
    {"id": "K2", "foe": "rush", "level": 1, "sky": "day", "goal": {"type": "guard", "posts": [0, 1, 2], "secs": 360}, "par": 80, "pay": 340, "hard": 4, "creed": "horse", "our_troops": ["guard", "archer"]},
-   {"id": "K3", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "race", "n": 600}, "par": 390, "pay": 360, "hard": 4, "creed": "farm", "our_troops": ["archer"]},
+   {"id": "K3", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "race", "n": 600}, "par": 390, "pay": 360, "hard": 4, "creed": "farm", "late": 20, "our_troops": ["guard", "archer"]},
    {"id": "K4", "foe": "rush", "level": 1, "sky": "mist", "goal": {"type": "raze", "posts": [0, 2, 3], "men": [["light"], ["guard"], ["light"]]}, "par": 480, "pay": 380, "hard": 5, "creed": "bow", "our_troops": ["guard", "lancer"]},
    {"id": "K5", "foe": "boom", "level": 1, "sky": "day", "goal": {"type": "keep"}, "par": 600, "pay": 1000, "hard": 5, "creed": "siege", "foe_hp": 0.8, "late": 10, "troops": ["general"], "our_troops": ["guard", "archer"]}
   ]
   }},
+  "empire": {
+   "road": [["rush", "ford", 0, {"type": "keep"}, "day"], ["boom", "mesa", 0, {"type": "race", "n": 450}, "mist"], ["wall", "vale", 1, {"type": "hold", "secs": 40}, "rain"], ["rush", "crag", 1, {"type": "guard", "posts": [0, 1, 2], "secs": 300}, "day"],
+            ["boom", "snow", 1, {"type": "carts", "n": 2}, "mist"], ["wall", "crag", 1, {"type": "raze", "posts": [0, 2, 3], "men": [["light"], ["light"], ["archer"]]}, "dusk"], ["rush", "mesa", 1, {"type": "last", "secs": 360}, "dusk"], ["boom", "mesa", 1, {"type": "keep"}, "day"]],
+   "theirs": [0, 0, 1, 1, 2, 2, 3, 3], "pay": [100, 120, 140, 160, 190, 220, 260, 320], "crown": 1200},
   "reign": {"flags": 3, "road": [["rush", "vale", 0], ["rush", "ford", 0], ["boom", "snow", 0], ["boom", "vale", 1], ["wall", "snow", 1], ["wall", "ford", 1]], "theirs": [0, 0, 1, 1, 2, 3], "pay": [60, 80, 100, 130, 160, 200], "crown": 600, "gifts": {"till": 0.15, "mail": 0.15, "edge": 0.12, "stone": 0.3, "store": 120, "arrows": 2, "drill": 0.25, "tax": 0.25, "road": 0.4, "van": 1}},
  "arts": {"wait": 50.0, "first": 15.0, "warn": 1.1,
   "tower": {"r": 1.6, "beats": 4, "gap": 0.35, "dmg": 8, "slow": 3.5, "k": 0.5},

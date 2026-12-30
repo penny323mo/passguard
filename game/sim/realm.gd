@@ -116,6 +116,7 @@ func advice() -> String: ## the one thing that most held side 0 back, for the pa
 	if why != "keep": return "sites"
 	return "army" if side[0].made < side[1].made else "home"
 static func record(land_: String, who_: String, level_ := 1) -> String: return ("" if land_ == "vale" else land_ + ":") + who_ + ["@0", ""][level_] ## the name a best time is kept under
+func told() -> bool: return war != "" or goal.type != "keep" ## the aim is something to be reminded of
 func keep_at(s: int) -> Vector2: return keeps[s]
 func clock() -> float: return tick * DT
 func has(s: int, m: String) -> bool: return m in side[s].marks

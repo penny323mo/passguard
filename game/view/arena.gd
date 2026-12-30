@@ -12,7 +12,7 @@ func _ready() -> void:
 	_reeds(); if r.lie and not r is Tale: for z: Dictionary in r.nodes: _source(z)
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
-	if r.war != "" and not r is Tale and r.clock() < 1.0 and hud.taught > 0: hud.say(Wars.aim(r.goal), 4.5)
+	if r.told() and not r is Tale and r.clock() < 1.0 and hud.taught > 0: hud.say(Wars.aim(r.goal), 4.5)
 	elif r.creed[1] != "" and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("c_foe", Tx.t("c_" + r.creed[1])), 4.5, true)
 ## Where two lines first meet there is a shock: dust thrown up along the front, steel, a jolt. While they fight the ground under them smokes.
 var fronts: Array = [] # [where, when the last blow fell there]
@@ -69,7 +69,7 @@ func _reeds() -> void: ## the high grass, standing
 	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	if r.land in BattleEnv.WINTERS: s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
 func _exit_tree() -> void: Land.now = null; app.env.lie_down(null); app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO; if hud: hud.queue_free()
-func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else ""
+func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else String(Reign.war(r.R, app.save.body.reign)[4]) if r.reign >= 0 and app.save.body.get("reign") is Dictionary and Reign.war(r.R, app.save.body.reign).size() > 4 else ""
 func _hud() -> RealmHud: return RealmHud.new(self)
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void:

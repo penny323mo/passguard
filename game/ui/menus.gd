@@ -330,7 +330,7 @@ func realms(R: Dictionary, land: String, kept: String) -> void:
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main", Vector2(1080, 170)))
 	split = box.get_child_count(); var list: Array = R.wars.land[land]; var front := Wars.front(R, B); var road := WarRoad.new(list.filter(func(w: Dictionary) -> bool: return Wars.won(B, w.id)).size()); box.add_child(road)
 	for i in 5: var w: Dictionary = list[i]; var m := WarMark.new(w, Wars.stars(B, w.id), Wars.open(R, B, w.id), w.id == front, _tight("city_blue_keep" if w.goal.type == "keep" and Wars.won(B, w.id) else GOAL_PICS[w.goal.type]), func() -> void: app.sfx.play("tap"); app.go_war_page(w.id)); m.size = m.custom_minimum_size; m.position = WarRoad.AT[i] - Vector2(150, 108); road.add_child(m)
-	var can := Wars.reign_open(B); var t := _tile(Tx.t("reign"), Tx.t("reign_sub" if can else "w_reign_shut"), "ic_realm", app.go_reign, "plain", Vector2(1080, 170)); t.disabled = not can; box.add_child(t)
+	var can := Wars.reign_open(B); var t := _tile(Tx.t("empire" if Reign.can_great(B) else "reign"), Tx.t(("empire_sub" if Reign.can_great(B) else "reign_sub") if can else "w_reign_shut"), "ic_realm", app.go_reign, "plain", Vector2(1080, 170)); t.disabled = not can; box.add_child(t)
 	var hq := HBoxContainer.new(); hq.alignment = BoxContainer.ALIGNMENT_CENTER; hq.add_theme_constant_override("separation", 20); box.add_child(hq)
 	hq.add_child(_btn(Tx.t("creed"), creeds.bind(app.go_realms.bind(land)), "plain", Vector2(346, 130), 52)); hq.add_child(_btn(Tx.t("rb"), realm_book.bind(app.go_realms.bind(land)), "plain", Vector2(346, 130), 52)); hq.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(346, 130), 52))
 class Hard extends Control: ## how hard a war is, one to five swords' worth
@@ -382,12 +382,12 @@ class Road extends Control: ## the six wars of a reign: won, next, still to come
 			if i < at: draw_polyline(PackedVector2Array([c + Vector2(-16, 0), c + Vector2(-4, 13), c + Vector2(18, -13)]), Ui.GOLD, 8.0, true)
 			else: Ui.text(self, Ui.serif, str(i + 1), c, 44, Ui.PAPER if i == at else Color(Ui.PAPER, 0.45))
 func reign(S: Dictionary, kept: String) -> void:
-	_new(0.0, 24); _backdrop(0.68); back = app.go_realms; _head(Tx.t("reign")); var R: Dictionary = app._realm_conf()
+	_new(0.0, 24); _backdrop(0.68); back = app.go_realms; var great: bool = S.get("great", Reign.can_great(app.save.body) if S.is_empty() else false); _head(Tx.t("empire" if great else "reign")); var R: Dictionary = app._realm_conf()
 	if S.is_empty():
-		for k: String in ["reign_how_1", "reign_how_2", "reign_how_3"]: box.add_child(Ui.label(Tx.t(k), 46, Ui.PAPER))
+		for k: String in ["empire_how" if great else "reign_how_1", "reign_how_2", "reign_how_3"]: box.add_child(Ui.label(Tx.t(k), 46, Ui.PAPER))
 		if int(app.save.body.get("reigns", 0)) > 0: box.add_child(Ui.label(Tx.t("reign_done", int(app.save.body.reigns)), 46, Ui.GOLD, true))
-		gap(20); _creed_tile(app.go_reign); box.add_child(_btn(Tx.t("reign_begin"), app.reign_begin, "main", Vector2(760, 170), 68)); box.add_child(_btn(Tx.t("back"), app.go_realms, "plain", Vector2(420, 140), 56)); return
-	var many: int = R.reign.road.size(); box.add_child(Road.new(int(S.step), many)); var secs := int(S.time)
+		gap(20); _creed_tile(app.go_reign); box.add_child(_btn(Tx.t("empire_begin" if great else "reign_begin"), app.reign_begin, "main", Vector2(760, 170), 68)); box.add_child(_btn(Tx.t("back"), app.go_realms, "plain", Vector2(420, 140), 56)); return
+	var many: int = Reign.plan(R, S).road.size(); box.add_child(Road.new(int(S.step), many)); var secs := int(S.time)
 	if S.end != "":
 		box.add_child(Ui.label(Tx.t("reign_" + S.end), 110, Color("f7dc94") if S.end == "won" else Color("e08a78"), true)); box.add_child(Ui.label(Tx.t("reign_tally", [int(S.step), secs / 60, secs % 60]), 48, Ui.PAPER)); _gift_row(S.gifts, "reign_ours", Ui.GOLD)
 		gap(20); box.add_child(_btn(Tx.t("reign_leave"), app.reign_close, "main", Vector2(760, 170), 64)); return
@@ -398,7 +398,8 @@ func reign(S: Dictionary, kept: String) -> void:
 	var w := Reign.war(R, S); var fl := HBoxContainer.new(); fl.alignment = BoxContainer.ALIGNMENT_CENTER; fl.add_theme_constant_override("separation", 10); box.add_child(fl)
 	for i in int(R.reign.flags): var p := Control.new(); p.custom_minimum_size = Vector2(120, 130); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; fl.add_child(p); _trim("spoil_flag", Rect2(0, 0, 120, 130), p, 1.0 if i < int(S.flags) else 0.18)
 	box.add_child(Ui.label(Tx.t("reign_flags", int(S.flags)), 42, Ui.MUTED)); _gift_row(S.gifts, "reign_ours", Ui.GOLD); split = box.get_child_count()
-	box.add_child(Ui.label(Tx.t("reign_next", [int(S.step) + 1, Tx.t("r_land_" + w[1]), Tx.t("r_foe_" + w[0])]), 66, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("r_foe_%s_d" % w[0]) + "　" + Tx.t("r_level_%d" % int(w[2])), 44, Ui.MUTED)); _gift_row(Reign.theirs(R, S), "reign_theirs", Color("f0937e")); _creed_line(S.get("creed", ""), Reign.rival(R, S))
+	box.add_child(Ui.label(Tx.t("reign_next", [int(S.step) + 1, Tx.t("r_land_" + w[1]), Tx.t("r_foe_" + w[0])]), 66, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("r_foe_%s_d" % w[0]) + "　" + Tx.t("r_level_%d" % int(w[2])), 44, Ui.MUTED)); if w.size() > 3: box.add_child(Ui.label(Wars.aim(w[3]), 52, Ui.GOLD, true))
+	_gift_row(Reign.theirs(R, S), "reign_theirs", Color("f0937e")); _creed_line(S.get("creed", ""), Reign.rival(R, S))
 	gap(20); var on: Realm = Realm.thaw(kept, R) if kept != "" else null; var mine := on != null and on.reign == int(S.step)
 	box.add_child(_btn(Tx.t("resume_battle" if mine else "fight"), app.go_realm.bind("", kept) if mine else app.reign_fight, "main", Vector2(760, 180), 76)); box.add_child(_btn(Tx.t("back"), app.go_realms, "plain", Vector2(420, 140), 56))
 # ---------------------------------------------------------------- the hero story
@@ -488,7 +489,7 @@ func realm_result(r: Realm, prize := 0, fresh := false, bits := 0) -> void:
 	if not win: box.add_child(Ui.label(Tx.t("r_tip_" + r.advice()), 44, Ui.PAPER))
 	if r.reign >= 0:
 		var S: Dictionary = app.save.body.get("reign", {}); if not win and not S.is_empty(): box.add_child(Ui.label(Tx.t("reign_flags", int(S.flags)), 48, Color("f0937e")))
-		gap(30); back = app.go_reign; box.add_child(_btn(Tx.t("reign_on"), app.go_reign, "main", Vector2(760, 170), 68)); return
+		gap(30); back = app.go_reign; box.add_child(_btn(Tx.t("empire_on" if S.get("great", false) else "reign_on"), app.go_reign, "main", Vector2(760, 170), 68)); return
 	if r.war != "":
 		var then := Wars.next(r.R, r.war) if win else ""; gap(20); back = app.go_realms.bind(r.land)
 		if then != "": box.add_child(_btn(Tx.t("w_next", Tx.t("w_" + then)), app.go_war_page.bind(then), "main", Vector2(760, 170), 60))

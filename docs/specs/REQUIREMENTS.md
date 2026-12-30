@@ -233,6 +233,7 @@
 | PG-REQ-279 | realm_tests REQ-279 | 新勝利條件「旗功」：每個據點每秒得一分，先滿者勝；時限到時分數高者勝 | 主設計決定（DEC 之下的自主設計） | UNVERIFIED |
 | PG-REQ-280 | realm_tests REQ-280；截圖 | 爭霸第五章「斷崖連營」五關，兩城斜對；新目標「焚寨」：佔入指定敵寨即焚毀，不能重佔或重建，全數焚毀即勝 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-281 | realm_tests REQ-281；截圖 | 新目標「護寨」：開局有三座自己的哨寨，失去可奪回，全失即敗，守到時限即勝 | 同上 | UNVERIFIED |
+| PG-REQ-282 | realm_tests REQ-282；截圖 | 贏過一次霸業並攻下第四章後，霸業自動變成「帝業」：連戰八場、走遍五地，每戰目標及天色不同；未完成的舊霸業照舊規則打完 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
