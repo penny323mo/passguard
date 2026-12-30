@@ -190,7 +190,7 @@ func _show_skill(e: Dictionary) -> void:
 		"call": s.play("horn"); s.play("cheer", -5.0); fx.billow(a, 10, 2.2, 1.2, Color(0.76, 0.66, 0.50, 0.6), 0.5)
 		"volley": s.play("sweep", -2.0, 1.35); fx.ring(a, Color(1.0, 0.86, 0.56, 0.7), 1.8, 0.3); for k in 5: fx.spark(a + Vector3(0, 0.6, 0), (b - a).normalized() * 1.4 + Vector3(0, 0.4, 0), 3, Color(1.0, 0.86, 0.5))
 func _end(won: bool) -> void:
-	at = At.OVER; over = 0.0; _drop(); var w := Tale.settle(app.save.body, t) if won else {"gold": 30 if t.clock() >= 120.0 else 0, "fresh": false, "shields": 0}; prize = w.gold; fresh = w.fresh; shields = w.shields
+	at = At.OVER; over = 0.0; _drop(); var w := Tale.settle(app.save.body, t) if won else {"gold": 30 if t.clock() >= 120.0 else 0, "fresh": false, "shields": 0}; prize = w.gold; fresh = w.fresh; shields = w.shields; Merits.tale(app.save.body, won, t.kills)
 	app.war.s.gold = int(app.war.s.gold) + prize; app.save.body.erase("tale_war"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if t.why == "keep": var p := t.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
 func _result() -> void: hud.visible = false; app.menus.tale_result(t, prize, fresh, shields)

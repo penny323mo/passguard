@@ -99,6 +99,9 @@ func run() -> void:
 	var q6 := Tale.new(c, T, "H1", 3, true); var q7 := Tale.new(c, T, "H1", 3); steps(q6, 12.0); steps(q7, 12.0); ok("REQ-271-tide", q6.count(1, Sim.Kind.LANCER) > q7.count(1, Sim.Kind.LANCER))
 	var q8 := Tale.wake(q6.freeze(), c, T); ok("REQ-271-kept-in-the-save", q8 != null and q8.rule == "tide" and q8.state_hash() == q6.state_hash() and is_equal_approx(q8.tale.might, q6.tale.might))
 	var bk := {"tales": {"H1": 1}}; q6._end(0, "keep"); var g6 := Tale.settle(bk, q6); ok("REQ-271-kept-apart", bk.tales.H1 == 1 and Tale.tried(bk, "H1") and g6.fresh and g6.gold == 72 and Tale.settle(bk, q6).gold == 18)
+	# REQ-272: the story counts for merits and orders
+	var mb := {"tales": {"H1": 7, "H2": 1, "H3": 3, "H4": 7}, "trials": {"H1": 1}}; Merits.tale(mb, true, 12); ok("REQ-272-counted", Merits.count(mb, "won") == 1 and Merits.count(mb, "tale_won") == 1 and Merits.count(mb, "kills") == 12 and Merits.count(mb, "tales") == 4 and Merits.count(mb, "tstars") == 9 and Merits.count(mb, "trials") == 1)
+	Merits.tale(mb, false, 5); ok("REQ-272-lost-counts-kills", Merits.count(mb, "won") == 1 and Merits.count(mb, "kills") == 17 and Merits.claim(mb, "tale4") == 150 and Merits.claim(mb, "tale4") == 0 and Merits.claim(mb, "trial5") == 0)
 	# REQ-266 to 269: the road home
 	var e1 := Tale.new(c, T, "P1", 3); steps(e1, 6.0); var c0 := Vector2(e1.cart.x, e1.cart.d); ok("REQ-266-nobody-near-it-waits", e1.at_me().distance_to(c0) > 3.0 or not e1.cart.halt)
 	e1.x[e1.me] = c0.x; e1.d[e1.me] = c0.y + 0.6; e1.go(e1.at_me()); steps(e1, 3.0); ok("REQ-266-walks-beside-him", Vector2(e1.cart.x, e1.cart.d).distance_to(c0) > 0.8)

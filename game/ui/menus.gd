@@ -280,7 +280,7 @@ func merits(tab: String) -> void:
 	var p := Ui.Plate.new(Vector2(1080, 220), Color(Ui.GOLD, 0.7)); box.add_child(p); _pic(RANK_PICS[r], Rect2(30, 14, 192, 192), p); _put(Ui.label(Tx.t("rank_%d" % r), 72, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(256, 26), p)
 	_put(Ui.label(Tx.t("rank_next", [int(Merits.RANKS[r + 1]) - h, Tx.t("rank_%d" % (r + 1))]) if r + 1 < Merits.RANKS.size() else Tx.t("rank_top"), 40, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(258, 132), p); var pu := Purse.new(int(app.war.s.gold)); pu.position = Vector2(770, 10); pu.size = Vector2(300, 112); p.add_child(pu)
 	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 12); box.add_child(hb)
-	for k: String in ["day"] + Merits.LIST.keys(): hb.add_child(_btn(Tx.t("m_tab_" + k), merits.bind(k), "main" if k == tab else "plain", Vector2(206, 112), 44))
+	for k: String in ["day"] + Merits.LIST.keys(): hb.add_child(_btn(Tx.t("m_tab_" + k), merits.bind(k), "main" if k == tab else "plain", Vector2(170, 112), 42))
 	split = box.get_child_count()
 	if tab == "day":
 		for i in 3: var o: Array = Merits.ORDERS[int(B.orders.pick[i])]; _merit(Tx.t("o_" + o[0], int(o[1])), Merits.done(B, i), int(o[1]), Merits.PAY, Merits.ended(B, i), app.obey.bind(i))
