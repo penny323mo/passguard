@@ -35,17 +35,28 @@ def wood():
     P['wood'].add(*tube([(.30,-.50,0),(.30,-.50,.20)],.105,14)); P['wood'].add(*tube([(.28,-.50,.26),(.42,-.62,.50)],.013,7)); P['iron'].add(*box(.15,.028,.065,.006,.002),at(.285,-.505,.235,0,.35,.6))
     for i in range(9): P['wood'].add(*box(.20,.05,.045,.008,.004),at(-.16+R.uniform(-.13,.13),-.52+R.uniform(-.08,.08),.03+.035*(i//4),0,0,R.uniform(0,3)))
     return P
-def gold():
-    P=NEW('stone','wood','ore','iron')
-    for x,y,z,r in((-.38,.30,.16,.34),(.0,.42,.24,.40),(.40,.28,.16,.33),(-.62,.02,.07,.20),(.64,-.02,.07,.19),(.20,.62,.10,.28),(-.24,.62,.10,.26)): lump(P['stone'],x,y,z,r)
-    for x in(-.20,.20): P['wood'].add(*box(.07,.07,.50,.01),at(x,-.02,.25))
-    P['wood'].add(*box(.56,.085,.08,.012),at(0,-.02,.52)); P['iron'].add(*box(.34,.05,.42,.01),at(0,.03,.21))
-    for _ in range(30):
-        x,y,z,r=R.choice(((-.38,.30,.16,.33),(.0,.42,.24,.39),(.40,.28,.16,.32))); a=R.uniform(-2.7,-.4); b=R.uniform(.15,1.1); lump(P['ore'],x+r*math.cos(a)*math.cos(b)*.86,y+r*math.sin(a)*math.cos(b)*.86,z+r*math.sin(b)*.66,R.uniform(.022,.050),1.)
-    for _ in range(26): a=R.uniform(0,math.tau); q=.15*math.sqrt(R.random()); lump(P['ore'],-.44+q*math.cos(a),-.40+q*math.sin(a),.03+.11*(1-q/.15),R.uniform(.026,.044),1.)
-    for y in(-.12,-.26,-.40,-.54): P['wood'].add(*box(.34,.05,.025,.006),at(.04,y,.014))
-    for x in(-.06,.14): P['iron'].add(*box(.018,.56,.022,.003),at(x,-.33,.036))
-    P['wood'].add(*box(.26,.24,.17,.012),at(.04,-.42,.17)); [P['iron'].add(*tube([(x,y,.075),(x+.03,y,.075)],.05,10)) for x in(-.09,.14) for y in(-.35,-.49)]
-    for _ in range(12): lump(P['ore'],.04+R.uniform(-.09,.09),-.42+R.uniform(-.08,.08),.27,R.uniform(.030,.048),1.)
+def nugget(P,x,y,z,r): # a blocky crystal with a blunt top: it has to read as gold from the height of the camera
+    n=R.choice((5,6)); t=R.uniform(0,6); V=[]; F=[]
+    for k,(q,h) in enumerate(((.62,-.55),(1.,-.05),(.84,.55),(.36,.95))):
+        for i in range(n): a=i*math.tau/n+.12*k; e=1+R.uniform(-.13,.13); V.append((r*q*e*math.cos(a),r*q*e*math.sin(a),r*h))
+    for k in range(3):
+        for i in range(n): F.append((k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i))
+    F.append(tuple(range(n-1,-1,-1))); F.append(tuple(3*n+i for i in range(n))); P.add(V,F,at(x,y,z,R.uniform(-.5,.5),R.uniform(-.5,.5),t))
+def gold(): # a timbered mouth in a rocky knoll, thick veins on its sunny side, a heap before it and a loaded cart on its rails
+    P=NEW('stone','wood','ore','ore_heap','iron'); K=((-.46,.34,.18,.38),(.0,.52,.30,.46),(.48,.34,.18,.37),(-.76,.10,.06,.20),(.78,.06,.06,.19),(.26,.74,.12,.32),(-.30,.74,.12,.30))
+    for x,y,z,r in K:
+        lump(P['stone'],x,y,z,r*.86)
+        for _ in range(int(5+r*14)): a=R.uniform(0,math.tau); b=R.uniform(-.1,1.25); nugget(P['stone'],x+r*.70*math.cos(a)*math.cos(b),y+r*.70*math.sin(a)*math.cos(b),z+r*.60*math.sin(b),r*R.uniform(.24,.42))
+    for x in(-.25,.25): P['wood'].add(*box(.095,.095,.62,.012),at(x,-.02,.31)); P['wood'].add(*box(.06,.30,.06,.01),at(x,-.16,.03))
+    P['wood'].add(*box(.74,.12,.105,.014),at(0,-.02,.655)); P['wood'].add(*box(.62,.10,.07,.012),at(0,.09,.75)); P['iron'].add(*box(.42,.05,.54,.01),at(0,.05,.27))
+    for x,y,z,r in K[:3]: # veins: nuggets in a line, not scattered like flowers
+        for _ in range(2):
+            a=R.uniform(-2.5,-.6); b=R.uniform(.35,.7); da=R.uniform(-.16,.16)
+            for i in range(5): u=a+da*i; w=b+.17*i; q=r*.90; nugget(P['ore'],x+q*math.cos(u)*math.cos(w),y+q*math.sin(u)*math.cos(w),z+q*math.sin(w)*.80,R.uniform(.050,.078))
+    for _ in range(34): a=R.uniform(0,math.tau); q=.24*math.sqrt(R.random()); nugget(P['ore_heap'],-.52+q*math.cos(a),-.40+q*math.sin(a),.04+.20*(1-q/.24),R.uniform(.045,.075))
+    for y in(-.12,-.28,-.44,-.60,-.76): P['wood'].add(*box(.42,.06,.03,.006),at(.10,y,.016))
+    for x in(-.03,.23): P['iron'].add(*box(.022,.78,.026,.003),at(x,-.43,.044))
+    P['wood'].add(*box(.34,.36,.20,.014),at(.10,-.50,.20)); [P['iron'].add(*box(.36,.03,.21,.004),at(.10,y,.20)) for y in(-.64,-.36)]; [P['iron'].add(*tube([(x,y,.085),(x+.035,y,.085)],.062,12)) for x in(-.09,.255) for y in(-.40,-.60)]
+    for _ in range(20): nugget(P['ore_heap'],.10+R.uniform(-.12,.12),-.50+R.uniform(-.13,.13),.33+R.uniform(0,.05),R.uniform(.045,.068))
     return P
 tail=s0[s0.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))","(('food',food),('wood',wood),('gold',gold))").replace('mark_{name}','node_{name}'); exec(tail)

@@ -9,7 +9,7 @@ func _ready() -> void:
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); hud.resized.connect(_frame); _frame.call_deferred(); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
-	_reeds(); if r.lie and not r is Tale: for z: Dictionary in r.nodes: _source(z)
+	_reeds(); if not r is Tale: for z: Dictionary in r.nodes: if r.lie or z.what == Realm.Res.GOLD: _source(z)
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
 	if r.told() and not r is Tale and r.clock() < 1.0 and hud.taught > 0: hud.say(Wars.aim(r.goal), 4.5)
@@ -100,7 +100,7 @@ func _process(dt: float) -> void:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
 	beat -= dt
-	if beat <= 0.0: beat = 0.2; _noise(); _wade()
+	if beat <= 0.0: beat = 0.2; _noise(); _wade(); _dig()
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if app.opt.shake and held < 0 else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
 	if at == At.PLAY:
 		snap += dt; if snap > 8.0: keep()
@@ -132,6 +132,8 @@ var walk := 0.0
 func wet(p: Vector2) -> bool: ## whether one who stands there stands in water
 	if r.lie: return r.lie.river and r.lie.at(p.x, p.y) < -0.22
 	return not r.river.is_empty() and absf(p.y - r.LONG * 0.5) < float(r.river.half) * 0.9
+func _dig() -> void:
+	for h: Array in hoards: var u := clampf(float(h[0].left) / float(r.R.mine), 0.0, 1.0); h[1].position.y = -0.42 * (1.0 - u); h[1].visible = u > 0.0; h[2].visible = u > 0.0
 func _wade() -> void: ## whoever goes through water parts it: a widening ring, a little spray; a horse throws up more
 	var many := 0; var from := randi() % maxi(1, r.n)
 	for k in r.n:
@@ -232,10 +234,15 @@ func _raise(s: int, m: String, at_once := false) -> void:
 	if m == "market": for c: Node in n.get_children(): if c is MeshInstance3D and c.material_override == _stuff("cloth", s): c.material_override = c.material_override.duplicate(); c.material_override.next_pass = _coat(1.0)
 	g.free(); works.append([n, 9.0 if at_once else 0.0, m])
 	if not at_once: app.fx.chips(Vector3(n.position.x, 0.4, n.position.z), 14, 1.2); jolt = 0.6
-func _source(z: Dictionary) -> void: ## open country has nothing to gather painted on it: the sheaves, the timber and the gold stand there
+var hoards: Array = [] ## [mine, its heap, its veins]: the heap sinks as the gold is carried off (PG-REQ-288)
+func _source(z: Dictionary) -> void: ## the gold always stands there; open country has no field or timber painted on it either
 	var n := Node3D.new(); add_child(n); n.position = Land.on(Vector3(z.x, 0, -z.d)); n.scale = Vector3.ONE * 1.05; var g: Node = load("res://assets/env/node_%s.glb" % Realm.STOCK[z.what]).instantiate()
-	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _lit(String(q.name).get_slice("_", 1)); n.add_child(c)
+	for q in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _lit(String(q.name).get_slice("_", 1)) if z.what != Realm.Res.GOLD or not "stone" in q.name else _crag(); n.add_child(c); c.name = q.name
+	if z.what == Realm.Res.GOLD: hoards.append([z, n.get_node("gold_ore_heap"), n.get_node("gold_ore")])
 	g.free()
+func _crag() -> Material: ## the knoll round a mine is living rock, darker than dressed stone
+	if not stuffs.has("crag"): var m: Material = _stuff("stone", 2).duplicate(); stuffs["crag"] = m; if m is StandardMaterial3D: m.albedo_color = Color(m.albedo_color.r * 1.45, m.albedo_color.g * 1.42, m.albedo_color.b * 1.42)
+	return stuffs["crag"]
 func _lit(k: String) -> Material: ## the same stuffs, lighter: these lie out in the sun
 	if not stuffs.has("lit_" + k): var m: Material = _stuff(k, 2).duplicate(); stuffs["lit_" + k] = m; if m is StandardMaterial3D and k != "ore": var c: Color = m.albedo_color * (2.6 if k == "straw" else 1.9); c.a = 1.0; m.albedo_color = c
 	return stuffs["lit_" + k]
@@ -282,7 +289,7 @@ func _stuff(k: String, s: int) -> Material:
 		"cloth": m = app.machines.mats.cloth.duplicate(); m.set_shader_parameter("dye", DYE[s] * (0.85 if s == 0 else 1.1)); m.set_shader_parameter("badge", 0.0)
 		"roof": m = app.machines.mats.stone.duplicate(); m.albedo_color = Color(0.40, 0.66, 1.25) if s == 0 else Color(0.90, 0.36, 0.30)
 		"straw": m = app.machines.mats.rope.duplicate(); m.albedo_color = Color(1.0, 0.80, 0.36)
-		"ore": m = StandardMaterial3D.new(); m.albedo_color = Color(1.9, 1.15, 0.26); m.metallic = 0.0; m.roughness = 0.4; m.emission_enabled = true; m.emission = Color(0.9, 0.5, 0.08); m.emission_energy_multiplier = 0.22
+		"ore": m = StandardMaterial3D.new(); m.albedo_color = Color(1.0, 0.72, 0.20); m.metallic = 0.25; m.roughness = 0.38; m.emission_enabled = true; m.emission = Color(0.8, 0.52, 0.10); m.emission_energy_multiplier = 0.10
 		"hide": m = StandardMaterial3D.new(); m.albedo_color = Color(0.150, 0.095, 0.062); m.roughness = 0.86
 		"ember": m = StandardMaterial3D.new(); m.albedo_color = Color(0.2, 0.05, 0.02); m.emission_enabled = true; m.emission = Color(1.0, 0.33, 0.06); m.emission_energy_multiplier = 1.6
 		_: m = app.machines.mats[k]
