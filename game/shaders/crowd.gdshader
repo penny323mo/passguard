@@ -18,7 +18,7 @@ uniform float lift = 0.0; // seen from far above, men need more light and a clea
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float in_field = 0.0;
 varying flat vec4 spot; // rgb = light the ground here throws back up, a = 1 in the sun, 0 under the painted trees
-const vec3 TRADES[5] = { vec3(0.0), vec3(0.46, 0.20, 0.045), vec3(0.09, 0.28, 0.16), vec3(0.075, 0.080, 0.105), vec3(0.52, 0.60, 0.72) }; varying flat float trade; // fire, repeating bows, shock troops, bulwark: only the cloth and the shields are dyed
+const vec3 TRADES[5] = { vec3(0.0), vec3(0.46, 0.20, 0.045), vec3(0.09, 0.28, 0.16), vec3(0.075, 0.080, 0.105), vec3(0.27, 0.30, 0.35) }; varying flat float trade; // fire, repeating bows, shock troops, bulwark: only the cloth and the shields are dyed
 varying flat vec2 flash;
 varying flat vec4 tint; varying flat float who; varying flat float turned; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying vec2 ring; varying float high; // height above the ground, in cells
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }
@@ -71,7 +71,7 @@ void fragment() {
 	al = mix(al, vec3(dot(al, vec3(0.3, 0.59, 0.11))), 0.16 * skin); al *= mix(vec3(1.0), mix(vec3(0.60, 0.57, 0.55), vec3(0.84, 0.81, 0.78), w2), skin); // weathered, each man his own tone
 	if (!light) al *= mix(vec3(1.0), vec3(0.62, 0.62, 0.66), skin * w1 * smoothstep(1.50, 1.53, rest.y) * (1.0 - smoothstep(1.565, 1.60, rest.y))); // some have not shaved
 	// dyed wool and worn steel: deep colour, no pure red or blue, darker in folds and towards the feet
-	float madder = smoothstep(0.35, 0.60, sat) * (1.0 - skin) * (1.0 - o.b) * smoothstep(0.50, 0.36, gr) * step(al.b, al.r); al *= mix(1.0, pow(min(1.0, 0.21 / max(al.r, 0.001)), 0.62), madder); float woad = trade > 0.5 || cloth.a > 0.5 ? 0.0 : bl * (1.0 - o.b); al *= mix(1.0, pow(min(1.0, 0.070 / max(al.b, 0.001)), 0.70) * mix(1.0, 0.36, swap), woad); al = mix(al, mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.82), woad * swap); // plant-dyed wool in the sun: a brick red, never signal red
+	float madder = smoothstep(0.35, 0.60, sat) * (1.0 - skin) * (1.0 - o.b) * smoothstep(0.50, 0.36, gr) * step(al.b, al.r); al *= mix(1.0, pow(min(1.0, 0.21 / max(al.r, 0.001)), 0.62), madder); float woad = trade > 0.5 || cloth.a > 0.5 ? 0.0 : bl * (1.0 - o.b); al *= mix(1.0, pow(min(1.0, 0.070 / max(al.b, 0.001)), 0.70) * mix(0.72, 0.36, swap), woad); al = mix(al, mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.82), woad * swap); // plant-dyed wool in the sun: a brick red, never signal red
 	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.49 : 0.61, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.66, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.70, 1.0, o.r); al *= mix(vec3(0.86, 0.77, 0.70), vec3(1.0), smoothstep(0.0, 0.22, high));
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
 	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
@@ -92,5 +92,5 @@ void fragment() {
 	}
 	ALBEDO *= mix(vec3(0.50, 0.54, 0.62), vec3(1.0), spot.a); vec3 bounce = al * spot.rgb * (1.0 - sky) * smoothstep(1.7, 0.0, high) * (0.25 + 0.75 * spot.a) * (1.0 - o.b);
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = (al + 0.02) * lamp_l * 1.6 + blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * (f * 0.7 + bl * 0.03) + lift * (al * (0.45 + 0.55 * sky) + vec3(0.30, 0.27, 0.22) * f * (0.3 + 0.7 * sky) * spot.a);
+	EMISSION = (al + 0.02) * lamp_l * 1.6 + blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * f * 0.30 + lift * (al * (0.45 + 0.55 * sky) + vec3(0.30, 0.27, 0.22) * f * (0.3 + 0.7 * sky) * spot.a);
 }

@@ -4,7 +4,7 @@ var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; v
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.96,0.94,0.90)]
 var mixed := false ## both sides field the same kinds: every man is dyed by his side, not by his kind
 const SLOTS := 13 ## kinds 0 to 6, then the element archer without and with each element, then the peasant
-const CLOTH := [Color(0.30, 0.36, 0.50), Color(0.24, 0.47, 0.60), Color(0.58, 0.40, 0.10), Color(0.50, 0.10, 0.04), Color(0.29, 0.13, 0.46)]
+const CLOTH := [Color(0.20, 0.24, 0.33), Color(0.12, 0.27, 0.36), Color(0.27, 0.165, 0.045), Color(0.33, 0.065, 0.03), Color(0.17, 0.08, 0.28)] ## dyed wool, deep: the light comes from the magic, not from the coat
 const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Color(0.85, 0.22, 0.04), Color(0.42, 0.12, 0.85)]
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
 static var cheap := true ## simpler skinning for shadows and far soldiers
@@ -14,7 +14,7 @@ func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
 	_contact(); assets = a; an = AnimState.new(a); lod = lod_; thrown.resize(Sim.MAXU)
 	for k in SLOTS:
 		var A: UnitAssets = a[mini(k, 7) if k != 12 else Sim.Kind.PEASANT]; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/crowd.gdshader"); ma.set_shader_parameter("bones", A.tex); ma.set_shader_parameter("wear", wear); A.textures(ma); ma.set_shader_parameter("rim_col", Color(0.55, 0.7, 1.0) if k < 3 or k > 6 else Color(1.0, 0.72, 0.5)); var pair := []
-		ma.set_shader_parameter("hooded", k == 0)
+		ma.set_shader_parameter("hooded", k == 0 or k > 6 and k < 12)
 		if k > 6 and k < 12: ma.set_shader_parameter("cloth", CLOTH[k - 7]); ma.set_shader_parameter("glow", GLOW[k - 7])
 		var lm: ShaderMaterial = ma.duplicate(); lm.set_shader_parameter("light", true); mats.append_array([ma, lm])
 		for l in [lod_ if k in FINE or k >= Sim.Kind.HERO else mid, shadow_lod, 2]: # near bodies, shadows, far bodies
