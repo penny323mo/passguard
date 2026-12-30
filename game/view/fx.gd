@@ -36,7 +36,11 @@ var mt := ShaderMaterial.new(); var mt_add := ShaderMaterial.new(); var lit := M
 func calm(on: bool) -> void:
 	hush = 0.4 if on else 1.0
 	for m: ShaderMaterial in [mt, mt_add]: m.set_shader_parameter("calm", 1.0 if on else 0.0)
+## Dust is the dearest thing to draw, many soft layers over one another: a phone that has had to give up pixels gets less of it, and there is an end to how much hangs in the air. Men, blows and fire are never thinned.
+var airy := 1.0 ## the part of the dust that is let through
+static func dust_for(share: float, hanging: int) -> float: return (1.0 if share > 0.93 else (0.6 if share > 0.75 else 0.35)) * clampf((280.0 - hanging) / 100.0, 0.0, 1.0)
 func add(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, shape := 0.0, addv := 0.0, grav := 0.0, flat := false) -> void:
+	if shape == SMOKE and airy < 1.0 and rng.randf() > airy: return
 	if P.size() < N: P.append([p, v, 0.0, life, s0, s1, c, shape, addv, grav, flat, rng.randf() * TAU, 1.0, 0.0])
 ## A picture of the sheet standing on the ground at p, `tall` high. Light adds up; the rest covers.
 func stand(p: Vector3, life: float, wide: float, tall: float, c: Color, shape: float, addv := 0.2) -> void:
@@ -324,7 +328,8 @@ func breathe(e: BattleEnv, dt: float) -> void:
 		add(Vector3(rng.randf_range(-3.0, 3.0), rng.randf_range(0.5, 2.0), -rng.randf_range(0.0, 13.0)), Vector3(rng.randf_range(0.05, 0.22), rng.randfn(0, 0.04), rng.randfn(0, 0.06)), rng.randf_range(2.5, 4.5), 0.045, 0.045, Color(1.0, 0.86, 0.58, 0.40), MOTE, 1.0)
 var wave := -1.0; var clock := 0.0; var lick := {}; var lord_at := Vector3(0, 0, 99)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
-	clock += dt
+	clock += dt; var hanging := 0; for q: Array in P: hanging += int(q[7] == SMOKE)
+	airy = dust_for(get_viewport().scaling_3d_scale if is_inside_tree() else 1.0, hanging)
 	if fallen.size() < Sim.MAXU: fallen.resize(Sim.MAXU); fallen.fill(-1)
 	for i in s.n:
 		if s.used[i] and s.st[i] == Sim.St.DEAD and s.st_t[i] < 0.1 and fallen[i] != s.gen[i] and not s.sunk[i]: fallen[i] = s.gen[i]; _death(s, i)

@@ -179,6 +179,7 @@
 | PG-REQ-225 | 畫面檢查 | 爭霸主城有生氣：底部漸變收短，我方主城不再被遮暗；城鎮時代起城門前有兩個火盆，鑄造坊煙囪出煙 | Mac 畫面（草地及雪地） | UNVERIFIED |
 | PG-REQ-226 | `tests/realm_tests.gd` REQ-226 | 爭霸騎兵衝鋒：連續跑動 2.6 以上即加速三成，首擊傷害 ×1.6、撞退並波及旁人（×0.4）；撞上槍兵則無加成並自受一擊；停步即重新計算；雙方同一規則；「交鋒」難度的電腦騎兵會主動衝擊視線內沒有槍兵保護的弓手及投石砲 | 自動測試、Mac 畫面及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-227 | 畫面檢查 | 爭霸交戰畫面：兩軍初次接觸有塵土、火花、震動及兵器聲，交戰中地面持續起塵；煙塵底邊不再切平 | Mac 畫面及本機瀏覽器 | UNVERIFIED |
+| PG-REQ-228 | `tests/app_tests.gd` REQ-228 | 手機吃力時減塵：3D 畫面因慢而降低像素後，塵土減至六成，再降減至三成半；空中塵土有總上限；兵數、動作、火花及火焰不減 | 自動測試；iPhone 流暢度未知 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
