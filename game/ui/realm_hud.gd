@@ -11,6 +11,7 @@ func _lay() -> void:
 	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.2); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale; streak.corner = Vector2(24.0 + Platform.sides().x * size.x, top + (285.0 if turned else 262.0) * k)
 	var edge := Platform.sides() * size.x; btn.position = Vector2(size.x - 24.0 - edge.y - 112.0 * k, top); quick.position = btn.position + (Vector2(0, 124.0 * k) if not turned else Vector2(-126.0 * k, 0)); key = []; queue_redraw()
 func say(s: String, secs: float, bad := false) -> void: line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
+func skip(_id: int) -> bool: return false ## a squad that carries no badge
 func aim_of() -> Variant: ## what the aim of this war is written with
 	match String(r.goal.type):
 		"hold": return int(r.goal.secs)
@@ -155,7 +156,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 		var r := h.r; var gap := 56.0 * h.k; var ids: Array[int] = []; var to := {}
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or q.kind == Sim.Kind.PEASANT: continue
-			var c := r.centre(id); if c == Vector2.ZERO: continue
+			var c := r.centre(id); if c == Vector2.ZERO or h.skip(id): continue
 			if q.side == 1 and q.get("hid", false): continue # not a sign of them
 			ids.append(id); var back := c.y # it flies over the rearmost heads as they are seen from here, never on the men
 			for i: int in q.m: if r.alive[i] and absf(r.d[i] - c.y) < 1.4: back = maxf(back, r.d[i])

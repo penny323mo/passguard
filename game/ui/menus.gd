@@ -95,6 +95,7 @@ func title(can_resume: bool) -> void:
 	box.add_child(_tile(Tx.t("play"), Tx.t("play_sub", [w.s.held.size(), Campaign.MAP.size()]) if w.s.raid == "" else Tx.t("map_raid", Tx.t("at_" + w.s.raid)), "ic_war", app.go_map, "plain" if can_resume else "main"))
 	box.add_child(_tile(Tx.t("run"), Tx.t("run_sub", int(R.tier)) if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_run))
 	var rl := _tile(Tx.t("realm"), Tx.t("realm_sub" if app.save.body.get("realm", "") == "" else "resume_sub"), "ic_realm", app.go_realms); rl.mark = Tx.t("r_new") if not app.save.body.get("realm_seen", false) else ""; box.add_child(rl)
+	var tl := _tile(Tx.t("tale"), Tx.t("tale_sub"), "lead_su", app.go_tales); tl.mark = Tx.t("t_new") if app.save.body.get("tales", {}).is_empty() else ""; box.add_child(tl)
 	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 18); box.add_child(r); var sz := Vector2(258, 300); var d := _tile(Tx.t("daily"), Tx.t("daily_done" if R.daily == app.today() else "daily_sub"), "ic_event", app.daily_run, "plain", sz); d.disabled = R.daily == app.today() or app.run != null and app.run.s.daily == ""; r.add_child(d)
 	var st := _tile(Tx.t("stand"), Tx.t("stand_best_s", app.save.best_kills("E01")) if app.may_enter("E01") else Tx.t("stand_need"), "ic_stand", app.go_preview.bind("E01"), "plain", sz); st.disabled = not app.may_enter("E01"); r.add_child(st); r.add_child(_tile(Tx.t("camp"), Tx.t("camp_sub"), "ic_camp", app.go_camp, "plain", sz)); var ripe := Merits.waiting(app.save.body); var mt := _tile(Tx.t("merits"), Tx.t("rank_%d" % Merits.rank(app.save.body)), "ic_chest", app.go_merits, "plain", sz); mt.mark = str(ripe) if ripe > 0 else ""; r.add_child(mt)
 	box.add_child(Ui.label(Tx.t("version", ProjectSettings.get_setting("application/config/version")), 28, Color(Ui.MUTED, 0.75)))
@@ -292,11 +293,12 @@ class WarMark extends Ui.Btn:
 class WarRoad extends Control:
 	const AT := [Vector2(170, 960), Vector2(610, 850), Vector2(930, 600), Vector2(470, 430), Vector2(800, 160)]
 	var far: int ## how many of the five are won
-	func _init(done: int) -> void: far = done; custom_minimum_size = Vector2(1100, 1160); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var many: int
+	func _init(done: int, n := 5) -> void: far = done; many = n; custom_minimum_size = Vector2(1100, 1160); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var cv := Curve2D.new()
-		for i in 5: var into: Vector2 = (AT[mini(i + 1, 4)] - AT[maxi(i - 1, 0)]) * 0.17; cv.add_point(AT[i], -into, into)
-		for i in 4:
+		for i in many: var into: Vector2 = (AT[mini(i + 1, many - 1)] - AT[maxi(i - 1, 0)]) * 0.17; cv.add_point(AT[i], -into, into)
+		for i in many - 1:
 			var gone := i < far
 			for q in 9: var u := cv.sample(i, (q + 0.5) / 9.0); var v := (cv.sample(i, (q + 0.9) / 9.0) - u).normalized() * 15.0; draw_line(u - v + Vector2(0, 5), u + v + Vector2(0, 5), Color(0, 0, 0, 0.5), 15.0); draw_line(u - v, u + v, Color("e8bd62") if gone else Color(0.80, 0.80, 0.78, 0.55), 11.0)
 func realms(R: Dictionary, land: String, kept: String) -> void:
@@ -315,6 +317,7 @@ class Hard extends Control: ## how hard a war is, one to five swords' worth
 	func _init(k: int) -> void: n = k; custom_minimum_size = Vector2(260, 44); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void: for i in 5: Ui.diamond(self, Vector2(22 + i * 46, 24), 17, (Color("e8bd62") if n < 4 else Color("ee6a48")) if i < n else Color(1, 1, 1, 0.14))
 func _shield_line(w: Dictionary, i: int) -> String:
+	if w.has("hero"): return _tale_line(w, i)
 	if i == 0: return Tx.t("w_goal_" + w.goal.type, {"hold": int(w.goal.get("secs", 0)), "carts": int(w.goal.get("n", 0)), "last": Tx.clock(int(w.goal.get("secs", 0)))}.get(w.goal.type))
 	if i == 1: return Tx.t("w_star_kills", int(w.par)) if w.goal.type == "last" else Tx.t("w_star_time", Tx.clock(int(w.par)))
 	return Tx.t("w_star_keep", int(float(app._realm_conf().wars.par_keep) * 100.0))
@@ -377,6 +380,48 @@ func reign(S: Dictionary, kept: String) -> void:
 	box.add_child(Ui.label(Tx.t("reign_next", [int(S.step) + 1, Tx.t("r_land_" + w[1]), Tx.t("r_foe_" + w[0])]), 66, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("r_foe_%s_d" % w[0]) + "　" + Tx.t("r_level_%d" % int(w[2])), 44, Ui.MUTED)); _gift_row(Reign.theirs(R, S), "reign_theirs", Color("f0937e")); _creed_line(S.get("creed", ""), Reign.rival(R, S))
 	gap(20); var on: Realm = Realm.thaw(kept, R) if kept != "" else null; var mine := on != null and on.reign == int(S.step)
 	box.add_child(_btn(Tx.t("resume_battle" if mine else "fight"), app.go_realm.bind("", kept) if mine else app.reign_fight, "main", Vector2(760, 180), 76)); box.add_child(_btn(Tx.t("back"), app.go_realms, "plain", Vector2(420, 140), 56))
+# ---------------------------------------------------------------- the hero story
+static func speaker(who: String) -> String: return Tx.t(("lead_" if who in ["huo", "su", "yue"] else ("t_lord_" if who in ["fire", "frost", "thunder"] else "t_")) + who)
+const TALE_PICS := {"keep": "city_red_keep", "last": "mark_tower", "hold": "spoil_flag", "duel": "foe_general"}
+func _tale_line(w: Dictionary, i: int) -> String:
+	if i == 0: return Tx.t("w_goal_" + w.goal.type, {"hold": int(w.goal.get("secs", 0)), "duel": int(w.goal.get("n", 0)), "last": Tx.clock(int(w.goal.get("secs", 0)))}.get(w.goal.type))
+	if i == 1: return Tx.t("t_star_level", int(w.par)) if w.goal.type == "last" else Tx.t("w_star_time", Tx.clock(int(w.par)))
+	return Tx.t("t_star_fall")
+func tales(T: Dictionary, hero: String) -> void: ## three chapters, a commander to each
+	var B: Dictionary = app.save.body; var list: Array = T.wars.filter(func(w: Dictionary) -> bool: return w.hero == hero); var front := Tale.front(T, B); _new(0.0, 22); _vista({"scene": list[0].land, "mode": "B"}, "", 0.40, false, list[0].sky); back = app.go_title; _head(Tx.t("tale"))
+	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 20); box.add_child(hb)
+	for h: String in T.heroes: var first: String = T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h)[0].id; var q := _btn(Tx.t("t_ch_" + h), app.go_tales.bind(h), "main" if h == hero else "plain", Vector2(346, 116), 50); q.disabled = not Tale.open(T, B, first); hb.add_child(q)
+	box.add_child(Ui.label(Tx.t("t_ch_%s_d" % hero), 42, Ui.PAPER))
+	if B.get("tale_war", "") != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.wake_tale, "main", Vector2(1080, 170)))
+	split = box.get_child_count(); var road := WarRoad.new(list.filter(func(w: Dictionary) -> bool: return Tale.won(B, w.id)).size(), 4); box.add_child(road); _pic("lead_" + hero, Rect2(640, -10, 460, 460), road)
+	for i in 4: var w: Dictionary = list[i]; var m := WarMark.new(w, Tale.stars(B, w.id), Tale.open(T, B, w.id), w.id == front, _tight("city_blue_keep" if w.goal.type == "keep" and Tale.won(B, w.id) else TALE_PICS[w.goal.type]), func() -> void: app.sfx.play("tap"); app.go_tale_page(w.id)); m.size = m.custom_minimum_size; m.position = WarRoad.AT[i] - Vector2(150, 108); road.add_child(m)
+	if front == "": box.add_child(Ui.label(Tx.t("t_all"), 48, Ui.GOLD, true))
+	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 130), 52))
+func tale_page(T: Dictionary, id: String) -> void:
+	var w := Tale.war_of(T, id); var B: Dictionary = app.save.body; _new(0.0, 22); _vista({"scene": w.land, "mode": "B"}, "", 0.48, false, w.sky); var home_: Callable = app.go_tales.bind(w.hero); back = home_
+	box.add_child(Ui.label(Tx.t("t_nth", [Tx.t("t_ch_" + w.hero), int(id.substr(1))]), 46, Ui.GOLD, true)); _head(Tx.t("w_" + id)); box.add_child(Ui.label(Ui.even(Tx.t("w_%s_d" % id), 22), 44, Ui.PAPER)); gap(8); _shields(w, int(B.get("tales", {}).get(id, 0)))
+	var p := Ui.Plate.new(Vector2(1080, 210), Color("c0563f", 0.8)); p.top = Color("4a2320", 0.95); box.add_child(p); var none: bool = w.lord == ""; _pic("foe_general" if not none else "foe_light", Rect2(30, 12, 186, 186), p)
+	_put(Ui.label(Tx.t("t_no_lord") if none else Tx.t("t_lord_" + w.lord), 60, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(250, 30), p); _put(Ui.label(Tx.t("t_no_lord_d") if none else Tx.t("t_lord_%s_d" % w.lord), 38, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(250, 122), p); var hd := Hard.new(int(w.hard)); hd.position = Vector2(790, 48); hd.size = hd.custom_minimum_size; p.add_child(hd)
+	split = box.get_child_count(); var g := Ui.Plate.new(Vector2(1080, 560), Color(Ui.GOLD, 0.6)); box.add_child(g); _pic("lead_" + w.hero, Rect2(10, 90, 300, 300), g); var nm := Ui.label(Tx.t("lead_" + w.hero), 58, Ui.GOLD, true); nm.size = Vector2(320, 70); _put(nm, Vector2(0, 400), g)
+	for i in 4: var S: Dictionary = T.heroes[w.hero].skills[i]; var y := 24 + i * 130; _pic(TaleHud.SKILL_PICS[S.id], Rect2(330, y, 112, 112), g); _put(Ui.label(Tx.t("t_" + S.id) + "　" + Tx.t("t_at", int(S.at)), 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(464, y + 2), g); _put(Ui.label(Tx.t("t_%s_d" % S.id), 36, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(464, y + 62), g)
+	box.add_child(Ui.label(Tx.t("w_pay", int(w.pay) if not Tale.won(B, id) else int(float(w.pay) * 0.25)), 46, Ui.GOLD, true)); box.add_child(_btn(Tx.t("fight"), app.go_tale.bind(id), "main", Vector2(760, 180), 76)); box.add_child(_btn(Tx.t("back"), home_, "plain", Vector2(420, 140), 56))
+func tale_paused(t: Tale) -> void:
+	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("w_" + t.war), 64, Ui.PAPER, true)); box.add_child(Ui.label(_tale_line(t.tale, 0), 46, Ui.GOLD))
+	if not t.perks.is_empty(): box.add_child(Ui.label("、".join(t.perks.map(func(k: String) -> String: return Tx.t("t_p_" + k))), 44, Ui.PAPER))
+	gap(20); for b: Array in [["resume", app.arena.resume, "main"], ["restart", app.go_tale.bind(t.war), "plain"], ["quit", app.go_tales.bind(t.who), "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+func tale_result(t: Tale, prize: int, fresh: bool, bits: int) -> void:
+	var win := t.out == Realm.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 28); back = app.go_tales.bind(t.who); var l := Ui.label(Tx.t("w_" + t.war) if win else Tx.t("r_lose"), 170, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("r_why_%s_%s" % [t.why, end]), 54, Ui.PAPER))
+	if win: l.add_child(Glory.new())
+	if win: var q := Ui.Plate.new(Vector2(1080, 300), Color(Ui.GOLD, 0.6)); box.add_child(q); var o: Array = t.tale.out; _pic(TaleHud.FACES[o[0]], Rect2(24, 24, 250, 250), q); _put(Ui.label(speaker(o[0]), 52, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(310, 40), q); _put(Ui.label(Ui.even(o[1], 16), 46, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(310, 124), q)
+	var secs := int(t.clock()); var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0
+	for v: Array in [["time", Tx.clock(secs)], ["kills", str(t.kills)], ["t_lv", str(t.level)]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
+	if win: _shields(t.tale, bits)
+	else: box.add_child(Ui.label(Tx.t("r_tip_" + t.advice()), 44, Ui.PAPER))
+	if prize > 0: box.add_child(Ui.label(Tx.t("w_pay", prize), 50, Ui.GOLD, true))
+	var then := Tale.next(t.T, t.war) if win else ""; gap(14)
+	if then != "": box.add_child(_btn(Tx.t("w_next", Tx.t("w_" + then)), app.go_tale_page.bind(then), "main", Vector2(760, 170), 60))
+	elif win: box.add_child(Ui.label(Tx.t("t_all"), 48, Ui.GOLD, true))
+	box.add_child(_btn(Tx.t("r_again"), app.go_tale.bind(t.war), "plain" if win else "main", Vector2(760, 160), 66)); box.add_child(_btn(Tx.t("t_map"), app.go_tales.bind(t.who), "plain", Vector2(760, 150), 60))
 func realm_paused() -> void:
 	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); _creed_line(app.arena.r.creed[0], app.arena.r.creed[1]); gap(20); var foe: String = app.arena.r.brain.who
 	var id: String = app.arena.r.war

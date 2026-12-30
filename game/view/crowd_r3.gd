@@ -2,6 +2,7 @@ class_name CrowdR3 extends Node3D
 ## GPU crowd: one MultiMesh per unit type, bones read from a texture. A lighter LOD casts the shadows.
 var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; var far: Array = []; var far_from := 7.0; var lod := 1; var thrown := PackedFloat32Array(); var us_anim := 0.0; var us_write := 0.0
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.96,0.94,0.90)]
+var star := -1 ## the man the player leads himself, drawn a little larger
 var mixed := false ## both sides field the same kinds: every man is dyed by his side, not by his kind
 const SLOTS := 13 ## kinds 0 to 6, then the element archer without and with each element, then the peasant
 const CLOTH := [Color(0.20, 0.24, 0.33), Color(0.12, 0.27, 0.36), Color(0.27, 0.165, 0.045), Color(0.33, 0.065, 0.03), Color(0.17, 0.08, 0.28)] ## dyed wool, deep: the light comes from the magic, not from the coat
@@ -66,7 +67,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if away: fcnt[k] += 1
 		else: cnt[k] += 1
 		var h := float((i * 73 + s.gen[i] * 37) % 97) / 97.0
-		var sc: float = s.K[s.kind[i]].scale * (0.925 + 0.15 * h) * (1.32 if i == s.lord else 1.0); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var low := 1.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
+		var sc: float = s.K[s.kind[i]].scale * (0.925 + 0.15 * h) * (1.32 if i == s.lord else (1.28 if i == star else 1.0)); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var low := 1.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
 		# looks only, the rules never see it: nobody stands exactly on the drill grid or faces exactly the same way
 		var h2 := fmod(h * 11.3, 1.0) - 0.5; var h3 := fmod(h * 23.9, 1.0) - 0.5; var loose := 0.0 if kd == Sim.Kind.LANCER or kd == Sim.Kind.HERO else (0.035 if kd == Sim.Kind.GUARD else (0.17 if s.foe[i] else 0.08))
 		var time := s.tick * Sim.DT; y += h2 * loose * 2.2 + sin(time * (0.7 + h) + h * 40.0) * loose * 0.45
@@ -89,7 +90,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose + oz
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
 		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r + 4.0 * way; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
-		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and (s.kind[i] < Sim.Kind.LIGHT) == (s.foe[i] == 1) else 0.0)); b[o+19] = minf(0.99, s.flash[i])
+		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and (s.kind[i] < Sim.Kind.LIGHT or s.kind[i] == Sim.Kind.HERO) == (s.foe[i] == 1) else 0.0)); b[o+19] = minf(0.99, s.flash[i])
 	under.visible_instance_count = bodies
 	if bodies > 0: under.buffer = ub
 	for k in SLOTS:

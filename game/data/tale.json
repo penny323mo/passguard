@@ -1,0 +1,730 @@
+{
+ "_note": "Hero story mode (PG-REQ-244+). Its own numbers; the fields and the common soldiers come from realm.json.",
+ "wave": {
+  "first": 3,
+  "every": 18,
+  "most": 9,
+  "men": {
+   "light": 5,
+   "archer": 4,
+   "guard": 4,
+   "lancer": 3,
+   "catapult": 1,
+   "giant": 1
+  }
+ },
+ "xp": {
+  "near": 6.0,
+  "need": [
+   60,
+   90,
+   125,
+   165,
+   210,
+   260,
+   315,
+   375,
+   440
+  ],
+  "kill": {
+   "light": 9,
+   "archer": 10,
+   "guard": 14,
+   "lancer": 15,
+   "general": 130
+  },
+  "wait": 0.8
+ },
+ "grow": {
+  "hp": 0.08,
+  "dmg": 0.09,
+  "art": 0.1
+ },
+ "rest": {
+  "field": 0.004,
+  "home": 0.07,
+  "reach": 4.2
+ },
+ "back": [
+  5,
+  1.6
+ ],
+ "talents": [
+  2,
+  4,
+  6,
+  8
+ ],
+ "perks": {
+  "hp": 0.22,
+  "dmg": 0.18,
+  "cool": 0.18,
+  "foot": 0.12,
+  "leech": 0.09,
+  "art": 0.25,
+  "men": 1,
+  "tough": 0.12
+ },
+ "heroes": {
+  "huo": {
+   "kind": "general",
+   "hp": 470,
+   "dmg": 34,
+   "period": 1.5,
+   "contact": 0.55,
+   "total": 1.05,
+   "reach": 1.35,
+   "arc": 140,
+   "speed": 1.75,
+   "skills": [
+    {
+     "id": "lunge",
+     "type": "dash",
+     "cd": 7,
+     "at": 1,
+     "range": 3.2,
+     "dmg": 46,
+     "wide": 0.85,
+     "push": 0.9,
+     "stun": 0.7
+    },
+    {
+     "id": "rally",
+     "type": "heal",
+     "cd": 16,
+     "at": 2,
+     "range": 0,
+     "r": 2.6,
+     "heal": 0.26
+    },
+    {
+     "id": "bulwark",
+     "type": "ward",
+     "cd": 18,
+     "at": 3,
+     "range": 0,
+     "secs": 4.5,
+     "cut": 0.65
+    },
+    {
+     "id": "reserve",
+     "type": "call",
+     "cd": 42,
+     "at": 5,
+     "range": 0,
+     "men": [
+      "guard",
+      "light"
+     ]
+    }
+   ]
+  },
+  "su": {
+   "kind": "hero",
+   "hp": 300,
+   "dmg": 26,
+   "period": 0.85,
+   "contact": 0.42,
+   "total": 0.8,
+   "reach": 4.3,
+   "speed": 1.85,
+   "skills": [
+    {
+     "id": "volley",
+     "type": "volley",
+     "cd": 6,
+     "at": 1,
+     "range": 5.2,
+     "dmg": 22,
+     "arrows": 7
+    },
+    {
+     "id": "frost",
+     "type": "zone",
+     "cd": 13,
+     "at": 2,
+     "range": 5.5,
+     "look": "tower",
+     "r": 1.7,
+     "beats": 4,
+     "gap": 0.4,
+     "dmg": 16,
+     "slow": 3.0,
+     "k": 0.5,
+     "warn": 0.35
+    },
+    {
+     "id": "spring",
+     "type": "leap",
+     "cd": 9,
+     "at": 3,
+     "range": 3.4,
+     "dmg": 20,
+     "r": 1.3
+    },
+    {
+     "id": "rain",
+     "type": "zone",
+     "cd": 40,
+     "at": 5,
+     "range": 6.5,
+     "look": "foundry",
+     "r": 2.3,
+     "beats": 5,
+     "gap": 0.35,
+     "dmg": 34,
+     "burn": 5,
+     "ticks": 3,
+     "warn": 0.6
+    }
+   ]
+  },
+  "yue": {
+   "kind": "general",
+   "hp": 570,
+   "dmg": 46,
+   "period": 1.9,
+   "contact": 0.7,
+   "total": 1.3,
+   "reach": 1.4,
+   "arc": 150,
+   "speed": 1.6,
+   "skills": [
+    {
+     "id": "quake",
+     "type": "slam",
+     "cd": 8,
+     "at": 1,
+     "range": 0,
+     "dmg": 52,
+     "r": 2.0,
+     "push": 1.3
+    },
+    {
+     "id": "awe",
+     "type": "zone",
+     "cd": 16,
+     "at": 2,
+     "range": 0,
+     "look": "drill",
+     "r": 2.6,
+     "beats": 1,
+     "gap": 0.0,
+     "dmg": 18,
+     "stun": 2.2,
+     "warn": 0.15
+    },
+    {
+     "id": "charge",
+     "type": "dash",
+     "cd": 12,
+     "at": 3,
+     "range": 4.2,
+     "dmg": 60,
+     "wide": 1.0,
+     "push": 1.4,
+     "stun": 0.9
+    },
+    {
+     "id": "storm",
+     "type": "zone",
+     "cd": 44,
+     "at": 5,
+     "range": 5.5,
+     "look": "drill",
+     "r": 2.4,
+     "beats": 5,
+     "gap": 0.45,
+     "dmg": 40,
+     "stun": 0.7,
+     "warn": 0.5
+    }
+   ]
+  }
+ },
+ "lord": {
+  "hp": 1.0,
+  "every": 13,
+  "warn": 1.15,
+  "back": 18,
+  "home": 0.06,
+  "run": 0.28,
+  "arts": {
+   "fire": {
+    "look": "foundry",
+    "r": 1.35,
+    "beats": 1,
+    "gap": 0.0,
+    "dmg": 114,
+    "burn": 9,
+    "ticks": 4
+   },
+   "frost": {
+    "look": "tower",
+    "r": 1.6,
+    "beats": 3,
+    "gap": 0.4,
+    "dmg": 36,
+    "slow": 2.5,
+    "k": 0.45
+   },
+   "thunder": {
+    "look": "drill",
+    "r": 1.5,
+    "beats": 1,
+    "gap": 0.0,
+    "dmg": 96,
+    "stun": 1.2
+   }
+  }
+ },
+ "wars": [
+  {
+   "id": "H1",
+   "hero": "huo",
+   "land": "vale",
+   "sky": "day",
+   "goal": {
+    "type": "keep"
+   },
+   "par": 150,
+   "pay": 120,
+   "hard": 1,
+   "might": 0.8,
+   "keep": 0.6,
+   "lord": "",
+   "in": [
+    [
+     "elder",
+     "霍將軍！赤狼營燒了三條村，糧倉沒了"
+    ],
+    [
+     "huo",
+     "關門不能不守，村民也不能不救"
+    ],
+    [
+     "elder",
+     "他們的前哨牆還未砌好，就在谷口"
+    ],
+    [
+     "huo",
+     "好。守夜的人都跟我來"
+    ]
+   ],
+   "out": [
+    "huo",
+    "前哨破了，但放火的人不在這裏"
+   ]
+  },
+  {
+   "id": "H2",
+   "hero": "huo",
+   "land": "vale",
+   "sky": "dusk",
+   "goal": {
+    "type": "duel",
+    "n": 1
+   },
+   "par": 170,
+   "pay": 150,
+   "hard": 1,
+   "might": 0.85,
+   "lord": "fire",
+   "in": [
+    [
+     "scout",
+     "前面那人就是屠烈，三條村都是他燒的"
+    ],
+    [
+     "fire",
+     "又來一個送死的？地上紅了，你就熟了"
+    ],
+    [
+     "huo",
+     "你燒的每一間屋，我都數過"
+    ]
+   ],
+   "out": [
+    "fire",
+    "咳……你以為是我的主意？去問問大江對岸"
+   ]
+  },
+  {
+   "id": "H3",
+   "hero": "huo",
+   "land": "ford",
+   "sky": "night",
+   "goal": {
+    "type": "last",
+    "secs": 240
+   },
+   "par": 8,
+   "pay": 180,
+   "hard": 2,
+   "might": 1.1,
+   "lord": "fire",
+   "in": [
+    [
+     "scout",
+     "屠烈收了敗兵，半夜殺回來了！"
+    ],
+    [
+     "huo",
+     "援軍幾時到？"
+    ],
+    [
+     "scout",
+     "天亮。最快也要天亮"
+    ],
+    [
+     "huo",
+     "那就由我們做這一夜的城牆"
+    ]
+   ],
+   "out": [
+    "huo",
+    "天亮了。數一數人，一個也別漏"
+   ],
+   "more": [
+    "lancer"
+   ]
+  },
+  {
+   "id": "H4",
+   "hero": "huo",
+   "land": "vale",
+   "sky": "mist",
+   "goal": {
+    "type": "keep"
+   },
+   "par": 400,
+   "pay": 240,
+   "hard": 2,
+   "might": 0.95,
+   "lord": "fire",
+   "keep": 0.75,
+   "in": [
+    [
+     "huo",
+     "擄走的人都關在大營裏"
+    ],
+    [
+     "fire",
+     "有本事就來拿，我替你點了燈"
+    ],
+    [
+     "huo",
+     "今晚這把火，還給你"
+    ]
+   ],
+   "out": [
+    "elder",
+    "都回來了……將軍，營裏有封信，寫着大江水師"
+   ]
+  },
+  {
+   "id": "X1",
+   "hero": "su",
+   "land": "ford",
+   "sky": "day",
+   "goal": {
+    "type": "hold",
+    "secs": 25
+   },
+   "par": 240,
+   "pay": 200,
+   "hard": 2,
+   "might": 0.95,
+   "lord": "",
+   "in": [
+    [
+     "huo",
+     "蘇弦，江對岸的弓手你認得嗎？"
+    ],
+    [
+     "su",
+     "認得。那是我師門的箭法"
+    ],
+    [
+     "huo",
+     "那你……"
+    ],
+    [
+     "su",
+     "先過江再說。淺灘我來取"
+    ]
+   ],
+   "out": [
+    "su",
+    "箭羽是白的。師兄果然在這裏"
+   ]
+  },
+  {
+   "id": "X2",
+   "hero": "su",
+   "land": "ford",
+   "sky": "rain",
+   "goal": {
+    "type": "duel",
+    "n": 2
+   },
+   "par": 420,
+   "pay": 220,
+   "hard": 2,
+   "might": 0.95,
+   "lord": "frost",
+   "in": [
+    [
+     "frost",
+     "師弟，十年了，你還是站得太近"
+    ],
+    [
+     "su",
+     "師父臨終問起你。我說你死了"
+    ],
+    [
+     "frost",
+     "那今天就讓這句話成真——你先請"
+    ]
+   ],
+   "out": [
+    "frost",
+    "你的手……還是沒有抖"
+   ],
+   "more": [
+    "archer"
+   ]
+  },
+  {
+   "id": "X3",
+   "hero": "su",
+   "land": "snow",
+   "sky": "dusk",
+   "goal": {
+    "type": "last",
+    "secs": 270
+   },
+   "par": 9,
+   "pay": 240,
+   "hard": 3,
+   "might": 1.15,
+   "lord": "frost",
+   "in": [
+    [
+     "scout",
+     "後路斷了！四面都是白羽箭"
+    ],
+    [
+     "su",
+     "霍川看見狼煙，自會來"
+    ],
+    [
+     "scout",
+     "若他看不見呢？"
+    ],
+    [
+     "su",
+     "那就射到他看見為止"
+    ]
+   ],
+   "out": [
+    "huo",
+    "來遲了。你一個人射空了多少箭囊？"
+   ],
+   "more": [
+    "archer",
+    "lancer"
+   ]
+  },
+  {
+   "id": "X4",
+   "hero": "su",
+   "land": "ford",
+   "sky": "night",
+   "goal": {
+    "type": "keep"
+   },
+   "par": 440,
+   "pay": 300,
+   "hard": 3,
+   "might": 1.05,
+   "lord": "frost",
+   "keep": 0.75,
+   "in": [
+    [
+     "frost",
+     "我替北庭守這座城，是因為他們沒有騙我"
+    ],
+    [
+     "su",
+     "他們燒了三條村，也沒有騙你？"
+    ],
+    [
+     "frost",
+     "……拉弓吧，師弟"
+    ]
+   ],
+   "out": [
+    "frost",
+    "雪嶺上那個人……姓雷。替我還他一箭"
+   ]
+  },
+  {
+   "id": "Y1",
+   "hero": "yue",
+   "land": "snow",
+   "sky": "day",
+   "goal": {
+    "type": "duel",
+    "n": 1
+   },
+   "par": 240,
+   "pay": 240,
+   "hard": 3,
+   "might": 1.05,
+   "lord": "thunder",
+   "in": [
+    [
+     "yue",
+     "當年雪嶺一役，我以為你埋在雪裏"
+    ],
+    [
+     "thunder",
+     "是你下令封關的，老將軍"
+    ],
+    [
+     "yue",
+     "是。那一萬人裏，也有我兒子"
+    ]
+   ],
+   "out": [
+    "thunder",
+    "你老了，錘子卻沒有輕"
+   ],
+   "more": [
+    "guard"
+   ]
+  },
+  {
+   "id": "Y2",
+   "hero": "yue",
+   "land": "snow",
+   "sky": "mist",
+   "goal": {
+    "type": "hold",
+    "secs": 30
+   },
+   "par": 420,
+   "pay": 260,
+   "hard": 3,
+   "might": 1.05,
+   "lord": "thunder",
+   "in": [
+    [
+     "huo",
+     "大霧封山，後面的人看不見我們"
+    ],
+    [
+     "yue",
+     "雪嶺有四座烽台，點起來就看得見"
+    ],
+    [
+     "su",
+     "敵人也看得見"
+    ],
+    [
+     "yue",
+     "正好。省得我去找他們"
+    ]
+   ],
+   "out": [
+    "yue",
+    "一座也沒有熄。三十年前要是這樣就好了"
+   ],
+   "more": [
+    "lancer"
+   ]
+  },
+  {
+   "id": "Y3",
+   "hero": "yue",
+   "land": "vale",
+   "sky": "rain",
+   "goal": {
+    "type": "last",
+    "secs": 300
+   },
+   "par": 9,
+   "pay": 300,
+   "hard": 4,
+   "might": 1.3,
+   "lord": "fire",
+   "in": [
+    [
+     "scout",
+     "北庭主力到了！漫山都是"
+    ],
+    [
+     "yue",
+     "你們先走，關門由我來守"
+    ],
+    [
+     "huo",
+     "老將軍，三十年前你也是這樣說的？"
+    ],
+    [
+     "yue",
+     "三十年前我站在門裏。今天我站在門外"
+    ]
+   ],
+   "out": [
+    "huo",
+    "門開着。老將軍，我們等你進來"
+   ],
+   "more": [
+    "giant",
+    "lancer"
+   ]
+  },
+  {
+   "id": "Y4",
+   "hero": "yue",
+   "land": "snow",
+   "sky": "dusk",
+   "goal": {
+    "type": "keep"
+   },
+   "par": 560,
+   "pay": 600,
+   "hard": 5,
+   "might": 1.2,
+   "lord": "thunder",
+   "in": [
+    [
+     "thunder",
+     "開門的是你，封門的也是你。你憑甚麼上來？"
+    ],
+    [
+     "yue",
+     "憑我這次把人都帶上來了"
+    ],
+    [
+     "su",
+     "師兄那一箭，在我這裏"
+    ],
+    [
+     "huo",
+     "走吧。天亮之前，把火滅了"
+    ]
+   ],
+   "out": [
+    "elder",
+    "那夜有人看見，三顆星落在雪嶺上，沒有熄"
+   ],
+   "more": [
+    "light"
+   ],
+   "keep": 0.6
+  }
+ ]
+}

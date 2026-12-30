@@ -1,0 +1,115 @@
+class_name TaleField extends Arena
+## A chapter of the hero story on the screen: the finger leads one commander, and four skills are cast by a tap or dragged to a place.
+var t: Tale; var pick := -1; var leading := false; var again := 0.0; var talk: Array = []
+var foot: MeshInstance3D; var goal_mark: MeshInstance3D; var reach_: MeshInstance3D; var marked := 0.0
+func _init(a: Node, tale: Tale) -> void: super(a, tale); t = tale
+func _sky() -> String: return t.tale.sky
+func _hud() -> RealmHud: return TaleHud.new(self)
+func _ready() -> void:
+	super(); hud.taught = 9; hud.line_t = 0.0; speed = 1
+	foot = _ring(Color(1.0, 0.80, 0.36, 0.95), 0.62); goal_mark = _ring(Color(0.45, 0.82, 1.0, 0.9), 0.5); reach_ = _ring(Color(0.45, 0.82, 1.0, 0.5), 1.0)
+	t.hush = false
+	if t.clock() < 0.5 and not Tale.won(app.save.body, t.war): talk = (t.tale["in"] as Array).duplicate(); t.hush = not talk.is_empty()
+	if talk.is_empty() and t.clock() < 0.5: _opening()
+## The camera never leaves the place the ground was painted from; only the part of its picture that is shown grows narrower and follows the commander.
+const NEAR := 1.6 ## and on a wide screen, where the field stands small between its woods, a little more
+var zoom := 1.0; var mid := Vector2.ZERO
+func _look(dt: float) -> void:
+	var cam: Camera3D = app.cam; var vs := _vs(); var hh := cam.near * tan(deg_to_rad(cam.fov) * 0.5); var hw := hh * vs.x / vs.y; var close := at != At.OVER and talk.is_empty()
+	zoom = lerpf(zoom, (NEAR if vs.x < vs.y else 1.9) if close else 1.0, minf(1.0, dt * 2.6)); var here := t.at_me(); var u := acc / Sim.DT
+	if t.alive_me(): here = Vector2(lerpf(t.px[t.me], t.x[t.me], u), lerpf(t.pd[t.me], t.d[t.me], u))
+	var p := cam.transform.affine_inverse() * Vector3(here.x, 0.4, -here.y); var c := Vector2(p.x, p.y) / maxf(0.1, -p.z) * cam.near + Vector2(0, 0.06 * hh / zoom); var room := 1.0 - 1.0 / zoom
+	mid = mid.lerp(c, minf(1.0, dt * 5.0)); var m := Vector2(clampf(mid.x, -hw * room, hw * room), clampf(mid.y, -hh * room, hh * room)); cam.set_frustum(2.0 * hh / zoom, m, cam.near, cam.far)
+func _exit_tree() -> void: super(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
+func _ring(c: Color, s: float) -> MeshInstance3D: var m: MeshInstance3D = app.machines.mark(4, c); m.reparent(self); m.scale = Vector3(s, 1, s); m.visible = false; return m
+func _opening() -> void: hud.say(Tx.t("w_goal_" + t.goal.type, hud.aim_of()) if t.war != "H1" else Tx.t("t_learn_0"), 4.5); app.sfx.play("horn", -3.0)
+func _next_line() -> void:
+	talk.pop_front(); app.sfx.play("tap"); hud.key = []
+	if talk.is_empty(): t.hush = false; _opening()
+func skip_talk() -> void: talk = [talk[-1]] if not talk.is_empty() else []; if not talk.is_empty(): _next_line()
+func _toil() -> void: pass
+func faster() -> void: speed = speed % 3 + 1; app.sfx.play("tap")
+func _process(dt: float) -> void:
+	app.crowd.star = t.me; super(dt); _look(dt)
+	if at != At.PLAY: return
+	if leading and not t.hush: again -= dt; if again <= 0.0: again = 0.08; _walk(finger, false)
+	marked = maxf(0.0, marked - dt)
+	if t.war == "H1" and not Tale.won(app.save.body, "H1"): _learn()
+var lesson := 0
+func _learn() -> void: ## the first chapter teaches by doing: walk, strike, cast, retreat
+	if lesson > 2 or hud.line_t > 0.0 or t.hush: return
+	var done: bool = [t.at_me().y > 6.5, t.level > 1, t.fallen > 0 or t.clock() > 45.0][lesson]
+	if done: lesson += 1; if lesson < 4: hud.say(Tx.t("t_learn_%d" % lesson), 4.5)
+func _marks(v: float) -> void:
+	super(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
+	if up: var u := acc / Sim.DT if at != At.PAUSE else 1.0; o.x = lerpf(t.px[t.me], t.x[t.me], u); o.z = -lerpf(t.pd[t.me], t.d[t.me], u)
+	foot.visible = up; foot.position = o; foot.material_override.set_shader_parameter("k", 1.0); foot.material_override.set_shader_parameter("col", Color(0.45, 0.80, 1.0, 1.0) if t.ward > 0.0 else Color(1.0, 0.80, 0.36, 0.95)); foot.scale = Vector3.ONE * (0.95 if t.ward > 0.0 else 0.62)
+	if up and t.ward > 0.0 and v > 0.0 and randf() < v * 22.0: var a := randf() * TAU; app.fx.add(o + Vector3(cos(a) * 0.5, 0.1, sin(a) * 0.5), Vector3(0, 1.1, 0), 0.7, 0.16, 0.03, Color(0.55, 0.85, 1.0), Fx.MOTE, 1.0)
+	goal_mark.visible = up and (t.walking or t.lock >= 0) and (leading or marked > 0.0)
+	if goal_mark.visible: var g := t.want if t.lock < 0 else Vector2(t.x[t.lock], t.d[t.lock]); goal_mark.position = Vector3(g.x, 0.036, -g.y); goal_mark.material_override.set_shader_parameter("col", Color(0.45, 0.82, 1.0, 0.9) if t.lock < 0 else Color(1.0, 0.36, 0.16, 1.0))
+	reach_.visible = false
+	if pick < 0 or not up: return
+	var S: Dictionary = t.H.skills[pick]; var far_ := float(S.range); var rr := float(S.get("r", S.get("wide", 0.8)))
+	reach_.visible = far_ > 0.0; reach_.position = o; reach_.scale = Vector3.ONE * far_
+	var to := _target(finger); spot.visible = hud.over(finger) == "" or far_ == 0.0; spot.position = Vector3(to.x, 0.04, -to.y) if far_ > 0.0 else o; spot.scale = Vector3(rr, 1, rr); spot.material_override.set_shader_parameter("col", Color(1.0, 0.72, 0.28)); spot.material_override.set_shader_parameter("k", 0.3)
+func _target(p: Vector2) -> Vector2: return t.at_me() + (goal(p) - t.at_me()).limit_length(float(t.H.skills[maxi(pick, 0)].range))
+func _drop() -> void: super(); pick = -1; leading = false
+func _walk(p: Vector2, first: bool) -> void:
+	if not t.alive_me(): return
+	var g: Vector2 = app.ground(p)
+	if first:
+		var best := 0.95; var j := -1
+		for i in t.n: if t.alive[i] and t.foe[i] and not t.veil[i]: var l := Vector2(t.x[i], t.d[i]).distance_to(g); if l < best: best = l; j = i
+		if j >= 0: t.strike(j); marked = 0.8; return
+		leading = true
+	t.go(g); marked = 0.8
+func _press(p: Vector2) -> void:
+	finger = p; grab = p
+	if not talk.is_empty(): skip_talk() if (hud as TaleHud).skip_at().has_point(p) else _next_line(); return
+	var what := hud.over(p); hud.pressed(what)
+	if hud.choosing: return
+	if what.begins_with("skill_"): var i := int(what.trim_prefix("skill_")); if t.why_not(i) == "": pick = i; app.sfx.play("pick")
+	if what == "": again = 0.12; _walk(p, true)
+func _release(p: Vector2) -> void:
+	finger = p; var what := hud.over(p); var was := hud.down
+	if hud.choosing:
+		if was != "" and was == what and was.begins_with("perk_"): t.take(int(was.trim_prefix("perk_"))); app.sfx.play("enchant"); Platform.vibrate(20)
+	elif pick >= 0:
+		if what == "": _cast(pick, _target(p))
+		elif what == was: _cast(pick, t.aim_for(pick))
+	elif was.begins_with("skill_") and was == what: var i := int(was.trim_prefix("skill_")); var no := t.why_not(i); app.sfx.play("deny"); hud.say(Tx.t("t_no_" + no, int(t.H.skills[i].at) if no == "level" else null), 1.5, true)
+	elif was == "home" and was == what: t.go(Vector2(0.0, 2.6)); app.sfx.play("horn", -6.0, 0.85); hud.say(Tx.t("t_home"), 1.4)
+	_drop()
+func _cast(i: int, to: Vector2) -> void: if t.use(i, to) == "": Platform.vibrate(20); hud.say(Tx.t("t_" + t.H.skills[i].id), 1.0)
+func _note(e: Dictionary) -> void:
+	var us: bool = e.side == 0; var s: Sfx = app.sfx; var fx: Fx = app.fx; var o := Vector3(t.at_me().x, 0.0, -t.at_me().y)
+	match e.type:
+		"level": s.play("enchant", -2.0, 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 3.0, 0.6); fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.35), 3.0, 3.0, 0.8); fx.stand(o, 0.8, 1.0, 3.2, Color(1.0, 0.82, 0.40, 0.8), Fx.SHAFT); hud.say(Tx.t("t_level", int(e.level)), 1.6)
+		"skill": _show_skill(e)
+		"down": s.play("breach", -3.0, 1.1); hud.say(Tx.t("t_down"), 2.4, true); jolt = 0.8; Platform.vibrate(60); _drop()
+		"risen": s.play("horn", -3.0, 1.15); hud.say(Tx.t("t_risen"), 1.8)
+		"lord_art": s.play("dread", -4.0); hud.say(Tx.t("t_dodge"), 1.4, true)
+		"lord_fell": if not us: s.play("cheer", -1.0); hud.say(Tx.t("t_felled", Tx.t("t_lord_" + t.tale.lord)), 2.6); jolt = maxf(jolt, 0.7)
+		"ready": if e.what == "general": s.play("horn", -2.0, 0.75); hud.say(Tx.t("t_lord_back", Tx.t("t_lord_" + t.tale.lord)), 2.2, true)
+		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("t_site_us" if us else "t_site_foe"), 2.0, not us)
+		"fort", "fort_lost", "ground": pass
+		_: super(e)
+func _show_skill(e: Dictionary) -> void:
+	var fx: Fx = app.fx; var s: Sfx = app.sfx; var a := Vector3(e.x, 0.0, -e.d); var b := Vector3(e.tx, 0.0, -e.td)
+	match String(t.H.skills[e.i].type):
+		"dash", "leap":
+			s.play("sweep", 0.0, 0.85); s.play("hoof", -2.0); jolt = maxf(jolt, 0.5); fx.ring(a, Color(1.0, 0.86, 0.60, 0.9), 2.2, 0.35)
+			for k in 7: var q := a.lerp(b, k / 6.0); fx.dust(q, 2, 1.4); fx.add(q + Vector3(0, 0.45, 0), Vector3(0, 0.3, 0), 0.35 + k * 0.03, 0.75, 0.2, Color(1.0, 0.78, 0.36, 0.75), Fx.GLOW, 1.0)
+			fx.billow(b, 8, 2.0, 1.2, Color(0.78, 0.67, 0.50, 0.7), 0.6); fx.lamp(b + Vector3(0, 0.6, 0), Color(1.0, 0.72, 0.30), 2.8, 3.0, 0.4)
+		"slam": s.play("slam", 2.0, 0.7); fx.ring(a, Color(1.0, 0.74, 0.40, 1.0), 4.4, 0.5); fx.lay(a, 4.0, 2.2, 2.6, Color(1, 1, 1, 0.95), Fx.CRACK); fx.billow(a, 14, 3.0, 1.5, Color(0.72, 0.60, 0.44, 0.75), 0.8); jolt = 0.9
+		"heal": s.play("drum", 0.0); s.play("cheer", -5.0, 1.1); fx.ring(a, Color(0.62, 1.0, 0.50, 0.9), 5.0, 0.7); fx.stand(a, 0.8, 1.4, 3.6, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT)
+		"ward": s.play("enchant"); fx.ring(a, Color(0.50, 0.82, 1.0, 0.95), 2.6, 0.5)
+		"call": s.play("horn"); s.play("cheer", -5.0); fx.billow(a, 10, 2.2, 1.2, Color(0.76, 0.66, 0.50, 0.6), 0.5)
+		"volley": s.play("sweep", -2.0, 1.35); fx.ring(a, Color(1.0, 0.86, 0.56, 0.7), 1.8, 0.3); for k in 5: fx.spark(a + Vector3(0, 0.6, 0), (b - a).normalized() * 1.4 + Vector3(0, 0.4, 0), 3, Color(1.0, 0.86, 0.5))
+func _end(won: bool) -> void:
+	at = At.OVER; over = 0.0; _drop(); var w := Tale.settle(app.save.body, t) if won else {"gold": 30 if t.clock() >= 120.0 else 0, "fresh": false, "shields": 0}; prize = w.gold; fresh = w.fresh; shields = w.shields
+	app.war.s.gold = int(app.war.s.gold) + prize; app.save.body.erase("tale_war"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
+	if t.why == "keep": var p := t.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
+func _result() -> void: hud.visible = false; app.menus.tale_result(t, prize, fresh, shields)
+func keep() -> void: snap = 0.0; if t.out == Realm.Out.RUN and not app.arg.has("tour"): app.save.body.tale_war = t.freeze(); app._store()
+func pause() -> void: if at == At.PLAY: _drop(); at = At.PAUSE; keep(); app.menus.tale_paused(t)

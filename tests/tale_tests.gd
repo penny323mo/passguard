@@ -1,0 +1,69 @@
+extends SceneTree
+## The hero story (docs/specs/HERO-STORY.md): its rules, its way through the chapters, its save, and its screen under a finger.
+var fails := 0; var total := 0
+func ok(id: String, c: bool, note := "") -> void: total += 1; fails += int(not c); print("PASS " if c else "FAIL ", id, "  " + note if note else "")
+func _initialize() -> void: run.call_deferred()
+func touch(a: Arena, p: Vector2, down: bool) -> void: var e := InputEventScreenTouch.new(); e.index = 0; e.position = p; e.pressed = down; a._unhandled_input(e)
+func move(a: Arena, p: Vector2) -> void: var e := InputEventScreenDrag.new(); e.index = 0; e.position = p; a._unhandled_input(e)
+func tap(a: Arena, p: Vector2) -> void: touch(a, p, true); touch(a, p, false)
+func steps(r: Tale, secs: float) -> void: for q in int(secs * 60): if r.out == Realm.Out.RUN: r.step(); r.events.clear(); r.notes.clear()
+func foe_at(r: Tale, k: int, p: Vector2) -> int: ## one squad of theirs set down at a place
+	var id := r.muster(1, k); var q: Dictionary = r.squads[id]; q.gx = p.x; q.gd = p.y
+	for i: int in q.m: var o := r.off(q, r.slot[i]); r.x[i] = p.x + o.x; r.d[i] = p.y + o.y; r.px[i] = r.x[i]; r.pd[i] = r.d[i]
+	return id
+func run() -> void:
+	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var T := Tale.conf(); var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh
+	ok("REQ-244-twelve-chapters", T.wars.size() == 12 and T.heroes.keys().all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
+	var lost := []
+	for w: Dictionary in T.wars: for k: String in ["w_" + w.id, "w_%s_d" % w.id]: if not tx.has(k): lost.append(k)
+	for w: Dictionary in T.wars: if (w["in"] as Array).is_empty() or w.out.size() != 2: lost.append(w.id)
+	for h: String in T.heroes: for S: Dictionary in T.heroes[h].skills: for k: String in ["t_" + S.id, "t_%s_d" % S.id]: if not tx.has(k) or Ui.art(TaleHud.SKILL_PICS[S.id]) == null: lost.append(k)
+	for k: String in T.perks: if not tx.has("t_p_" + k) or not tx.has("t_p_%s_d" % k) or Ui.art(TaleHud.PERK_PICS[k]) == null: lost.append(k)
+	ok("REQ-244-all-words-and-pictures", lost.is_empty(), str(lost))
+	var r := Tale.new(c, T, "H1", 3); var at0 := r.at_me(); r.go(Vector2(2.0, 8.0)); steps(r, 5.0); ok("REQ-245-walks-where-told", r.at_me().distance_to(Vector2(2.0, 8.0)) < 0.6, "%s to %s" % [at0, r.at_me()])
+	ok("REQ-246-locked-until-level", r.why_not(1) == "level" and r.why_not(0) == ""); r.gain(60.0); ok("REQ-246-level-unlocks", r.level == 2 and r.why_not(1) == "")
+	ok("REQ-246-talent-stops-the-war", r.offer.size() == 3); var tk := r.tick; r.step(); ok("REQ-246-waits", r.tick == tk); var had := r.offer[0] as String; r.take(0); r.step(); ok("REQ-246-goes-on", r.tick == tk + 1 and had in r.perks)
+	for h: String in T.heroes: # every skill of every commander does what it says
+		var id: String = T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h)[0].id
+		for i in 4:
+			r = Tale.new(c, T, id, 9); r.level = 5; r.wave_t = 1e9; r.x[r.me] = 0.0; r.d[r.me] = 8.0; r.go(Vector2(0.0, 8.0)); r.lord_cool = 1e9
+			var S: Dictionary = T.heroes[h].skills[i]; var near := foe_at(r, Sim.Kind.GUARD, Vector2(0.0, 9.0)); r._grid(); var men0 := r.count(0); r.hp[r.me] = 50.0; var hp0 := 0.0; for j: int in r.squads[near].m: hp0 += r.hp[j]
+			var from := r.at_me(); var no := r.use(i, r.aim_for(i)); var did := false; var hurt_me := 0.0
+			if S.type == "ward": var b4: float = r.hp[r.me]; r.hurt(r.me, 20.0, 0.0, 9.0, Sim.Kind.GUARD); hurt_me = b4 - r.hp[r.me]
+			steps(r, 1.6 if S.type == "zone" else 0.6); var hp1 := 0.0; for j: int in r.squads[near].m: if r.alive[j]: hp1 += r.hp[j]
+			match String(S.type):
+				"heal": did = r.hp[r.me] > 90.0
+				"ward": did = r.ward > 0.0 and hurt_me < 10.0
+				"call": did = r.count(0) == men0 + 2
+				"leap": did = hp1 < hp0 and r.at_me().y < from.y - 1.5
+				_: did = hp1 < hp0
+			ok("REQ-245-skill-%s" % S.id, no == "" and did and r.why_not(i) in ["cool"], "%s hp %.0f to %.0f" % [no, hp0, hp1])
+	r = Tale.new(c, T, "H2", 4); ok("REQ-247-foe-commander-stands", r.rival >= 0 and r.kind[r.rival] == Sim.Kind.GENERAL); r.hurt(r.me, 9999.0, 0.0, 9.0, 0); ok("REQ-247-falls", not r.alive_me() and r.back > 0.0 and r.fallen == 1); steps(r, r.back + 0.2); ok("REQ-247-comes-back", r.alive_me() and r.hp[r.me] > 0.0)
+	r.x[r.me] = 0.0; r.d[r.me] = 10.0; r.x[r.rival] = 0.0; r.d[r.rival] = 12.0; r.lord_cool = 0.0; r.spells.clear(); r._lead_lord(); ok("REQ-247-warns-before-it-falls", r.spells.size() == 1 and r.spells[0].t >= 1.0)
+	r.hurt(r.rival, 99999.0, 0.0, 9.0, 0); ok("REQ-244-duel-won", r.out == Realm.Out.WIN and r.why == "duel" and r.shields() == 7, "%s %d" % [r.why, r.shields()])
+	var B := {}; var w1 := Tale.settle(B, r); var w2 := Tale.settle(B, r); ok("REQ-248-first-pays-more", w1.fresh and not w2.fresh and w1.gold == int(r.tale.pay) + 120 and w2.gold < w1.gold)
+	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "")
+	var p := Tale.new(c, T, "X2", 6); p.go(Vector2(-1.0, 9.0)); steps(p, 20.0); if not p.offer.is_empty(): p.take(0)
+	var z := Tale.wake(p.freeze(), c, T); ok("REQ-248-taken-up-again", z != null and z.state_hash() == p.state_hash()); steps(p, 15.0); steps(z, 15.0); ok("REQ-248-same-afterwards", z.state_hash() == p.state_hash())
+	var one := SaveData.new(); var two := SaveData.new(); one.body.tales = {"H1": 1}; two.body.tales = {"H1": 4, "H2": 1}; var both := SaveData.merge(one, two); ok("REQ-248-merge", int(both.body.tales.H1) == 5 and both.body.tales.has("H2"))
+	# the screen
+	var app: Node = load("res://main.tscn").instantiate(); root.add_child(app); await process_frame; app.set_process(false); app.save = SaveData.new(); app.open_war()
+	app.go_tales(); await process_frame; app.go_tale_page("H1"); await process_frame; app.go_tale("H2"); ok("REQ-248-shut-stays-shut", app.arena == null)
+	app.go_tale("H1"); await process_frame; var a: TaleField = app.arena; a.set_process(false); var h: TaleHud = a.hud; var t := a.t; var lines := a.talk.size(); a._step(); ok("REQ-249-talk-holds-the-war", lines == 4 and t.tick == 0)
+	for q in lines: tap(a, Vector2(300, 900))
+	a._step(); ok("REQ-249-talk-ends", a.talk.is_empty() and t.tick == 1)
+	var to: Vector2 = h.spot(1.5, 7.0); touch(a, to, true); for q in 240: a._step()
+	touch(a, to, false); ok("REQ-245-finger-leads", t.at_me().distance_to(Vector2(1.5, 7.0)) < 0.8, str(t.at_me()))
+	foe_at(t, Sim.Kind.LIGHT, t.at_me() + Vector2(0, 1.6)); t._grid(); tap(a, h.disc(0)); ok("REQ-245-tap-casts", t.cool[0] > 0.0); a._step(); tap(a, h.disc(3)); ok("REQ-245-locked-says-so", t.cool[3] == 0.0 and h.line.text.contains("5"))
+	t.gain(70.0); h._process(0.1); if h.choosing: tap(a, h.perk(1).get_center())
+	h._process(0.1); ok("REQ-246-talent-by-touch", t.perks.size() == 1 and not h.choosing)
+	t.cool[0] = 0.0; var b4 := t.at_me(); touch(a, h.disc(0), true); move(a, h.spot(b4.x + 2.0, b4.y)); touch(a, h.spot(b4.x + 2.0, b4.y), false); for q in 20: a._step()
+	ok("REQ-245-drag-aims", t.at_me().x > b4.x + 1.0, "%s to %s" % [b4, t.at_me()]); a.pause(); ok("REQ-248-pause-keeps", String(app.save.body.get("tale_war", "")) != ""); var sum := t.state_hash(); app.wake_tale(); a = app.arena; a.set_process(false); ok("REQ-248-screen-resumes", a.t.state_hash() == sum and a.talk.is_empty())
+	a.t.side[1].hp = 0.0; a.t._end(0, "keep"); a._end(true); a._result(); ok("REQ-248-page-and-record", Tale.won(app.save.body, "H1") and not app.save.body.has("tale_war") and a.prize > 0)
+	var clash := [] # nothing under the finger lies on anything else, in any shape of screen
+	for s: Vector2i in [Vector2i(1206, 2622), Vector2i(2622, 1206), Vector2i(1700, 2400), Vector2i(2400, 1700)]:
+		root.size = s; await process_frame; app.go_tale("H2"); await process_frame; var y: TaleHud = app.arena.hud; app.arena.set_process(false); var vs := y.size
+		for i in 4: var d := y.disc(i); if not Rect2(Vector2.ZERO, vs).encloses(Rect2(d - Vector2.ONE * y.rad(), Vector2.ONE * 2.0 * y.rad())) or d.distance_to(y.face()) < y.rad() + 112.0 * y.k: clash.append([s, i])
+		for i in 4: for j in i: if y.disc(i).distance_to(y.disc(j)) < y.rad() * 2.0: clash.append([s, i, j])
+		if not Rect2(Vector2.ZERO, vs).encloses(y._book()) or not Rect2(Vector2.ZERO, vs).encloses(y.perk(0)) or not Rect2(Vector2.ZERO, vs).encloses(y.perk(2)): clash.append([s, "page"])
+	ok("REQ-249-fits-every-screen", clash.is_empty(), str(clash)); print("TALE %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

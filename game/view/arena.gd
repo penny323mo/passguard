@@ -5,9 +5,9 @@ var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.
 var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstance3D] = []; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
-	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(String(Wars.war(r.R, r.war).sky) if r.war != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
+	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(_sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
-	hud = RealmHud.new(self); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
+	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	_reeds()
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
@@ -69,6 +69,8 @@ func _reeds() -> void: ## the high grass, standing
 	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	if r.land == "snow": s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
 func _exit_tree() -> void: app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); if hud: hud.queue_free()
+func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else ""
+func _hud() -> RealmHud: return RealmHud.new(self)
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
 func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
@@ -308,8 +310,8 @@ func _marks(_dt: float) -> void:
 	for i in maxi(r.spells.size(), warns.size()): # where an art is about to come down
 		if i >= warns.size(): var w: MeshInstance3D = app.machines.mark(1, Color.WHITE); w.reparent(self); warns.append(w)
 		warns[i].visible = i < r.spells.size(); if not warns[i].visible: continue
-		var z: Dictionary = r.spells[i]; var P: Dictionary = r.R.arts[z.what]; var m: ShaderMaterial = warns[i].material_override; warns[i].position = Vector3(z.x, 0.04, -z.d); warns[i].scale = Vector3(P.r, 1, P.r) * 1.15
-		m.set_shader_parameter("shape", 4 if z.what == "market" else 1); m.set_shader_parameter("col", ART_TINT[z.what] if z.s == 0 else Color(1.0, 0.22, 0.10)); m.set_shader_parameter("k", 1.0 - z.t / float(r.R.arts.warn) if z.n == int(P.beats) else 1.0)
+		var z: Dictionary = r.spells[i]; var P: Dictionary = z.get("P", r.R.arts[z.what]); var m: ShaderMaterial = warns[i].material_override; warns[i].position = Vector3(z.x, 0.04, -z.d); warns[i].scale = Vector3(P.r, 1, P.r) * 1.15
+		m.set_shader_parameter("shape", 4 if z.what == "market" else 1); m.set_shader_parameter("col", ART_TINT[z.what] if z.s == 0 else Color(1.0, 0.22, 0.10)); m.set_shader_parameter("k", 1.0 - z.t / maxf(0.01, float(P.get("warn", r.R.arts.warn))) if z.n == int(P.beats) else 1.0)
 		if z.what == "foundry" and z.t < 0.45 and _dt > 0.0: var u := float(z.t) / 0.45; var a := Vector3(z.x + 1.4 * u, 7.0 * u, -z.d - 1.2 * u); app.fx.stand(a, 0.22, 1.3, 1.7, Color.WHITE, Fx.FLAME, 0.0); app.fx.add(a, Vector3.ZERO, 0.45, 0.8, 0.25, Color(1.0, 0.55, 0.15, 0.9), Fx.GLOW, 1.0); app.fx.lamp(a, Color(1.0, 0.5, 0.15), 3.0, 2.0, 0.08)
 	var on := held >= 0 or horn or skill != ""; spot.visible = on and hud.over(finger) == ""
 	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3); if skill != "": spot.scale = Vector3(1, 1, 1) * float(r.R.arts[skill].r); spot.material_override.set_shader_parameter("col", ART_TINT[skill])

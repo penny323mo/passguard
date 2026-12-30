@@ -225,7 +225,7 @@ func _arts() -> void:
 			if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i], x[i], d[i] - 0.1, -2, 0.0, true)
 	for z: Dictionary in spells:
 		z.t -= DT; if z.t > 0.0: continue
-		z.n -= 1; var P: Dictionary = R.arts[z.what]; z.t += float(P.gap); events.append([Ev.ART, z.x, z.d, z.what, z.n])
+		z.n -= 1; var P: Dictionary = z.get("P", R.arts[z.what]); z.t += float(P.gap); events.append([Ev.ART, z.x, z.d, z.what, z.n])
 		for i in n:
 			if not alive[i] or (int(foe[i]) == z.s) != (z.what == "market") or Vector2(x[i] - z.x, d[i] - z.d).length() > float(P.r): continue
 			if z.what == "market": hp[i] = minf(max_hp(z.s, kind[i]), hp[i] + max_hp(z.s, kind[i]) * float(P.heal)); events.append([Ev.MEND, x[i], d[i], i]); continue

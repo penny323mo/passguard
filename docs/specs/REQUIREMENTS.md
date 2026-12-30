@@ -195,6 +195,12 @@
 | PG-REQ-241 | `tests/realm_tests.gd` REQ-241 | 國策：六種，各有所長所短，開戰前選定，隨戰役解鎖；敵方亦有國策，關前頁列明 | 自動測試 | UNVERIFIED |
 | PG-REQ-242 | `tests/realm_tests.gd` REQ-242 | 功勳二十四項、每日三道軍令、七級軍階；每項獎賞只可領一次，存檔後不變 | 自動測試 | UNVERIFIED |
 | PG-REQ-243 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-243 | 爭霸戰役：山谷、渡口、雪嶺三章，每章五關；每關固定地形、對手、天色、難度及目標（破城、守點、奪糧車、斬將、堅守），勝一關開下一關，每關三面盾；主畫面不再有自選地形、難度及對手；第一章打通後開啟霸業 | 自動測試 | UNVERIFIED |
+| PG-REQ-244 | `tests/tale_tests.gd` REQ-244、`tests/web/tale.test.mjs` | 將星傳：英雄故事模式，三位主將各一章四關，共十二關，順序解鎖；目標為破城、擊倒敵將、守住據點或堅守（[規格](HERO-STORY.md)） | 自動測試 | UNVERIFIED |
+| PG-REQ-245 | `tests/tale_tests.gd` REQ-245、`tests/web/tale.test.mjs` | 玩家以手指帶領一位主將：按住跟隨、按敵人追擊；四個技能按一下自動瞄準，拖出可選位置 | 自動測試 | UNVERIFIED |
+| PG-REQ-246 | `tests/tale_tests.gd` REQ-246、`tests/web/tale.test.mjs` | 主將打仗升級，最高 10 級；技能按級解鎖；2、4、6、8 級三選一天賦，選擇時戰局暫停 | 自動測試 | UNVERIFIED |
+| PG-REQ-247 | `tests/tale_tests.gd` REQ-247、`tests/web/tale.test.mjs` | 敵將會隨軍、受傷撤退、再出陣，並在主將腳下放技能，落下前地面有預警圈；主將倒下後重新出陣 | 自動測試 | UNVERIFIED |
+| PG-REQ-248 | `tests/tale_tests.gd` REQ-248、`tests/web/tale.test.mjs` | 將星傳進度、三面盾、賞金及未打完的一局可保存、合併及繼續 | 自動測試 | UNVERIFIED |
+| PG-REQ-249 | `tests/tale_tests.gd` REQ-249、`tests/web/tale.test.mjs` | 開場及結尾對白；鏡頭跟隨主將拉近，附小地圖；直屏、橫屏、摺疊內外屏均可操作 | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。
