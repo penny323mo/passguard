@@ -5,13 +5,15 @@ var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.
 var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstance3D] = []; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
-	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
+	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(String(Wars.war(r.R, r.war).sky) if r.war != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = RealmHud.new(self); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	_reeds()
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
+	if r.war != "" and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("w_goal_" + r.goal.type, hud.aim_of()), 4.5)
+	elif r.creed[1] != "" and r.clock() < 1.0 and hud.taught > 0: hud.say(Tx.t("c_foe", Tx.t("c_" + r.creed[1])), 4.5, true)
 ## Where two lines first meet there is a shock: dust thrown up along the front, steel, a jolt. While they fight the ground under them smokes.
 var fronts: Array = [] # [where, when the last blow fell there]
 func _meet(p: Vector2) -> void:
@@ -177,7 +179,7 @@ func _note(e: Dictionary) -> void:
 			if us: s.play("merge"); for i in 3: hud.gains.add(Vector2(e.x + (i - 1) * 1.3, e.d), i, int(r.R.caravan.load[i]))
 		"brace": if us and e.on: s.play("drum"); hud.say(Tx.t("r_brace"), 3.0)
 		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
-		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us" if us else "r_hold_foe"), 3.0, not us)
+		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us", int(r.hold_need(0))) if us else Tx.t("r_hold_foe"), 3.0, not us)
 		"end": _end(us)
 ## A landmark rises beside its keep, out of the dust.
 const PLOT := {"tower": 0, "market": 0, "foundry": 1, "drill": 1}
@@ -240,16 +242,19 @@ func _stuff(k: String, s: int) -> Material:
 		_: m = app.machines.mats[k]
 	if r.land == "snow" and k != "ember": m = m.duplicate(); m.next_pass = _coat(0.0)
 	stuffs[key] = m; return m
+var shields := 0
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); app.save.body.realm_seen = true
 	if r.reign >= 0: prize = app.reign_over(won, r.clock()); fresh = false
+	elif r.war != "": var w := Wars.settle(app.save.body, r); prize = w.gold; fresh = w.fresh; shields = w.shields
 	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who, r.brain.level); 
-	if r.reign < 0: fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock(), r.brain.level)
-	app.war.s.gold = int(app.war.s.gold) + prize
-	if won and r.reign < 0: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
+	var free_: bool = r.reign < 0 and r.war == ""
+	if free_: fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock(), r.brain.level)
+	app.war.s.gold = int(app.war.s.gold) + prize; Merits.realm(app.save.body, won, r.kills, r.creed[0])
+	if won and free_: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
 	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
-func _result() -> void: hud.visible = false; app.menus.realm_result(r, prize, fresh)
+func _result() -> void: hud.visible = false; app.menus.realm_result(r, prize, fresh, shields)
 func keep() -> void: snap = 0.0; if r.out == Realm.Out.RUN and not app.arg.has("tour"): app.save.body.realm = r.freeze(); app._store()
 func pause() -> void: if at == At.PLAY: _drop(); at = At.PAUSE; keep(); app.menus.realm_paused()
 func resume() -> void: app.menus.close(); at = At.PLAY

@@ -1,3 +1,4 @@
+// Needs a save in which the first land is won (PG-REQ-243): a new player finds the reign shut, so this fails on a fresh profile.
 // The way into a reign by touch: begun, first war entered, left, page reloaded, taken up again.  node reign.mjs <url> <shots dir>
 import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import pp from './quiet_browser.mjs';
 const [url, out] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const prof = mkdtempSync(tmpdir() + '/pg-whole-'), W = 402, H = 874, errs = []; let fails = 0;

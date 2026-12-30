@@ -21,7 +21,22 @@ static func kind_name(k: int) -> String: return "peasant" if k == Kind.PEASANT e
 
 ## What the ruler of each side has decreed before the war (Reign): names of gifts, each worth what R.reign.gifts says.
 var gifts := [[], []]; var reign := -1 ## reign: which war of a reign this is, -1 a war by itself
-func gift(s: int, id: String) -> float: return float(R.reign.gifts[id]) if id in gifts[s] else 0.0
+func gift(s: int, id: String) -> float: return (float(R.reign.gifts[id]) if id in gifts[s] else 0.0) + float(creed_of(s, "gifts").get(id, 0.0))
+## A creed (PG-REQ-241): what a realm is good at and what it pays for that, chosen before the war. Both sides may have one; "" is a realm without.
+var creed := ["", ""]
+## A war of the campaign (Wars, PG-REQ-243) has an aim of its own: {type: keep | hold (every ring for secs) | carts (n brought home) | lord (his commander falls) | last (stand for secs)}. Losing the keep loses any war.
+var war := ""; var goal := {"type": "keep"}; var hauled := [0, 0]; var cart_gap := 0.0 ## hauled: wagons each side has brought in
+func hold_need(s: int) -> float: return float(goal.secs) if s == 0 and goal.type == "hold" else float(R.site.win)
+func hold_from(s: int) -> float: return 0.0 if s == 0 and goal.type == "hold" else float(R.site.from)
+func creed_of(s: int, what: String) -> Dictionary: return R.creeds[creed[s]].get(what, {}) if creed[s] != "" else {}
+func follow(s: int, id: String) -> void: ## once, before the first step and before any gifts
+	if not R.creeds.has(id): return
+	creed[s] = id; var S: Dictionary = side[s]; S.full = roundf(float(R.keep.hp) * (1.0 + gift(s, "stone"))); S.hp = S.full
+	var l: Array = R.creeds[id].get("stock", [0, 0, 0]); for i in 3: S.stock[i] += float(l[i])
+	for i in n: if alive[i] and int(foe[i]) == s: hp[i] = max_hp(s, kind[i])
+static func foe_creed(conf: Dictionary, who_: String, roll: int) -> String: return conf.foe_creeds[who_][absi(roll) % 2]
+func men_of(s: int, w: String) -> int: return int(R.train[w].men) + int(creed_of(s, "men").get(w, 0))
+func age_of(s: int, w: String) -> int: return int(creed_of(s, "age").get(w, R.train[w].age)) ## from which age on a kind can be trained
 func grant(s: int, l: Array) -> void: ## given once, before the first step
 	gifts[s] = l.duplicate(); var S: Dictionary = side[s]
 	S.full = roundf(float(R.keep.hp) * (1.0 + gift(s, "stone"))); S.hp = S.full
@@ -92,13 +107,14 @@ static func prize(conf: Dictionary, who_: String, won: bool, first: bool, secs: 
 func advice() -> String: ## the one thing that most held side 0 back, for the page after a lost war
 	if side[0].age < side[1].age: return "age"
 	if side[0].mined < side[1].mined * 0.8: return "mine"
+	if why == "late": return "late"
 	if why != "keep": return "sites"
 	return "army" if side[0].made < side[1].made else "home"
 static func record(land_: String, who_: String, level_ := 1) -> String: return ("" if land_ == "vale" else land_ + ":") + who_ + ["@0", ""][level_] ## the name a best time is kept under
 func keep_at(s: int) -> Vector2: return Vector2(0, float(R.keep.d) if s == 0 else LONG - float(R.keep.d))
 func clock() -> float: return tick * DT
 func has(s: int, m: String) -> bool: return m in side[s].marks
-func max_hp(s: int, k: int) -> float: return float(K[k].hp) * ((float(R.marks.drill_hp) if has(s, "drill") else 1.0) * (1.0 + gift(s, "mail")) if k != Kind.PEASANT else 1.0)
+func max_hp(s: int, k: int) -> float: return float(K[k].hp) * (1.6 if s == 1 and k == Kind.GENERAL and goal.type == "lord" else 1.0) * ((float(R.marks.drill_hp) if has(s, "drill") else 1.0) * (1.0 + gift(s, "mail")) if k != Kind.PEASANT else 1.0)
 
 # ---------------------------------------------------------------- squads
 func off(q: Dictionary, sl: int) -> Vector2: ## place in the ranks, seen from the squad's own side
@@ -108,9 +124,9 @@ func off(q: Dictionary, sl: int) -> Vector2: ## place in the ranks, seen from th
 	var row := sl / cols; var here := mini(cols, many - row * cols)
 	return Vector2((sl % cols - (here - 1) * 0.5) * sp, -row * sp * (1.0 if q.side == 0 else -1.0))
 func muster(s: int, k: int) -> int:
-	var P: Dictionary = R.train[kind_name(k)]; var id := squads.size(); var m: Array[int] = []; var at := keep_at(s); var dir := 1.0 if s == 0 else -1.0
-	var q := {"foe": s == 1, "side": s, "kind": k, "tier": 1, "size": int(P.men), "m": m, "dead": false, "gx": side[s].rally.x, "gd": side[s].rally.y, "node": -1, "rush": 0.0, "lift": false, "cell": -9, "el": El.NONE}
-	for j in int(P.men):
+	var id := squads.size(); var m: Array[int] = []; var at := keep_at(s); var dir := 1.0 if s == 0 else -1.0
+	var q := {"foe": s == 1, "side": s, "kind": k, "tier": 1, "size": men_of(s, kind_name(k)), "m": m, "dead": false, "gx": side[s].rally.x, "gd": side[s].rally.y, "node": -1, "rush": 0.0, "lift": false, "cell": -9, "el": El.NONE}
+	for j in int(q.size):
 		var o := off(q, j); var i := spawn(k, s == 1, at.x + o.x, at.y + dir * 0.9 + o.y * 0.5, id, j)
 		if i >= 0: hp[i] = max_hp(s, k); m.append(i)
 	squads.append(q); side[s].made += 1; events.append([Ev.DROP, at.x, at.y + dir, id]); return id
@@ -131,7 +147,7 @@ func answer(s: int) -> String:
 	if all < 2: return ""
 	var best := ""; var bv := 0.35
 	for w: String in R.train:
-		if w in ["peasant", "general"] or side[s].age < int(R.train[w].age): continue
+		if w in ["peasant", "general"] or side[s].age < age_of(s, w): continue
 		var k := kind_id(w); var v := 0.0
 		for f: int in has_: v += (beats[k][f] - beats[f][k]) * has_[f] / float(all)
 		if v > bv: bv = v; best = w
@@ -161,6 +177,7 @@ func crew(nd: int) -> int:
 # ---------------------------------------------------------------- orders; each answers "" or why it cannot be done
 func price(s: int, what: String) -> Array:
 	var c: Array = (R.train[what].cost as Array).duplicate()
+	var less := float(creed_of(s, "cost").get(what, 1.0)); if less != 1.0: for i in 3: c[i] = roundf(float(c[i]) * less)
 	if what == "catapult" and has(s, "foundry"): for i in 3: c[i] = roundf(float(c[i]) * float(R.marks.foundry_cost))
 	if side[s].brace and what != "peasant": for i in 3: c[i] = roundf(float(c[i]) * (1.0 - float(R.brace.off)))
 	return c
@@ -169,8 +186,8 @@ func lacks(s: int, cost: Array) -> String:
 	return ""
 func _pay(s: int, cost: Array, sign_ := -1.0) -> void: for i in 3: side[s].stock[i] += float(cost[i]) * sign_
 func why_not_train(s: int, what: String) -> String:
-	var P: Dictionary = R.train[what]; var l: Array = side[s].line["peasant" if what == "peasant" else "army"]
-	if side[s].age < int(P.age): return "age"
+	var l: Array = side[s].line["peasant" if what == "peasant" else "army"]
+	if side[s].age < age_of(s, what): return "age"
 	if what == "general" and (chief(s) >= 0 or waiting(s, what) > 0): return "one"
 	if l.size() >= int(R.queue): return "queue"
 	if count(s) + waiting(s) >= int(R.most): return "most"
@@ -189,7 +206,7 @@ func why_not_rise(s: int, m: String) -> String:
 func rise(s: int, m: String) -> String:
 	var no := why_not_rise(s, m); if no != "": return no
 	_pay(s, toll(s)); side[s].rise = {"mark": m, "t": 0.0}; _write(s, ["rise", m]); return ""
-func fair(s: int) -> int: return int(R.trade.market if has(s, "market") else R.trade.get) ## what the trade gold buys of food or wood
+func fair(s: int) -> int: return int(R.trade.market if has(s, "market") else R.trade.get) + (int(R.creeds[creed[s]].get("fair", 0)) if creed[s] != "" else 0) ## what the trade gold buys of food or wood
 func trade(s: int, what: int) -> String:
 	if what == Res.GOLD or side[s].stock[Res.GOLD] < float(R.trade.gold): return "gold"
 	side[s].stock[Res.GOLD] -= float(R.trade.gold); side[s].stock[what] += float(fair(s)); _write(s, ["trade", what]); return ""
@@ -247,7 +264,7 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 	else: q.node = -1; _march_to(q, to)
 	_write(q.side, ["send", id, to.x, to.y]); return ""
 func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round the place
-	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT)
+	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT and not (s == 1 and goal.type == "lord" and squads[id].kind == Kind.GENERAL)) # the commander who is hunted stays before his keep
 	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.GENERAL, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
 	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, 1.9 - HALF, HALF - 1.9)
@@ -277,7 +294,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
 	if was and not alive[i]:
 		var own := int(foe[i]); side[own].lost += 1
-		if kind[i] == Kind.GENERAL: chiefs[own] = -1; side[1 - own].stock[Res.GOLD] += float(R.lead.bounty); notes.append({"type": "lord_fell", "side": own})
+		if kind[i] == Kind.GENERAL: chiefs[own] = -1; side[1 - own].stock[Res.GOLD] += float(R.lead.bounty); notes.append({"type": "lord_fell", "side": own}); if own == 1 and goal.type == "lord": _end(0, "lord")
 	elif st[i] == St.HIT and kind[i] == Kind.LANCER: _state(i, St.IDLE) # horsemen ride on
 ## A side that holds no ring while the other holds them all is under siege: its keep shoots half as much and suffers twice.
 func sieged(s: int) -> bool:
@@ -286,7 +303,7 @@ func sieged(s: int) -> bool:
 	return true
 func batter(s: int, dmg: float, by: int, ux: float, ud: float) -> void: ## a blow on the keep of side s
 	if out != Out.RUN: return
-	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by] * (float(R.site.siege_hurt) if side[s].shut else 1.0)); events.append([Ev.GATE, ux, ud, 0, s])
+	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by] * (float(R.creeds[creed[1 - s]].get("walls", 1.0)) if creed[1 - s] != "" else 1.0) * (float(R.site.siege_hurt) if side[s].shut else 1.0)); events.append([Ev.GATE, ux, ud, 0, s])
 	if clock() - side[s].struck > 12.0: notes.append({"type": "struck", "side": s})
 	side[s].struck = clock()
 	if side[s].hp <= 0.0: _end(1 - s, "keep")
@@ -349,9 +366,9 @@ func _sites_() -> void:
 		if sieged(s) != side[s].shut: side[s].shut = not side[s].shut; notes.append({"type": "shut" if side[s].shut else "free", "side": s})
 		var h := 0
 		for z: Dictionary in sites: if z.own == s: h += 1; side[s].stock[Res.GOLD] += float(z.pay) * (1.0 + gift(s, "road")) * DT
-		if h == sites.size() and clock() >= float(R.site.from): if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
-		hold[s] = hold[s] + DT if h == sites.size() and clock() >= float(R.site.from) else 0.0 # early on the ground only pays; it wins a war that has gone on too long
-		if hold[s] >= float(R.site.win): _end(s, "sites")
+		if h == sites.size() and clock() >= hold_from(s): if hold[s] == 0.0: notes.append({"type": "holding", "side": s})
+		hold[s] = hold[s] + DT if h == sites.size() and clock() >= hold_from(s) else 0.0 # early on the ground only pays; it wins a war that has gone on too long
+		if hold[s] >= hold_need(s): _end(s, "sites")
 
 func _caravan() -> void:
 	if not river.is_empty(): return
@@ -375,8 +392,9 @@ func _caravan() -> void:
 	if l < 0.1:
 		if cart.own >= 0:
 			for i in 3: side[cart.own].stock[i] += float(C.load[i])
-			notes.append({"type": "cart_home", "side": cart.own, "x": cart.x, "d": cart.d})
-		cart = {}; cart_t = float(C.every); return
+			notes.append({"type": "cart_home", "side": cart.own, "x": cart.x, "d": cart.d}); hauled[cart.own] += 1
+			if goal.type == "carts" and hauled[0] >= int(goal.n): _end(0, "carts")
+		cart = {}; cart_t = cart_gap if cart_gap > 0.0 else float(C.every); return
 	cart.yaw = lerp_angle(cart.yaw, turn, minf(1.0, DT * 1.6)); v = v / l * minf(l, float(C.pace if cart.own < 0 else C.home) * DT * clampf(cos(angle_difference(cart.yaw, turn)), 0.25, 1.0)); cart.x += v.x; cart.d += v.y; cart.gone += v.length()
 func _men() -> void:
 	for q: Dictionary in squads:
@@ -551,6 +569,8 @@ func _ends() -> void:
 		if alive[i]: live_foe += foe[i]; live_friend += 1 - foe[i]; continue
 		st_t[i] += DT; x[i] += kx[i] * DT; d[i] += kd[i] * DT; kx[i] *= 0.9; kd[i] *= 0.9
 		if st_t[i] > CORPSE + 0.6: _release(i)
+	if goal.type == "last" and clock() >= float(goal.secs): _end(0, "last")
+	if clock() >= float(R.limit) and out == Out.RUN and not goal.type in ["keep", "last"]: _end(1, "late")
 	if clock() >= float(R.limit) and out == Out.RUN: # the sun goes down: ground first, then walls
 		var g := [0, 0]; for z: Dictionary in sites: if z.own >= 0: g[z.own] += 1
 		_end((0 if g[0] > g[1] else 1) if g[0] != g[1] else (0 if side[0].hp > side[1].hp else 1), "time")

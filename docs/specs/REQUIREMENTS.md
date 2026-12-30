@@ -192,6 +192,9 @@
 | PG-REQ-238 | 無 | 已收回（v1.8.27 前）：進攻派牌不重複派戰鼓或落石；抽樣顯示令進攻關卡過難 | 無 | 收回 |
 | PG-REQ-239 | `tests/web/rescue.test.mjs`、`tests/web/update.test.mjs` | 遊戲開啟期間主機換了新版，按更新仍會成功；大檔案分段下載，斷線只重試該段，再按會續傳；v1.8.28 之前安裝的 app 重開後取得新的更新程式；失敗時顯示原因；Chrome 及 WebKit 皆須通過 | 自動測試（真正的 v1.7.3、v1.8.26、v1.8.27 升級） | UNVERIFIED |
 | PG-REQ-240 | `tests/web/fit.test.mjs` duo-open-cover-size | 摺機打開後，即使系統仍回報外屏尺寸，主畫面 app 亦填滿內屏 | 自動測試 | UNVERIFIED |
+| PG-REQ-241 | `tests/realm_tests.gd` REQ-241 | 國策：六種，各有所長所短，開戰前選定，隨戰役解鎖；敵方亦有國策，關前頁列明 | 自動測試 | UNVERIFIED |
+| PG-REQ-242 | `tests/realm_tests.gd` REQ-242 | 功勳二十四項、每日三道軍令、七級軍階；每項獎賞只可領一次，存檔後不變 | 自動測試 | UNVERIFIED |
+| PG-REQ-243 | `tests/realm_tests.gd`、`tests/arena_tests.gd` REQ-243 | 爭霸戰役：山谷、渡口、雪嶺三章，每章五關；每關固定地形、對手、天色、難度及目標（破城、守點、奪糧車、斬將、堅守），勝一關開下一關，每關三面盾；主畫面不再有自選地形、難度及對手；第一章打通後開啟霸業 | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

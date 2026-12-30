@@ -104,7 +104,7 @@ func close_run() -> void: # paid once, when the page of the finished run is left
 	if run.s.end == "won": R.won = int(R.won) + 1; if run.s.daily == "" and int(run.s.tier) == int(R.tier): R.tier = mini(Expedition.TIERS, int(R.tier) + 1)
 	if run.s.daily != "": R.daily = run.s.daily
 	run = null; keep_run(); go_title()
-func go_title() -> void: _drop_stale(); _menu(); get_viewport().disable_3d = true; low = 1.0; _frame(); menus.title(_saved_battle() != "")
+func go_title() -> void: _drop_stale(); _menu(); get_viewport().disable_3d = true; low = 1.0; _frame(); Merits.day(save.body, today()); menus.title(_saved_battle() != "")
 func go_map() -> void: _menu(); get_viewport().disable_3d = true; menus.map() # the picture covers everything, so the field behind it rests
 func go_camp(from := "") -> void: _menu(); get_viewport().disable_3d = true; menus.camp(from)
 func go_preview(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.preview(id)
@@ -118,20 +118,29 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ the strategy mode has a scene of its own: view/arena.gd
 var arena: Arena
-func go_realms() -> void: _menu(); get_viewport().disable_3d = true; menus.realms(save.body.get("realm_won", {}), String(save.body.get("realm", "")), String(save.body.get("realm_land", "vale")), realm_level())
+func go_realms(land := "") -> void: _menu(); get_viewport().disable_3d = true; var R := _realm_conf(); var f := Wars.front(R, save.body); menus.realms(R, land if land != "" else Wars.land_of(f if f != "" else "S5"), String(save.body.get("realm", "")))
+func go_war_page(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.war_page(_realm_conf(), id)
+func go_war(id: String) -> void: if Wars.open(_realm_conf(), save.body, id): _enter(Wars.raise(_realm_conf(), id, realm_creed(), randi() & 0x3fffffff))
 # a reign: six wars in a row, see sim/reign.gd
 func go_reign() -> void: _menu(); get_viewport().disable_3d = true; menus.reign(save.body.get("reign", {}), String(save.body.get("realm", "")))
-func reign_begin() -> void: save.body.reign = Reign.begin(_realm_conf(), randi() & 0xffffff); _store(); go_reign()
+func realm_creed() -> String: return String(save.body.get("realm_creed", "farm"))
+func choose_creed(k: String, then: Callable) -> void: save.body.realm_creed = k; _store(); then.call()
+func go_merits(tab := "day") -> void: _menu(); get_viewport().disable_3d = true; Merits.day(save.body, today()); menus.merits(tab)
+func claim(id: String, tab: String) -> void: _reward(Merits.claim(save.body, id), tab)
+func obey(i: int) -> void: _reward(Merits.obey(save.body, i), "day")
+func _reward(g: int, tab: String) -> void:
+	if g > 0: war.s.gold = int(war.s.gold) + g; sfx.muted = false; sfx.play("enchant"); _store()
+	menus.merits(tab)
+func reign_begin() -> void: save.body.reign = Reign.begin(_realm_conf(), randi() & 0xffffff, realm_creed()); _store(); go_reign()
 func reign_take(i: int) -> void: Reign.take(save.body.reign, i); _store(); go_reign()
 func reign_close() -> void: save.body.reigns = int(save.body.get("reigns", 0)) + int(save.body.reign.end == "won"); save.body.erase("reign"); _store(); go_realms()
 func reign_fight() -> void: _enter(Reign.raise(_realm_conf(), save.body.reign, randi() & 0x3fffffff))
 func reign_over(won: bool, secs: float) -> int: return Reign.over(_realm_conf(), save.body.reign, won, secs) if save.body.get("reign") is Dictionary else 0
-func realm_level() -> int: return int(save.body.get("realm_level", 0))
-func realm_rank(q: int) -> void: save.body.realm_level = q; _store(); go_realms()
-func realm_land(l: String) -> void: save.body.realm_land = l; _store(); go_realms()
-func go_realm(foe := "boom", from := "", land := "vale", level := -1) -> void:
-	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe, land, level if level >= 0 else realm_level())
+## A war put together by hand: only for tests and the trailer; the player goes by go_war or go_reign.
+func go_realm(foe := "boom", from := "", land := "vale", level := 1) -> void:
+	var r: Realm = Realm.thaw(from, _realm_conf()) if from != "" else Realm.new(_realm_conf(), randi() & 0x3fffffff, foe, land, level)
 	if r == null: save.body.erase("realm"); _store(); go_title(); return # a war begun under older rules cannot go on
+	if from == "": r.follow(0, realm_creed()); r.follow(1, Realm.foe_creed(r.R, foe, randi() & 0xffff))
 	if from == "" and not save.body.get("realm_seen", false): r.brain.next = 25.0 # in the first war of all the other side starts late, so that there is time to look round
 	_enter(r)
 func _enter(r: Realm) -> void: _menu(); show_bot = null; low = 0.0; menus.close(); arena = Arena.new(self, r); add_child(arena)
@@ -175,10 +184,12 @@ func take_boon(i: int) -> void: sfx.play("enchant"); b.pick(i); menus.close()
 func _snapshot() -> void:
 	if replay_i >= 0 or b.out != Battle.Out.RUN or arg.has("tour"): return
 	snap = 0.0; save.body.battle = b.freeze(); _store()
+func partial_tour() -> bool: return arg.has("tour")
 func _finish() -> void:
 	at = At.OVER; over_age = 0.0; over_t = 3.2 if b.sim.gate_hp <= 0 else 2.4; _let_go(); hud.banner_t = 0.0; hud.hint_t = 0.0; sfx.song(""); sfx.play("win" if b.out == Battle.Out.WIN else "lose"); sfx.play("cheer" if b.out == Battle.Out.WIN else "fall"); fresh = false
 	if replay_i >= 0: return
 	save.body.erase("battle")
+	if not partial_tour(): Merits.battle(save.body, b.stage.mode, b.out == Battle.Out.WIN, b.sim.kills, b.id == Expedition.ID)
 	if b.id == Expedition.ID: run.settle(b.out == Battle.Out.WIN, b.sim.gate_hp, b.sim.kills); if run.s.fight: stages[Expedition.ID] = run.stage()
 	if b.id == Expedition.ID: keep_run(); return
 	if not partial: _keep_replay()

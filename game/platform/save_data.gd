@@ -43,6 +43,19 @@ static func merge(a: SaveData, b: SaveData) -> SaveData:
 		if s.body.get("realm_seen", false): o.body.realm_seen = true
 		for w: String in s.body.get("realm_won", {}): won[w] = minf(float(won.get(w, 9999.0)), float(s.body.realm_won[w]))
 	if not won.is_empty(): o.body.realm_won = won
+	var wars := {}
+	for s: SaveData in [a, b]: for w: String in s.body.get("wars", {}): wars[w] = int(wars.get(w, 0)) | int(s.body.wars[w])
+	if not wars.is_empty(): o.body.wars = wars
+	var merits := {}
+	for s: SaveData in [a, b]: for w: String in s.body.get("merits", {}): merits[w] = 1
+	if not merits.is_empty(): o.body.merits = merits
+	for s: SaveData in [b if late == a else a, late]:
+		for w: String in ["orders", "realm_creed"]: if s.body.has(w): o.body[w] = s.body[w]
+		var had: Dictionary = o.body.get("tally", {}); var now: Dictionary = (s.body.get("tally", {}) as Dictionary).duplicate(true)
+		for w: String in had:
+			if had[w] is Array: now[w] = had[w] if (had[w] as Array).size() >= (now.get(w, []) as Array).size() else now[w]
+			else: now[w] = maxi(int(now.get(w, 0)), int(had[w]))
+		if not now.is_empty(): o.body.tally = now
 	for s: SaveData in [b if late == a else a, late]:
 		if not s.body.get("runs") is Dictionary: continue
 		var had: Dictionary = o.body.get("runs", {}); var now: Dictionary = s.body.runs.duplicate(true)

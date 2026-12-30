@@ -55,8 +55,8 @@ func _buy(r: Realm, P: Dictionary, saving: bool) -> void:
 	var foes := {}; for q: Dictionary in r.squads: if not q.dead and q.side != s and q.kind != Sim.Kind.PEASANT: foes[q.kind] = foes.get(q.kind, 0) + 1
 	var best := ""; var bv := -1.0
 	for w: String in r.R.train:
-		if w == "peasant" or r.side[s].age < int(r.R.train[w].age): continue
-		var v: float = 1.0 * float(P.love.get(w, 1.0)); for f: int in foes: v += (r.beats[Sim.NAMES.find(w)][f] - r.beats[f][Sim.NAMES.find(w)]) * float(foes[f]) * EYE[level]
+		if w == "peasant" or r.side[s].age < r.age_of(s, w): continue
+		var v: float = 1.0 * float(P.love.get(w, 1.0)) * float(r.creed_of(s, "love").get(w, 1.0)); for f: int in foes: v += (r.beats[Sim.NAMES.find(w)][f] - r.beats[f][Sim.NAMES.find(w)]) * float(foes[f]) * EYE[level]
 		v -= r.count(s, Sim.NAMES.find(w)) * 0.35; if w == "catapult": v += 0.9 if r.count(s, Sim.Kind.CATAPULT) < 1 + int(attack) else -2.0
 		if w == "general": # one is enough, and he needs men to lead
 			if r.why_not_train(s, w) == "one" or r.count(s) - r.count(s, Sim.Kind.PEASANT) < 3: continue
@@ -81,7 +81,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT and not r.veil[i]: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
 	if attack and (mine < his * 0.55 or army < 2): attack = false
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * 1.05: attack = true # a keep under siege is struck at with less
-	if r.hold[1 - s] > [45.0, 20.0][level] or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
+	if r.hold[1 - s] > (12.0 - 6.0 * level if r.goal.type == "hold" else [45.0, 20.0][level]) or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
 	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return
 	if not attack and not r.cart.is_empty() and r.cart.own != s and army >= 2: # a merchant is worth the walk, a stolen one even more, if there are men enough to take him
 		var c := Vector2(r.cart.x, r.cart.d); var guard := _near(r, c, 2.4, 1 - s); var late: bool = level > 0 or r.cart.own >= 0 or r.cart.x * r.cart.from < 0.0

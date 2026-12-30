@@ -102,6 +102,45 @@ func _ground() -> void:
 	ok("REQ-192-gold-buys-food", tr.trade(0, 0) == "" and tr.side[0].stock == [70.0, 300.0, 30.0]); ok("REQ-192-not-without-gold", tr.trade(0, 0) == "gold" and tr.trade(0, 2) == "gold")
 	tr.side[0].stock[2] = 100.0; tr.side[0].marks.append("market"); tr.trade(0, 1); ok("REQ-192-a-market-gives-more", tr.side[0].stock[1] == 380.0)
 	tr.side[0].stock = [500.0, 10.0, 500.0]; ok("REQ-192-new-hands-go-where-it-is-short", tr.nodes[tr._want_node(0)].what == 1)
+	# creeds: a strength and a price for it
+	var cr := Realm.new(conf, 7, "boom"); var plain := Realm.new(conf, 7, "boom"); cr.follow(0, "horse"); cr.follow(1, "shield")
+	ok("REQ-241-more-and-cheaper-horsemen", cr.squads[cr.muster(0, Sim.Kind.LANCER)].m.size() == 5 and int(cr.price(0, "lancer")[0]) == 64 and int(cr.price(0, "lancer")[2]) == 40 and int(plain.price(0, "lancer")[0]) == 80, str(cr.price(0, "lancer"))); ok("REQ-241-and-a-weaker-keep", cr.side[0].full < plain.side[0].full and cr.side[1].full == plain.side[1].full)
+	cr.side[0].stock = [900.0, 900.0, 900.0]; cr.side[1].stock = [900.0, 900.0, 900.0]; ok("REQ-241-guards-from-the-start", cr.why_not_train(1, "guard") == "" and cr.why_not_train(0, "guard") == "age"); ok("REQ-241-is-kept", Realm.thaw(cr.freeze(), conf).creed == ["horse", "shield"])
+	var cs := Realm.new(conf, 7, "boom"); cs.follow(0, "siege"); cs.follow(1, "trade"); ok("REQ-241-trade", cs.fair(1) == plain.fair(1) + 20 and cs.side[1].stock[2] == plain.side[1].stock[2] + 80.0 and cs.gift(1, "road") > 0.5)
+	var S_ := Reign.begin(conf, 5, "bow"); var rw := Reign.raise(conf, S_, 3); ok("REQ-241-a-reign-has-one-creed", rw.creed[0] == "bow" and rw.creed[1] in conf.foe_creeds.rush and Reign.raise(conf, Reign.begin(conf, 5), 3).creed == ["", ""])
+	# the wars of the three lands
+	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-three-lands-of-five", wars_.size() == 15 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
+	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
+	for wd: Dictionary in wars_:
+		var rr := Wars.raise(conf, wd.id, "farm", 3)
+		for q in 120: rr.step()
+		ok("REQ-243-starts-" + wd.id, rr.out == Realm.Out.RUN and rr.land == Wars.land_of(wd.id) and rr.brain.level == int(wd.level))
+	var w1 := Wars.raise(conf, "V1", "", 3); ok("REQ-243-its-own-terms", w1.side[1].full == 1800.0 and w1.brain.who == "boom" and w1.brain.level == 0); w1._end(0, "keep"); var g1_ := Wars.settle(body, w1)
+	ok("REQ-243-pays-and-opens", g1_ == {"gold": 240, "fresh": true, "shields": 7} and Wars.open(conf, body, "V2") and Wars.stars(body, "V1") == 3 and Wars.settle(body, w1).gold == 30, str(g1_))
+	var w2 := Wars.raise(conf, "V2", "", 3); w2.brain.next = 1e9; w2.goal.n = 1; w2.cart = {"x": 0.0, "d": 3.0, "own": 0, "take": 1.0, "yaw": 0.0, "from": 1.0, "halt": false, "gone": 0.0}
+	for q in 900: if w2.out == Realm.Out.RUN: w2.step()
+	ok("REQ-243-wagons-win", w2.out == Realm.Out.WIN and w2.why == "carts", str(w2.hauled))
+	var w3 := Wars.raise(conf, "V3", "", 3); w3.brain.next = 1e9; w3.tick = int(299.5 / Sim.DT)
+	for q in 60: if w3.out == Realm.Out.RUN: w3.step()
+	ok("REQ-243-lasting-wins", w3.out == Realm.Out.WIN and w3.why == "last")
+	var w4 := Wars.raise(conf, "V4", "", 3); w4.brain.next = 1e9
+	for z: Dictionary in w4.sites: z.own = 0; z.take = 1.0
+	for q in 60 * 46: if w4.out == Realm.Out.RUN: w4.step()
+	ok("REQ-243-holding-wins", w4.out == Realm.Out.WIN and w4.why == "sites" and w4.clock() < 50.0, "%.0f %s" % [w4.clock(), w4.why])
+	var w5 := Wars.raise(conf, "V5", "", 3); w5.brain.next = 1e9
+	for i in w5.n: if w5.alive[i] and w5.kind[i] == Sim.Kind.GENERAL: w5.hurt(i, 9999.0, 0, 0, -1)
+	ok("REQ-243-the-commander-falls", w5.out == Realm.Out.WIN and w5.why == "lord"); w5 = Wars.raise(conf, "V5", "", 3); w5.brain.next = 1e9; w5.tick = int(719.9 / Sim.DT)
+	for q in 20: if w5.out == Realm.Out.RUN: w5.step()
+	ok("REQ-243-too-late", w5.out == Realm.Out.LOSE and w5.why == "late" and Wars.settle(body, w5).shields == 0); var iced := Realm.thaw(w2.freeze(), conf); ok("REQ-243-is-kept", iced.war == "V2" and iced.goal.type == "carts")
+	# merits, orders and rank
+	var B := {"campaign": {"held": {"A01": 3, "C01": 2}, "lv": {"archer": 2}}, "wars": {"V1": 7}, "realm_won": {"boom": 200.0, "ford:rush@0": 300.0, "ford:boom": 100.0}, "runs": {"tier": 1, "won": 0}}
+	ok("REQ-242-counts-what-was-done", Merits.count(B, "cities") == 2 and Merits.count(B, "stars") == 5 and Merits.count(B, "wars") == 1 and Merits.count(B, "realms") == 3 and Merits.count(B, "drill") == 1)
+	ok("REQ-242-pays-once", Merits.claim(B, "city1") == 60 and Merits.claim(B, "city1") == 0 and Merits.claim(B, "city6") == 0 and Merits.rank(B) == 0); Merits.claim(B, "realm1"); ok("REQ-242-rank", Merits.rank(B) == 1)
+	var o1: Dictionary = Merits.day(B, "2027-01-02").duplicate(true); ok("REQ-242-three-orders", o1.pick.size() == 3 and Merits.day(B, "2027-01-02") == o1 and Merits.day(B, "2027-01-01") == o1); ok("REQ-242-not-before-it-is-done", Merits.obey(B, 0) == 0)
+	for q in 3: Merits.battle(B, "A", true, 100, true); Merits.battle(B, "C", true, 100); Merits.realm(B, true, 50, "bow")
+	ok("REQ-242-orders-pay-once", Merits.waiting(B) >= 3 and Merits.obey(B, 0) == 60 and Merits.obey(B, 1) == 60 and Merits.obey(B, 0) == 0 and Merits.count(B, "orders") == 2 and Merits.count(B, "creeds") == 1)
+	var B2: Dictionary = JSON.parse_string(JSON.stringify(B)); ok("REQ-242-survives-the-save", Merits.obey(B2, 1) == 0 and Merits.obey(B2, 2) == 60 and Merits.claim(B2, "city1") == 0 and Merits.day(B2, "2027-01-03").got.is_empty())
+	ok("REQ-242-every-word", Merits.LIST.values().all(func(l: Array) -> bool: return l.all(func(m: Array) -> bool: return Tx.t("m_" + m[1]) != "m_" + m[1])) and Merits.ORDERS.all(func(o: Array) -> bool: return Tx.t("o_" + o[0]) != "o_" + o[0]) and conf.creeds.keys().all(func(c: String) -> bool: return Tx.t("c_%s_d" % c) != "c_%s_d" % c))
 	# a reign: six wars, gifts and flags
 	var S := Reign.begin(conf, 5); ok("REQ-195-begins", Reign.war(conf, S)[0] == "rush" and S.flags == 3 and Reign.theirs(conf, S).is_empty())
 	ok("REQ-195-a-lost-war-costs-a-flag", Reign.over(conf, S, false, 100.0) == 0 and S.flags == 2 and S.step == 0 and S.offer.is_empty())
