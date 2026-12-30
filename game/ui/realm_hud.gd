@@ -140,7 +140,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 	var h: RealmHud; var at := {}; var foot := {}
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; show_behind_parent = true
 	func _process(dt: float) -> void:
-		var r := h.r; var gap := 50.0 * h.k * 0.9; var ids: Array[int] = []; var to := {}
+		var r := h.r; var gap := 56.0 * h.k; var ids: Array[int] = []; var to := {}
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or q.kind == Sim.Kind.PEASANT: continue
 			var c := r.centre(id); if c == Vector2.ZERO: continue
@@ -148,11 +148,11 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			ids.append(id); var back := c.y # it flies over the rearmost heads as they are seen from here, never on the men
 			for i: int in q.m: if r.alive[i] and absf(r.d[i] - c.y) < 1.4: back = maxf(back, r.d[i])
 			to[id] = h.spot(c.x, back, 1.55 if q.kind in [Sim.Kind.GIANT, Sim.Kind.LANCER, Sim.Kind.GENERAL] else 1.10) - Vector2(0, 26.0 * h.k); foot[id] = h.spot(c.x, back, 0.75)
-		for turn in 3: # none lies upon another
+		for turn in 8: # none lies upon another
 			for a in ids.size(): for b in range(a + 1, ids.size()):
 				var v: Vector2 = to[ids[b]] - to[ids[a]]; var l := v.length(); if l >= gap: continue
 				if l < 1.0: v = Vector2(1.0, 0.3)
-				var p := v.normalized() * (gap - l) * 0.5; p.y *= 0.6; to[ids[a]] -= p; to[ids[b]] += p
+				var p := v.normalized() * (gap - l) * 0.5; p.y *= 0.8; to[ids[a]] -= p; to[ids[b]] += p
 			for id in ids: to[id] = clear(to[id])
 		var was := at; at = {}
 		for id in ids: at[id] = (was[id] as Vector2).lerp(to[id], minf(1.0, dt * 9.0)) if was.has(id) else to[id]
