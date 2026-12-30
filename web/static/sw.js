@@ -1,7 +1,12 @@
 // Serves the last completely installed version. boot.js downloads and verifies versions; this file only reads them.
 const P = 'pg:' + new URL(self.registration.scope).pathname + ':';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// An installation whose updater can fail for good (no __updater2 mark) is started again at once, so that the page in front of the player gets the repaired one below without being closed first.
+const old = async () => { const s = new URL('./', self.registration.scope).href, a = await caches.match(s + '__active', { cacheName: P + 'meta' }); return !!a && !await caches.match(s + '__updater2', { cacheName: P + await a.text() }); };
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await self.clients.claim();
+  if (await old()) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {}); // not awaited: the navigation itself waits for this event to end
+})()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), scope = new URL(self.registration.scope);
   if (e.request.method !== 'GET' || u.origin !== scope.origin || !u.pathname.startsWith(scope.pathname) || /(version\.json|sw\.js)$/.test(u.pathname) || e.request.cache === 'no-store') return;
