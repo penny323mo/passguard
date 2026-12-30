@@ -12,31 +12,38 @@ func _new(shade: float, sep := 34, align := BoxContainer.ALIGNMENT_CENTER) -> VB
 	side = VBoxContainer.new(); side.alignment = BoxContainer.ALIGNMENT_CENTER; side.add_theme_constant_override("separation", sep); side.mouse_filter = Control.MOUSE_FILTER_IGNORE; side.visible = false; cols.add_child(side); one = align; between = 60; split = 0; for c: VBoxContainer in [box, side]: c.minimum_size_changed.connect(_later)
 	_later(); return box
 var page: MarginContainer; var due := false; var cols: HBoxContainer; var side: VBoxContainer; var one := BoxContainer.ALIGNMENT_CENTER; var between := 60; var split := 0 ## where a page must part when it stands in two columns
+var air: Control ## the open middle of the title page
 var again: Callable # a page that places things by hand is laid out anew when the screen changes shape
 func _ready() -> void: resized.connect(func() -> void: _later(); if again.is_valid(): again.call_deferred())
 func _later() -> void: if not due: due = true; _fit.call_deferred()
 ## Everything on a page is always on the screen: a page taller or wider than the room between the notch and the home bar is drawn smaller.
 func _fit() -> void:
-	due = false; var between := self.between if self.between < 900 else int(clampf(get_viewport_rect().size.x * 0.94 / 1.5 - 2160.0, 120.0, 900.0)) # the title page leaves its middle to the picture only where there is room to spare
+	due = false; var between := self.between if self.between < 900 else int(clampf(get_viewport_rect().size.x * 0.94 / 1.5 - 2160.0, 90.0, 900.0)) # the title page leaves its middle to the picture only where there is room to spare
 	if page == null or not is_instance_valid(page) or page.is_queued_for_deletion(): return
-	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var top := safe.x + 40.0; var low := safe.y + 40.0; var edge := Platform.sides() * vs.x; var room := Vector2(vs.x - maxf(40.0, vs.x * 0.06 if vs.x > vs.y else 0.0) - edge.x - edge.y, vs.y - top - low)
-	# On a screen turned on its side a page may stand in two columns: it does when that lets everything be drawn larger.
-	var kids := box.get_children() + side.get_children(); var sep := float(box.get_theme_constant("separation")); var hs: Array[float] = []; var wide := 1.0; var sum := -sep
-	for c: Control in kids: var m := c.get_combined_minimum_size() if c.visible else Vector2.ZERO; hs.append(m.y); wide = maxf(wide, m.x); sum += m.y + sep
-	var most := 1.7 if vs.x > 1400.0 and (not again.is_valid() or BattleEnv.turned(vs)) else 1.0; var k := minf(most, minf(room.y / maxf(sum, 1.0), room.x / wide)); var cut := kids.size()
-	if vs.x > vs.y and not again.is_valid():
-		var best := k * 1.1 if split == 0 else 0.0; var first := -sep
-		for n in range(1, kids.size()):
-			first += hs[n - 1] + sep; var k2 := minf(most, minf(room.y / maxf(maxf(first, sum - first - sep), 1.0), room.x / (wide * 2.0 + between))); if kids[n - 1] is Label or kids[n - 1] is Ui.Rule: k2 *= 0.85 # a heading stays with what it heads
-			if k2 > best and (split == 0 or n == split): best = k2; cut = n
-		if cut < kids.size():
-			var a := -sep; for i in cut: a += hs[i] + sep
-			var z := sum - a - sep; k = minf(most, minf(room.y / maxf(maxf(a, z), 1.0), room.x / (wide * 2.0 + between)))
+	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var low := safe.y + 40.0; var edge := Platform.sides() * vs.x; var rim := vs.x * 0.03 if vs.x > vs.y else 20.0; edge = Vector2(maxf(edge.x, rim), maxf(edge.y, rim))
+	if is_instance_valid(air): air.custom_minimum_size.y = clampf(remap(vs.x / vs.y, 0.5, 0.72, 640.0, 330.0), 330.0, 640.0) # a broad screen spends less of its height on the picture, so the buttons grow
+	var kids := box.get_children() + side.get_children(); var sep := float(box.get_theme_constant("separation")); var hs: Array[float] = []; var ws: Array[float] = []; var wide := 1.0; var sum := -sep
+	for c: Control in kids: var m := c.get_combined_minimum_size() if c.visible else Vector2.ZERO; hs.append(m.y); ws.append(m.x); wide = maxf(wide, m.x); sum += m.y + sep
+	var most := 1.7 if vs.x > 1400.0 and (not again.is_valid() or BattleEnv.turned(vs)) else 1.0; var top := safe.x + 40.0
+	var got := _size_up(vs, top, low, edge, kids, hs, wide, sum, sep, most); var k: float = got[0]; var cut: int = got[1]; var nook := Platform.nook()
+	if nook.x > 0.0: # the clock stands in the corner alone: a page may begin beside it, where nothing of the page reaches into that corner
+		var hi := nook.y * vs.y; var e2 := edge if vs.x < vs.y else Vector2(edge.x, maxf(edge.y, (1.0 - nook.x) * vs.x)); var g2 := _size_up(vs, hi, low, e2, kids, hs, wide, sum, sep, most); var k2: float = g2[0]
+		if vs.x < vs.y: var y := hi; for i in kids.size(): if y < safe.x and ws[i] > 0.0: k2 = minf(k2, (2.0 * nook.x - 1.0) * vs.x / ws[i]); y += (hs[i] + sep) * k2
+		if k2 >= k * 0.95: k = k2; cut = g2[1]; top = hi; edge = e2
 	if box.get_child_count() != cut:
 		for c: Control in kids: c.get_parent().remove_child(c)
 		for i in kids.size(): (box if i < cut else side).add_child(kids[i])
-	side.visible = cut < kids.size(); box.alignment = BoxContainer.ALIGNMENT_CENTER if side.visible else one; cols.add_theme_constant_override("separation", between); page.add_theme_constant_override("margin_left", int(edge.x / k)); page.add_theme_constant_override("margin_right", int(edge.y / k))
+	side.visible = cut < kids.size(); cols.size_flags_vertical = Control.SIZE_SHRINK_CENTER if side.visible and split > 0 else Control.SIZE_FILL; box.alignment = BoxContainer.ALIGNMENT_CENTER if side.visible else one; cols.add_theme_constant_override("separation", between); page.add_theme_constant_override("margin_left", int(edge.x / k)); page.add_theme_constant_override("margin_right", int(edge.y / k))
 	page.add_theme_constant_override("margin_top", int(top / k)); page.add_theme_constant_override("margin_bottom", int(low / k)); page.scale = Vector2.ONE * k; page.position = Vector2.ZERO; page.size = vs / k
+## How large a page can be drawn in the given room, and after which piece it parts. On a screen turned on its side a page may stand in two columns: it does when that lets everything be drawn larger.
+func _size_up(vs: Vector2, top: float, low: float, edge: Vector2, kids: Array, hs: Array[float], wide: float, sum: float, sep: float, most: float) -> Array:
+	var room := Vector2(vs.x - edge.x - edge.y, vs.y - top - low); var k := minf(most, minf(room.y / maxf(sum, 1.0), room.x / wide)); var cut := kids.size(); var gap_ := float(self.between if self.between < 900 else int(clampf(vs.x * 0.94 / 1.5 - 2160.0, 90.0, 900.0)))
+	if vs.x <= vs.y or again.is_valid(): return [k, cut]
+	var best := k * 1.1 if split == 0 else 0.0; var first := -sep; var real := k
+	for n in range(1, kids.size()):
+		first += hs[n - 1] + sep; var k1 := minf(most, minf(room.y / maxf(maxf(first, sum - first - sep), 1.0), room.x / (wide * 2.0 + gap_))); var k2 := k1; if kids[n - 1] is Label or kids[n - 1] is Ui.Rule: k2 *= 0.85 # a heading stays with what it heads
+		if k2 > best and (split == 0 or n == split): best = k2; cut = n; real = k1
+	return [real, cut]
 func gap(h: float, grow := false) -> void:
 	var c := Control.new(); c.custom_minimum_size.y = h; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c)
 	if grow: c.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -72,8 +79,8 @@ class Backdrop extends Control:
 	func _init(s: float) -> void: shade = s; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true; for i in 34: sparks.append(Vector3(randf(), randf(), randf()))
 	func _process(d: float) -> void: t += d; queue_redraw()
 	func _draw() -> void:
-		var a := Ui.art("home"); var r := a.get_size(); var k := maxf(size.x / r.x, size.y / r.y) * (1.035 + 0.02 * sin(t * 0.22)); var z := r * k; var o := Vector2((size.x - z.x) * 0.5 + sin(t * 0.17) * 8.0, (size.y - z.y) * clampf(remap(size.x / size.y, 0.75, 1.3, 1.0, 0.62), 0.62, 1.0)); draw_texture_rect(a, Rect2(o, z), false, Color(1, 1, 1).darkened(shade))
-		var fire: Texture2D = load("res://assets/fx_sheet.png"); var u := fmod(t * 20.0, 32.0); var w := Vector2(400, 400) * k # the flame in the brazier: two pictures of the loop, melting into each other
+		var a := Ui.art("home"); var r := a.get_size(); var k := maxf(size.x / r.x, size.y / r.y) * (1.035 + 0.02 * sin(t * 0.22)); var z := r * k; var o := Vector2((size.x - z.x) * 0.5 + sin(t * 0.17) * 8.0, (size.y - z.y) * clampf(remap(size.x / size.y, 0.75, 1.3, 1.0, 0.40), 0.40, 1.0)); draw_texture_rect(a, Rect2(o, z), false, Color(1, 1, 1).darkened(shade))
+		var fire: Texture2D = load("res://assets/fx_sheet.png"); var u := fmod(t * 20.0, 32.0); var w := Vector2(400, 400) * k * (0.55 if size.x > size.y else 1.0) # the flame in the brazier: two pictures of the loop, melting into each other
 		for q in 2: var c := (int(u) + q) % 32; draw_texture_rect_region(fire, Rect2(o + Vector2(503, 1578) * k - Vector2(w.x * 0.5, w.y), w), Rect2(1 + c % 8 * 128, Fx.FLAME_ROW + 1 + c / 8 * 128, 126, 126), Color(1, 1, 1, 1.0 if q == 0 else fmod(u, 1.0)).darkened(shade))
 		draw_texture_rect(_fade(), Rect2(0, size.y * 0.42, size.x, size.y * 0.58), false)
 		for p in sparks: var y := fposmod(p.y - t * (0.02 + 0.05 * p.z), 1.0); Ui.disc(self, Vector2(fposmod(p.x + 0.03 * sin(t * 0.7 + p.z * 9.0), 1.0) * size.x, y * size.y), 3.0 + 4.0 * p.z, Color(1.0, 0.62, 0.25, 0.55 * sin(y * PI) * (0.6 + 0.4 * sin(t * 5.0 + p.x * 30.0)) * (1.0 - shade)))
@@ -91,7 +98,7 @@ func title(can_resume: bool) -> void:
 	_new(0.0, 22, BoxContainer.ALIGNMENT_BEGIN); _backdrop(); between = 900; split = 3; var w: Campaign = app.war; var R: Dictionary = app.save.body.runs; var top := HBoxContainer.new(); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_theme_constant_override("separation", 20); box.add_child(top)
 	var p := Ui.Plate.new(Vector2(330, 112), Color(Ui.GOLD, 0.6)); top.add_child(p); var g := Purse.new(int(w.s.gold)); g.size = Vector2(320, 112); p.add_child(g); var sp := Control.new(); sp.custom_minimum_size.x = 50; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(sp)
 	top.add_child(_btn(Tx.t("book"), book.bind(false), "small", Vector2(190, 112), 42)); top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
-	box.add_child(Title.new()); gap(640, true)
+	box.add_child(Title.new()); gap(640, true); air = box.get_child(-1)
 	if can_resume: box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.resume_saved, "main"))
 	box.add_child(_tile(Tx.t("play"), Tx.t("play_sub", [w.s.held.size(), Campaign.MAP.size()]) if w.s.raid == "" else Tx.t("map_raid", Tx.t("at_" + w.s.raid)), "ic_war", app.go_map, "plain" if can_resume else "main"))
 	box.add_child(_tile(Tx.t("run"), Tx.t("run_sub", int(R.tier)) if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_run))
@@ -160,9 +167,9 @@ var map_at := NAN ## how far the map was pulled, in heights of the screen; forgo
 func _enter_city(roll: Roll, id: String) -> void: if roll.gone < 40.0: app.sfx.play("tap"); app.go_preview(id)
 func map() -> void:
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; again = map; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
-	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.jpg"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var big := clampf(vs.x * 0.86 / (vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y), 1.0, 1.75) if BattleEnv.turned(vs) else 1.0; var sz := Vector2(vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y, vs.y) * big; var o := Vector2((vs.x - sz.x) * 0.5, 0); var roll := Roll.new(); roll.size = Vector2(vs.x, sz.y); roll.room = vs.y - sz.y; f.add_child(roll)
+	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.jpg"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var big := maxf(1.0, vs.x / (vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y)); var grown := minf(big, 1.75); var sz := Vector2(vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y, vs.y) * big; var o := Vector2((vs.x - sz.x) * 0.5, 0); var roll := Roll.new(); roll.size = Vector2(vs.x, sz.y); roll.room = vs.y - sz.y; f.add_child(roll)
 	var t := TextureRect.new(); t.texture = load("res://assets/ui/war_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = o; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; roll.add_child(t); var aim := 1.0
-	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), _enter_city.bind(roll, id)); roll.add_child(c); c.scale = Vector2.ONE * big; c.position = o + WarUi.spot(id) * sz - Vector2(123, 110) * big; if app.may_enter(id) and not w.held(id): aim = minf(aim, WarUi.spot(id).y)
+	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), _enter_city.bind(roll, id)); roll.add_child(c); c.scale = Vector2.ONE * grown; c.position = o + WarUi.spot(id) * sz - Vector2(123, 110) * grown; if app.may_enter(id) and not w.held(id): aim = minf(aim, WarUi.spot(id).y)
 	roll.position.y = clampf(vs.y * (0.5 - aim * big) if is_nan(map_at) else map_at * vs.y, roll.room, 0.0); roll.moved = func(y: float) -> void: map_at = y / vs.y
 	_bar(Tx.t("back"), app.go_title); gap(0, true); var note := Tx.t("map_raid", Tx.t("at_" + w.s.raid)) if w.s.raid != "" else (Tx.t("all_clear") if w.s.held.size() == Campaign.MAP.size() else "")
 	if note != "": var p := Ui.Plate.new(Vector2(1000, 96), Color("ff7a4a", 0.8) if w.s.raid != "" else Ui.GOLD); box.add_child(p); var l := Ui.label(note, 42, Color("ffd9a0")); l.size = Vector2(1000, 96); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; p.add_child(l)

@@ -7,7 +7,7 @@ func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
 	app.get_viewport().disable_3d = false; Land.now = r.lie; app._scene(r.land); app.env.lie_down(r.lie); app.fx.bend(r.lie != null); app.litter.bend(r.lie != null); app._sides(false); app.env.weather(_sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
-	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
+	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); hud.resized.connect(_frame); _frame.call_deferred(); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	_reeds()
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
@@ -72,7 +72,12 @@ func _exit_tree() -> void: Land.now = null; app.env.lie_down(null); app.scrim.of
 func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else ""
 func _hud() -> RealmHud: return RealmHud.new(self)
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
-func _frame() -> void: app.env.place(app.cam, _vs()); app.env.grid.visible = false
+func _frame() -> void:
+	app.env.place(app.cam, _vs()); app.env.grid.visible = false
+	if not is_instance_valid(hud) or not hud.is_inside_tree() or hud.turned or r.lie: return
+	for i in 24: # our own keep stands clear of the cards, as long as the enemy's stays below the store
+		if hud.life(0).end.y < hud.card(0).position.y - 10.0 or hud.life(1).position.y < hud.top + 190.0 * hud.k: break
+		app.cam.position.z += 0.08
 func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 	var n := Node3D.new(); add_child(n); n.position = Land.on(Vector3(z.x, 0, -z.d)); var g: Node = load("res://assets/env/spoil_flag.glb").instantiate()
 	for m in g.find_children("*", "MeshInstance3D", true, false):

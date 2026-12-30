@@ -9,7 +9,14 @@ func _init(a: Arena) -> void:
 func _ready() -> void: _lay()
 func _lay() -> void: # on a foldable the page is nearly square: everything grows until it fills the width
 	var s := Platform.safe(); turned = BattleEnv.turned(size); k = 1.75 if turned else clampf(size.x / 1206.0, 1.0, 1.42); top = 30.0 + s.x * size.y; low = 26.0 + s.y * size.y * 0.7; btn.scale = Vector2.ONE * k; quick.scale = btn.scale; streak.corner = Vector2(24.0 + Platform.sides().x * size.x, top + (285.0 if turned else 262.0) * k)
-	var edge := Platform.sides() * size.x; btn.position = Vector2(size.x - 24.0 - edge.y - 112.0 * k, top); quick.position = btn.position + (Vector2(0, 124.0 * k) if not turned else Vector2(-126.0 * k, 0)); key = []; queue_redraw()
+	var edge := Platform.sides() * size.x; btn.position = Vector2(size.x - 24.0 - edge.y - 112.0 * k, top); quick.position = btn.position + (Vector2(0, 124.0 * k) if not turned else Vector2(-126.0 * k, 0)); key = []
+	var nook := Platform.nook() # the store stands beside the clock; the pause button under the clock, or before it on a screen turned on its side
+	if nook.x > 0.0:
+		top = nook.y * size.y; end = nook.x * size.x; streak.corner.y = top + (285.0 if turned else 262.0) * k
+		if turned: btn.position = Vector2(end - 112.0 * k, top); quick.position = btn.position - Vector2(126.0 * k, 0)
+	else: end = btn.position.x - 14.0
+	queue_redraw()
+var end := 0.0 ## how far to the right the bar may go
 func say(s: String, secs: float, bad := false) -> void: line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
 func skip(_id: int) -> bool: return false ## a squad that carries no badge
 func aim_of() -> Variant: ## what the aim of this war is written with
@@ -23,7 +30,7 @@ func _aim_line() -> String: ## the aim, and how far it has come
 		"carts": return Tx.t("w_now_carts", [r.hauled[0], int(r.goal.n)])
 		"last": return Tx.t("w_now_last", Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock()))))
 	return Tx.t("w_goal_" + r.goal.type, aim_of())
-func _said() -> float: return size.y * 0.63 if turned else top + (212.0 if r.war != "" else 150.0) * k
+func _said() -> float: return size.y * 0.63 if turned else top + (212.0 if r.war != "" else 150.0) * k + (size.y * 0.13 if k > 1.2 else 0.0) ## below the enemy's walls
 # ---- the first war is taught by doing: train hands, take a ring, build a landmark. Each line stays until it has been done
 var taught := 9 ## which lesson is on; 9 = none
 func _teach() -> void:
@@ -52,7 +59,7 @@ func pressed(s: String) -> void: down = s
 func card(i: int) -> Rect2:
 	if turned: var cw := 176.0 * k; var ch := 262.0 * k; var x := size.x - 30.0 - Platform.sides().y * size.x - cw * 2.0 - 14.0; return Rect2(x + (i % 2) * (cw + 14.0), size.y - low - (4 - i / 2) * (ch + 12.0), cw, ch)
 	var span := 1206.0 * k; var cw := (span - 36.0 - 7 * 7.0) / 8.0; return Rect2((size.x - span) * 0.5 + 18.0 + i * (cw + 7.0), size.y - low - 236.0 * k, cw, 236.0 * k)
-func bar_() -> Rect2: var x0 := 24.0 + Platform.sides().x * size.x; return Rect2(x0, top, btn.position.x - x0 - 14.0 if not turned else 900.0 * k, 112.0 * k)
+func bar_() -> Rect2: var x0 := 24.0 + Platform.sides().x * size.x; return Rect2(x0, top, end - x0 if not turned else 900.0 * k, 112.0 * k)
 func cell_(i: int) -> Rect2: var q := bar_(); return Rect2(q.position.x + 8.0 + i * q.size.x * 0.225, q.position.y + 6.0, q.size.x * 0.225 - 8.0, q.size.y - 12.0) ## food and wood can be bought by touching them
 func cheap(i: int) -> bool: var K: Array = r.side[0].stock; return K[2] >= float(r.R.trade.gold) and K[i] < 90.0 ## gold lies idle while this runs short
 func medal(right: bool) -> Rect2:
@@ -87,7 +94,7 @@ func _idle() -> int:
 	return -1
 func _pic(n: String, at: Rect2, c := Color.WHITE) -> void: var a := Ui.art(PICS.get(n, n)); if a: draw_texture_rect(a, at, false, c)
 func _draw() -> void:
-	var S: Dictionary = r.side[0]; var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := btn.position.x - x0 - 14.0 if not turned else 900.0 * k
+	var S: Dictionary = r.side[0]; var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := end - x0 if not turned else 900.0 * k
 	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); var cell := wide * 0.225
 	for i in 2: if cheap(i) or down == "buy_%d" % i: Ui.frame(self, "fr_plain", cell_(i), Color(1.0, 0.86, 0.5) if down != "buy_%d" % i else Color(0.7, 0.7, 0.74), 20.0)
 	for i in 3: _pic(Realm.STOCK[i], Rect2(x0 + 14.0 + i * cell, top + 12.0 * k, 88.0 * k, 88.0 * k)); draw_string(Ui.sans, Vector2(x0 + 104.0 * k + i * cell, top + 72.0 * k), str(int(S.stock[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(50 * k), Ui.PAPER)

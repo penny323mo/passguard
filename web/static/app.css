@@ -1,5 +1,5 @@
 :root{color-scheme:dark}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#10140f;color:#eee8d8;font:16px/1.5 -apple-system,"PingFang HK","Noto Sans TC",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#090b10;color:#eee8d8;font:16px/1.5 -apple-system,"PingFang HK","Noto Sans TC",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{position:fixed;inset:0}
 #canvas{position:absolute;inset:0;margin:auto;display:block;outline:none;touch-action:none}
 #cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:#10140f;text-align:center}

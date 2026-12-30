@@ -20,15 +20,16 @@ func disc(i: int) -> Vector2: ## the middle of a skill
 	return Vector2(size.x - (808.0 - 218.0 * i) * k, size.y - low - 150.0 * k) ## under the right thumb
 func rad() -> float: return 98.0 * k
 func face() -> Vector2: return Vector2(30.0 * k + Platform.sides().x * size.x + 110.0 * k, size.y - low - 150.0 * k) if turned else Vector2(146.0 * k, size.y - low - 150.0 * k)
-func _big() -> float: return 2.1 if turned else minf(1.6, size.x * 0.84 / 1000.0) ## how large the three talents are drawn
-func perk(i: int) -> Rect2: var s := _big(); var sz := Vector2(1000, 230) * s; return Rect2(Vector2((size.x - sz.x) * 0.5, maxf(size.y * (0.5 if turned else 0.42), 0.0 if turned else top + 126.0 * k + 497.0 * s) + (i - 1) * (sz.y + 22.0 * s) - sz.y * 0.5 + (50.0 * s if turned else 0.0)), sz)
+func _mid_x() -> float: var e := Platform.sides(); return size.x * (0.5 + (e.x - e.y) * 0.5) ## the middle of what is free of the clock
+func _big() -> float: return 2.1 if turned else minf(1.6, (_mid_x() * 2.0 if Platform.sides().y > 0.0 else size.x) * 0.84 / 1000.0) ## how large the three talents are drawn
+func perk(i: int) -> Rect2: var s := _big(); var sz := Vector2(1000, 230) * s; return Rect2(Vector2(_mid_x() - sz.x * 0.5, maxf(size.y * (0.5 if turned else 0.42), 0.0 if turned else btn.position.y + 126.0 * k + 497.0 * s) + (i - 1) * (sz.y + 22.0 * s) - sz.y * 0.5 + (50.0 * s if turned else 0.0)), sz)
 func map_() -> Rect2: var s := Vector2(290, 290) * k; return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 126.0 * k), s)
 func purse() -> Rect2: var q := map_(); return Rect2(Vector2(q.end.x + 14.0, q.position.y) if turned else Vector2(q.position.x, q.end.y + 14.0 * k), Vector2(290, 104) * k)
 func _shop() -> Dictionary: ## the page of six: two across on an upright phone, three on its side
-	var cols := 3 if turned else 2; var rows := 6 / cols; var s := minf(2.2 if turned else 1.6, minf((size.x - 48.0 - (Platform.sides().x + Platform.sides().y) * size.x) / (cols * 562.0), (size.y - top - low - 126.0 * k) / (rows * (404.0 if turned else 450.0) + 310.0))); var cell := Vector2(540, 384 if turned else 430) * s; var all := Vector2(cols * cell.x + (cols - 1) * 22.0 * s, rows * cell.y + (rows - 1) * 20.0 * s + 300.0 * s)
-	return {"s": s, "cols": cols, "cell": cell, "at": Vector2((size.x - all.x) * 0.5, top + 126.0 * k + (size.y - top - low - 126.0 * k - all.y) * 0.5), "all": all}
+	var cols := 3 if turned else 2; var rows := 6 / cols; var s := minf(2.2 if turned else 1.6, minf((size.x - 48.0 - (Platform.sides().x + Platform.sides().y) * size.x) / (cols * 562.0), (size.y - btn.position.y - low - 126.0 * k) / (rows * (404.0 if turned else 450.0) + 310.0))); var cell := Vector2(540, 384 if turned else 430) * s; var all := Vector2(cols * cell.x + (cols - 1) * 22.0 * s, rows * cell.y + (rows - 1) * 20.0 * s + 300.0 * s)
+	return {"s": s, "cols": cols, "cell": cell, "at": Vector2(_mid_x() - all.x * 0.5, btn.position.y + 126.0 * k + (size.y - btn.position.y - low - 126.0 * k - all.y) * 0.5), "all": all}
 func ware(i: int) -> Rect2: var g := _shop(); return Rect2(g.at + Vector2((i % int(g.cols)) * (g.cell.x + 22.0 * g.s), 160.0 * g.s + (i / int(g.cols)) * (g.cell.y + 20.0 * g.s)), g.cell)
-func shut_at() -> Rect2: var g := _shop(); return Rect2(Vector2(size.x * 0.5 - 240.0 * g.s, g.at.y + g.all.y - 120.0 * g.s), Vector2(480, 120) * g.s)
+func shut_at() -> Rect2: var g := _shop(); return Rect2(Vector2(_mid_x() - 240.0 * g.s, g.at.y + g.all.y - 120.0 * g.s), Vector2(480, 120) * g.s)
 func place(p: Vector2) -> Vector2: var q := map_(); var l := t_.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func skip_at() -> Rect2: var q := _book(); return Rect2(q.end - Vector2(240, 100) * k, Vector2(240, 100) * k)
 func _book() -> Rect2: var wide := minf(size.x - 40.0, 1160.0 * k); return Rect2((size.x - wide) * 0.5, size.y - low - 460.0 * k, wide, 440.0 * k)
@@ -55,7 +56,7 @@ func _process(dt: float) -> void:
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	live.queue_redraw()
 func _draw() -> void:
-	var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := btn.position.x - x0 - 14.0 if not turned else 900.0 * k
+	var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := end - x0 if not turned else 900.0 * k
 	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); draw_string(Ui.serif, Vector2(x0 + 34.0 * k, top + 72.0 * k), _aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * k), Ui.PAPER); Ui.text(self, Ui.sans, Tx.clock(int(r.clock())), Vector2(x0 + wide - 90.0 * k, top + h * 0.5), int(44 * k), Ui.GOLD)
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
@@ -123,7 +124,7 @@ func _armoury() -> void: ## six things to carry, three at most, each forged twic
 		else: _pic("res_gold", Rect2(Vector2(q.get_center().x - 86.0 * s, foot_ - 32.0 * s), Vector2(64, 64) * s)); Ui.text(self, Ui.sans, str(t_.cost_of(id)), Vector2(q.get_center().x + 36.0 * s, foot_), int(52 * s), Color("8fe07a") if no == "" else (Ui.PAPER if no == "far" else Color("e07a62")))
 	var b := shut_at(); Ui.frame(self, "fr_main", b, Color(0.72, 0.72, 0.72) if down == "shut" else Color.WHITE, 40.0); Ui.text(self, Ui.serif, Tx.t("t_g_shut"), b.get_center(), int(52 * s), Ui.PAPER)
 func _talents() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := _big(); Ui.text(self, Ui.serif, Tx.t("t_choose", t_.level), Vector2(size.x * 0.5, perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := _big(); Ui.text(self, Ui.serif, Tx.t("t_choose", t_.level), Vector2(_mid_x(), perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
 	for i in t_.offer.size():
 		var q := perk(i); var id: String = t_.offer[i]; var c := q.position + Vector2(130, 115) * s; Ui.frame(self, "fr_plain", q, Color(0.72, 0.72, 0.76) if down == "perk_%d" % i else Color.WHITE, 40.0); Ui.disc(self, c, 86.0 * s, Ui.GOLD); Ui.disc(self, c, 79.0 * s, Color("1b2740")); _pic(PERK_PICS[id], Rect2(c - Vector2(58, 58) * s, Vector2(116, 116) * s))
 		draw_string(Ui.serif, q.position + Vector2(250, 100) * s, Tx.t("t_p_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * s), Ui.GOLD); draw_string(Ui.sans, q.position + Vector2(250, 172) * s, Tx.t("t_p_%s_d" % id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(42 * s), Ui.PAPER)

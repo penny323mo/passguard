@@ -215,6 +215,8 @@
 | PG-REQ-261 | `tests/tale_tests.gd` REQ-261 | 第四章三位主將同時上陣，各有等級、技能、天賦及體力；點頭像即時換人，沒帶的會自行作戰，可召集到身邊 | 自動測試 | UNVERIFIED |
 | PG-REQ-262 | `tests/tale_tests.gd` REQ-262 | 帶着的主將倒下即換到另一位；第三星以三人合共倒下次數計；中途存檔可還原三人狀態 | 自動測試 | UNVERIFIED |
 | PG-REQ-263 | `tests/web/fit.test.mjs`、`fold.test.mjs`、`tests/tale_tests.gd` REQ-249 | iPhone Duo 內屏、外屏、直向、橫向、瀏覽器及已安裝：各頁按鈕不出界、不互相遮蓋；橫向戰役地圖放大並可拖動 | 自動測試及本機截圖 | UNVERIFIED |
+| PG-REQ-264 | `tests/web/fit.test.mjs`（`duo-open`、`duo-turned-app`）、本機截圖 | iPhone Duo 內屏已安裝時，iOS 可能少給頁面 82 點高度（WebKit bug 313800）：所有按鈕必須完整留在可見範圍；橫向首頁左右兩欄頂部對齊，火焰不遮遊戲名 | Owner 2026-12-30 真機截圖（FAIL v1.15.0）；修正後待真機 | UNVERIFIED |
+| PG-REQ-265 | 本機截圖四姿勢 × 25 頁（真機邊位數字） | iPhone Duo：時間及電量只佔右上角時，資源欄、任務欄及選單與它並排；任何按鈕、銀兩、天賦卡不得進入該角；爭霸直向時自己主城及體力條完整露出於兵種卡之上，敵城不被提示蓋住；戰役地圖鋪滿全屏 | Owner 2026-12-30 真機截圖及指示 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

@@ -114,15 +114,12 @@ const PG = window.PG = (() => {
   let fine = 1; // 1, then 2/3, then 1/2 of the screen's pixels, only when the game reports that nothing else keeps it moving
   function finest() { if (fine < 1) { fine = 1; note('finest', {}); fit(); } }
   function coarser() { if (fine <= 0.5) return 0; const was = fine; fine = fine > 0.9 ? 2 / 3 : 0.5; note('coarser', { fine }); fit(); return was / fine; }
-  // An installed app on iOS can report a page shorter than the screen by the height of the status bar, which left a dead strip at the bottom.
+  // An installed app on iOS can be given a page shorter than the glass by the height of the status bar (82 on the open iPhone Duo, WebKit bug 313800).
+  // Nothing a page draws below that line is ever shown, so the game keeps to what it was given; the strip takes the colour of the page.
   const alone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  let ruler = null; const large = () => { if (!ruler) { ruler = document.createElement('div'); ruler.style.cssText = 'position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:100vh;height:100lvh'; document.body.append(ruler); } return ruler.offsetHeight; };
-  function tall() {
-    let h = innerHeight; if (!alone()) return h;
-    // An open foldable may go on reporting its cover as the screen, so its inner glass (669 x 951) and the page's largest height are asked as well.
-    for (const [a, b] of [[screen.width, screen.height], [screen.height, screen.width], [669, 951], [innerWidth, outerHeight], [innerWidth, large()]]) if (Math.abs(a - innerWidth) < 2 && b > h && b - h <= 120) { h = b; break; }
-    return h;
-  }
+  const tall = () => innerHeight;
+  // While the strip is there the home bar lies over it, and the page needs no room of its own for it.
+  const strip = () => alone() && [[screen.width, screen.height], [screen.height, screen.width], [669, 951], [951, 669]].some(([a, b]) => Math.abs(a - innerWidth) < 2 && b - innerHeight >= 34 && b - innerHeight <= 120);
   let was = '';
   function fit() {
     const W = innerWidth, H = tall(); was = W + 'x' + H; document.body.style.height = H + 'px'; document.body.style.bottom = 'auto'; const w = Math.min(W, Math.round(H * 2.3)), d = Math.min(devicePixelRatio || 1, +q.get('dpr') || [3, 2, 1.5][losses]) * fine;
@@ -204,6 +201,8 @@ const PG = window.PG = (() => {
   addEventListener('resize', () => note('viewport', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio })); document.addEventListener('visibilitychange', () => { note('visibility', { state: document.visibilityState }); if (document.hidden && D.rows.length) keep(); });
   addEventListener('error', e => note('error', { message: String(e.message) })); addEventListener('unhandledrejection', e => note('error', { message: String(e.reason) }));
   const inset = side => { const e = document.createElement('div'); e.style.cssText = `position:fixed;visibility:hidden;height:env(safe-area-inset-${side})`; document.body.append(e); const h = e.offsetHeight; e.remove(); return h / Math.max(1, side === 'left' || side === 'right' ? innerWidth : tall()); };
-  const api = { hides: 0, coarser, finest, get safeTop() { return inset('top'); }, get safeBottom() { return inset('bottom'); }, get safeLeft() { return inset('left'); }, get safeRight() { return inset('right'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, move() { location.href = base + '?move'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
+  // On the open iPhone Duo the clock and the battery stand in the right corner alone: the rest of that line is free. How far it is free, and from what height, as parts of the page.
+  const nook = () => alone() && [669, 951].some(w => Math.abs(w - innerWidth) < 2) && inset('top') * tall() >= 60;
+  const api = { hides: 0, get nookX() { return !nook() ? 0 : innerWidth > innerHeight ? .915 : .77; }, get nookY() { return nook() ? 20 / tall() : 0; }, coarser, finest, get safeTop() { return inset('top'); }, get safeBottom() { return strip() ? 10 / tall() : inset('bottom'); }, get safeLeft() { return inset('left'); }, get safeRight() { return inset('right'); }, canVibrate: !!navigator.vibrate, vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }, diag: () => { if (D.rows.length) keep(); return D; }, tick, tests() { if (D.rows.length) keep(); location.href = base + '?test'; }, move() { location.href = base + '?move'; }, start, save, report, saved: '', log, device, active, install, latest, ready(v, r) { T('game_ready_ms'); log.build = v; log.renderer = r; requestAnimationFrame(() => requestAnimationFrame(() => { T('first_frame_ms'); $('cover').hidden = true; window.__ready = true; })); } };
   return api;
 })();
