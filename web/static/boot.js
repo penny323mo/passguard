@@ -39,7 +39,7 @@ const PG = window.PG = (() => {
   // A large file comes in pieces that are kept as they arrive: a dropped line repeats one piece, and a second attempt goes on where the first one stopped (PG-REQ-239).
   const PIECE = 8 << 20, rest = ms => new Promise(r => setTimeout(r, ms));
   async function pieces(f, c, count) { // the bytes of f, or null when the host cannot send pieces
-    // Copied into one buffer: Safari's engine cannot read back a Blob put together from cached answers (NotReadableError).
+    // Copied into one buffer: Safari's engine cannot read back a Blob above some 100 MB (NotReadableError), and the package is larger.
     const out = new Uint8Array(f.size); for (let a = 0; a < f.size; a += PIECE) {
       const z = Math.min(f.size, a + PIECE), key = `${base}__piece/${f.sha256}/${a}`, kept = await c.match(key); if (kept) { const b = await kept.arrayBuffer().catch(() => null); if (b && b.byteLength === z - a) { out.set(new Uint8Array(b), a); count(z - a, 0); continue; } }
       for (let go = 0; ; go++) {
@@ -67,7 +67,7 @@ const PG = window.PG = (() => {
       const r = await fetch(f.path + '?v=' + v.version, { cache: 'no-store' }); if (!r.ok) throw Error(f.path + ' ' + r.status);
       const rd = r.body.getReader(), parts = [];
       for (;;) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); done += value.length; log.download_bytes += value.length; onProgress(done / total); }
-      const buf = await new Blob(parts).arrayBuffer();
+      const all = new Uint8Array(parts.reduce((s, x) => s + x.length, 0)); let at = 0; while (parts.length) { const x = parts.shift(); all.set(x, at); at += x.length; } const buf = all.buffer;
       if (hex(await crypto.subtle.digest('SHA-256', buf)) !== f.sha256) throw Error('檔案不完整 ' + f.path);
       await c.put(base + f.path, new Response(buf, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream' } }));
     }
