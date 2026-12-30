@@ -20,7 +20,10 @@ try {
   let s = await until(q => q.screen === 'REALM_PLAY' && q.clock > 0.5); ok('REQ-278-web-opens', s.screen === 'REALM_PLAY', s.screen); await wait(5500); await shot('open_start');
   const a0 = (await st()).rings.at(-1); await drag([.5, .40], [.5, .62]); await wait(600); const a1 = (await st()).rings.at(-1); ok('REQ-278-web-finger-moves-it', a1[1] - a0[1] > .1, `${a0} -> ${a1}`); await shot('open_moved');
   await tap([.20, .13]); await wait(900); const a2 = (await st()).rings.at(-1); ok('REQ-278-web-small-map', Math.abs(a2[0] - a1[0]) + Math.abs(a2[1] - a1[1]) > .03, `${a1} -> ${a2}`); await shot('open_map');
-  if (war === '順流') { s = await until(q => q.clock > 80, 90000); await tap([.135, .135]); await wait(700); await shot('open_boat'); ok('REQ-289-web-boat-on-the-river', s.screen === 'REALM_PLAY' && s.clock > 80, `${s.clock}`); }
+  if (war === '順流') { // the whole army is sent into the river by dragging the horn onto the small map, and takes the first boat there
+    await drag((await st()).horn, [.135, .135], 0); await tap([.135, .135]); s = await until(q => q.boats?.some(v => v[2] > 0), 110000); await wait(1200); await shot('open_boat'); ok('REQ-289-web-army-at-the-boat', s.boats?.some(v => v[2] > 0), JSON.stringify(s.boats));
+    s = await until(q => q.hauled?.[0] > 0, 40000); await wait(350); await shot('open_taken'); ok('REQ-289-web-boat-taken', s.hauled?.[0] === 1, `${s.hauled} at ${s.clock}`);
+  }
   const f = await p.evaluate(ms => new Promise(r => { const t = []; let l = performance.now(), z = l; const g = n => { t.push(n - l); l = n; n - z < ms ? requestAnimationFrame(g) : r(t); }; requestAnimationFrame(g); }), 6000);
   f.sort((a, c) => a - c); console.log(`desktop frames: median ${f[f.length >> 1].toFixed(1)} ms, P95 ${f[Math.floor(f.length * .95)].toFixed(1)} ms`);
 } catch (e) { ok('ran', false, e.message); }
