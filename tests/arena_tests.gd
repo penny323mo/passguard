@@ -18,6 +18,7 @@ func run() -> void:
 	var bd: RealmHud.Badges = a.hud.get_children().filter(func(q: Node) -> bool: return q is RealmHud.Badges)[0]; bd._process(0.1); var armed := 0
 	for q: Dictionary in r.squads: armed += int(not q.dead and q.kind != Sim.Kind.PEASANT)
 	ok("REQ-198-a-badge-for-every-squad", bd.at.size() == armed and armed > 0, "%d %d" % [bd.at.size(), armed])
+	var lb: Rect2 = a.hud.life(1); ok("REQ-234-no-badge-under-the-bar", not lb.has_point(bd.clear(lb.get_center())) and bd.clear(Vector2(600, 1500)) == Vector2(600, 1500), str(bd.clear(lb.get_center())))
 	ok("REQ-232-the-count-stands-aside", a.hud.streak.corner.is_finite() and a.hud.streak.corner.y < a.hud.size.y * 0.2 and a.hud.streak.corner.x < a.hud.size.x * 0.2, str(a.hud.streak.corner))
 	var c := r.centre(army); touch(a, app.cam.unproject_position(Vector3(c.x, 0, -c.y)), true); var got := a.held; a._drop(); ok("REQ-178-finger-finds-squad", got >= 0, str(got))
 	a.held = army; a.index = 0; a.grab = Vector2.ZERO; touch(a, on_field(a, 0.0, 14.0), false); step(a, 20.0); var z: Dictionary = r.sites[1]; ok("REQ-178-drag-takes-ring", z.own == 0, "%s at %s" % [z.own, r.centre(army)]); ok("REQ-178-standard-shown", true if z.own != 0 else (func() -> bool: a._marks(0.0); return a.poles[1].visible).call())

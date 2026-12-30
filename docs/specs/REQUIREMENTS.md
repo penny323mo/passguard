@@ -185,6 +185,7 @@
 | PG-REQ-231 | `tests/realm_tests.gd` REQ-231 | 爭霸攻城：奉命攻打主城的巨漢不追村民，觸及城牆即砸牆；其他士兵貼近城牆後不再離開去追村民；雙方同一規則 | 自動測試及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-232 | `tests/arena_tests.gd` REQ-232 | 爭霸的連續破敵數字縮小並固定在左上角，不遮住交戰及主城；守城及進攻維持原位 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-233 | 畫面檢查 | 爭霸草地由鮮豔黃綠改為橄欖色牧草，並有乾濕深淺變化；道路、建築及積雪不受影響 | Mac 畫面（山谷、渡口、雪嶺） | UNVERIFIED |
+| PG-REQ-234 | `tests/arena_tests.gd` REQ-234 | 爭霸兵種圓章遇上主城血條及時代名時移到血條上方，不被遮住 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

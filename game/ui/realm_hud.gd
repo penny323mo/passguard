@@ -82,7 +82,7 @@ func _draw() -> void:
 	for i in 2: if cheap(i): Ui.text(self, Ui.sans, "+%d" % r.fair(0), Vector2(cell_(i).end.x - 34.0 * k, top + 34.0 * k), int(32 * k), Ui.GOLD, 8)
 	var full := r.count(0) + r.waiting(0) >= int(r.R.most); Ui.text(self, Ui.sans, "%d/%d" % [r.count(0), int(r.R.most)], Vector2(x0 + wide * 0.765, top + h * 0.5), int(44 * k), Color("ffb09a") if full else Ui.PAPER); Ui.text(self, Ui.serif, Tx.t("r_age_%d" % S.age), Vector2(x0 + wide * 0.91, top + h * 0.5), int(44 * k), Ui.GOLD)
 	for s in 2: # the walls, over each keep
-		var p := spot(0, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k), float(r.side[s].hp) / float(r.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
+		var bar := life(s); var bw := bar.size.x; var p := bar.position + Vector2(bw * 0.5, 0); Ui.gauge(self, bar, float(r.side[s].hp) / float(r.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
 		if r.side[s].shut: Ui.text(self, Ui.serif, Tx.t("r_shut"), p + Vector2(0, -30.0 * k), int(38 * k), Color("ff8a5c") if s == 0 else Ui.GOLD, 10)
 		if s: Ui.text(self, Ui.serif, Tx.t("r_age_%d" % r.side[1].age), p + Vector2(0, 40.0 * k), int(32 * k), Color("ffc9b8"), 8)
 	for s in 2:
@@ -134,6 +134,8 @@ class Gains extends Control: ## what the hands and the rings have just brought i
 		for e: Array in up:
 			var u: float = e[3] / 1.5; var a := minf(1.0, minf(u * 8.0, (1.0 - u) * 2.5)); var p := h.spot(e[0].x, e[0].y, 0.7) - Vector2(0, (20.0 + 70.0 * sqrt(u)) * h.k); var s := 60.0 * h.k
 			draw_texture_rect(Ui.art(RealmHud.PICS[Realm.STOCK[e[1]]]), Rect2(p.x - s * 1.05, p.y - s * 0.72, s, s), false, Color(1, 1, 1, a)); draw_string_outline(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), int(12 * h.k), Color(0.05, 0.05, 0.07, a * 0.8)); draw_string(Ui.sans, p, "+%d" % e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * h.k), Color(1.0, 0.95, 0.80, a))
+func life(s: int) -> Rect2: ## where the strength of a keep is shown
+	var p := spot(0, r.keep_at(s).y - (0.0 if s == 0 else 0.75), 0.0) + Vector2(0, 0.0 if s else 74.0) * k; var bw := 250.0 * minf(k, 1.4); return Rect2(p.x - bw * 0.5, p.y, bw, 15.0 * k)
 class Badges extends Control: ## over every squad of soldiers its arm, and how much of it still stands
 	var h: RealmHud; var at := {}; var foot := {}
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; show_behind_parent = true
@@ -151,9 +153,15 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 				var v: Vector2 = to[ids[b]] - to[ids[a]]; var l := v.length(); if l >= gap: continue
 				if l < 1.0: v = Vector2(1.0, 0.3)
 				var p := v.normalized() * (gap - l) * 0.5; p.y *= 0.6; to[ids[a]] -= p; to[ids[b]] += p
+			for id in ids: to[id] = clear(to[id])
 		var was := at; at = {}
 		for id in ids: at[id] = (was[id] as Vector2).lerp(to[id], minf(1.0, dt * 9.0)) if was.has(id) else to[id]
 		queue_redraw()
+	func clear(p: Vector2) -> Vector2: ## a badge before a gate goes above the bar, never under it
+		for s in 2:
+			var b := h.life(s).grow(24.0 * h.k); b.end.y += 34.0 * h.k * s # the name of the age hangs under theirs
+			if b.has_point(p): p.y = b.position.y
+		return p
 	func _draw() -> void:
 		if h.choosing: return
 		var r := h.r; var z := 22.0 * h.k
