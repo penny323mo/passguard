@@ -220,10 +220,12 @@ static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy m
 	for k: String in t.wave.men: o.train[k].men = t.wave.men[k]
 	o.train.hero = {"men": 1, "age": 1}; return o
 ## A war that has been won can be fought again as a trial (PG-REQ-271): stronger enemy commanders and one rule of its own, set by the war and never chosen.
+var guest := "" ## who stands in, or goes along
 var rule := "" ## bare: no armoury. wrath: their commander is enraged from the start and soon back. tide: horsemen in every wave. once: whoever falls loses the war. slow: skills take longer. nest: twice the men in every camp, and the chief comes early.
 func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1, again := false, by_ := "") -> void: ## by_: a commander who stands in on the road of beacons
 	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w.duplicate(); if again: rule = String(w.rule); tale.might = float(w.might) * float(t.trial.might); if rule == "nest": chief_t = float(t.trial.chief)
-	war = id; goal = (w.goal as Dictionary).duplicate(); who = w.get("team", [w.get("by", w.hero)])[0]
+	if by_ != "" and w.has("team"): w = w.duplicate(); w.team = (w.team as Array) + [by_]; tale.team = w.team; tale["in"] = (w["in"] as Array) + [[by_, t.trek.guest.with]] ## kept to the end, he goes with the three
+	guest = by_; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.get("team", [w.get("by", w.hero)])[0]
 	if by_ != "" and not w.has("team"): who = by_; tale["in"] = (w["in"] as Array) + [[by_, t.trek.guest["in"]]]; tale.out = [by_, t.trek.guest.out]
 	H = t.heroes[who]
 	side[1].full = roundf(side[1].full * float(w.get("keep", 1.0))); side[1].hp = side[1].full; wave_t = float(t.wave.first)
@@ -277,7 +279,7 @@ func at_me() -> Vector2: return Vector2(x[me], d[me]) if me >= 0 else keep_at(0)
 func _rise() -> void:
 	band = muster(0, hero_kind()); var q: Dictionary = squads[band]; me = q.m[0] if not q.m.is_empty() else -1; q.size = 1
 	if me < 0: return
-	var door := keep_at(0) + Vector2(1.3 * (cur - 1) if not team.is_empty() else 0.0, 1.95); x[me] = door.x; d[me] = door.y; px[me] = x[me]; pd[me] = d[me]; hp[me] = max_hp(0, kind[me]); want = door + Vector2(0, 0.9); walking = true; lock = -1; ward = 0.0; fly = {}
+	var door := keep_at(0) + Vector2(1.3 * (cur - (1.0 if team.size() < 4 else 1.5)) if not team.is_empty() else 0.0, 1.95); x[me] = door.x; d[me] = door.y; px[me] = x[me]; pd[me] = d[me]; hp[me] = max_hp(0, kind[me]); want = door + Vector2(0, 0.9); walking = true; lock = -1; ward = 0.0; fly = {}
 func _lord_rise() -> void:
 	if tale.has("lords"): tale.lord = tale.lords[felled % (tale.lords as Array).size()]
 	lord_level = clampi(1 + int(clock() / 50.0), 1, 10); var id := muster(1, Kind.GENERAL); rival = squads[id].m[0] if not squads[id].m.is_empty() else -1; lord_runs = false; raged = rule == "wrath"; chase = []
@@ -663,7 +665,7 @@ static func settle(b: Dictionary, r: Tale) -> Dictionary:
 	var had := int(b.tales.get(r.war, 0)); var more := 0; for i in 3: more += int((s & ~had) >> i & 1)
 	b.tales[r.war] = had | s; return {"gold": int(float(r.tale.pay) * (1.0 if had == 0 else 0.25)) + more * 40, "fresh": had == 0, "shields": s}
 func freeze() -> String:
-	var v := Battle._vars(self, ["cfg", "K", "R", "T", "H", "made", "tale", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": war, "again": rule != "", "by": who if who != tale.get("team", [tale.get("by", tale.hero)])[0] else "", "sum": JSON.stringify([T, R]).md5_text(), "sim": v}).compress(FileAccess.COMPRESSION_DEFLATE))
+	var v := Battle._vars(self, ["cfg", "K", "R", "T", "H", "made", "tale", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": war, "again": rule != "", "by": guest, "sum": JSON.stringify([T, R]).md5_text(), "sim": v}).compress(FileAccess.COMPRESSION_DEFLATE))
 static func wake(text: String, c: Dictionary, t: Dictionary) -> Tale:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or war_of(t, String(o.get("id", ""))).is_empty(): return null

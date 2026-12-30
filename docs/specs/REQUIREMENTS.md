@@ -245,8 +245,9 @@
 | PG-REQ-291 | realm_tests REQ-291、REQ-282；機械人對戰 | 帝業八場涵蓋六張地圖，第五場為斜河谷截船，第七場改在雪嶺堅守 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-292 | tale_tests REQ-292；機械人對戰；截圖 | 將星傳第四位主將顧滄及支線章節「鎖江」四回：鐵鎖勾人勾船、迴旋斧、擒拋、旋斧，三門絕學；第一章全勝後開放 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-293 | 截圖 | 四位主將在戰場上各有不同身形，岳崢與頭像一致為持大刀圓盾的巨漢 | Owner 美術方向 | UNVERIFIED |
-| PG-REQ-294 | tale_tests REQ-294；截圖 | 烽火路全程可請顧滄代戰一場（第六場三將同戰除外）：「重掛鐵鎖」得勝後開放，落敗後可留用或換回，得勝即用完 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
+| PG-REQ-294 | tale_tests REQ-294；截圖 | 烽火路全程可請顧滄代戰一場；若留到第六場，則與三將四人同戰：「重掛鐵鎖」得勝後開放，落敗後可留用或換回，得勝即用完 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-295 | 截圖 | 將星傳三名敵將各有身形、頭像及元素氣息：屠烈赤膊雙斧帶火星，寒翎鐵甲帶霜，雷煞刀盾巨漢帶電光；只改外觀，不改規則 | Owner 美術方向 | UNVERIFIED |
+| PG-REQ-296 | tale_tests REQ-296；機械人對戰 | 三名敵將的普通攻擊各有特性，並在章節頁說明：屠烈親手斬一兵回復 5% 氣力；寒翎的刀刃令人走慢；雷煞每第三擊震地，先見圈後落 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

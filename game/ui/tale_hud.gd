@@ -10,7 +10,7 @@ static func pic_of(k: String) -> String: return SKILL_PICS[k.substr(2)] if k.beg
 func _init(a: TaleField) -> void: super(a); f = a; t_ = a.t; live = Live.new(self); add_child(live); aim.visible = false
 func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind in [Sim.Kind.GENERAL, Sim.Kind.HERO]
 func others() -> Array: return range(t_.team.size()).filter(func(j: int) -> bool: return j != t_.lead)
-func mate(n_: int) -> Vector2: return face() + (Vector2(232.0 + 172.0 * n_, 34.0) if turned else Vector2(-30.0, -238.0 - 186.0 * n_ - (34.0 if n_ == 2 else 0.0))) * k ## the other two, and after them the button that calls them to his side
+func mate(n_: int) -> Vector2: return face() + (Vector2(232.0 + 172.0 * n_, 34.0) if turned else Vector2(-30.0, -238.0 - 186.0 * n_ - (34.0 if n_ == t_.team.size() - 1 else 0.0))) * k ## the others, and after them the button that calls them to his side
 func aim_of() -> Variant: return [Tx.clock(int(t_.goal.secs)), int(t_.goal.n)] if t_.goal.type == "burn" else int(t_.goal.n) if t_.goal.type in ["escort", "bring"] else int(t_.goal.n) if t_.goal.type == "duel" else [int(t_.goal.n), int(t_.goal.secs)] if t_.goal.type == "hold" else super()
 func _hour(at: Vector2) -> void: ## how long it has gone on; on the road of beacons, how long until day
 	if not t_.tale.has("dawn"): Ui.text(self, Ui.sans, Tx.clock(int(r.clock())), at - Vector2(90.0 * k, 0), int(44 * k), Ui.GOLD); return
@@ -53,7 +53,7 @@ func over(p: Vector2) -> String:
 		return "none"
 	for i in 4: if disc(i).distance_to(p) < rad() + 10.0: return "skill_%d" % i
 	if face().distance_to(p) < 122.0 * k: return "home"
-	if not t_.team.is_empty(): for n_ in 3: if mate(n_).distance_to(p) < 84.0 * k: return ["mate_0", "mate_1", "gather"][n_]
+	if not t_.team.is_empty(): for n_ in t_.team.size(): if mate(n_).distance_to(p) < 84.0 * k: return "mate_%d" % n_ if n_ < t_.team.size() - 1 else "gather"
 	if map_().has_point(p): return "map"
 	if purse().has_point(p): return "purse"
 	return ""
@@ -88,13 +88,13 @@ func _person() -> void: ## his face, his level, his strength and how far to the 
 	Ui.text(self, Ui.serif, Tx.t("t_go_home" if up else "t_waiting"), c + Vector2(0, rr + 34.0 * k), int(36 * k), Ui.PAPER, 10)
 func _mates() -> void: ## those who fight for themselves: a tap on one, and the finger leads him
 	var l := others(); var rr := 74.0 * k
-	for n_ in 2:
+	for n_ in l.size():
 		var j: int = l[n_]; var c := mate(n_); var b := t_.body(j); var up: bool = b >= 0 and t_.alive[b] == 1; Ui.disc(self, c, rr + 6.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Color("35568c") if down == "mate_%d" % n_ else Color("1b2740")); var s := rr * 1.62
 		_pic(FACES[t_.his(j, "who")], Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), Color.WHITE if up else Color(0.34, 0.35, 0.40)); draw_arc(c, rr, 0, TAU, 44, Color(0.10, 0.12, 0.16), 10.0 * k, true)
 		if up: var part := clampf(t_.hp[b] / t_.full_of(b), 0.0, 1.0); draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * part, 44, Color("6fd06a") if part > 0.35 else Color("e2553a"), 9.0 * k, true)
 		else: Ui.text(self, Ui.sans, str(ceili(t_.his(j, "back"))), c, int(62 * k), Ui.PAPER, 14)
 		var m := c + Vector2(54, 52) * k; Ui.disc(self, m, 26.0 * k, Ui.GOLD); Ui.disc(self, m, 22.0 * k, Color("2a1a06")); Ui.text(self, Ui.sans, str(t_.his(j, "level")), m, int(32 * k), Ui.GOLD)
-	var g := mate(2); var z := 62.0 * k; Ui.disc(self, g, z + 5.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, g, z, Ui.GOLD if t_.close else Color(0.42, 0.40, 0.36)); Ui.disc(self, g, z * 0.90, Color("35568c") if down == "gather" else (Color("24406e") if t_.close else Color("1a2130"))); _pic("rally" if t_.close else "g_flag", Rect2(g - Vector2.ONE * z * 0.66, Vector2.ONE * z * 1.32)); Ui.text(self, Ui.serif, Tx.t("t_close" if t_.close else "t_apart"), g + Vector2(0, z + 24.0 * k), int(34 * k), Ui.GOLD if t_.close else Ui.PAPER, 10)
+	var g := mate(l.size()); var z := 62.0 * k; Ui.disc(self, g, z + 5.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, g, z, Ui.GOLD if t_.close else Color(0.42, 0.40, 0.36)); Ui.disc(self, g, z * 0.90, Color("35568c") if down == "gather" else (Color("24406e") if t_.close else Color("1a2130"))); _pic("rally" if t_.close else "g_flag", Rect2(g - Vector2.ONE * z * 0.66, Vector2.ONE * z * 1.32)); Ui.text(self, Ui.serif, Tx.t("t_close" if t_.close else "t_apart"), g + Vector2(0, z + 24.0 * k), int(34 * k), Ui.GOLD if t_.close else Ui.PAPER, 10)
 func _skill(i: int) -> void:
 	var S: Dictionary = t_.H.skills[i]; if t_.combo.has(t_.cur) and i == 0: draw_arc(disc(0), rad() + 14.0 * k, -PI * 0.5, -PI * 0.5 + TAU * clampf(float(t_.combo[t_.cur]) / float(S.get("twice", 3.0)), 0.0, 1.0), 40, Color("ffb45a"), 9.0 * k) # time left for the second charge
 	var own: bool = "x_" + String(S.id) in t_.perks; var c := disc(i); var rr := rad(); var no := t_.why_not(i); var shut := no == "level"; var hot := no == ""; var on := down == "skill_%d" % i
