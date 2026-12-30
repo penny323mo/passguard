@@ -1,22 +1,22 @@
-// The open country of the strategy mode: the finger moves it, the small map leads there; real touch input, in a silent Chrome at phone size.  node open.test.mjs <url> <shots dir> [secs of war to watch]
+// The open country of the strategy mode: the finger moves it, the small map leads there; real touch input, in a silent Chrome at phone size.  node open.test.mjs <url> <shots dir> [登高 | 焚寨]
 import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import pp from './quiet_browser.mjs';
-const [url, out, secs = '60'] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const prof = mkdtempSync(tmpdir() + '/pg-realm-');
+const [url, out, war = '登高'] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const prof = mkdtempSync(tmpdir() + '/pg-realm-');
 const b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
 const p = await b.newPage(), errs = [], W = 402, H = 874; let fails = 0; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
 await p.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const ok = (id, c, note = '') => { fails += !c; console.log((c ? 'PASS ' : 'FAIL ') + id + (note ? '  ' + note : '')); }, wait = ms => new Promise(r => setTimeout(r, ms));
 const st = () => p.evaluate(() => window.PG.state ? JSON.parse(window.PG.state) : {}), until = async (f, ms = 15000) => { for (let t = 0; t < ms; t += 150) { const s = await st(); if (f(s)) return s; await wait(150); } return st(); };
-const tap = async q => { await p.touchscreen.touchStart(q[0] * W, q[1] * H); await wait(60); await p.touchscreen.touchEnd(); await wait(400); }, shot = t => p.screenshot({ path: `${out}/realm_${t}.png` });
+const tap = async q => { await p.touchscreen.touchStart(q[0] * W, q[1] * H); await wait(60); await p.touchscreen.touchEnd(); await wait(400); }, shot = t => p.screenshot({ path: `${out}/realm_${war === '焚寨' ? 'crag' : 'mesa'}_${t}.png` });
 const drag = async (a, c, dy = 20) => { await p.touchscreen.touchStart(a[0] * W, a[1] * H); await wait(90); for (let i = 1; i <= 10; i++) { await p.touchscreen.touchMove((a[0] + (c[0] - a[0]) * i / 10) * W, (a[1] + (c[1] - a[1]) * i / 10) * H + dy * i / 10); await wait(22); } await p.touchscreen.touchEnd(); await wait(300); };
 const press = async k => { const q = ((await st()).buttons || {})[k]; if (!q) return ok('button ' + k, false); await tap(q); };
 try {
   await p.goto(url + '?probe=1&sw=0', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900);
-  await p.evaluate(async () => { // a test save in this throwaway browser: the first three chapters are won
-    const wars = {}; for (const l of 'VFS') for (let i = 1; i < 6; i++) wars[l + i] = 7; const body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, wars, realm_seen: true });
+  await p.evaluate(async won => { // a test save in this throwaway browser: the chapters before it are won
+    const wars = {}; for (const l of won) for (let i = 1; i < 6; i++) wars[l + i] = 7; const body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, wars, realm_seen: true });
     const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
     await new Promise((y, n) => { const r = indexedDB.open('passguard', 1); r.onupgradeneeded = () => r.result.createObjectStore('save'); r.onsuccess = () => { const t = r.result.transaction('save', 'readwrite'); t.objectStore('save').put(JSON.stringify({ schema: 1, sum, body }), 'main'); t.oncomplete = () => { r.result.close(); y(); }; t.onerror = n; }; });
-  });
-  await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await press('爭霸'); await shot('open_chapter'); await press('登高'); await press('迎戰');
+  }, war === '焚寨' ? 'VFSM' : 'VFS');
+  await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await press('爭霸'); await shot('open_chapter'); await press(war); await press('迎戰');
   let s = await until(q => q.screen === 'REALM_PLAY' && q.clock > 0.5); ok('REQ-278-web-opens', s.screen === 'REALM_PLAY', s.screen); await wait(5500); await shot('open_start');
   const a0 = (await st()).rings.at(-1); await drag([.5, .40], [.5, .62]); await wait(600); const a1 = (await st()).rings.at(-1); ok('REQ-278-web-finger-moves-it', a1[1] - a0[1] > .1, `${a0} -> ${a1}`); await shot('open_moved');
   await tap([.20, .13]); await wait(900); const a2 = (await st()).rings.at(-1); ok('REQ-278-web-small-map', Math.abs(a2[0] - a1[0]) + Math.abs(a2[1] - a1[1]) > .03, `${a1} -> ${a2}`); await shot('open_map');

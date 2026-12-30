@@ -1,12 +1,14 @@
 class_name Wars
-## The wars of the strategy mode (PG-REQ-243): four lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
+## The wars of the strategy mode (PG-REQ-243): five lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
 ## Reads and writes the save: wars = {id: shields won, a bit for each}. No nodes.
-const LANDS: Array[String] = ["vale", "ford", "snow", "mesa"]
-static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow", "M": "mesa"}[id[0]]
+const LANDS: Array[String] = ["vale", "ford", "snow", "mesa", "crag"]
+static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow", "M": "mesa", "K": "crag"}[id[0]]
 static func aim(g: Dictionary) -> String: ## what a war is won by, in words
 	match String(g.type):
 		"hold": return Tx.t("w_goal_hold", int(g.secs))
 		"carts", "race": return Tx.t("w_goal_" + String(g.type), int(g.n))
+		"raze": return Tx.t("w_goal_raze", (g.posts as Array).size())
+		"guard": return Tx.t("w_goal_guard", Tx.clock(int(g.secs)))
 		"last": return Tx.t("w_goal_last", Tx.clock(int(g.secs)))
 	return Tx.t("w_goal_" + String(g.type))
 static func all(R: Dictionary) -> Array: ## every war in its order
@@ -38,11 +40,12 @@ static func raise(R: Dictionary, id: String, creed: String, seed_: int) -> Realm
 	for k: String in w.get("troops", []): r.muster(1, Realm.kind_id(k))
 	for k: String in w.get("our_troops", []): r.muster(0, Realm.kind_id(k))
 	if w.has("carts"): r.cart_t = float(w.carts[0]); r.cart_gap = float(w.carts[1])
+	if r.goal.has("posts"): r.station(1 if r.goal.type == "raze" else 0, r.goal.posts, r.goal.get("men", []))
 	r.brain.next = float(w.get("late", 1.0)); r.events.clear(); r.notes.clear(); return r
 ## The three shields: the war is won; quickly (or, where one has to last, with many foes down); with the keep hardly touched.
 static func shields(r: Realm) -> int:
 	if r.out != Realm.Out.WIN: return 0
-	var w := war(r.R, r.war); var second: bool = r.kills >= int(w.par) if w.goal.type == "last" else r.clock() <= float(w.par)
+	var w := war(r.R, r.war); var second: bool = r.kills >= int(w.par) if w.goal.type in ["last", "guard"] else r.clock() <= float(w.par)
 	return 1 + 2 * int(second) + 4 * int(r.side[0].hp >= r.side[0].full * float(r.R.wars.par_keep))
 static func settle(b: Dictionary, r: Realm) -> Dictionary: ## the war is over: {gold, fresh, stars (now), had (before)}
 	var w := war(r.R, r.war); var s := shields(r); var had := int(b.get("wars", {}).get(r.war, 0)); var fresh := s > 0 and had == 0

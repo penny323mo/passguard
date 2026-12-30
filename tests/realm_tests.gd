@@ -109,8 +109,8 @@ func _ground() -> void:
 	var cs := Realm.new(conf, 7, "boom"); cs.follow(0, "siege"); cs.follow(1, "trade"); ok("REQ-241-trade", cs.fair(1) == plain.fair(1) + 20 and cs.side[1].stock[2] == plain.side[1].stock[2] + 80.0 and cs.gift(1, "road") > 0.5)
 	var S_ := Reign.begin(conf, 5, "bow"); var rw := Reign.raise(conf, S_, 3); ok("REQ-241-a-reign-has-one-creed", rw.creed[0] == "bow" and rw.creed[1] in conf.foe_creeds.rush and Reign.raise(conf, Reign.begin(conf, 5), 3).creed == ["", ""])
 	# the wars of the three lands
-	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-four-lands-of-five", wars_.size() == 20 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
-	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
+	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-five-lands-of-five", wars_.size() == 25 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
+	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "K1" and Wars.next(conf, "K5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
 	for wd: Dictionary in wars_:
 		var rr := Wars.raise(conf, wd.id, "farm", 3)
 		for q in 120: rr.step()
@@ -134,6 +134,16 @@ func _ground() -> void:
 	var wl := Wars.raise(conf, "M4", "", 3); wl.brain.next = 1e9; wl.tally = [10.0, 20.0]; wl.tick = int(float(conf.limit) / Sim.DT)
 	wl.step(); ok("REQ-279-behind-at-sunset-is-lost", wl.out == Realm.Out.LOSE and wl.why == "race")
 	var wf := Realm.thaw(Wars.raise(conf, "M2", "", 3).freeze(), conf); ok("REQ-278-is-kept", wf != null and wf.lie != null and wf.goal.type == "race" and wf.tally.size() == 2)
+	var kr := Wars.raise(conf, "K1", "", 3); kr.brain.next = 1e9; ok("REQ-280-their-camps-stand", kr.posts().size() == 3 and kr.posts().all(func(z: Dictionary) -> bool: return z.own == 1 and z.fort == 1.0) and kr.nodes.all(func(z: Dictionary) -> bool: return not kr.lie.closed(z.x, z.d)))
+	for q in 60 * 20: kr.step()
+	ok("REQ-280-each-has-its-men", kr.squads.filter(func(g: Dictionary) -> bool: return g.has("stay")).size() == 3 and kr.squads.all(func(g: Dictionary) -> bool: return not g.has("stay") or kr.centre(kr.squads.find(g)).distance_to(Vector2(g.gx, g.gd)) < 1.5))
+	kr._raze(kr.sites[0]); kr.side[0].stock[1] = 999.0; for q in 30: kr.step()
+	ok("REQ-280-burnt-is-gone", kr.sites[0].own == -1 and kr.why_not_fort(0, 0) == "own" and kr.tally[0] == 1.0 and kr.out == Realm.Out.RUN); kr._raze(kr.sites[2]); kr._raze(kr.sites[3]); ok("REQ-280-all-burnt-wins", kr.out == Realm.Out.WIN and kr.why == "raze")
+	var kg := Wars.raise(conf, "K2", "", 3); kg.brain.next = 1e9; for q in 30: kg.step()
+	ok("REQ-281-our-camps-stand", kg.out == Realm.Out.RUN and kg.posts().all(func(z: Dictionary) -> bool: return z.own == 0)); var kl := Wars.raise(conf, "K2", "", 3); kl.brain.next = 1e9; for z: Dictionary in kl.sites: z.own = 1; z.take = -1.0
+	kl.step(); ok("REQ-281-all-lost-is-lost", kl.out == Realm.Out.LOSE and kl.why == "guard"); kg.tick = int(359.9 / Sim.DT)
+	for q in 30: if kg.out == Realm.Out.RUN: kg.step()
+	ok("REQ-281-held-to-the-end", kg.out == Realm.Out.WIN and kg.why == "guard")
 	var w4 := Wars.raise(conf, "V4", "", 3); w4.brain.next = 1e9
 	for z: Dictionary in w4.sites: z.own = 0; z.take = 1.0
 	for q in 60 * 46: if w4.out == Realm.Out.RUN: w4.step()

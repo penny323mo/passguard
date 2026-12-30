@@ -30,9 +30,11 @@ func aim_of() -> Variant: ## what the aim of this war is written with
 func _aim_line() -> String: ## the aim, and how far it has come
 	match String(r.goal.type):
 		"carts": return Tx.t("w_now_carts", [r.hauled[0], int(r.goal.n)])
+		"raze": return Tx.t("w_now_raze", [int(r.tally[0]), r.posts().size()])
+		"guard": return Tx.t("w_now_guard", [r.posts().filter(func(z: Dictionary) -> bool: return z.own == 0).size(), r.posts().size(), Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock())))])
 		"race": return Tx.t("w_now_race", [int(r.tally[0]), int(r.goal.n), int(r.tally[1])])
 		"last": return Tx.t("w_now_last", Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock()))))
-	return Tx.t("w_goal_" + r.goal.type, aim_of())
+	return Wars.aim(r.goal)
 func map_() -> Rect2: return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 190.0 * k), Vector2(270, 270) * k) ## the whole country in small, where the country is larger than the screen
 func place(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func on_map(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(q.position.x + q.size.x * (p.x - l.x0) / (l.inch * (l.nx - 1)), q.end.y - q.size.y * (p.y - l.d0) / (l.inch * (l.nd - 1)))
@@ -231,7 +233,10 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 	func _draw() -> void:
 		var r := h.r; var q := h.map_(); var u := h.k; var us := Color("6fb4ff"); var them := Color("ff6a4a")
 		draw_rect(q, Color(0.05, 0.08, 0.07, 0.80)); draw_texture_rect(of(r.lie), q, false); draw_rect(q, Color(Ui.GOLD, 0.55), false, 3.0 * u)
-		for z: Dictionary in r.sites: draw_arc(h.on_map(Vector2(z.x, z.d)), 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
+		for z: Dictionary in r.sites: # a camp the war is about has a square round it; what is burnt is black
+			var at_ := h.on_map(Vector2(z.x, z.d)); if z.has("ash"): draw_circle(at_, 11.0 * u, Color(0.05, 0.04, 0.04)); draw_circle(at_, 5.0 * u, Color("ff5a1a")); continue
+			if z.has("post"): draw_rect(Rect2(at_ - Vector2.ONE * 17.0 * u, Vector2.ONE * 34.0 * u), Ui.GOLD, false, 4.0 * u)
+			draw_arc(at_, 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
 		for s in 2:
 			var c := h.on_map(r.keep_at(s)); var wd := 46.0 * u; var b := Rect2(c - Vector2(wd * 0.5, 9.0 * u), Vector2(wd, 18.0 * u)); draw_rect(b, Color(0.04, 0.05, 0.07)); b.size.x *= clampf(float(r.side[s].hp) / float(r.side[s].full), 0.0, 1.0); draw_rect(b, us if s == 0 else them)
 		for id in r.squads.size():

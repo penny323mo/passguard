@@ -71,7 +71,7 @@ static func might(r: Realm, who_: int, seen_ := false) -> float: ## seen_: only 
 	return m
 func _weakest(r: Realm) -> Vector2: ## the ring with the fewest of the other side's men about it, the nearer one if equal
 	var to := Vector2.INF; var bv := 1e9
-	for z: Dictionary in r.sites: var p := Vector2(z.x, z.d); var v := _near(r, p, 2.2, 1 - s) + p.distance_to(r.keep_at(s)) * 0.2; if v < bv: bv = v; to = p
+	for z: Dictionary in r.sites.filter(func(q: Dictionary) -> bool: return not q.has("ash")): var p := Vector2(z.x, z.d); var v := _near(r, p, 2.2, 1 - s) + p.distance_to(r.keep_at(s)) * 0.2; if v < bv: bv = v; to = p
 	return to
 func _march(r: Realm, P: Dictionary) -> void:
 	if r.clock() < again: return # a new general order every few seconds
@@ -88,7 +88,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 		if late and absf(c.x) < r.HALF and guard * 1.15 < mine: r.send_all(s, c); return
 	var to := Vector2.INF; var near := 99.0
 	for z: Dictionary in r.sites:
-		if z.own == s: continue
+		if z.own == s or z.has("ash"): continue
 		if r.clock() < _open(P) and Vector2(z.x, z.d).distance_to(home) > r.LONG * 0.5: continue # the ring at the other side's door is left alone until the war has begun in earnest
 		var p := Vector2(z.x, z.d); var v := p.distance_to(home) - (3.0 if z.own == 1 - s else 0.0) # what the other side holds must not stay his
 		if v < near and (attack or _near(r, p, 1.8, 1 - s) * 1.1 < mine): near = v; to = p
@@ -109,9 +109,9 @@ func _raid(r: Realm) -> void: ## its horsemen look for bowmen and engines it can
 		if best != Vector2.INF: r.send(id, best)
 func _hide(r: Realm) -> bool: ## with nothing better to do, two squads of foot lie in the high grass on its own half and the rest stand behind them
 	var home := r.keep_at(s); var spots: Array = r.bush.filter(func(b: Array) -> bool: return absf(b[1] - home.y) < r.LONG * 0.5 + 0.1); spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1] - home.y) > absf(b[1] - home.y))
-	var foot: Array = range(r.squads.size()).filter(func(id: int) -> bool: return not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind in Realm.LOW)
+	var foot: Array = range(r.squads.size()).filter(func(id: int) -> bool: return not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind in Realm.LOW and not r.squads[id].has("stay"))
 	if spots.is_empty() or foot.size() < 2: return false
 	var dir := -1.0 if s == 1 else 1.0; var rest := 0
 	for k in mini(2, mini(foot.size(), spots.size())): r.send(foot[k], Vector2(spots[k][0], spots[k][1] + 0.2 * dir))
-	for id in r.squads.size(): if not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind != Sim.Kind.PEASANT and not id in foot.slice(0, 2): r.send(id, home + Vector2((rest % 3 - 1) * 1.45, dir * (4.4 - (rest / 3) * 1.0))); rest += 1
+	for id in r.squads.size(): if not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind != Sim.Kind.PEASANT and not r.squads[id].has("stay") and not id in foot.slice(0, 2): r.send(id, home + Vector2((rest % 3 - 1) * 1.45, dir * (4.4 - (rest / 3) * 1.0))); rest += 1
 	return true

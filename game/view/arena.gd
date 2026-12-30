@@ -200,6 +200,7 @@ func _note(e: Dictionary) -> void:
 		"cart_home":
 			hud.say(Tx.t("r_cart_home" if us else "r_cart_lost", int(r.R.caravan.load[0])), 2.8, not us)
 			if us: s.play("merge"); for i in 3: hud.gains.add(Vector2(e.x + (i - 1) * 1.3, e.d), i, int(r.R.caravan.load[i]))
+		"razed": s.play("breach"); s.play("cheer", -3.0); jolt = 1.0; hud.say(Tx.t("r_razed", [int(r.tally[0]), r.posts().size()]), 3.0)
 		"brace": if us and e.on: s.play("drum"); hud.say(Tx.t("r_brace"), 3.0)
 		"ground": s.play("horn", -3.0); hud.say(Tx.t("r_ground"), 4.0)
 		"holding": s.play("horn"); hud.say(Tx.t("r_hold_us", int(r.hold_need(0))) if us else Tx.t("r_hold_foe"), 3.0, not us)
@@ -332,7 +333,8 @@ const DYE := [Color(0.085, 0.145, 0.27), Color(0.30, 0.045, 0.035), Color(0.30, 
 func _marks(_dt: float) -> void:
 	for i in r.sites.size():
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
-		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
+		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; rings[i].visible = not z.has("ash"); if z.has("ash"): _smoulder(z, _dt)
+		if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
 	_cart(_dt)
 	for s in 2: # the ground a commander holds sway over
 		if halos.size() <= s: var h: MeshInstance3D = app.machines.mark(4, Color(0.42, 0.70, 1.0, 0.55) if s == 0 else Color(1.0, 0.34, 0.16, 0.55)); h.reparent(self); h.scale = Vector3.ONE * float(r.R.lead.r); halos.append(h)
@@ -345,6 +347,12 @@ func _marks(_dt: float) -> void:
 		if z.what == "foundry" and z.t < 0.45 and _dt > 0.0: var u := float(z.t) / 0.45; var a := Vector3(z.x + 1.4 * u, 7.0 * u, -z.d - 1.2 * u); app.fx.stand(a, 0.22, 1.3, 1.7, Color.WHITE, Fx.FLAME, 0.0); app.fx.add(a, Vector3.ZERO, 0.45, 0.8, 0.25, Color(1.0, 0.55, 0.15, 0.9), Fx.GLOW, 1.0); app.fx.lamp(a, Color(1.0, 0.5, 0.15), 3.0, 2.0, 0.08)
 	var on := held >= 0 or horn or skill != ""; spot.visible = on and hud.over(finger) in ["", "map"]
 	if spot.visible: var g := goal(finger); var hot := aim(g); spot.position = Vector3(g.x, 0.035, -g.y); spot.scale = Vector3(0.8, 1, 0.8) if held >= 0 else Vector3(1.7, 1, 0.9); spot.material_override.set_shader_parameter("col", Color(1.0, 0.45, 0.12) if hot == "r_storm" else Color(0.30, 0.72, 1.0)); spot.material_override.set_shader_parameter("k", 0.3); if skill != "": spot.scale = Vector3(1, 1, 1) * float(r.R.arts[skill].r); spot.material_override.set_shader_parameter("col", ART_TINT[skill])
+func _smoulder(z: Dictionary, v: float) -> void: ## a camp set alight burns on to the end of the war
+	if v <= 0.0: return
+	var o := Vector3(z.x, 0.0, -z.d)
+	if randf() < v * 12.0: app.fx.stand(o + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.6, 0.4)), randf_range(0.4, 0.8), 0.8, randf_range(0.8, 1.6), Color.WHITE, Fx.FLAME, 0.0)
+	if randf() < v * 4.0: app.fx.add(o + Vector3(randf_range(-0.4, 0.4), 1.0, 0.0), Vector3(0.22, randf_range(0.8, 1.3), 0.0), randf_range(1.8, 2.8), 0.6, 2.2, Color(0.12, 0.11, 0.10, 0.45), Fx.SMOKE)
+	if randf() < v * 4.0: app.fx.lamp(o + Vector3(0, 0.9, 0), Color(1.0, 0.48, 0.12), 3.6, 2.2, 0.5, 0.35)
 func goal(p: Vector2) -> Vector2:
 	var g: Vector2 = hud.place(p) if r.lie and not r is Tale and hud.over(p) == "map" else app.ground(p + Vector2(0, -60)); return Vector2(clampf(g.x, 0.3 - r.HALF, r.HALF - 0.3), clampf(g.y, 1.5, r.LONG - 1.5))
 var halos: Array[MeshInstance3D] = []
@@ -354,7 +362,7 @@ func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_go"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
-	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0: return "r_take"
+	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0 and not z.has("ash"): return "r_burn" if z.has("post") and r.goal.type == "raze" else "r_take"
 	if r.lie and held >= 0 and r.squads[held].kind == Sim.Kind.ARCHER and r.lie.at(g.x, g.y) > 0.8 and not r.lie.closed(g.x, g.y): return "r_high"
 	if held >= 0 and r.squads[held].kind in Realm.LOW and r.bush_at(g, -0.2) >= 0: return "r_hide"
 	return "r_go"

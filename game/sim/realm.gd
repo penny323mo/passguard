@@ -242,7 +242,7 @@ func _arts() -> void:
 	spells = spells.filter(func(z: Dictionary) -> bool: return z.n > 0)
 ## A watchtower on a ring that is held (PG-REQ-201): it shoots at who comes near and the ring is lost half as fast. It falls with the ring.
 func why_not_fort(s: int, i: int) -> String:
-	if i < 0 or i >= sites.size() or sites[i].own != s or sites[i].fort > 0.0: return "own"
+	if i < 0 or i >= sites.size() or sites[i].has("ash") or sites[i].own != s or sites[i].fort > 0.0: return "own"
 	return "wood" if side[s].stock[Res.WOOD] < float(R.site.fort.wood) else ""
 func fort(s: int, i: int) -> String:
 	var no := why_not_fort(s, i); if no != "": return no
@@ -269,7 +269,7 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 	else: q.node = -1; _march_to(q, to)
 	_write(q.side, ["send", id, to.x, to.y]); return ""
 func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round the place
-	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT and not (s == 1 and goal.type == "lord" and squads[id].kind == Kind.GENERAL)) # the commander who is hunted stays before his keep
+	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT and not squads[id].has("stay") and not (s == 1 and goal.type == "lord" and squads[id].kind == Kind.GENERAL)) # the commander who is hunted stays before his keep
 	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.GENERAL, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
 	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, 1.9 - HALF, HALF - 1.9)
@@ -357,16 +357,30 @@ var S_shot := 0
 func _shoot(ux: float, ud: float, _h: float, t: int, dmg: float, tier: int) -> void:
 	var l := Vector2(x[t] - ux, d[t] - ud).length()
 	proj.append({"x0": ux, "d0": ud, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.6), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45 if kind[t] != Kind.GIANT and kind[t] != Kind.GENERAL else 0.8, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, ux, ud, tier, El.NONE])
+func posts() -> Array: return sites.filter(func(z: Dictionary) -> bool: return z.has("post")) ## the camps a war is about: theirs to be burnt, or ours to be kept
+func station(s: int, which: Array, men: Array = []) -> void: ## camps that stand from the start, each with its tower and its own men, who never leave it
+	for q in which.size():
+		var z: Dictionary = sites[int(which[q])]; z.post = true; z.own = s; z.take = 1.0 if s == 0 else -1.0; z.fort = 1.0
+		if q >= men.size(): continue
+		for k: String in men[q]:
+			var id := muster(s, kind_id(k)); var g: Dictionary = squads[id]; var c := centre(id); var by := Vector2(z.x, z.d) - c; g.stay = true; g.gx = z.x; g.gd = z.d
+			for i: int in g.m: x[i] += by.x; d[i] += by.y; px[i] = x[i]; pd[i] = d[i]
+func _raze(z: Dictionary) -> void:
+	z.ash = true; z.own = -1; z.take = 0.0; z.fort = 0.0; tally[0] += 1.0; for g: Dictionary in squads: if g.has("stay") and Vector2(g.gx, g.gd).distance_to(Vector2(z.x, z.d)) < 1.0: g.erase("stay") # whoever is left goes back to the army
+	notes.append({"type": "razed", "side": 0, "id": sites.find(z)}); events.append([Ev.BOOM, z.x, z.d, 0])
+	if posts().all(func(q: Dictionary) -> bool: return q.has("ash")): _end(0, "raze")
 func _sites_() -> void:
 	if tick == int(float(R.site.from) / DT): notes.append({"type": "ground", "side": -1})
 	if tick % 6 == 0:
 		for z: Dictionary in sites:
+			if z.has("ash"): continue # burnt to the ground: nobody holds it again
 			var c := [0, 0]; for i in n: if alive[i] and kind[i] != Kind.PEASANT and Vector2(x[i] - z.x, d[i] - z.d).length() < float(R.site.reach): c[foe[i]] += 1
 			if (c[0] > 0) == (c[1] > 0):
 				if c[0] == 0: z.take = move_toward(z.take, 0.0 if z.own < 0 else (1.0 if z.own == 0 else -1.0), 0.02)
 			else:
 				var s := 0 if c[0] > 0 else 1; z.take = clampf(z.take + (6.0 * DT / float(R.site.take)) * (float(R.site.fort.hold) if z.fort >= 1.0 and z.own != s else 1.0) * (1.0 if s == 0 else -1.0), -1.0, 1.0)
 				if z.own == 1 - s and z.take * (1.0 if s == 0 else -1.0) >= 0.0: z.own = -1
+				if z.own != s and absf(z.take) >= 0.999 and s == 0 and goal.type == "raze" and z.has("post"): _raze(z); continue
 				if z.own != s and absf(z.take) >= 0.999: z.own = s; notes.append({"type": "site", "side": s, "id": sites.find(z)}); events.append([Ev.SPOIL, z.x, z.d, 1])
 	for s in 2:
 		if sieged(s) != side[s].shut: side[s].shut = not side[s].shut; notes.append({"type": "shut" if side[s].shut else "free", "side": s})
@@ -600,6 +614,9 @@ func _ends() -> void:
 		if alive[i]: live_foe += foe[i]; live_friend += 1 - foe[i]; continue
 		st_t[i] += DT; x[i] += kx[i] * DT; d[i] += kd[i] * DT; kx[i] *= 0.9; kd[i] *= 0.9
 		if st_t[i] > CORPSE + 0.6: _release(i)
+	if goal.type == "guard":
+		if posts().all(func(z: Dictionary) -> bool: return z.own != 0): _end(1, "guard")
+		elif clock() >= float(goal.secs): _end(0, "guard")
 	if goal.type == "last" and clock() >= float(goal.secs): _end(0, "last")
 	if clock() >= float(R.limit) and out == Out.RUN and goal.type == "race": _end(0 if tally[0] > tally[1] else 1, "race")
 	if clock() >= float(R.limit) and out == Out.RUN and not goal.type in ["keep", "last"]: _end(1, "late")

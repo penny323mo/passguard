@@ -118,7 +118,7 @@ func _store() -> void: Platform.store_save(save.pack())
 
 # ------------------------------------------------------------ the strategy mode has a scene of its own: view/arena.gd
 var arena: Arena
-func go_realms(land := "") -> void: _menu(); get_viewport().disable_3d = true; var R := _realm_conf(); var f := Wars.front(R, save.body); menus.realms(R, land if land != "" else Wars.land_of(f if f != "" else "M5"), String(save.body.get("realm", "")))
+func go_realms(land := "") -> void: _menu(); get_viewport().disable_3d = true; var R := _realm_conf(); var f := Wars.front(R, save.body); menus.realms(R, land if land != "" else Wars.land_of(f if f != "" else "K5"), String(save.body.get("realm", "")))
 func go_war_page(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.war_page(_realm_conf(), id)
 func go_war(id: String) -> void: if Wars.open(_realm_conf(), save.body, id): _enter(Wars.raise(_realm_conf(), id, realm_creed(), randi() & 0x3fffffff))
 # a reign: six wars in a row, see sim/reign.gd
