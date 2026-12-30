@@ -152,6 +152,7 @@ func go_tale(id: String, again := false) -> void: var T := Tale.conf(); if Tale.
 func go_trek() -> void: _menu(); get_viewport().disable_3d = true; menus.trek(Tale.conf(), save.body.get("trek", {}))
 func trek_begin() -> void: save.body.trek = Trek.begin(Tale.conf(), randi() & 0xffffff); _store(); go_trek()
 func trek_take(i: int) -> void: Trek.take(save.body.trek, i); _store(); go_trek()
+func trek_call() -> void: Trek.call_(Tale.conf(), save.body.trek, save.body); _store(); go_trek()
 func trek_close() -> void: save.body.treks = int(save.body.get("treks", 0)) + int(save.body.trek.end == "won"); save.body.erase("trek"); _store(); go_tales()
 func trek_fight() -> void: _enter(Trek.raise(_realm_conf(), Tale.conf(), save.body.trek, randi() & 0x3fffffff))
 func wake_tale() -> void:

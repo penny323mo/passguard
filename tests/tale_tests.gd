@@ -183,3 +183,7 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 	ok("REQ-292-hook-stops-a-boat", absf(float(b.x) - bx) < 0.05 and float(b.hp) < hp0, "%.2f %.0f" % [float(b.x) - bx, hp0 - float(b.hp)]); var had := h.silver; b.hp = 0.1; b.snag = 9.0; h.x[h.me] = float(b.x) + 0.5; h.d[h.me] = b.d; h.go(h.at_me()); for q in 30: h.step()
 	ok("REQ-292-a-boat-pays", h.hauled[0] == 1 and h.silver > had + 85.0, "%s %.0f" % [h.hauled, h.silver - had])
 	for w in ["yue", "cang"]: ok("REQ-293-own-body-" + w, Sim.NAMES.find(T.heroes[w].skin.kind) >= 0)
+	var J := Trek.begin(T, 7); var met := {"tales": {"Y4": 1, "C1": 1}}; ok("REQ-294-must-be-met-first", not Trek.may_call(T, J, {"tales": {"Y4": 1}}) and Trek.may_call(T, J, met))
+	Trek.call_(T, J, met); var j1 := Trek.raise(c, T, J, 5); ok("REQ-294-stands-in", j1.who == "cang" and j1.H.skills[0].id == "hook" and j1.tale["in"][-1][0] == "cang" and Trek.raise(c, T, Trek.begin(T, 7), 5).who == "huo")
+	steps(j1, 3.0); var j2 := Tale.wake(j1.freeze(), c, T); ok("REQ-294-is-kept", j2 != null and j2.who == "cang" and j2.state_hash() == j1.state_hash()); Trek.over(T, J, "T1", false, 9.0); ok("REQ-294-may-stay-after-a-defeat", Trek.called(J) and Trek.may_call(T, J, met))
+	Trek.over(T, J, "T1", true, 9.0); Trek.take(J, 0); ok("REQ-294-once-only", not Trek.called(J) and not Trek.may_call(T, J, met)); var J2 := Trek.begin(T, 7); J2.step = 5; ok("REQ-294-not-among-the-three", not Trek.may_call(T, J2, met))
