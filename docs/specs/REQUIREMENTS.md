@@ -241,6 +241,8 @@
 | PG-REQ-287 | tale_tests REQ-287；手機及內屏橫向截圖 | 將星傳 4、8 級各選一門絕學，九門各自改變一招的打法；已學的招式有記號；讀檔後保留；沒帶的將領自行選擇 | Owner：繼續開發新玩法 | UNVERIFIED |
 | PG-REQ-288 | 平地、雪地、開放地形截圖 | 爭霸的金礦在每張地圖都一眼認得（礦洞、礦車、金堆），金堆隨開採下沉，採盡消失 | Owner 美術方向 | UNVERIFIED |
 | PG-REQ-289 | realm_tests REQ-289；機械人對戰；截圖 | 爭霸第六章「滄江截糧」五關，用斜河谷；新目標截船：糧船順流而下並放箭，涉水圍住可截下糧木金，走漏達上限即輸；小地圖及船上有標記 | Owner：爭霸可以繼續擴展；關卡要固定 | UNVERIFIED |
+| PG-REQ-290 | 截圖；open.test 順流 | 糧船有兩名弓手及一名舵手，按實際放箭時刻拉弓；圍船的兵揮刀，船被截下時船員跳江 | Owner：特效及動作不可似玩具 | UNVERIFIED |
+| PG-REQ-291 | realm_tests REQ-291、REQ-282；機械人對戰 | 帝業八場涵蓋六張地圖，第五場為斜河谷截船，第七場改在雪嶺堅守 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

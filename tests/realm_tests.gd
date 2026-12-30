@@ -172,6 +172,7 @@ func _ground() -> void:
 	ok("REQ-242-orders-pay-once", Merits.waiting(B) >= 3 and Merits.obey(B, 0) == 60 and Merits.obey(B, 1) == 60 and Merits.obey(B, 0) == 0 and Merits.count(B, "orders") == 2 and Merits.count(B, "creeds") == 1)
 	var B2: Dictionary = JSON.parse_string(JSON.stringify(B)); ok("REQ-242-survives-the-save", Merits.obey(B2, 1) == 0 and Merits.obey(B2, 2) == 60 and Merits.claim(B2, "city1") == 0 and Merits.day(B2, "2027-01-03").got.is_empty())
 	ok("REQ-242-every-word", Merits.LIST.values().all(func(l: Array) -> bool: return l.all(func(m: Array) -> bool: return Tx.t("m_" + m[1]) != "m_" + m[1])) and Merits.ORDERS.all(func(o: Array) -> bool: return Tx.t("o_" + o[0]) != "o_" + o[0]) and conf.creeds.keys().all(func(c: String) -> bool: return Tx.t("c_%s_d" % c) != "c_%s_d" % c))
+	ok("REQ-291-the-greater-road-sees-every-land", Wars.LANDS.all(func(l: String) -> bool: return conf.empire.road.any(func(w: Array) -> bool: return w[1] == l)))
 	var E := Reign.begin(conf, 9, "farm", true); ok("REQ-282-the-greater-road", not Reign.can_great({"reigns": 1}) and Reign.can_great({"reigns": 1, "wars": {"M5": 1}}) and Reign.war(conf, E).size() == 5)
 	for j in 8:
 		var er := Reign.raise(conf, E, 3); er.brain.next = 1e9; for q in 60: er.step()
