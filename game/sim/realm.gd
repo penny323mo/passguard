@@ -460,8 +460,12 @@ func _soldier(i: int, q: Dictionary) -> void:
 	if q.rush <= 0.0 and (tick + i) % 8 == 0: t = _seek(i, 0.8 if k == Kind.PEASANT else float(R.lurk.spring) if q.get("hid", false) else maxf(float(R.sight), reach if not engine else 0.0))
 	var goal := dry(Vector2(q.gx, q.gd) + off(q, slot[i]), s); var here := Vector2(x[i], d[i])
 	if t >= 0 and parted(here, Vector2(x[t], d[t])) and here.distance_to(Vector2(x[t], d[t])) > reach: t = -1 # nobody runs round by the ford after a man on the other bank
+	if engine: tgt[i] = t; _engine(i, q, goal); return
+	# sent against the keep (PG-REQ-231): nobody who has reached the wall leaves it to run after villagers, and a giant who can reach it strikes it whoever stands about him
+	var e := 1 - s; var at := keep_at(e); var gate := Vector2(absf(here.x - at.x) - float(R.keep.wide), absf(here.y - at.y) - float(R.keep.deep)); var gap := Vector2(maxf(0.0, gate.x), maxf(0.0, gate.y)).length()
+	var siege := Vector2(q.gx, q.gd).distance_to(at) < 3.0 and k != Kind.PEASANT; var touches := siege and gap < reach * (0.8 if shoots else 1.0) + 0.12
+	if siege and t >= 0 and (kind[t] == Kind.PEASANT and (touches or k == Kind.GIANT) and here.distance_to(Vector2(x[t], d[t])) >= reach + float(K[kind[t]].radius) + 0.05 or k == Kind.GIANT and touches): t = -1
 	tgt[i] = t
-	if engine: _engine(i, q, goal); return
 	if t >= 0 and q.rush <= 0.0:
 		var l := here.distance_to(Vector2(x[t], d[t])); var near := reach + float(K[kind[t]].radius) + 0.05
 		if l < near:
@@ -470,9 +474,8 @@ func _soldier(i: int, q: Dictionary) -> void:
 			elif st[i] == St.MOVE: _state(i, St.IDLE if k != Kind.GUARD else St.BRACE)
 			return
 		if here.distance_to(goal) < 4.4 or l < 1.2: _go(i, Vector2(x[t], d[t]), 1.0); return
-	var e := 1 - s; var at := keep_at(e); var gate := Vector2(absf(here.x - at.x) - float(R.keep.wide), absf(here.y - at.y) - float(R.keep.deep)); var gap := Vector2(maxf(0.0, gate.x), maxf(0.0, gate.y)).length()
-	if goal.distance_to(at) < 3.0 and k != Kind.PEASANT and q.rush <= 0.0: # sent against the keep
-		if gap < reach * (0.8 if shoots else 1.0) + 0.12:
+	if siege and (touches or q.rush <= 0.0):
+		if touches:
 			_turn(i, atan2(at.x - x[i], d[i] - at.y), 7.0); tgt[i] = -1
 			if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(P.period) * (0.95 + 0.1 * rnd())
 			elif st[i] == St.MOVE: _state(i, St.IDLE)

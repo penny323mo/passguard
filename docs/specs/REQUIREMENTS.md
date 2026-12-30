@@ -182,6 +182,7 @@
 | PG-REQ-228 | `tests/app_tests.gd` REQ-228 | 手機吃力時減塵：3D 畫面因慢而降低像素後，塵土減至六成，再降減至三成半；空中塵土有總上限；兵數、動作、火花及火焰不減 | 自動測試；iPhone 流暢度未知 | UNVERIFIED |
 | PG-REQ-229 | `tests/arena_tests.gd` REQ-198；畫面檢查 | 爭霸兵種圓章懸在隊伍頭頂後方並有小尖指向隊伍，不再遮住士兵 | 自動測試及 Mac 畫面 | UNVERIFIED |
 | PG-REQ-230 | 畫面檢查 | 士兵布料不再似塑膠：元素弓手戴素色羊毛兜帽、衣料改深色且不自發光，元素由圖章及光點分辨；重盾兵由白色改鐵灰；藍布壓深 | Mac 畫面 | UNVERIFIED |
+| PG-REQ-231 | `tests/realm_tests.gd` REQ-231 | 爭霸攻城：奉命攻打主城的巨漢不追村民，觸及城牆即砸牆；其他士兵貼近城牆後不再離開去追村民；雙方同一規則 | 自動測試及本機瀏覽器 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

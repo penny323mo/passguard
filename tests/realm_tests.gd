@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _gallop(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -157,6 +157,20 @@ func _gallop() -> void: ## a charge needs room, and spears stop it (PG-REQ-226)
 		for q: int in r.squads[bow].m: r.x[q] = 3.0; r.d[q] = 11.0
 		for q: int in r.squads[by].m: r.x[q] = 3.5 if guarded else -5.0; r.d[q] = 11.0
 		r.brain._raid(r); var at := Vector2(r.squads[h].gx, r.squads[h].gd); ok("REQ-226-the-enemy-rides-at-" + ("no-guarded-bows" if guarded else "lone-bows"), (at.distance_to(Vector2(3.0, 11.0)) < 1.0) != guarded, str(at))
+func _storm() -> void: ## men sent against the keep strike the keep (PG-REQ-231)
+	var missed := []
+	for sd in range(1, 9):
+		var r := Realm.new(conf, sd, "wall", "vale", 1); r.brain.next = 1e9; r.side[1].hp = 0.5; var id := r.muster(0, Sim.Kind.GIANT)
+		for i: int in r.squads[id].m: r.x[i] = 0.0; r.d[i] = r.keep_at(1).y - 1.1
+		r.send_all(0, Vector2(0, 25.0))
+		for q in 360: if r.out == Realm.Out.RUN: r.step()
+		if r.out != Realm.Out.WIN: missed.append(sd)
+	ok("REQ-231-the-giant-breaks-the-gate", missed.is_empty(), str(missed))
+	var r := mk(); clear(r); r.brain.next = 1e9; var id := r.muster(0, Sim.Kind.GUARD); var v := r.muster(1, Sim.Kind.PEASANT); var at := r.keep_at(1); var was: float = r.side[1].hp
+	for i: int in r.squads[id].m: r.x[i] = 0.0; r.d[i] = at.y - float(r.R.keep.deep) - 0.3
+	for i: int in r.squads[v].m: r.x[i] = 3.2; r.d[i] = at.y - 2.5
+	r.send_all(0, Vector2(0, 25.0)); for q in 480: if r.out == Realm.Out.RUN: r.step()
+	ok("REQ-231-the-wall-before-villagers", r.side[1].hp < was, "%s of %s" % [r.side[1].hp, was])
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - Realm.LONG * 0.5) < 0.01)
 	run(r, 60.0); ok("REQ-218-it-leaves-if-nobody-cares", r.cart.is_empty() and r.cart_t > 0.0)
