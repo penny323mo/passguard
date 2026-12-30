@@ -62,7 +62,7 @@ void fragment() {
 		vec2 c = wp.xz * 3.1; vec2 id = floor(c); float rnd = fract(sin(dot(id, vec2(12.9, 78.2))) * 437.5); float age = fract(TIME * 1.3 + rnd); vec2 mid2 = fract(c) - 0.5 - 0.22 * vec2(sin(rnd * 40.0), cos(rnd * 57.0)); float ring = 1.0 - smoothstep(0.0, 0.035, abs(length(mid2) - age * 0.26));
 		glint = pool * pool * (0.075 + 0.16 * smoothstep(0.60, 0.80, low + 0.12 * sin(wp.x * 3.0 + wp.z * 1.3))) + ring * (1.0 - age) * road * soak * mix(0.05, 0.22, pool);
 	}
-	float fogged = 0.0; if (haze.a > 0.0) { float away = clamp((wp.z * into - 1.0) / 13.0, 0.0, 1.0); float drift = texture(noise, wp.xz * 0.045 + vec2(TIME * 0.006, -TIME * 0.004)).r; fogged = clamp(haze.a * (0.12 + 0.88 * away) * (0.55 + 0.9 * drift), 0.0, 0.92); }
+	float fogged = 0.0; if (haze.a > 0.0) { float away = broad > 1.5 ? 0.20 : clamp((wp.z * into - 1.0) / 13.0, 0.0, 1.0); /* open country: the eye travels, so mist lies in even banks */ float drift = texture(noise, wp.xz * 0.045 + vec2(TIME * 0.006, -TIME * 0.004)).r; fogged = clamp(haze.a * (0.12 + 0.88 * away) * (0.55 + 0.9 * drift), 0.0, 0.92); }
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0;
 	EMISSION = l * a * vec3(0.92, 0.98, 1.12) * heaven + glint * heaven * vec3(0.55, 0.62, 0.72) + (l * 0.8 + 0.03) * lamp_light(wp, vec3(0.0, 1.0, 0.0), 0.45); sunlit = l * (1.0 - a) * sunny * (1.0 - fogged); EMISSION = mix(EMISSION, haze.rgb, fogged);
 }
