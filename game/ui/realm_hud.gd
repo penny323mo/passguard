@@ -5,7 +5,7 @@ const KINDS: Array[String] = ["peasant", "light", "archer", "lancer", "guard", "
 const PICS := {"peasant": "card_peasant", "light": "card_light", "archer": "card_archer", "lancer": "card_cavalry", "guard": "card_guard", "catapult": "card_catapult", "giant": "card_giant", "general": "card_general", "food": "res_food", "wood": "res_wood", "gold": "res_gold", "tower": "mark_tower", "market": "mark_market", "foundry": "mark_foundry", "drill": "mark_drill"}
 func _init(a: Arena) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(btn); add_child(quick)
-	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); add_child(streak); gains = Gains.new(self); add_child(gains); if r.lie and not r is Tale: add_child(Chart.new(self))
+	line = Ui.label("", 50, Ui.PAPER, true); add_child(line); add_child(Badges.new(self)); add_child(streak); gains = Gains.new(self); add_child(gains); if r.lie and not r is Tale: afar = Afar.new(self); add_child(afar); add_child(Chart.new(self))
 	aim = Aim.new(self); add_child(aim); resized.connect(_lay)
 func _ready() -> void: _lay()
 func _lay() -> void: # on a foldable the page is nearly square: everything grows until it fills the width
@@ -84,9 +84,11 @@ func over(p: Vector2) -> String:
 	for i in 2: if cell_(i).grow(6).has_point(p): return "buy_%d" % i
 	if medal(true).grow(14).has_point(p): return "all"
 	var A: Array = r.side[0].arts.keys(); for i in A.size(): if art(i).grow(10).has_point(p): return "art_" + String(A[i])
+	if afar and w.held < 0 and not w.horn and w.skill == "": for id: int in afar.at: if (afar.at[id] as Vector2).distance_to(p) < 56.0 * k: return "far_%d" % id
 	if w.held < 0 and not w.horn and w.skill == "": for i in r.sites.size(): if r.sites[i].own == 0 and r.sites[i].fort <= 0.0 and plan(i).distance_to(p) < 72.0 * minf(k, 1.4): return "fort_%d" % i
 	return ""
-var streak := Streak.new()
+var streak := Streak.new(); var afar: Afar; var pings: Array = [] ## [place, seconds since something was struck there]
+func ping(p: Vector2) -> void: if r.lie: pings = pings.filter(func(v: Array) -> bool: return (v[0] as Vector2).distance_to(p) > 1.0); pings.append([p, 0.0])
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h + Land.up(x, -d), -d))
 # ---- drawing
 func _process(dt: float) -> void:
@@ -213,6 +215,42 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			Sim.Kind.CATAPULT: draw_circle(p.call(0.42, -0.45), u * 0.46, w); draw_line(p.call(-0.85, 0.8), p.call(0.25, -0.2), w, b); draw_line(p.call(-0.9, 0.85), p.call(0.9, 0.85), w, b)
 			Sim.Kind.GENERAL: draw_colored_polygon(PackedVector2Array([p.call(-0.95, 0.75), p.call(-1.0, -0.6), p.call(-0.45, 0.0), p.call(0.0, -1.0), p.call(0.45, 0.0), p.call(1.0, -0.6), p.call(0.95, 0.75)]), w) # a crown
 			_: draw_line(p.call(0.0, -0.3), p.call(0.0, 1.0), w, b); draw_rect(Rect2(p.call(-0.8, -0.95), Vector2(1.6, 0.8) * u), w) # the great hammer
+class Afar extends Badges: ## our squads that are off the screen stand at its edge, on the side where they are: held and dragged they take an order, touched they are gone to (PG-REQ-283)
+	func _init(a: RealmHud) -> void: super(a); show_behind_parent = false
+	func sees() -> Rect2: ## what of the country is not under the store and the cards
+		var c := h.card(0); return Rect2(Vector2(0, h.top + 112.0 * h.k), Vector2(c.position.x if h.turned else h.size.x, (h.size.y if h.turned else c.position.y) - h.top - 112.0 * h.k))
+	func edge(side_: int) -> Array: ## where the signs of one side stand, from and to: left, right, above, below
+		var u := h.k; var m := h.map_(); var a := h.medal(false); var b := h.medal(true); var q := h.quick.position + Vector2(0, 84.0 * u); var e := Platform.sides() * h.size.x
+		if h.turned:
+			var x1 := h.card(0).position.x - 62.0 * u; var y1 := h.size.y - h.low - 60.0 * u; var x0 := h.art(1).end.x + 70.0 * u
+			return [[Vector2(e.x + 70.0 * u, m.end.y + 70.0 * u), Vector2(e.x + 70.0 * u, a.position.y - 60.0 * u)], [Vector2(x1, q.y + 80.0 * u), Vector2(x1, y1)], [Vector2(m.end.x + 80.0 * u, h.top + 190.0 * u), Vector2(minf(q.x - 60.0 * u, x1), h.top + 190.0 * u)], [Vector2(x0, y1), Vector2(x1, y1)]][side_]
+		var low_ := h.art(0).position.y - 60.0 * u; var y := h.card(0).position.y - 62.0 * u; var r_ := h.size.x - e.y - 62.0 * u
+		return [[Vector2(e.x + 62.0 * u, m.end.y + 180.0 * u), Vector2(e.x + 62.0 * u, low_)], [Vector2(r_, q.y + 90.0 * u), Vector2(r_, low_)], [Vector2(m.end.x + 80.0 * u, h.top + 250.0 * u), Vector2(q.x - 60.0 * u, h.top + 250.0 * u)], [Vector2(a.end.x + 70.0 * u, y), Vector2(b.position.x - 70.0 * u, y)]][side_]
+	func _process(_dt: float) -> void:
+		var r := h.r; var v := sees(); var on := [[], [], [], []]; at = {}
+		for id in r.squads.size():
+			var q: Dictionary = r.squads[id]; if q.dead or q.side == 1 or q.kind == Sim.Kind.PEASANT or id == h.w.held: continue
+			var c := r.centre(id); if c == Vector2.ZERO: continue
+			var p := h.spot(c.x, c.y, 0.5); if v.has_point(p): continue
+			var o := (p - v.get_center()) / (v.size * 0.5); var s := (0 if o.x < 0.0 else 1) if absf(o.x) > absf(o.y) else (2 if o.y < 0.0 else 3); on[s].append([p.y if s < 2 else p.x, id])
+		for s in 4:
+			var l: Array = on[s]; if l.is_empty(): continue
+			l.sort(); var e := edge(s); var a: Vector2 = e[0]; var b: Vector2 = e[1]; var len_ := maxf(1.0, a.distance_to(b)); var from := a.y if s < 2 else a.x; var gap := minf(104.0 * h.k, len_ / maxf(1.0, l.size() - 1.0)); var last := -gap
+			var place_ := []
+			for i in l.size(): last = maxf(last + gap, clampf(float(l[i][0]) - from, 0.0, len_)); place_.append(last)
+			var over_ := maxf(0.0, last - len_)
+			for i in range(l.size() - 1, -1, -1): var t_: float = minf(place_[i], len_ - (l.size() - 1 - i) * gap) if over_ > 0.0 else place_[i]; at[l[i][1]] = a.lerp(b, clampf(t_ / len_, 0.0, 1.0))
+		queue_redraw()
+	func _draw() -> void:
+		if h.choosing: return
+		var r := h.r; var z := 34.0 * h.k; var mid_ := sees().get_center()
+		for id: int in at:
+			var q: Dictionary = r.squads[id]; if q.dead: continue
+			var c: Vector2 = at[id]; var o := r.centre(id); var full := r.max_hp(0, q.kind) * int(q.size); var left := 0.0; var hot := false
+			for i: int in q.m: if r.alive[i]: left += r.hp[i]; hot = hot or r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK]
+			var way := (h.spot(o.x, o.y, 0.5) - c).normalized(); if way == Vector2.ZERO: way = (c - mid_).normalized()
+			var n := way.orthogonal() * z * 0.55; var col := Color("ff8a5c") if hot and fposmod(h.t, 0.5) < 0.3 else Color("7fd0ff"); draw_colored_polygon(PackedVector2Array([c + way * z * 0.9 - n, c + way * z * 0.9 + n, c + way * z * 1.75]), col)
+			Ui.disc(self, c, z + 6.0 * h.k, Color(0.03, 0.04, 0.07, 0.9)); draw_arc(c, z + 1.0 * h.k, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / full, 0.0, 1.0), 28, col, 6.0 * h.k, true); Ui.disc(self, c, z - 4.0 * h.k, Color("3b6cb4") if h.down == "far_%d" % id else Color("24508c")); _sign(q.kind, c, z * 0.52)
 class Chart extends Control: ## the open country in small: heights and cliffs, who holds what, every squad that can be seen, and the part now on the screen
 	var h: RealmHud; var t := 0.0
 	static var charts := {}
@@ -229,6 +267,8 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 	func _init(a: RealmHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _process(dt: float) -> void:
 		t += dt
+		for v: Array in h.pings: v[1] += dt
+		h.pings = h.pings.filter(func(v: Array) -> bool: return v[1] < 5.0)
 		if t > 0.1: t = 0.0; queue_redraw()
 	func _draw() -> void:
 		var r := h.r; var q := h.map_(); var u := h.k; var us := Color("6fb4ff"); var them := Color("ff6a4a")
@@ -244,6 +284,7 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 			var c := r.centre(id); if c == Vector2.ZERO: continue
 			if g.kind == Sim.Kind.PEASANT: draw_circle(h.on_map(c), 3.0 * u, Color(us if g.side == 0 else them, 0.7))
 			else: draw_circle(h.on_map(c), (6.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)
+		for v: Array in h.pings: var f := fposmod(v[1], 1.0); draw_arc(h.on_map(v[0]), (8.0 + 34.0 * f) * u, 0, TAU, 28, Color(1.0, 0.30, 0.16, 1.0 - f), 6.0 * u, true)
 		var l := PackedVector2Array() # what of it is on the screen
 		for v: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(0, 0)]: l.append(h.on_map(h.w.app.ground(v * h.size)).clamp(q.position, q.end))
 		draw_polyline(l, Color(1, 1, 1, 0.85), 3.0 * u)

@@ -61,6 +61,10 @@ func run() -> void:
 	var seen_: Vector2 = app.ground(op.hud.size * 0.5); ok("REQ-278-the-small-map-leads-there", seen_.distance_to(Vector2(9, 25)) < 5.0, str(seen_))
 	var sq := -1; for q in op.r.squads.size(): if op.r.squads[q].side == 0 and op.r.squads[q].kind == Sim.Kind.LIGHT: sq = q
 	op.held = sq; op.grab = Vector2.ZERO; op.finger = tip; op._release(tip); ok("REQ-278-an-order-on-the-small-map", Vector2(op.r.squads[sq].gx, op.r.squads[sq].gd).distance_to(Vector2(9, 25)) < 1.0, str(op.r.squads[sq]))
+	op._drop(); op.r.squads[sq].gx = 0.0; op.look_at_(Vector2(0, 33), true); op.to_ = op.mid; for q in 3: await process_frame
+	var mark_: Vector2 = op.hud.afar.at.get(sq, Vector2.ZERO); ok("REQ-283-a-squad-off-the-screen-is-at-its-edge", mark_ != Vector2.ZERO and op.hud.over(mark_) == "far_%d" % sq and op.hud.over(mark_) != "map", str(mark_))
+	op._press(mark_); var there: Vector2 = op.hud.size * 0.5; op._release(there); var g_: Vector2 = app.ground(there + Vector2(0, -60)); ok("REQ-283-dragged-it-takes-an-order", Vector2(op.r.squads[sq].gx, op.r.squads[sq].gd).distance_to(g_) < 1.0)
+	op._press(mark_); op._release(mark_); ok("REQ-283-touched-it-is-gone-to", op.to_.distance_to(op.mid) > 0.5 and op.held < 0); op._note({"type": "struck", "side": 0}); ok("REQ-283-the-small-map-warns", op.hud.pings.size() == 1)
 	op.held = op.r.muster(0, Sim.Kind.ARCHER); ok("REQ-278-a-height-is-told", op.aim(Vector2(1.5, 21.5)) == "r_high" and op.aim(Vector2(-6, 9)) != "r_high", op.aim(Vector2(1.5, 21.5)))
 	app.go_title(); app.start_stage("B04"); var bs: Sim = app.b.sim; ok("REQ-209-a-bridge", app.env.scene == "bridge" and bs.brink)
 	for i in 40: app.b.step()

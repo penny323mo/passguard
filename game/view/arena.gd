@@ -107,7 +107,7 @@ func _process(dt: float) -> void:
 	elif at == At.OVER:
 		over += dt; if over > 3.0 and over - dt <= 3.0: _result()
 ## Open country is larger than the screen. The camera never leaves the place the ground was painted from; only the part of its picture that is shown moves, with the finger, with a touch on the small map, or by itself when an order is carried to the edge.
-var tall := 0.0; var mid := Vector2.INF; var to_ := Vector2.INF; var pans := false
+var tall := 0.0; var mid := Vector2.INF; var to_ := Vector2.INF; var pans := false; var roam := true
 func _wide() -> float: ## how much is shown, as half the height of the picture
 	var vs := _vs(); var asp := vs.x / vs.y; var full: Vector2 = app.env.span * app.cam.near; return minf(minf(full.y, full.x / asp), sqrt(0.0108 / asp) * app.cam.near)
 func look_at_(p: Vector2, at_once := false) -> void:
@@ -116,7 +116,8 @@ func look_at_(p: Vector2, at_once := false) -> void:
 func _pan(dt: float) -> void:
 	var cam: Camera3D = app.cam; var vs := _vs(); var asp := vs.x / vs.y; tall = _wide()
 	if mid == Vector2.INF: look_at_(r.keep_at(0) + Vector2(0, 0.6 if _vs().y > _vs().x * 1.6 else 2.2), true)
-	if (held >= 0 or horn or skill != "") and finger.distance_to(grab) > 90.0 and hud.over(finger) == "":
+	if not roam and hud.afar.sees().grow(-150.0 * hud.k).has_point(finger): roam = true # an order that began at the edge must first come away from it
+	if roam and (held >= 0 or horn or skill != "") and finger.distance_to(grab) > 90.0 and hud.over(finger) == "":
 		var e := 130.0 * hud.k; var free := Rect2(0, hud.top + 112.0 * hud.k, vs.x, vs.y).intersection(Rect2(0, 0, hud.card(0).position.x if hud.turned else vs.x, vs.y if hud.turned else hud.card(0).position.y)); var way := Vector2(float(finger.x > free.end.x - e) - float(finger.x < free.position.x + e), float(finger.y < free.position.y + e) - float(finger.y > free.end.y - e * 0.6)); to_ = (mid if to_ == Vector2.INF else to_) + way * dt * tall * 1.3
 	var room: Vector2 = (app.env.span * cam.near - Vector2(tall * asp, tall)).max(Vector2.ZERO)
 	if to_ != Vector2.INF: to_ = to_.clamp(-room, room); mid = mid.lerp(to_, minf(1.0, dt * 12.0))
@@ -186,9 +187,11 @@ func _note(e: Dictionary) -> void:
 		"shut": s.play("horn", 0.0, 0.8); hud.say(Tx.t("r_shut_us" if us else "r_shut_foe"), 3.5, us)
 		"free": if us: s.play("cheer", -4.0); hud.say(Tx.t("r_free"), 2.4)
 		"alms": if us: s.play("drum", -4.0); hud.say(Tx.t("r_alms"), 3.0)
-		"struck": if us: s.play("horn", 0.0, 1.3); hud.say(Tx.t("r_struck"), 2.4, true); Platform.vibrate(40)
+		"struck": if us: hud.ping(r.keep_at(0)); s.play("horn", 0.0, 1.3); hud.say(Tx.t("r_struck"), 2.4, true); Platform.vibrate(40)
 		"age": s.play("enchant" if us else "horn", 0.0, 1.0 if us else 0.7); var n: String = Tx.t("r_age_%d" % r.side[e.side].age); hud.say(Tx.t("r_age_us", n) if us else Tx.t("r_age_foe", [n, Tx.t("r_" + e.mark)]), 3.0, not us); _raise(e.side, e.mark)
-		"site": s.play("merge" if us else "deny"); hud.say(Tx.t("r_site_us" if us else "r_site_foe"), 2.0, not us)
+		"site":
+			if not us: hud.ping(Vector2(r.sites[e.id].x, r.sites[e.id].d))
+			s.play("merge" if us else "deny"); hud.say(Tx.t("r_site_us" if us else "r_site_foe"), 2.0, not us)
 		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
 		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
@@ -382,6 +385,8 @@ func _press(p: Vector2) -> void:
 	if what == "all": horn = true; app.sfx.play("pick"); return
 	if what.begins_with("art_"): if r.why_not_cast(0, what.trim_prefix("art_")) == "": skill = what.trim_prefix("art_"); app.sfx.play("pick")
 	if what == "map": look_at_(hud.place(p)); return
+	roam = true
+	if what.begins_with("far_"): held = int(what.trim_prefix("far_")); roam = false; app.sfx.play("pick"); return
 	if what != "": return
 	var q := r.squad_near(app.ground(p), 0, 0.85)
 	if q >= 0: held = q; app.sfx.play("pick")
@@ -397,7 +402,8 @@ func _release(p: Vector2) -> void:
 		if what == "": _said(r.cast(0, skill, goal(p)), "pick"); Platform.vibrate(20)
 		elif tap: hud.say(Tx.t("r_art_" + skill) + "：" + Tx.t("r_art_" + skill + "_d"), 2.8)
 	elif held >= 0:
-		if tap:
+		if tap and was.begins_with("far_"): look_at_(r.centre(held)); app.sfx.play("tap")
+		elif tap:
 			var k: String = Realm.kind_name(r.squads[held].kind); hud.say(Tx.t("r_" + k) + "：" + Tx.t("r_" + k + "_d"), 2.4)
 		elif what == "": _said(r.send(held, goal(p)), "place")
 	elif was != "" and was == what:
