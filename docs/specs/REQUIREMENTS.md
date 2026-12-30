@@ -211,6 +211,7 @@
 | PG-REQ-257 | `tests/tale_tests.gd` REQ-257 | 將星傳戰場內可得銀兩並購買六件裝備：只可在主城附近或重整時購買，最多三件，每件兩級；隨存檔保留 | 自動測試 | UNVERIFIED |
 | PG-REQ-258 | `tests/tale_tests.gd` REQ-258 | 裝備第二級帶來獨有效果（第三擊震開敵人、重傷護體等） | 自動測試 | UNVERIFIED |
 | PG-REQ-259 | `tests/tale_tests.gd` REQ-259、`tests/web/tale.test.mjs` | 軍械頁以觸控開關及購買，打開時戰局暫停；各種螢幕比例不重疊、不出界 | 自動測試 | UNVERIFIED |
+| PG-REQ-260 | `tests/tale_tests.gd` REQ-260 | 寨主定時佔據中段山寨；擊倒後得銀兩及經驗，全軍傷害 +25% 共 60 秒，並有投石車及巨漢來援 | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

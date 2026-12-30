@@ -287,7 +287,7 @@
    "goal": {
     "type": "keep"
    },
-   "par": 330,
+   "par": 390,
    "pay": 120,
    "hard": 1,
    "might": 0.8,
@@ -397,7 +397,7 @@
    "goal": {
     "type": "keep"
    },
-   "par": 420,
+   "par": 500,
    "pay": 240,
    "hard": 2,
    "might": 0.95,
@@ -618,7 +618,7 @@
    },
    "par": 480,
    "pay": 260,
-   "hard": 3,
+   "hard": 2,
    "might": 1.05,
    "lord": "thunder",
    "in": [
@@ -729,7 +729,8 @@
    "keep": 0.45
   }
  ],
- "gear": {"start": 130, "slots": 3, "wait": 0.5, "near": 8.0, "camp": 60, "site": 25, "kill": {"light": 2, "archer": 3, "guard": 4, "lancer": 5, "giant": 15, "catapult": 12, "general": 55}, "items": {
+ "chief": {"first": 75, "back": 120, "men": ["giant", "guard"], "hp": 1.5, "xp": 100, "silver": 120, "secs": 60, "more": 0.25, "gift": ["catapult", "giant"]},
+  "gear": {"start": 130, "slots": 3, "wait": 0.5, "near": 8.0, "camp": 60, "site": 25, "kill": {"light": 2, "archer": 3, "guard": 4, "lancer": 5, "giant": 15, "catapult": 12, "general": 55}, "items": {
     "blade": {"price": [120, 260], "gives": {"dmg": 0.16}, "every": 3, "r": 1.4, "k": 0.7},
     "mail": {"price": [120, 260], "gives": {"hp": 0.14, "tough": 0.06}, "below": 0.35, "secs": 3.0, "again": 40.0, "cut": 0.65},
     "boots": {"price": [120, 240], "gives": {"foot": 0.11}, "calm": 5.0, "heal": 0.03},

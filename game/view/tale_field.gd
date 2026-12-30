@@ -47,7 +47,7 @@ func _learn() -> void: ## the first chapter teaches by doing: walk, strike, cast
 func _marks(v: float) -> void:
 	super(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
 	if up: var u := acc / Sim.DT if at != At.PAUSE else 1.0; o.x = lerpf(t.px[t.me], t.x[t.me], u); o.z = -lerpf(t.pd[t.me], t.d[t.me], u)
-	foot.visible = up; foot.position = o; foot.material_override.set_shader_parameter("k", 1.0); foot.material_override.set_shader_parameter("col", Color(0.45, 0.80, 1.0, 1.0) if t.ward > 0.0 else Color(1.0, 0.80, 0.36, 0.95)); foot.scale = Vector3.ONE * (0.95 if t.ward > 0.0 else 0.62)
+	foot.visible = up; foot.position = o; foot.material_override.set_shader_parameter("k", 1.0); foot.material_override.set_shader_parameter("col", Color(0.45, 0.80, 1.0, 1.0) if t.ward > 0.0 else Color(1.0, 0.42, 0.14, 1.0) if t.fury > 0.0 else Color(1.0, 0.80, 0.36, 0.95)); foot.scale = Vector3.ONE * (0.95 if t.ward > 0.0 else 0.62)
 	if up and t.ward > 0.0 and v > 0.0 and randf() < v * 22.0: var a := randf() * TAU; app.fx.add(o + Vector3(cos(a) * 0.5, 0.1, sin(a) * 0.5), Vector3(0, 1.1, 0), 0.7, 0.16, 0.03, Color(0.55, 0.85, 1.0), Fx.MOTE, 1.0)
 	goal_mark.visible = up and (t.walking or t.lock >= 0) and (leading or marked > 0.0)
 	if goal_mark.visible: var g := t.want if t.lock < 0 else Vector2(t.x[t.lock], t.d[t.lock]); goal_mark.position = Vector3(g.x, 0.036, -g.y); goal_mark.material_override.set_shader_parameter("col", Color(0.45, 0.82, 1.0, 0.9) if t.lock < 0 else Color(1.0, 0.36, 0.16, 1.0))
@@ -107,6 +107,8 @@ func _note(e: Dictionary) -> void:
 		"risen": s.play("horn", -3.0, 1.15); hud.say(Tx.t("t_risen"), 1.8)
 		"lord_art": s.play("dread", -4.0); hud.say(Tx.t("t_great_" + t.tale.lord) if e.great else Tx.t("t_dodge"), 1.6, true); if e.great: jolt = maxf(jolt, 0.5)
 		"camp": s.play("cheer", -2.0); s.play("merge"); fx.ring(o, Color(0.62, 1.0, 0.50, 0.9), 3.6, 0.6); fx.stand(o, 0.8, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); hud.say(Tx.t("t_camp"), 2.6)
+		"chief": s.play("horn", -1.0, 0.65); hud.say(Tx.t("t_chief_in"), 3.0, true)
+		"chief_fell": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer"); s.play("horn", -2.0, 1.1); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.55, 0.20, 1.0), 5.0, 0.8); fx.stand(g, 1.0, 1.6, 4.0, Color(1.0, 0.55, 0.20, 0.8), Fx.SHAFT); Platform.vibrate(40); hud.say(Tx.t("t_chief_out"), 3.2)
 		"gear":
 			var g := Vector3(e.x, 0.0, -e.d)
 			if e.id == "mail": s.play("enchant", 0.0, 0.8); fx.ring(g, Color(0.80, 0.88, 1.0, 0.95), 2.6, 0.5); fx.stand(g, 0.7, 1.0, 2.6, Color(0.70, 0.84, 1.0, 0.75), Fx.SHAFT)

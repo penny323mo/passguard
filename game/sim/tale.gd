@@ -10,6 +10,7 @@ var rival := -1; var lord_back := 0.0; var lord_level := 1; var lord_cool := 9.0
 var raged := false ## below half his strength he strikes sooner, once a life
 var dens: Array = [] ## the outlaw camps off the roads: {x, d, ids, t (seconds until others move in)}
 var silver := 0.0; var gear := {}; var blows := 0; var aegis := 0.0; var aegis_t := 0.0; var calm := 0.0 ## what he carries: {name: rank}; the clocks of its second-rank powers
+var chief_t := 0.0; var chief_at := -1; var chief_id := -1; var chiefs_down := 0; var fury := 0.0 ## the outlaw chief: when he comes, which camp he holds, his body; how long the army still burns after his fall
 var wave_t := 0.0; var waves := 0; var hush := false ## held still while they talk
 
 static func conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/tale.json"))
@@ -21,7 +22,7 @@ static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy m
 	for k: String in t.wave.men: o.train[k].men = t.wave.men[k]
 	o.train.hero = {"men": 1, "age": 1}; return o
 func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1) -> void:
-	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); tale = w; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.hero; H = t.heroes[who]
+	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.hero; H = t.heroes[who]
 	side[1].full = roundf(side[1].full * float(w.get("keep", 1.0))); side[1].hp = side[1].full; wave_t = float(t.wave.first)
 	if w.has("rings"): sites = (w.rings as Array).map(func(k: float) -> Dictionary: return sites[int(k)])
 	for z: Dictionary in sites:
@@ -80,6 +81,23 @@ func _dens() -> void:
 		elif c.t > 0.0: c.t -= DT
 		else:
 			for j in (C.men as Array).size(): var id := muster(1, kind_id(C.men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j - 0.5) * 1.1, c.d)); c.ids.append(id)
+## Now and then a chief takes one of the camps nearest the middle. His fall sets the whole army on fire for a while and brings engines to the siege.
+func _chief() -> void:
+	var C: Dictionary = T.chief; fury = maxf(0.0, fury - DT)
+	if chief_at >= 0:
+		if chief_id >= 0 and alive[chief_id]: return
+		var c: Dictionary = dens[chief_at]; chief_at = -1; chief_id = -1; chief_t = float(C.back); chiefs_down += 1; fury = float(C.secs); silver += float(C.silver); gain(float(C.xp))
+		for k: String in C.gift: muster(0, kind_id(k))
+		notes.append({"type": "chief_fell", "side": 0, "x": c.x, "d": c.d}); return
+	chief_t -= DT
+	if chief_t > 0.0 or dens.is_empty(): return
+	var l := range(dens.size()); var mid_ := Vector2(0, LONG * 0.5); l.sort_custom(func(a: int, b: int) -> bool: var u := Vector2(dens[a].x, dens[a].d).distance_to(mid_); var v := Vector2(dens[b].x, dens[b].d).distance_to(mid_); return u < v if absf(u - v) > 0.01 else a < b)
+	chief_at = l[chiefs_down % 2]; var c: Dictionary = dens[chief_at]; c.t = 0.0
+	for j in (C.men as Array).size():
+		var id := muster(1, kind_id(C.men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j - 0.5) * 1.2, c.d + 0.5)); c.ids.append(id)
+		if j == 0 and not squads[id].m.is_empty(): chief_id = squads[id].m[0]; hp[chief_id] = chief_full()
+	notes.append({"type": "chief", "side": 1, "x": c.x, "d": c.d})
+func chief_full() -> float: return max_hp(1, kind_id(T.chief.men[0])) * float(T.chief.hp)
 func _put(id: int, p: Vector2) -> void: ## a squad that did not come out of the keep
 	var q: Dictionary = squads[id]; q.gx = p.x; q.gd = p.y
 	for i: int in q.m: var o := off(q, slot[i]); x[i] = p.x + o.x; d[i] = p.y + o.y; px[i] = x[i]; pd[i] = d[i]
@@ -155,7 +173,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _tend(); _men(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _tend(); _men(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -289,6 +307,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	if i == me:
 		dmg *= (1.0 - minf(0.4, perk("tough"))) * (1.0 - float(H.skills[2].get("cut", 0.0)) if ward > 0.0 else 1.0) * (1.0 - float(T.gear.items.mail.cut) if aegis > 0.0 else 1.0); push = 0.0; calm = 0.0
 	elif gear.has("flag") and not foe[i] and alive_me() and _by_flag(i): dmg *= 1.0 - float(T.gear.items.flag.less) * rank("flag")
+	if foe[i] and fury > 0.0: dmg *= 1.0 + float(T.chief.more)
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
 	if i == me and st[i] == St.HIT: _state(i, St.IDLE)
 	if i == me and alive[i] and rank("mail") > 1 and aegis_t <= 0.0 and hp[i] < max_hp(0, kind[i]) * float(T.gear.items.mail.below): aegis = float(T.gear.items.mail.secs); aegis_t = float(T.gear.items.mail.again); notes.append({"type": "gear", "side": 0, "id": "mail", "x": x[i], "d": d[i]})
@@ -307,7 +326,7 @@ func advice() -> String: return "fallen" if fallen > 2 else "tale"
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= 1)
-func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear])
+func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down])
 
 # ---------------------------------------------------------------- the way through the story, and the save
 static func won(b: Dictionary, id: String) -> bool: return b.get("tales", {}).has(id)

@@ -10,6 +10,7 @@ func _init(a: TaleField) -> void: super(a); f = a; t_ = a.t; live = Live.new(sel
 func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind == Sim.Kind.GENERAL
 func aim_of() -> Variant: return int(t_.goal.n) if t_.goal.type == "duel" else [int(t_.goal.n), int(t_.goal.secs)] if t_.goal.type == "hold" else super()
 func _aim_line() -> String: return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
+func _mid() -> float: return size.x * 0.5 if turned else (map_().end.x + quick.position.x) * 0.5 ## words are said between the small map and the speed button
 func _said() -> float: return size.y * 0.60 if turned else top + 150.0 * k
 # ---- where things are
 func disc(i: int) -> Vector2: ## the middle of a skill
@@ -43,10 +44,10 @@ func over(p: Vector2) -> String:
 	return ""
 # ---- drawing
 func _process(dt: float) -> void:
-	t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing and not shop; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty()
+	t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing and not shop; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2(_mid() - line.get_minimum_size().x * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty()
 	if coin >= 0.0 and t_.silver - coin >= 20.0: more = (more if more_t > 0.0 else 0.0) + t_.silver - coin; more_t = 1.6
 	coin = t_.silver; more_t = maxf(0.0, more_t - dt)
-	var now := [shop, int(t_.silver), _ripe(), int(more_t * 10.0), str(t_.gear), size, down, choosing, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
+	var now := [ceili(t_.fury), shop, int(t_.silver), _ripe(), int(more_t * 10.0), str(t_.gear), size, down, choosing, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	live.queue_redraw()
 func _draw() -> void:
@@ -58,7 +59,7 @@ func _draw() -> void:
 	if not f.talk.is_empty(): return
 	_person(); for i in 4: _skill(i)
 	if not shop: _purse()
-	if line.visible: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
+	if line.visible: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(_mid() - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	if choosing: _talents()
 	elif shop: _armoury()
 func _person() -> void: ## his face, his level, his strength and how far to the next level
@@ -87,6 +88,7 @@ func _purse() -> void: ## his silver and what he carries; it shines when there i
 	if more_t > 0.0: Ui.text(self, Ui.sans, "+%d" % int(more), q.position + Vector2(232, 52 - 16.0 * (1.6 - more_t)) * k, int(38 * k), Color(1.0, 0.86, 0.45, minf(1.0, more_t * 2.0)), 10)
 	var names := t_.gear.keys()
 	for i in names.size(): var c := q.position + Vector2(48 + 97 * i, 150) * k; Ui.disc(self, c, 42.0 * k, Ui.GOLD if t_.rank(names[i]) > 1 else Color(0.42, 0.40, 0.36)); Ui.disc(self, c, 37.0 * k, Color("1b2740")); _pic("g_" + names[i], Rect2(c - Vector2.ONE * 32.0 * k, Vector2.ONE * 64.0 * k))
+	if t_.fury > 0.0: var c := q.position + Vector2(48, 250 if not t_.gear.is_empty() else 150) * k; Ui.disc(self, c, 42.0 * k, Color("ff8a3a")); Ui.disc(self, c, 37.0 * k, Color("3a1a10")); _pic("el_fire", Rect2(c - Vector2.ONE * 32.0 * k, Vector2.ONE * 64.0 * k)); draw_string(Ui.sans, c + Vector2(54, 15) * k, "%s %d" % [Tx.t("t_fury"), ceili(t_.fury)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k), Color("ffb070"))
 func _armoury() -> void: ## six things to carry, three at most, each forged twice
 	var g := _shop(); var s: float = g.s; var home_ := t_.near_shop(); draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.78)); var x0: float = g.at.x; var y0: float = g.at.y
 	draw_string(Ui.serif, Vector2(x0 + 6.0 * s, y0 + 78.0 * s), Tx.t("t_shop"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(72 * s), Ui.GOLD); draw_string(Ui.sans, Vector2(x0 + 8.0 * s, y0 + 134.0 * s), Tx.t("t_shop_d" if home_ else "t_shop_far"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * s), Ui.PAPER if home_ else Color("ffb09a"))
@@ -115,13 +117,14 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 	var h: TaleHud
 	func _init(a: TaleHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func bar(i: int, name_: String, lv: int, part: float, c: Color) -> void:
-		var r := h.r; var p := h.spot(r.x[i], r.d[i], 1.45) - Vector2(0, 20.0 * h.k); var bw := 168.0 * h.k; Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, "%s %d" % [name_, lv], p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
+		var r := h.r; var p := h.spot(r.x[i], r.d[i], 1.45) - Vector2(0, 20.0 * h.k); var bw := 168.0 * h.k; Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, "%s %d" % [name_, lv] if lv > 0 else name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
 	func _draw() -> void:
 		var t: Tale = h.t_
 		if not h.f.talk.is_empty(): _talk(h.f.talk[0]); return
 		if h.choosing or h.shop: return
 		_plan(t); for s in 2: if h.life(s).position.y > h.top + 120.0 * h.k and h.life(s).end.y < h.disc(0).y - h.rad() - 20.0 * h.k: Ui.gauge(self, h.life(s), float(t.side[s].hp) / float(t.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
 		if t.rival >= 0 and t.alive[t.rival] and not t.veil[t.rival]: bar(t.rival, Tx.t("t_lord_" + t.tale.lord), t.lord_level, t.hp[t.rival] / t.max_hp(1, Sim.Kind.GENERAL), Color("d8442e"))
+		if t.chief_id >= 0 and t.alive[t.chief_id]: bar(t.chief_id, Tx.t("t_chief"), 0, t.hp[t.chief_id] / t.chief_full(), Color("e0a040"))
 		if not t.alive_me(): return
 		bar(t.me, Tx.t("lead_" + t.who), t.level, t.hp[t.me] / t.max_hp(0, t.hero_kind()), Color("5fc45a"))
 		if h.f.pick >= 0 and h.over(h.f.finger) == "":
@@ -147,6 +150,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		for s in 2: # the two keeps, and how much of them stands
 			var c: Vector2 = on.call(t.keep_at(s).x, t.keep_at(s).y); var w := 46.0 * u; draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w, 18.0 * u)), Color(0.04, 0.05, 0.07)); draw_rect(Rect2(c - Vector2(w * 0.5, 9.0 * u), Vector2(w * float(t.side[s].hp) / float(t.side[s].full), 18.0 * u)), us if s == 0 else them)
 		for c: Dictionary in t.dens: if not c.ids.is_empty(): var o: Vector2 = on.call(c.x, c.d); draw_colored_polygon(PackedVector2Array([o + Vector2(-9, 7) * u, o + Vector2(0, -10) * u, o + Vector2(9, 7) * u]), Color("e0a040"))
+		if t.chief_at >= 0: var o: Vector2 = on.call(t.dens[t.chief_at].x, t.dens[t.chief_at].d); var z := 15.0 + 3.0 * sin(h.t * 5.0); draw_colored_polygon(PackedVector2Array([o + Vector2(-z, z * 0.8) * u, o + Vector2(0, -z) * u, o + Vector2(z, z * 0.8) * u]), Color("ff7a2a"))
 		for id in t.squads.size():
 			var g: Dictionary = t.squads[id]; if g.dead or id == t.band or g.has("den") or (g.m as Array).is_empty() or g.side == 1 and g.get("hid", false): continue
 			var c := t.centre(id); if c != Vector2.ZERO: draw_circle(on.call(c.x, c.y), (5.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)

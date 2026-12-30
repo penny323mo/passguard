@@ -36,6 +36,9 @@ func run() -> void:
 	var gang := foe_at(vg, Sim.Kind.LIGHT, vg.at_me() + Vector2(0, 1.0)); vg._grid(); vg.blows = 2; var h0: float = sum_.call(gang); vg._cleave(vg.at_me() + Vector2(0, 1.0)); ok("REQ-258-third-blow", sum_.call(gang) < h0)
 	var s1 := vg.silver; for i: int in vg.squads[gang].m.duplicate(): if vg.alive[i]: vg.hurt(i, 9999.0, 0.0, 0.0, Sim.Kind.GENERAL)
 	ok("REQ-257-kills-pay", vg.silver > s1); var kept := Tale.wake(vg.freeze(), c, T); ok("REQ-257-kept-in-the-save", kept != null and kept.gear == vg.gear and is_equal_approx(kept.silver, vg.silver))
+	var vc := Tale.new(c, T, "H1", 6); vc.chief_t = 0.1; steps(vc, 0.5); ok("REQ-260-chief-comes", vc.chief_at >= 0 and vc.alive[vc.chief_id] == 1 and vc.kind[vc.chief_id] == Sim.Kind.GIANT)
+	var sv := vc.silver; var men := vc.count(0); vc.hurt(vc.chief_id, 99999.0, 0.0, 0.0, Sim.Kind.GENERAL); steps(vc, 0.1); ok("REQ-260-chief-pays", vc.chief_at < 0 and vc.fury > 50.0 and vc.silver >= sv + 120.0 and vc.count(0) >= men + 2 and vc.chief_t > 100.0)
+	var tough_ := foe_at(vc, Sim.Kind.GUARD, Vector2(0, 19)); vc._grid(); var im: int = vc.squads[tough_].m[0]; var hh := vc.hp[im]; vc.hurt(im, 5.0, 0.0, 0.0, Sim.Kind.LIGHT); var a1 := hh - vc.hp[im]; vc.fury = 0.0; hh = vc.hp[im]; vc.hurt(im, 5.0, 0.0, 0.0, Sim.Kind.LIGHT); ok("REQ-260-army-burns", a1 > (hh - vc.hp[im]) * 1.2, "%.2f" % a1)
 	ok("REQ-251-no-flat-chapter", T.wars.all(func(w: Dictionary) -> bool: return Land.of(w.land) != null))
 	var u := Tale.new(c, T, "H1", 3); u.wave_t = 1e9; u.dens.clear(); u.x[u.me] = -14.6; u.d[u.me] = 17.0; u.go(Vector2(-10.0, 17.4)); var through := false
 	for q in 60 * 14: u.step(); through = through or u.lie.closed(u.x[u.me], u.d[u.me])
@@ -100,6 +103,8 @@ func run() -> void:
 		for i in 4: var d := y.disc(i); if not Rect2(Vector2.ZERO, vs).encloses(Rect2(d - Vector2.ONE * y.rad(), Vector2.ONE * 2.0 * y.rad())) or d.distance_to(y.face()) < y.rad() + 112.0 * y.k: clash.append([s, i])
 		for i in 4: for j in i: if y.disc(i).distance_to(y.disc(j)) < y.rad() * 2.0: clash.append([s, i, j])
 		if not Rect2(Vector2.ZERO, vs).encloses(y._book()) or not Rect2(Vector2.ZERO, vs).encloses(y.perk(0)) or not Rect2(Vector2.ZERO, vs).encloses(y.perk(2)): clash.append([s, "page"])
+		for word: String in ["t_chief_in", "t_chief_out", "t_camp", "t_rich", "t_high", "t_learn_0", "t_learn_1", "t_learn_2", "t_learn_3", "t_site_us", "t_site_foe", "t_great_fire", "t_great_frost", "t_great_thunder", "t_dodge"]:
+			y.say(Tx.t(word), 1.0); y._process(0.01); if y.line.position.x < y.map_().end.x + 10.0 and not y.turned or y.line.position.x + y.line.get_minimum_size().x > y.quick.position.x + 10.0 and not y.turned: clash.append([s, word, y.line.position.x, y.line.get_minimum_size().x])
 		var all := Rect2(Vector2.ZERO, vs); for i in 6: if not all.encloses(y.ware(i)) or y.ware(i).intersects(y.shut_at()): clash.append([s, "ware", i])
 		if not all.encloses(y.purse()) or not all.encloses(y.shut_at()) or y.purse().intersects(y.map_()): clash.append([s, "purse", y.purse(), y.shut_at()])
 	ok("REQ-249-fits-every-screen", clash.is_empty(), str(clash)); print("TALE %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))
