@@ -36,13 +36,34 @@ const PG = window.PG = (() => {
     return new Blob(out).arrayBuffer();
   }
   const v_ = f => f.sha256.slice(0, 12);
+  // A large file comes in pieces that are kept as they arrive: a dropped line repeats one piece, and a second attempt goes on where the first one stopped (PG-REQ-239).
+  const PIECE = 8 << 20, rest = ms => new Promise(r => setTimeout(r, ms));
+  async function pieces(f, c, count) { // the bytes of f, or null when the host cannot send pieces
+    const out = []; for (let a = 0; a < f.size; a += PIECE) {
+      const z = Math.min(f.size, a + PIECE), key = `${base}__piece/${f.sha256}/${a}`, kept = await c.match(key); if (kept) { const b = await kept.blob(); if (b.size === z - a) { out.push(b); count(z - a, 0); continue; } }
+      for (let go = 0; ; go++) {
+        try {
+          const g = await fetch(f.path + '?v=' + v_(f), { cache: 'no-store', headers: { Range: `bytes=${a}-${z - 1}` } });
+          if (g.status !== 206 || g.headers.get('Content-Encoding') || !(g.headers.get('Content-Range') || '').endsWith('/' + f.size)) { g.body && g.body.cancel().catch(() => {}); return null; }
+          const b = await g.arrayBuffer(); if (b.byteLength !== z - a) throw Error('short piece'); await c.put(key, new Response(b)); out.push(await (await c.match(key)).blob()); count(b.byteLength, b.byteLength); break;
+        } catch (e) { if (go >= 5 || e.name === 'QuotaExceededError') throw e; console.warn('piece again', f.path, a, e.message); await rest(600 * 2 ** go); }
+      }
+    }
+    return new Blob(out).arrayBuffer();
+  }
+  const sweep = async c => { for (const r of await c.keys()) if (r.url.startsWith(base + '__piece/')) await c.delete(r); };
   async function install(v, onProgress) {
-    const old = await held(v); const c = await caches.open(P + v.version); let done = 0; const total = v.files.reduce((s, f) => s + f.size, 0); log.download_bytes = 0;
+    const old = await held(v); let plain = false; const c = await caches.open(P + v.version); let done = 0; const total = v.files.reduce((s, f) => s + f.size, 0); log.download_bytes = 0;
     for (const f of v.files) {
       if (await c.match(base + f.path)) { done += f.size; onProgress(done / total); continue; }
-      const from = done; let had = null; try { had = await reuse(f, old, (n, got) => { done += n; log.download_bytes += got; onProgress(done / total); }); if (had && hex(await crypto.subtle.digest('SHA-256', had)) !== f.sha256) had = null; } catch (e) { had = null; console.warn('fetching whole', f.path, e.message); }
+      const from = done; let had = null; try { had = await reuse(f, old, (n, got) => { done += n; log.download_bytes += got; onProgress(done / total); }); if (had && hex(await crypto.subtle.digest('SHA-256', had)) !== f.sha256) had = null; } catch (e) { had = null; plain = plain || e.message === 'no ranges'; console.warn('fetching whole', f.path, e.message); }
       if (had) { await c.put(base + f.path, new Response(had, { headers: { 'Content-Type': TYPE[f.path.split('.').pop()] || 'application/octet-stream' } })); done = from + f.size; continue; }
-      done = from; const r = await fetch(f.path + '?v=' + v.version, { cache: 'no-store' }); if (!r.ok) throw Error(f.path + ' ' + r.status);
+      done = from; if (f.size > PIECE && !plain) {
+        const b = await pieces(f, c, (n, got) => { done += n; log.download_bytes += got; onProgress(done / total); });
+        if (b) { const good = hex(await crypto.subtle.digest('SHA-256', b)) === f.sha256; if (!good) { await sweep(c); throw Error('檔案不完整 ' + f.path); } await c.put(base + f.path, new Response(b, { headers: { 'Content-Type': TYPE[f.path.split('.').pop()] || 'application/octet-stream' } })); await sweep(c); done = from + f.size; continue; }
+        done = from;
+      }
+      const r = await fetch(f.path + '?v=' + v.version, { cache: 'no-store' }); if (!r.ok) throw Error(f.path + ' ' + r.status);
       const rd = r.body.getReader(), parts = [];
       for (;;) { const { done: end, value } = await rd.read(); if (end) break; parts.push(value); done += value.length; log.download_bytes += value.length; onProgress(done / total); }
       const buf = await new Blob(parts).arrayBuffer();
@@ -68,7 +89,11 @@ const PG = window.PG = (() => {
   }
   function offer(v) {
     const b = $('update'); b.hidden = false;
-    b.onclick = async () => { b.disabled = true; try { await install(v, p => { b.textContent = '更新中 ' + Math.round(p * 100) + '%'; }); location.reload(); } catch (e) { b.disabled = false; b.textContent = '更新失敗，按此重試'; console.warn(e); } };
+    b.onclick = async () => { b.disabled = true; b.textContent = '更新中 0%';
+      try { // ask again which version is the newest: the host may have moved on while the game was open, and then the files of the version offered first are gone
+        for (let go = 0; ; go++) { try { v = await latest(); await install(v, p => { b.textContent = '更新中 ' + Math.round(p * 100) + '%'; }); break; } catch (e) { if (go >= 1 || e.name === 'QuotaExceededError') throw e; console.warn('update again', e.message); await rest(1500); } }
+        location.reload();
+      } catch (e) { b.disabled = false; b.textContent = e.name === 'QuotaExceededError' ? '更新失敗：手機空間不足' : /不完整/.test(e.message) ? '更新失敗：新版仍在上架，稍後按此重試' : '更新失敗：網絡中斷，按此繼續'; log.update_error = String(e.message); console.warn(e); } };
   }
 
   // ---------- local save in IndexedDB, with the previous copy kept
@@ -90,9 +115,11 @@ const PG = window.PG = (() => {
   function coarser() { if (fine <= 0.5) return 0; const was = fine; fine = fine > 0.9 ? 2 / 3 : 0.5; note('coarser', { fine }); fit(); return was / fine; }
   // An installed app on iOS can report a page shorter than the screen by the height of the status bar, which left a dead strip at the bottom.
   const alone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let ruler = null; const large = () => { if (!ruler) { ruler = document.createElement('div'); ruler.style.cssText = 'position:fixed;top:0;visibility:hidden;pointer-events:none;width:0;height:100vh;height:100lvh'; document.body.append(ruler); } return ruler.offsetHeight; };
   function tall() {
     let h = innerHeight; if (!alone()) return h;
-    for (const [a, b] of [[screen.width, screen.height], [screen.height, screen.width]]) if (Math.abs(a - innerWidth) < 2 && b > h && b - h <= 120) { h = b; break; }
+    // An open foldable may go on reporting its cover as the screen, so its inner glass (669 x 951) and the page's largest height are asked as well.
+    for (const [a, b] of [[screen.width, screen.height], [screen.height, screen.width], [669, 951], [innerWidth, outerHeight], [innerWidth, large()]]) if (Math.abs(a - innerWidth) < 2 && b > h && b - h <= 120) { h = b; break; }
     return h;
   }
   let was = '';

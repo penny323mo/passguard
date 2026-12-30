@@ -10,6 +10,10 @@ self.addEventListener('fetch', e => {
     if (a) {
       const name = P + await a.text();
       const key = e.request.mode === 'navigate' ? scope.href + 'index.html' : u.origin + u.pathname;
+      // Installations older than v1.8.10 hold an updater that fails for good once the host moves on. They get today's page script, whose game interface is the same; without a line the old one still starts.
+      if (key === scope.href + 'boot.js' && !await caches.match(scope.href + '__files', { cacheName: name })) {
+        try { const r = await Promise.race([fetch(key + '?rescue', { cache: 'no-store' }), new Promise((_, no) => setTimeout(no, 5000))]); if (r.ok) return r; } catch {}
+      }
       const hit = await caches.match(key, { cacheName: name });
       if (hit) return hit;
     }
