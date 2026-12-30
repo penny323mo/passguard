@@ -13,7 +13,7 @@ func foe_at(r: Tale, k: int, p: Vector2) -> int: ## one squad of theirs set down
 	return id
 func run() -> void:
 	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var T := Tale.conf(); var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh
-	ok("REQ-244-twelve-chapters", T.wars.size() == 12 and T.heroes.keys().all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
+	ok("REQ-244-sixteen-chapters", T.wars.size() == 16 and T.heroes.keys().all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
 	var lost := []
 	for w: Dictionary in T.wars: for k: String in ["w_" + w.id, "w_%s_d" % w.id]: if not tx.has(k): lost.append(k)
 	for w: Dictionary in T.wars: if (w["in"] as Array).is_empty() or w.out.size() != 2: lost.append(w.id)
@@ -39,6 +39,11 @@ func run() -> void:
 	var vc := Tale.new(c, T, "H1", 6); vc.chief_t = 0.1; steps(vc, 0.5); ok("REQ-260-chief-comes", vc.chief_at >= 0 and vc.alive[vc.chief_id] == 1 and vc.kind[vc.chief_id] == Sim.Kind.GIANT)
 	var sv := vc.silver; var men := vc.count(0); vc.hurt(vc.chief_id, 99999.0, 0.0, 0.0, Sim.Kind.GENERAL); steps(vc, 0.1); ok("REQ-260-chief-pays", vc.chief_at < 0 and vc.fury > 50.0 and vc.silver >= sv + 120.0 and vc.count(0) >= men + 2 and vc.chief_t > 100.0)
 	var tough_ := foe_at(vc, Sim.Kind.GUARD, Vector2(0, 19)); vc._grid(); var im: int = vc.squads[tough_].m[0]; var hh := vc.hp[im]; vc.hurt(im, 5.0, 0.0, 0.0, Sim.Kind.LIGHT); var a1 := hh - vc.hp[im]; vc.fury = 0.0; hh = vc.hp[im]; vc.hurt(im, 5.0, 0.0, 0.0, Sim.Kind.LIGHT); ok("REQ-260-army-burns", a1 > (hh - vc.hp[im]) * 1.2, "%.2f" % a1)
+	var tr := Tale.new(c, T, "Z1", 7); ok("REQ-261-three-take-the-field", tr.team.size() == 3 and range(3).all(func(j: int) -> bool: return tr.body(j) >= 0) and tr.his(1, "who") == "su" and tr.full_of(tr.body(2)) == 570.0 and tr.full_of(tr.body(1)) == 300.0)
+	tr.gain(70.0); tr.take(0); ok("REQ-261-each-his-own", tr.level == 2 and int(tr.his(1, "level")) == 1); var su := tr.body(1); ok("REQ-261-the-finger-passes", tr.switch(1) and tr.me == su and tr.who == "su" and tr.level == 1 and int(tr.his(0, "level")) == 2)
+	tr.go(tr.at_me() + Vector2(0, 0.5)); for q in 60 * 14: tr.step(); tr.events.clear(); tr.notes.clear(); if not tr.offer.is_empty(): tr.take(0)
+	ok("REQ-262-others-go-forward", Vector2(tr.x[tr.body(0)], tr.d[tr.body(0)]).distance_to(tr.keep_at(0)) > 6.0); tr.close = true; steps(tr, 16.0); ok("REQ-262-called-to-his-side", tr.body(0) < 0 or Vector2(tr.x[tr.body(0)], tr.d[tr.body(0)]).distance_to(tr.at_me()) < 6.5)
+	var kt := Tale.wake(tr.freeze(), c, T); ok("REQ-261-three-in-the-save", kt != null and kt.state_hash() == tr.state_hash() and kt.who == "su" and kt.H == T.heroes.su); tr.hurt(tr.me, 99999.0, 0, 0, Sim.Kind.LIGHT); tr.step(); ok("REQ-262-another-takes-over", tr.alive_me() and tr.who != "su" and tr.fallen == 1)
 	ok("REQ-251-no-flat-chapter", T.wars.all(func(w: Dictionary) -> bool: return Land.of(w.land) != null))
 	var u := Tale.new(c, T, "H1", 3); u.wave_t = 1e9; u.dens.clear(); u.x[u.me] = -14.6; u.d[u.me] = 17.0; u.go(Vector2(-10.0, 17.4)); var through := false
 	for q in 60 * 14: u.step(); through = through or u.lie.closed(u.x[u.me], u.d[u.me])
@@ -77,7 +82,7 @@ func run() -> void:
 	ok("REQ-250-second-arts", many.H4 == 4 and many.X4 == 4 and many.Y4 == 3, str(many)); var m := Tale.new(c, T, "Y4", 8); m.hp[m.rival] *= 0.45; m._lead_lord(); ok("REQ-250-rage", m.raged and m.lord_cool <= 1.5)
 	r.hurt(r.rival, 99999.0, 0.0, 9.0, 0); ok("REQ-244-duel-won", r.out == Realm.Out.WIN and r.why == "duel" and r.shields() == 7, "%s %d" % [r.why, r.shields()])
 	var B := {}; var w1 := Tale.settle(B, r); var w2 := Tale.settle(B, r); ok("REQ-248-first-pays-more", w1.fresh and not w2.fresh and w1.gold == int(r.tale.pay) + 120 and w2.gold < w1.gold)
-	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "")
+	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "Z1" and Tale.next(T, "Z4") == "")
 	var p := Tale.new(c, T, "X2", 6); p.go(Vector2(-1.0, 9.0)); steps(p, 20.0); if not p.offer.is_empty(): p.take(0)
 	var z := Tale.wake(p.freeze(), c, T); ok("REQ-248-taken-up-again", z != null and z.state_hash() == p.state_hash()); steps(p, 15.0); steps(z, 15.0); ok("REQ-248-same-afterwards", z.state_hash() == p.state_hash())
 	var one := SaveData.new(); var two := SaveData.new(); one.body.tales = {"H1": 1}; two.body.tales = {"H1": 4, "H2": 1}; var both := SaveData.merge(one, two); ok("REQ-248-merge", int(both.body.tales.H1) == 5 and both.body.tales.has("H2"))
@@ -105,6 +110,7 @@ func run() -> void:
 		if not Rect2(Vector2.ZERO, vs).encloses(y._book()) or not Rect2(Vector2.ZERO, vs).encloses(y.perk(0)) or not Rect2(Vector2.ZERO, vs).encloses(y.perk(2)): clash.append([s, "page"])
 		for word: String in ["t_chief_in", "t_chief_out", "t_camp", "t_rich", "t_high", "t_learn_0", "t_learn_1", "t_learn_2", "t_learn_3", "t_site_us", "t_site_foe", "t_great_fire", "t_great_frost", "t_great_thunder", "t_dodge"]:
 			y.say(Tx.t(word), 1.0); y._process(0.01); if y.line.position.x < y.map_().end.x + 10.0 and not y.turned or y.line.position.x + y.line.get_minimum_size().x > y.quick.position.x + 10.0 and not y.turned: clash.append([s, word, y.line.position.x, y.line.get_minimum_size().x])
+		if not Rect2(Vector2.ZERO, vs).encloses(Rect2(y.mate(2) - Vector2(80, 80) * y.k, Vector2(160, 190) * y.k)) or y.mate(2).distance_to(y.disc(0)) < y.rad() + 80.0 * y.k or y.mate(0).distance_to(y.face()) < 190.0 * y.k or y.purse().grow(90.0 * y.k).has_point(y.mate(2)): clash.append([s, "mates"])
 		var all := Rect2(Vector2.ZERO, vs); for i in 6: if not all.encloses(y.ware(i)) or y.ware(i).intersects(y.shut_at()): clash.append([s, "ware", i])
 		if not all.encloses(y.purse()) or not all.encloses(y.shut_at()) or y.purse().intersects(y.map_()): clash.append([s, "purse", y.purse(), y.shut_at()])
 	ok("REQ-249-fits-every-screen", clash.is_empty(), str(clash)); print("TALE %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))

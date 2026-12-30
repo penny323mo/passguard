@@ -7,7 +7,9 @@ const GEAR := ["blade", "mail", "boots", "jade", "cup", "flag"]
 var shop := false; var coin := -1.0; var more := 0.0; var more_t := 0.0 ## the armoury page; the silver last seen, and what has just come in
 var f: TaleField; var t_: Tale; var live: Live
 func _init(a: TaleField) -> void: super(a); f = a; t_ = a.t; live = Live.new(self); add_child(live); aim.visible = false
-func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind == Sim.Kind.GENERAL
+func skip(id: int) -> bool: return id == t_.band or r.squads[id].kind in [Sim.Kind.GENERAL, Sim.Kind.HERO]
+func others() -> Array: return range(t_.team.size()).filter(func(j: int) -> bool: return j != t_.lead)
+func mate(n_: int) -> Vector2: return face() + (Vector2(232.0 + 172.0 * n_, 34.0) if turned else Vector2(-30.0, -238.0 - 186.0 * n_ - (34.0 if n_ == 2 else 0.0))) * k ## the other two, and after them the button that calls them to his side
 func aim_of() -> Variant: return int(t_.goal.n) if t_.goal.type == "duel" else [int(t_.goal.n), int(t_.goal.secs)] if t_.goal.type == "hold" else super()
 func _aim_line() -> String: return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
 func _mid() -> float: return size.x * 0.5 if turned else (map_().end.x + quick.position.x) * 0.5 ## words are said between the small map and the speed button
@@ -15,15 +17,16 @@ func _said() -> float: return size.y * 0.60 if turned else top + 150.0 * k
 # ---- where things are
 func disc(i: int) -> Vector2: ## the middle of a skill
 	if turned: return Vector2(size.x - Platform.sides().y * size.x - (130.0 + 230.0 * (1 - i % 2)) * k, size.y - low - (445.0 - 295.0 * (i / 2)) * k)
-	return Vector2((size.x - 1206.0 * k) * 0.5 + (398.0 + 218.0 * i) * k, size.y - low - 150.0 * k)
+	return Vector2(size.x - (808.0 - 218.0 * i) * k, size.y - low - 150.0 * k) ## under the right thumb
 func rad() -> float: return 98.0 * k
-func face() -> Vector2: return Vector2(30.0 * k + Platform.sides().x * size.x + 110.0 * k, size.y - low - 150.0 * k) if turned else Vector2((size.x - 1206.0 * k) * 0.5 + 146.0 * k, size.y - low - 150.0 * k)
-func perk(i: int) -> Rect2: var s := minf(k, 1.5); var sz := Vector2(1000, 230) * s; return Rect2(Vector2((size.x - sz.x) * 0.5, size.y * (0.5 if turned else 0.42) + (i - 1) * (sz.y + 22.0 * s) - sz.y * 0.5 + (50.0 * s if turned else 0.0)), sz)
+func face() -> Vector2: return Vector2(30.0 * k + Platform.sides().x * size.x + 110.0 * k, size.y - low - 150.0 * k) if turned else Vector2(146.0 * k, size.y - low - 150.0 * k)
+func _big() -> float: return 2.1 if turned else minf(1.6, size.x * 0.84 / 1000.0) ## how large the three talents are drawn
+func perk(i: int) -> Rect2: var s := _big(); var sz := Vector2(1000, 230) * s; return Rect2(Vector2((size.x - sz.x) * 0.5, maxf(size.y * (0.5 if turned else 0.42), 0.0 if turned else top + 126.0 * k + 497.0 * s) + (i - 1) * (sz.y + 22.0 * s) - sz.y * 0.5 + (50.0 * s if turned else 0.0)), sz)
 func map_() -> Rect2: var s := Vector2(290, 290) * k; return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 126.0 * k), s)
 func purse() -> Rect2: var q := map_(); return Rect2(Vector2(q.end.x + 14.0, q.position.y) if turned else Vector2(q.position.x, q.end.y + 14.0 * k), Vector2(290, 104) * k)
 func _shop() -> Dictionary: ## the page of six: two across on an upright phone, three on its side
-	var cols := 3 if turned else 2; var rows := 6 / cols; var s := minf(minf(k, 1.5), minf((size.x - 48.0) / (cols * 562.0), (size.y - top - low) / (rows * (404.0 if turned else 450.0) + 310.0))); var cell := Vector2(540, 384 if turned else 430) * s; var all := Vector2(cols * cell.x + (cols - 1) * 22.0 * s, rows * cell.y + (rows - 1) * 20.0 * s + 300.0 * s)
-	return {"s": s, "cols": cols, "cell": cell, "at": Vector2((size.x - all.x) * 0.5, top + (size.y - top - low - all.y) * 0.5), "all": all}
+	var cols := 3 if turned else 2; var rows := 6 / cols; var s := minf(2.2 if turned else 1.6, minf((size.x - 48.0 - (Platform.sides().x + Platform.sides().y) * size.x) / (cols * 562.0), (size.y - top - low - 126.0 * k) / (rows * (404.0 if turned else 450.0) + 310.0))); var cell := Vector2(540, 384 if turned else 430) * s; var all := Vector2(cols * cell.x + (cols - 1) * 22.0 * s, rows * cell.y + (rows - 1) * 20.0 * s + 300.0 * s)
+	return {"s": s, "cols": cols, "cell": cell, "at": Vector2((size.x - all.x) * 0.5, top + 126.0 * k + (size.y - top - low - 126.0 * k - all.y) * 0.5), "all": all}
 func ware(i: int) -> Rect2: var g := _shop(); return Rect2(g.at + Vector2((i % int(g.cols)) * (g.cell.x + 22.0 * g.s), 160.0 * g.s + (i / int(g.cols)) * (g.cell.y + 20.0 * g.s)), g.cell)
 func shut_at() -> Rect2: var g := _shop(); return Rect2(Vector2(size.x * 0.5 - 240.0 * g.s, g.at.y + g.all.y - 120.0 * g.s), Vector2(480, 120) * g.s)
 func place(p: Vector2) -> Vector2: var q := map_(); var l := t_.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
@@ -39,15 +42,16 @@ func over(p: Vector2) -> String:
 		return "none"
 	for i in 4: if disc(i).distance_to(p) < rad() + 10.0: return "skill_%d" % i
 	if face().distance_to(p) < 122.0 * k: return "home"
+	if not t_.team.is_empty(): for n_ in 3: if mate(n_).distance_to(p) < 84.0 * k: return ["mate_0", "mate_1", "gather"][n_]
 	if map_().has_point(p): return "map"
 	if purse().has_point(p): return "purse"
 	return ""
 # ---- drawing
 func _process(dt: float) -> void:
-	t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing and not shop; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2(_mid() - line.get_minimum_size().x * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty()
+	quick.visible = not shop and not choosing; t += dt; line_t -= dt; line.visible = line_t > 0.0 and f.talk.is_empty() and not choosing and not shop; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2(_mid() - line.get_minimum_size().x * 0.5, _said()); quick.t = "×%d" % w.speed; aim.visible = false; choosing = not t_.offer.is_empty()
 	if coin >= 0.0 and t_.silver - coin >= 20.0: more = (more if more_t > 0.0 else 0.0) + t_.silver - coin; more_t = 1.6
 	coin = t_.silver; more_t = maxf(0.0, more_t - dt)
-	var now := [ceili(t_.fury), shop, int(t_.silver), _ripe(), int(more_t * 10.0), str(t_.gear), size, down, choosing, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
+	var now := [others().map(func(j: int) -> Array: var b := t_.body(j); return [int(t_.hp[b]) if b >= 0 else ceili(t_.his(j, "back")) - 9999, t_.his(j, "level")]), t_.lead, t_.close, ceili(t_.fury), shop, int(t_.silver), _ripe(), int(more_t * 10.0), str(t_.gear), size, down, choosing, w.speed, f.talk.size(), _aim_line(), int(r.clock()), int(r.side[0].hp / 13.0), int(r.side[1].hp / 13.0), int(r.hold[0] * 4.0), int(r.hold[1] * 4.0), int(t_.hp[t_.me]) if t_.alive_me() else ceili(t_.back) - 9999, t_.level, int(t_.xp), t_.cool.map(func(v: float) -> int: return ceili(v * 8.0)), line.visible, line.get_minimum_size(), f.pick]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	live.queue_redraw()
 func _draw() -> void:
@@ -58,6 +62,7 @@ func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.30); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	if not f.talk.is_empty(): return
 	_person(); for i in 4: _skill(i)
+	if not t_.team.is_empty(): _mates()
 	if not shop: _purse()
 	if line.visible: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(_mid() - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	if choosing: _talents()
@@ -70,6 +75,15 @@ func _person() -> void: ## his face, his level, his strength and how far to the 
 	var b := c + Vector2(80, 78) * k; Ui.disc(self, b, 37.0 * k, Ui.GOLD); Ui.disc(self, b, 32.0 * k, Color("2a1a06")); Ui.text(self, Ui.sans, str(t_.level), b, int(44 * k), Ui.GOLD)
 	if not up: Ui.text(self, Ui.sans, str(ceili(t_.back)), c, int(92 * k), Ui.PAPER, 16)
 	Ui.text(self, Ui.serif, Tx.t("t_go_home" if up else "t_waiting"), c + Vector2(0, rr + 34.0 * k), int(36 * k), Ui.PAPER, 10)
+func _mates() -> void: ## those who fight for themselves: a tap on one, and the finger leads him
+	var l := others(); var rr := 74.0 * k
+	for n_ in 2:
+		var j: int = l[n_]; var c := mate(n_); var b := t_.body(j); var up: bool = b >= 0 and t_.alive[b] == 1; Ui.disc(self, c, rr + 6.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Color("35568c") if down == "mate_%d" % n_ else Color("1b2740")); var s := rr * 1.62
+		_pic(FACES[t_.his(j, "who")], Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), Color.WHITE if up else Color(0.34, 0.35, 0.40)); draw_arc(c, rr, 0, TAU, 44, Color(0.10, 0.12, 0.16), 10.0 * k, true)
+		if up: var part := clampf(t_.hp[b] / t_.full_of(b), 0.0, 1.0); draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * part, 44, Color("6fd06a") if part > 0.35 else Color("e2553a"), 9.0 * k, true)
+		else: Ui.text(self, Ui.sans, str(ceili(t_.his(j, "back"))), c, int(62 * k), Ui.PAPER, 14)
+		var m := c + Vector2(54, 52) * k; Ui.disc(self, m, 26.0 * k, Ui.GOLD); Ui.disc(self, m, 22.0 * k, Color("2a1a06")); Ui.text(self, Ui.sans, str(t_.his(j, "level")), m, int(32 * k), Ui.GOLD)
+	var g := mate(2); var z := 62.0 * k; Ui.disc(self, g, z + 5.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, g, z, Ui.GOLD if t_.close else Color(0.42, 0.40, 0.36)); Ui.disc(self, g, z * 0.90, Color("35568c") if down == "gather" else (Color("24406e") if t_.close else Color("1a2130"))); _pic("rally" if t_.close else "g_flag", Rect2(g - Vector2.ONE * z * 0.66, Vector2.ONE * z * 1.32)); Ui.text(self, Ui.serif, Tx.t("t_close" if t_.close else "t_apart"), g + Vector2(0, z + 24.0 * k), int(34 * k), Ui.GOLD if t_.close else Ui.PAPER, 10)
 func _skill(i: int) -> void:
 	var S: Dictionary = t_.H.skills[i]; var c := disc(i); var rr := rad(); var no := t_.why_not(i); var shut := no == "level"; var hot := no == ""; var on := down == "skill_%d" % i
 	Ui.disc(self, c, rr + 6.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Ui.GOLD if hot else Color(0.36, 0.32, 0.26)); Ui.disc(self, c, rr * 0.91, Color("35568c") if on else (Color("24406e") if hot else Color("1a2130"))); var s := rr * 1.42; _pic(SKILL_PICS[S.id], Rect2(c - Vector2.ONE * s * 0.5, Vector2.ONE * s), Color(1, 1, 1, 1.0) if hot else Color(0.55, 0.58, 0.66, 0.35 if shut else 0.8))
@@ -88,7 +102,7 @@ func _purse() -> void: ## his silver and what he carries; it shines when there i
 	if more_t > 0.0: Ui.text(self, Ui.sans, "+%d" % int(more), q.position + Vector2(232, 52 - 16.0 * (1.6 - more_t)) * k, int(38 * k), Color(1.0, 0.86, 0.45, minf(1.0, more_t * 2.0)), 10)
 	var names := t_.gear.keys()
 	for i in names.size(): var c := q.position + Vector2(48 + 97 * i, 150) * k; Ui.disc(self, c, 42.0 * k, Ui.GOLD if t_.rank(names[i]) > 1 else Color(0.42, 0.40, 0.36)); Ui.disc(self, c, 37.0 * k, Color("1b2740")); _pic("g_" + names[i], Rect2(c - Vector2.ONE * 32.0 * k, Vector2.ONE * 64.0 * k))
-	if t_.fury > 0.0: var c := q.position + Vector2(48, 250 if not t_.gear.is_empty() else 150) * k; Ui.disc(self, c, 42.0 * k, Color("ff8a3a")); Ui.disc(self, c, 37.0 * k, Color("3a1a10")); _pic("el_fire", Rect2(c - Vector2.ONE * 32.0 * k, Vector2.ONE * 64.0 * k)); draw_string(Ui.sans, c + Vector2(54, 15) * k, "%s %d" % [Tx.t("t_fury"), ceili(t_.fury)], HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k), Color("ffb070"))
+	if t_.fury > 0.0: var c := q.position + Vector2(48, 250 if not t_.gear.is_empty() else 150) * k; Ui.disc(self, c, 42.0 * k, Color("ff8a3a")); Ui.disc(self, c, 37.0 * k, Color("3a1a10")); _pic("el_fire", Rect2(c - Vector2.ONE * 32.0 * k, Vector2.ONE * 64.0 * k)); Ui.text(self, Ui.sans, "%s %d" % [Tx.t("t_fury"), ceili(t_.fury)], c + Vector2(118, 0) * k, int(40 * k), Color("ffc890"), 12)
 func _armoury() -> void: ## six things to carry, three at most, each forged twice
 	var g := _shop(); var s: float = g.s; var home_ := t_.near_shop(); draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.78)); var x0: float = g.at.x; var y0: float = g.at.y
 	draw_string(Ui.serif, Vector2(x0 + 6.0 * s, y0 + 78.0 * s), Tx.t("t_shop"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(72 * s), Ui.GOLD); draw_string(Ui.sans, Vector2(x0 + 8.0 * s, y0 + 134.0 * s), Tx.t("t_shop_d" if home_ else "t_shop_far"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * s), Ui.PAPER if home_ else Color("ffb09a"))
@@ -109,7 +123,7 @@ func _armoury() -> void: ## six things to carry, three at most, each forged twic
 		else: _pic("res_gold", Rect2(Vector2(q.get_center().x - 86.0 * s, foot_ - 32.0 * s), Vector2(64, 64) * s)); Ui.text(self, Ui.sans, str(t_.cost_of(id)), Vector2(q.get_center().x + 36.0 * s, foot_), int(52 * s), Color("8fe07a") if no == "" else (Ui.PAPER if no == "far" else Color("e07a62")))
 	var b := shut_at(); Ui.frame(self, "fr_main", b, Color(0.72, 0.72, 0.72) if down == "shut" else Color.WHITE, 40.0); Ui.text(self, Ui.serif, Tx.t("t_g_shut"), b.get_center(), int(52 * s), Ui.PAPER)
 func _talents() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := minf(k, 1.5); Ui.text(self, Ui.serif, Tx.t("t_choose", t_.level), Vector2(size.x * 0.5, perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.62)); var s := _big(); Ui.text(self, Ui.serif, Tx.t("t_choose", t_.level), Vector2(size.x * 0.5, perk(0).position.y - 70.0 * s), int(64 * s), Ui.GOLD, 14)
 	for i in t_.offer.size():
 		var q := perk(i); var id: String = t_.offer[i]; var c := q.position + Vector2(130, 115) * s; Ui.frame(self, "fr_plain", q, Color(0.72, 0.72, 0.76) if down == "perk_%d" % i else Color.WHITE, 40.0); Ui.disc(self, c, 86.0 * s, Ui.GOLD); Ui.disc(self, c, 79.0 * s, Color("1b2740")); _pic(PERK_PICS[id], Rect2(c - Vector2(58, 58) * s, Vector2(116, 116) * s))
 		draw_string(Ui.serif, q.position + Vector2(250, 100) * s, Tx.t("t_p_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * s), Ui.GOLD); draw_string(Ui.sans, q.position + Vector2(250, 172) * s, Tx.t("t_p_%s_d" % id), HORIZONTAL_ALIGNMENT_LEFT, -1, int(42 * s), Ui.PAPER)
@@ -125,6 +139,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		_plan(t); for s in 2: if h.life(s).position.y > h.top + 120.0 * h.k and h.life(s).end.y < h.disc(0).y - h.rad() - 20.0 * h.k: Ui.gauge(self, h.life(s), float(t.side[s].hp) / float(t.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
 		if t.rival >= 0 and t.alive[t.rival] and not t.veil[t.rival]: bar(t.rival, Tx.t("t_lord_" + t.tale.lord), t.lord_level, t.hp[t.rival] / t.max_hp(1, Sim.Kind.GENERAL), Color("d8442e"))
 		if t.chief_id >= 0 and t.alive[t.chief_id]: bar(t.chief_id, Tx.t("t_chief"), 0, t.hp[t.chief_id] / t.chief_full(), Color("e0a040"))
+		for j: int in h.others(): var b := t.body(j); if b >= 0 and t.alive[b]: bar(b, Tx.t("lead_" + t.his(j, "who")), t.his(j, "level"), t.hp[b] / t.full_of(b), Color("5f9ad0"))
 		if not t.alive_me(): return
 		bar(t.me, Tx.t("lead_" + t.who), t.level, t.hp[t.me] / t.max_hp(0, t.hero_kind()), Color("5fc45a"))
 		if h.f.pick >= 0 and h.over(h.f.finger) == "":
@@ -154,6 +169,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		for id in t.squads.size():
 			var g: Dictionary = t.squads[id]; if g.dead or id == t.band or g.has("den") or (g.m as Array).is_empty() or g.side == 1 and g.get("hid", false): continue
 			var c := t.centre(id); if c != Vector2.ZERO: draw_circle(on.call(c.x, c.y), (5.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)
+		for j: int in h.others(): var b := t.body(j); if b >= 0 and t.alive[b]: var c: Vector2 = on.call(t.x[b], t.d[b]); draw_circle(c, 9.0 * u, Color(0, 0, 0, 0.7)); draw_circle(c, 6.5 * u, Color("a8e0ff"))
 		if t.alive_me(): var c: Vector2 = on.call(t.x[t.me], t.d[t.me]); draw_circle(c, 11.0 * u, Color(0, 0, 0, 0.7)); draw_circle(c, 8.0 * u, Color("ffe08a"))
 	func _talk(l: Array) -> void:
 		var q := h._book(); draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.42)); Ui.frame(self, "fr_panel", q, Color.WHITE, 46.0); var s := 330.0 * h.k; h_pic(TaleHud.FACES[l[0]], Rect2(q.position + Vector2(24, 50) * h.k, Vector2(s, s)))

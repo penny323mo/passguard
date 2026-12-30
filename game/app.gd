@@ -145,7 +145,7 @@ func go_realm(foe := "boom", from := "", land := "vale", level := 1) -> void:
 	_enter(r)
 func _enter(r: Realm) -> void: _menu(); show_bot = null; low = 0.0; menus.close(); arena = TaleField.new(self, r) if r is Tale else Arena.new(self, r); add_child(arena)
 # ------------------------------------------------------------ the hero story: sim/tale.gd, view/tale_field.gd
-func go_tales(hero := "") -> void: _menu(); get_viewport().disable_3d = true; var T := Tale.conf(); var f := Tale.front(T, save.body); menus.tales(T, hero if hero != "" else String(Tale.war_of(T, f if f != "" else "Y4").hero))
+func go_tales(hero := "") -> void: _menu(); get_viewport().disable_3d = true; var T := Tale.conf(); var f := Tale.front(T, save.body); menus.tales(T, hero if hero != "" else String(Tale.war_of(T, f if f != "" else "Z4").hero))
 func go_tale_page(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.tale_page(Tale.conf(), id)
 func go_tale(id: String) -> void: var T := Tale.conf(); if Tale.open(T, save.body, id): _enter(Tale.new(_realm_conf(), T, id, randi() & 0x3fffffff))
 func wake_tale() -> void:
@@ -465,7 +465,7 @@ func _probe_realm() -> Dictionary: # the strategy mode, for the browser test
 	o.men = {}
 	for i in r.squads.size(): if not r.squads[i].dead and r.squads[i].side == 0: var c: Vector2 = r.centre(i); o.men[str(i)] = [Realm.kind_name(r.squads[i].kind)] + f.call(h.spot(c.x, c.y))
 	if arena is TaleField:
-		var q: Tale = arena.t; var y: TaleHud = h; o.talk = arena.talk.size(); o.level = q.level; o.hero = f.call(h.spot(q.at_me().x, q.at_me().y)); o.up = q.alive_me(); o.hp = q.hp[q.me] / q.max_hp(0, q.hero_kind()) if q.alive_me() else 0.0; o.skills = range(4).map(func(i: int) -> Array: return [q.why_not(i)] + f.call(y.disc(i))); o.perks = range(q.offer.size()).map(func(i: int) -> Array: return f.call(y.perk(i).get_center())); o.felled = q.felled; o.silver = int(q.silver); o.gear = q.gear; o.shop = y.shop; o.purse = f.call(y.purse().get_center()); o.wares = range(6).map(func(i: int) -> Array: return f.call(y.ware(i).get_center())); o.shut = f.call(y.shut_at().get_center()); o.fallen = q.fallen; o.home = f.call(y.face()); o.kills = q.kills
+		var q: Tale = arena.t; var y: TaleHud = h; o.talk = arena.talk.size(); o.level = q.level; o.hero = f.call(h.spot(q.at_me().x, q.at_me().y)); o.up = q.alive_me(); o.hp = q.hp[q.me] / q.max_hp(0, q.hero_kind()) if q.alive_me() else 0.0; o.skills = range(4).map(func(i: int) -> Array: return [q.why_not(i)] + f.call(y.disc(i))); o.perks = range(q.offer.size()).map(func(i: int) -> Array: return f.call(y.perk(i).get_center())); o.felled = q.felled; o.lead = q.who; o.mates = y.others().map(func(j: int) -> Array: return [q.his(j, "who")] + f.call(y.mate(y.others().find(j)))); o.gather = f.call(y.mate(2)); o.close = q.close; o.silver = int(q.silver); o.gear = q.gear; o.shop = y.shop; o.purse = f.call(y.purse().get_center()); o.wares = range(6).map(func(i: int) -> Array: return f.call(y.ware(i).get_center())); o.shut = f.call(y.shut_at().get_center()); o.fallen = q.fallen; o.home = f.call(y.face()); o.kills = q.kills
 	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): o.buttons[n.t] = f.call(n.get_global_rect().get_center())
 	return o
 func _probe() -> Dictionary: # positions are fractions of the screen; tests touch what a person would touch

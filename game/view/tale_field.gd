@@ -87,8 +87,12 @@ func _release(p: Vector2) -> void:
 		elif what == was: _cast(pick, t.aim_for(pick))
 	elif was.begins_with("skill_") and was == what: var i := int(was.trim_prefix("skill_")); var no := t.why_not(i); app.sfx.play("deny"); hud.say(Tx.t("t_no_" + no, int(t.H.skills[i].at) if no == "level" else null), 1.5, true)
 	elif was == "purse" and was == what: browse(true)
+	elif was.begins_with("mate_") and was == what: _hand(int(was.trim_prefix("mate_")))
+	elif was == "gather" and was == what: _call()
 	elif was == "home" and was == what: t.go(t.keep_at(0) + Vector2(0.0, 1.6)); app.sfx.play("horn", -6.0, 0.85); hud.say(Tx.t("t_home"), 1.4)
 	_drop()
+func _hand(n: int) -> void: if not t.switch((hud as TaleHud).others()[n]): app.sfx.play("deny")
+func _call() -> void: t.close = not t.close; app.sfx.play("horn", -4.0, 1.1 if t.close else 0.9); hud.say(Tx.t("t_close_d" if t.close else "t_apart_d"), 1.6)
 func browse(yes: bool) -> void: (hud as TaleHud).shop = yes; t.hush = yes; app.sfx.play("tap") ## the war waits while he looks through the armoury
 func _buy(g: String) -> void:
 	var no := t.buy(g); app.sfx.play("deny" if no != "" else "merge"); if no != "": return
@@ -103,6 +107,9 @@ func _note(e: Dictionary) -> void:
 	match e.type:
 		"level": s.play("enchant", -2.0, 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 3.0, 0.6); fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.35), 3.0, 3.0, 0.8); fx.stand(o, 0.8, 1.0, 3.2, Color(1.0, 0.82, 0.40, 0.8), Fx.SHAFT); hud.say(Tx.t("t_level", int(e.level)), 1.6)
 		"skill": _show_skill(e)
+		"down" when not e.led: s.play("deny"); hud.say(Tx.t("t_mate_down", Tx.t("lead_" + e.who)), 1.8, true)
+		"risen" when not e.led: pass
+		"lead": _drop(); s.play("pick"); Platform.vibrate(15); hud.say(Tx.t("t_led", Tx.t("lead_" + e.who)), 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 2.4, 0.45)
 		"down": s.play("breach", -3.0, 1.1); hud.say(Tx.t("t_down"), 2.4, true); jolt = 0.8; Platform.vibrate(60); _drop()
 		"risen": s.play("horn", -3.0, 1.15); hud.say(Tx.t("t_risen"), 1.8)
 		"lord_art": s.play("dread", -4.0); hud.say(Tx.t("t_great_" + t.tale.lord) if e.great else Tx.t("t_dodge"), 1.6, true); if e.great: jolt = maxf(jolt, 0.5)
@@ -121,7 +128,7 @@ func _note(e: Dictionary) -> void:
 		_: super(e)
 func _show_skill(e: Dictionary) -> void:
 	var fx: Fx = app.fx; var s: Sfx = app.sfx; var a := Vector3(e.x, 0.0, -e.d); var b := Vector3(e.tx, 0.0, -e.td)
-	match String(t.H.skills[e.i].type):
+	match String(t.T.heroes[e.who].skills[e.i].type):
 		"dash", "leap":
 			s.play("sweep", 0.0, 0.85); s.play("hoof", -2.0); jolt = maxf(jolt, 0.5); fx.ring(a, Color(1.0, 0.86, 0.60, 0.9), 2.2, 0.35)
 			for k in 7: var q := a.lerp(b, k / 6.0); fx.dust(q, 2, 1.4); fx.add(q + Vector3(0, 0.45, 0), Vector3(0, 0.3, 0), 0.35 + k * 0.03, 0.75, 0.2, Color(1.0, 0.78, 0.36, 0.75), Fx.GLOW, 1.0)

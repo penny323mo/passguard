@@ -16,7 +16,8 @@ const only = process.env.ONLY; for (const [name, W, H, short, glass] of S.filter
     const h = await p.evaluate(() => { const r = document.getElementById('canvas').getBoundingClientRect(), d = document.body.getBoundingClientRect(); return [r.top, r.height, d.height]; }); ok(`FIT-${name}-fills`, h[0] === 0 && h[1] === H && h[2] === H, h + ' of ' + H);
     await look('title'); await press('出征'); await look('map'); await press('軍營'); await look('camp'); await press('返回');
     for (const id of ['A01', 'B06', 'C06']) { await press(id); await look('preview_' + id); await press('返回'); }
-    await press('返回'); await press('遠征'); await look('set_out'); await press('踏上征途'); await look('road'); const rd = (await st()).run; ok(`FIT-${name}-expedition`, !!rd, ''); await press('返回'); await press('出征');
+    await press('返回'); for (const m of ['將星傳', '爭霸']) { await press(m); await look(m === '爭霸' ? 'realms' : 'tales'); await press('返回'); }
+    await press('遠征'); await look('set_out'); await press('踏上征途'); await look('road'); const rd = (await st()).run; ok(`FIT-${name}-expedition`, !!rd, ''); await press('返回'); await press('出征');
     await press('A01'); await press('迎戰'); for (let i = 0; i < 60 && !((await st()).clock > 1); i++) await wait(200); let s = await st(); ok(`FIT-${name}-battle-by-touch`, s.screen === 'BATTLE', s.screen); await look('battle');
     const on = q => q.every(v => v > 0.01 && v < 0.99); ok(`FIT-${name}-field-and-hand`, s.cells.every(on) && s.slots.every(on) && on(s.pause) && on(s.faster) && on(s.skill), ''); await p.touchscreen.tap(s.pause[0] * W, s.pause[1] * H); await wait(700); await look('pause');
     if (W > H * 1.2) { const xs = s.cells.map(q => q[0]), beside = s.slots.every(q => q[0] > Math.max(...xs) + 0.06 || q[0] < Math.min(...xs) - 0.06); ok(`FIT-${name}-hand-beside-field`, beside, ''); }

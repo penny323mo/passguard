@@ -35,9 +35,10 @@ static func hides() -> int: return int(JavaScriptBridge.get_interface("PG").hide
 static var vibration := true
 static func can_vibrate() -> bool: return bool(JavaScriptBridge.get_interface("PG").canVibrate) if web() else OS.has_feature("mobile")
 ## Parts of the screen covered by the notch and the home bar, as fractions of the height: (top, bottom).
+static var edges := Vector4.ZERO ## away from the browser only: the covered parts a layout test pretends to (left, top, right, bottom)
 static func sides() -> Vector2: ## the same at the left and right edges, for a phone on its side
 	if web(): var p: JavaScriptObject = JavaScriptBridge.get_interface("PG"); return Vector2(float(p.safeLeft), float(p.safeRight))
-	return Vector2.ZERO
+	return Vector2(edges.x, edges.z)
 static func safe() -> Vector2:
 	if web(): var p: JavaScriptObject = JavaScriptBridge.get_interface("PG"); return Vector2(float(p.safeTop), float(p.safeBottom))
-	return Vector2.ZERO
+	return Vector2(edges.y, edges.w)
