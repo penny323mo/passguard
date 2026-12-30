@@ -201,6 +201,7 @@
 | PG-REQ-247 | `tests/tale_tests.gd` REQ-247、`tests/web/tale.test.mjs` | 敵將會隨軍、受傷撤退、再出陣，並在主將腳下放技能，落下前地面有預警圈；主將倒下後重新出陣 | 自動測試 | UNVERIFIED |
 | PG-REQ-248 | `tests/tale_tests.gd` REQ-248、`tests/web/tale.test.mjs` | 將星傳進度、三面盾、賞金及未打完的一局可保存、合併及繼續 | 自動測試 | UNVERIFIED |
 | PG-REQ-249 | `tests/tale_tests.gd` REQ-249、`tests/web/tale.test.mjs` | 開場及結尾對白；鏡頭跟隨主將拉近，附小地圖；直屏、橫屏、摺疊內外屏均可操作 | 自動測試 | UNVERIFIED |
+| PG-REQ-250 | `tests/tale_tests.gd` REQ-250 | 將星傳三位敵將各有第二招（火路、霜牢、追雷），都有地面預警；體力低於一半時狂怒，出招更快 | 自動測試 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

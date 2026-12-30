@@ -40,6 +40,12 @@ func run() -> void:
 			ok("REQ-245-skill-%s" % S.id, no == "" and did and r.why_not(i) in ["cool"], "%s hp %.0f to %.0f" % [no, hp0, hp1])
 	r = Tale.new(c, T, "H2", 4); ok("REQ-247-foe-commander-stands", r.rival >= 0 and r.kind[r.rival] == Sim.Kind.GENERAL); r.hurt(r.me, 9999.0, 0.0, 9.0, 0); ok("REQ-247-falls", not r.alive_me() and r.back > 0.0 and r.fallen == 1); steps(r, r.back + 0.2); ok("REQ-247-comes-back", r.alive_me() and r.hp[r.me] > 0.0)
 	r.x[r.me] = 0.0; r.d[r.me] = 10.0; r.x[r.rival] = 0.0; r.d[r.rival] = 12.0; r.lord_cool = 0.0; r.spells.clear(); r._lead_lord(); ok("REQ-247-warns-before-it-falls", r.spells.size() == 1 and r.spells[0].t >= 1.0)
+	var many := {}
+	for w: String in ["H4", "X4", "Y4"]: # each commander has a second art of his own
+		var g := Tale.new(c, T, w, 8); g.wave_t = 1e9; g.x[g.me] = 0.0; g.d[g.me] = 10.0; g.x[g.rival] = 0.0; g.d[g.rival] = 13.0; g.turn = 1; g.lord_cool = 0.0; g._lead_lord(); var seen := g.spells.size()
+		for q in 100: g._lead_lord()
+		many[w] = maxi(seen, g.spells.size())
+	ok("REQ-250-second-arts", many.H4 == 4 and many.X4 == 4 and many.Y4 == 3, str(many)); var m := Tale.new(c, T, "Y4", 8); m.hp[m.rival] *= 0.45; m._lead_lord(); ok("REQ-250-rage", m.raged and m.lord_cool <= 1.5)
 	r.hurt(r.rival, 99999.0, 0.0, 9.0, 0); ok("REQ-244-duel-won", r.out == Realm.Out.WIN and r.why == "duel" and r.shields() == 7, "%s %d" % [r.why, r.shields()])
 	var B := {}; var w1 := Tale.settle(B, r); var w2 := Tale.settle(B, r); ok("REQ-248-first-pays-more", w1.fresh and not w2.fresh and w1.gold == int(r.tale.pay) + 120 and w2.gold < w1.gold)
 	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "")

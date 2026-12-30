@@ -6,7 +6,8 @@ var me := -1; var band := -1 ## the hero's body and his squad; -1 while he is do
 var want := Vector2.ZERO; var walking := false; var lock := -1 ## where he was sent, whom he was told to strike
 var level := 1; var xp := 0.0; var cool := [0.0, 0.0, 0.0, 0.0]; var perks: Array = []; var offer: Array = []; var back := 0.0; var fallen := 0
 var ward := 0.0; var fly := {} ## a dash: {x, d (to), t}
-var rival := -1; var lord_back := 0.0; var lord_level := 1; var lord_cool := 9.0; var felled := 0; var lord_runs := false
+var rival := -1; var lord_back := 0.0; var lord_level := 1; var lord_cool := 9.0; var felled := 0; var lord_runs := false; var turn := 0; var chase := [] ## which of his two arts comes next; bolts still to be sent after the hero
+var raged := false ## below half his strength he strikes sooner, once a life
 var wave_t := 0.0; var waves := 0; var hush := false ## held still while they talk
 
 static func conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/tale.json"))
@@ -46,7 +47,7 @@ func _rise() -> void:
 	if me < 0: return
 	x[me] = 0.0; d[me] = 3.0; px[me] = x[me]; pd[me] = d[me]; hp[me] = max_hp(0, kind[me]); want = Vector2(0.0, 4.0); walking = true; lock = -1; ward = 0.0; fly = {}
 func _lord_rise() -> void:
-	lord_level = clampi(1 + int(clock() / 50.0), 1, 10); var id := muster(1, Kind.GENERAL); rival = squads[id].m[0] if not squads[id].m.is_empty() else -1; lord_runs = false
+	lord_level = clampi(1 + int(clock() / 50.0), 1, 10); var id := muster(1, Kind.GENERAL); rival = squads[id].m[0] if not squads[id].m.is_empty() else -1; lord_runs = false; raged = false; chase = []
 func gain(v: float) -> void:
 	xp += v
 	while xp >= need():
@@ -153,6 +154,18 @@ func _tend() -> void: ## the hero's own clock: skills, wounds, the way back
 	hp[me] = minf(max_hp(0, kind[me]), hp[me] + max_hp(0, kind[me]) * DT * (float(T.rest.home) if at_me().distance_to(keep_at(0)) < float(T.rest.reach) else float(T.rest.field)))
 	if not fly.is_empty():
 		var t := minf(1.0, DT / maxf(DT, float(fly.t))); x[me] = lerpf(x[me], fly.x, t); d[me] = lerpf(d[me], fly.d, t); fly.t -= DT; if fly.t <= 0.0: fly = {}
+func _lord_art(k: float) -> Dictionary: var P: Dictionary = (T.lord.arts[tale.lord] as Dictionary).duplicate(); P.warn = float(T.lord.warn); P.dmg = float(P.dmg) * float(tale.might) * (1.0 + 0.06 * (lord_level - 1)) * k; return P
+## His second art, one of his own to each: a road of fire, a cage of frost with one way out, lightning that follows the hero.
+func _great(here: Vector2) -> void:
+	notes.append({"type": "lord_art", "side": 1, "great": true}); var to := at_me()
+	match String(tale.lord):
+		"fire":
+			var way := (to - here).normalized() if to.distance_to(here) > 0.1 else Vector2(0, -1)
+			for q in 4: var P := _lord_art(0.75); P.warn = float(P.warn) + 0.22 * q; _zone(1, P, here + way * (1.5 + 1.9 * q))
+		"frost":
+			var gap_ := int(rnd() * 5.0) % 5
+			for q in 5: if q != gap_: var a := q * TAU / 5.0; _zone(1, _lord_art(0.7), to + Vector2(cos(a), sin(a)) * 2.0)
+		"thunder": chase = [0.0, 0.8, 1.6]
 func _lead_lord() -> void: ## the enemy commander goes with his men, breaks off when badly hurt, and calls down his art where the hero stands
 	if tale.lord == "": return
 	if rival < 0 or not alive[rival]:
@@ -161,7 +174,12 @@ func _lead_lord() -> void: ## the enemy commander goes with his men, breaks off 
 	var home_ := keep_at(1); var here := Vector2(x[rival], d[rival]); var full := max_hp(1, Kind.GENERAL); lord_cool -= DT
 	if here.distance_to(home_) < float(T.rest.reach): hp[rival] = minf(full, hp[rival] + full * float(T.lord.home) * DT)
 	if lord_cool <= 0.0 and alive_me() and here.distance_to(at_me()) < 5.6:
-		lord_cool = float(T.lord.every) - 1.2 * int(tale.hard); var P: Dictionary = (T.lord.arts[tale.lord] as Dictionary).duplicate(); P.warn = float(T.lord.warn); P.dmg = float(P.dmg) * float(tale.might) * (1.0 + 0.06 * (lord_level - 1)); _zone(1, P, at_me()); notes.append({"type": "lord_art", "side": 1})
+		lord_cool = (float(T.lord.every) - 1.2 * int(tale.hard)) * (0.65 if raged else 1.0); turn += 1
+		if turn % 2 == 0 and int(tale.hard) >= 2: _great(here)
+		else: _zone(1, _lord_art(1.0), at_me()); notes.append({"type": "lord_art", "side": 1, "great": false})
+	if not raged and hp[rival] < full * 0.5: raged = true; lord_cool = minf(lord_cool, 1.5); notes.append({"type": "rage", "side": 1})
+	for i in chase.size(): chase[i] -= DT
+	if not chase.is_empty() and chase[0] <= 0.0: chase.pop_front(); if alive_me(): _zone(1, _lord_art(0.6), at_me())
 	if tick % 30 != 11: return
 	if hp[rival] < full * float(T.lord.run): lord_runs = true
 	elif hp[rival] > full * 0.85: lord_runs = false
