@@ -224,6 +224,7 @@
 | PG-REQ-270 | 電腦代打 18 局 | 爭霸 S5「天關」可以取勝：我方開局多盾兵及弓手各一隊，敵軍少一項強化及一隊盾兵 | 自主平衡（代打原先 0/18） | UNVERIFIED |
 | PG-REQ-271 | `tests/tale_tests.gd` REQ-271 | 將星傳二十回均可重戰，每回一條固定規則；紀錄、賞金及存檔與正傳分開，中途離開可接續 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
 | PG-REQ-272 | `tests/tale_tests.gd` REQ-272 | 將星傳的勝場及擊倒計入每日軍令；功勳頁設「將星」一欄，正傳、盾數及重戰各有獎賞 | 自主修正（軍令寫明任何模式均計算） | UNVERIFIED |
+| PG-REQ-273 | `tests/battle_tests.gd` REQ-273、電腦代打 | 戰役十八城佔領後各有一場「險戰」：夜間、敵軍強一成半，另加該城固定的一條規則；首勝賞金較高，地圖添赤印；不影響佔城紀錄；重播及中途接續有效 | Owner 2026-12-30「自主決策不停產品化/升級/擴展遊戲」 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

@@ -49,6 +49,9 @@ static func merge(a: SaveData, b: SaveData) -> SaveData:
 	var tales := {}
 	for s: SaveData in [a, b]: for w: String in s.body.get("tales", {}): tales[w] = int(tales.get(w, 0)) | int(s.body.tales[w])
 	if not tales.is_empty(): o.body.tales = tales
+	var hard := {}
+	for s: SaveData in [a, b]: for w: String in s.body.get("hard", {}): hard[w] = maxi(int(hard.get(w, 0)), int(s.body.hard[w]))
+	if not hard.is_empty(): o.body.hard = hard
 	var trials := {}
 	for s: SaveData in [a, b]: for w: String in s.body.get("trials", {}): trials[w] = int(trials.get(w, 0)) | int(s.body.trials[w])
 	if not trials.is_empty(): o.body.trials = trials

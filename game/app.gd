@@ -12,7 +12,7 @@ func _ready() -> void:
 	var Stress := load("res://main.gd")
 	if arg.mode in ["bench", "demo", "stress"] or arg.has("dense") or arg.has("auto") or arg.has("skip") or not Stress.again.is_empty(): var m: Node3D = Stress.new(); add_child(m); set_process(false); set_process_unhandled_input(false); return
 	if arg.phone == "1": get_window().borderless = true; get_window().size = Vector2i(1206, 2622); get_window().position = Vector2i.ZERO
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true); open_war()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json")); stages = JSON.parse_string(FileAccess.get_file_as_string("res://data/stages.json")); HardStage.add(stages); save = SaveData.load_from(Platform.load_save()); opt.merge(save.body.settings, true); open_war()
 	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); litter = Litter.new(fx.ar.mesh); add_child(litter); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
 	if arg.has("calm"): opt.flash = true # pictures for FX-03
 	_calm()
@@ -160,7 +160,8 @@ func _open(nb: Battle, counting: bool) -> void:
 	hud = Hud.new(b, cam); hud.reduce = opt.flash; hud.left_hand = opt.hand; hud.teach = not save.body.get("sallied", false); hud.pause.connect(pause_battle); hud.faster.connect(faster); hud.show_speed(speed); layer.add_child(hud); hud.streak.calm = opt.flash; hud.streak.rank.connect(cheer_on); herald.stop(); expected = 0.0; heard = 0.0; falls = 0.0; layer.move_child(herald, -1); layer.move_child(menus, -1); sfx.song(_air()); sfx.coming = load("res://assets/audio/music_boss.wav") if b.stage.has("boss") else null; at = At.COUNT if counting else At.PAUSE; count = 3.0; counted = 4
 func start_stage(id: String) -> void:
 	if arg.has("ally"): bot = Bot.new(({"E": "control", "B": "siege", "C": "plan"}[run.s.school]) if id == Expedition.ID else "siege", 0.6) # ?ally=1 is for tests
-	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], war.loadout(id) if id != Expedition.ID else run.loadout()), true)
+	replay_i = -1; partial = false; _open(Siege.make(conf, id, stages[id], HardStage.loadout(war, id) if id != Expedition.ID else run.loadout()), true)
+func start_hard(id: String) -> void: if war.held(id): start_stage(id + "x")
 func restart() -> void: start_stage(stage_id)
 func start_replay() -> void: play_log(stage_id, b.log.duplicate() if replay_i < 0 else replay, b.army)
 func play_log(id: String, l: Array, army := {}) -> void: replay_from = At.OVER if at == At.OVER else At.MENU; _open(Siege.make(conf, id, stages[id], army), false); partial = false; replay = l; replay_i = 0; speed = maxi(2, speed); hud.show_speed(speed); at = At.BATTLE; hud.say(Tx.t("replaying"), 3.0)
@@ -202,10 +203,11 @@ func _finish() -> void:
 	if b.id == Expedition.ID: keep_run(); return
 	if not partial: _keep_replay()
 	if b.stage.has("endless"): fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); gain = {"gold": war.stand(b.score()), "taken": false, "lost": false, "raid": "", "lead": "", "fell": ""}
+	elif HardStage.is_hard(b.id): gain = HardStage.settle(war, save.body, b.id, b.out == Battle.Out.WIN, b.stars()); fresh = gain.hard
 	elif b.out == Battle.Out.WIN: fresh = b.score() > save.best_kills(b.id); save.set_best_kills(b.id, b.score()); if not b.id in save.body.progress.unlocked: save.body.progress.unlocked.append(b.id)
-	if not b.stage.has("endless"): gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
+	if not b.stage.has("endless") and not HardStage.is_hard(b.id): gain = war.settle(b.id, b.out == Battle.Out.WIN, b.stars())
 	if not arg.has("tour"): _store()
-func rules_sum(id: String) -> String: return (JSON.stringify(stages[id]) + JSON.stringify(conf) + RULES).md5_text()
+func rules_sum(id: String) -> String: return (JSON.stringify(stages.get(id, {})) + JSON.stringify(conf) + RULES).md5_text()
 const RULES := "3" ## raise when battle code changes in a way that would alter an old replay
 var paces := PackedFloat32Array(); var fine := 1.0 ## drawn frames in each second of this battle, and the fewest pixels it fell back to
 func mean_pace() -> float:

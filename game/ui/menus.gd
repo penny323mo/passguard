@@ -169,7 +169,7 @@ func map() -> void:
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); back = app.go_title; again = map; var w: Campaign = app.war; var vs := get_viewport_rect().size; var f := Control.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.clip_contents = true; add_child(f); move_child(f, 1)
 	var bg := ColorRect.new(); bg.color = Color("16180f"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(bg); var far := TextureRect.new(); far.texture = load("res://assets/ui/war_map.jpg"); far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; far.size = vs; far.modulate = Color(0.26, 0.25, 0.24); far.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.add_child(far); var big := maxf(1.0, vs.x / (vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y)); var grown := minf(big, 1.75); var sz := Vector2(vs.y * WarUi.MAP_SIZE.x / WarUi.MAP_SIZE.y, vs.y) * big; var o := Vector2((vs.x - sz.x) * 0.5, 0); var roll := Roll.new(); roll.size = Vector2(vs.x, sz.y); roll.room = vs.y - sz.y; f.add_child(roll)
 	var t := TextureRect.new(); t.texture = load("res://assets/ui/war_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.position = o; t.size = sz; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; roll.add_child(t); var aim := 1.0
-	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), _enter_city.bind(roll, id)); roll.add_child(c); c.scale = Vector2.ONE * grown; c.position = o + WarUi.spot(id) * sz - Vector2(123, 110) * grown; if app.may_enter(id) and not w.held(id): aim = minf(aim, WarUi.spot(id).y)
+	for id: String in Campaign.MAP: var c := WarUi.City.new(id, w, app.may_enter(id), int(w.s.held.get(id, 0)), _enter_city.bind(roll, id)); c.crown = HardStage.done(app.save.body, id); roll.add_child(c); c.scale = Vector2.ONE * grown; c.position = o + WarUi.spot(id) * sz - Vector2(123, 110) * grown; if app.may_enter(id) and not w.held(id): aim = minf(aim, WarUi.spot(id).y)
 	roll.position.y = clampf(vs.y * (0.5 - aim * big) if is_nan(map_at) else map_at * vs.y, roll.room, 0.0); roll.moved = func(y: float) -> void: map_at = y / vs.y
 	_bar(Tx.t("back"), app.go_title); gap(0, true); var note := Tx.t("map_raid", Tx.t("at_" + w.s.raid)) if w.s.raid != "" else (Tx.t("all_clear") if w.s.held.size() == Campaign.MAP.size() else "")
 	if note != "": var p := Ui.Plate.new(Vector2(1000, 96), Color("ff7a4a", 0.8) if w.s.raid != "" else Ui.GOLD); box.add_child(p); var l := Ui.label(note, 42, Color("ffd9a0")); l.size = Vector2(1000, 96); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; p.add_child(l)
@@ -248,6 +248,7 @@ func preview(id: String) -> void:
 			else: cw.s.bring[st.mode] = c
 			app.sfx.play("pick"); app.keep_war(); preview(id)))
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 24); box.add_child(h); h.add_child(WarUi.Lead.new(cw.s.lead, true, true, 0, Vector2(290, 330), app.go_camp.bind(id))); var lp := Ui.Plate.new(Vector2(770, 330)); h.add_child(lp); _put(Ui.label(Tx.t("lead_" + cw.s.lead) + "  " + Tx.t("skill_" + cw.s.lead), 50, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(36, 26), lp); var ld := Ui.label(Tx.t("lead_%s_d" % cw.s.lead), 36, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT); ld.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; ld.custom_minimum_size.x = 700; _put(ld, Vector2(36, 104), lp); _put(Ui.label((Tx.t("stand_best", app.save.best_kills(id)) if st.has("endless") else Tx.t("spoils", cw.pay(id, 3))), 38, Color("f0cf7a"), false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(36, 262), lp)
+	if cw.held(id) and cw.s.raid != id and HardStage.RULES.has(id): _hard(id)
 	gap(4); var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 28); box.add_child(r); r.add_child(_btn(Tx.t("back"), app.go_map, "plain", Vector2(330, 168), 56)); r.add_child(_btn(Tx.t("march"), app.start_stage.bind(id), "main", Vector2(724, 168), 80))
 func paused() -> void:
 	_new(0.66); back = app.unpause; _head(Tx.t("paused")); gap(20)
@@ -432,9 +433,13 @@ func tale_page(T: Dictionary, id: String) -> void:
 	for i in 0 if w.has("team") else 4: var S: Dictionary = T.heroes[who_].skills[i]; var y := 24 + i * 130; _pic(TaleHud.SKILL_PICS[S.id], Rect2(330, y, 112, 112), g); _put(Ui.label(Tx.t("t_" + S.id) + "　" + Tx.t("t_at", int(S.at)), 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(464, y + 2), g); _put(Ui.label(Tx.t("t_%s_d" % S.id), 36, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(464, y + 62), g)
 	box.add_child(Ui.label(Tx.t("w_pay", int(w.pay) if not Tale.won(B, id) else int(float(w.pay) * 0.25)), 46, Ui.GOLD, true)); box.add_child(_btn(Tx.t("fight"), app.go_tale.bind(id), "main", Vector2(760, 180), 76)); if Tale.won(B, id): _trial(T, w, B)
 	box.add_child(_btn(Tx.t("back"), home_, "plain", Vector2(420, 140), 56))
+func _hard(id: String) -> void: ## a held city fought for once more under its harder rule
+	var done := HardStage.done(app.save.body, id); _again(Tx.t("t_hard_done" if done else "t_hard_new", HardStage.pay(app.war, app.save.body, id)), Tx.t("hard_" + HardStage.RULES[id]), Tx.t("hard"), app.start_hard.bind(id))
+func _again(head: String, what: String, word: String, fn: Callable) -> void:
+	var p := Ui.Plate.new(Vector2(1080, 170), Color("e0703a", 0.8)); p.top = Color("3a1c16", 0.95); box.add_child(p); _put(Ui.label(head, 40, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(36, 24), p)
+	_put(Ui.label(what, 40, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(36, 92), p); var b := _btn(word, fn, "plain", Vector2(270, 122), 54); b.position = Vector2(786, 24); p.add_child(b)
 func _trial(T: Dictionary, w: Dictionary, B: Dictionary) -> void: ## what is asked of whoever fights a won war again
-	var done := Tale.tried(B, w.id); var p := Ui.Plate.new(Vector2(1080, 170), Color("e0703a", 0.8)); p.top = Color("3a1c16", 0.95); box.add_child(p); var m := Ui.label(Tx.t("t_trial_done" if done else "t_trial_new", int(float(w.pay) * float(T.trial.again if done else T.trial.pay))), 40, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT)
-	_put(m, Vector2(36, 24), p); _put(Ui.label(Tx.t("t_rule_" + w.rule), 40, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(36, 92), p); var b := _btn(Tx.t("t_trial"), app.go_tale.bind(w.id, true), "plain", Vector2(270, 122), 54); b.position = Vector2(786, 24); p.add_child(b)
+	var done := Tale.tried(B, w.id); _again(Tx.t("t_trial_done" if done else "t_trial_new", int(float(w.pay) * float(T.trial.again if done else T.trial.pay))), Tx.t("t_rule_" + w.rule), Tx.t("t_trial"), app.go_tale.bind(w.id, true))
 func tale_paused(t: Tale) -> void:
 	_new(0.66); back = app.arena.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("w_" + t.war), 64, Ui.PAPER, true)); box.add_child(Ui.label(_tale_line(t.tale, 0), 46, Ui.GOLD))
 	if t.rule != "": box.add_child(Ui.label(Tx.t("t_trial") + "　" + Tx.t("t_rule_" + t.rule), 44, Color("f0a070")))
@@ -531,7 +536,7 @@ func replays() -> void:
 	_new(0.70, 16); _backdrop(0.66); back = app.go_title; _head(Tx.t("records")); box.add_child(Ui.label(Tx.t("records_sub"), 38, Ui.MUTED))
 	for r: Dictionary in app.save.body.get("replays", []):
 		var fit: bool = app.can_replay(r); var b := _btn("", app.watch.bind(r), "plain", Vector2(1080, 150)); b.disabled = not fit; box.add_child(b); var s := int(r.secs)
-		_put(Ui.label(Tx.t("won" if r.won else "lost"), 54, Ui.GOLD if r.won else Color("e08a78"), true), Vector2(40, 36), b); _put(Ui.label(Tx.t(r.id), 50, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(190, 14), b)
+		_put(Ui.label(Tx.t("won" if r.won else "lost"), 54, Ui.GOLD if r.won else Color("e08a78"), true), Vector2(40, 36), b); _put(Ui.label(Tx.t(HardStage.city(r.id)) + ("　" + Tx.t("hard") if HardStage.is_hard(r.id) else ""), 50, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(190, 14), b)
 		_put(Ui.label((Tx.t("record_line", [Tx.t("mode_" + String(r.id)[0]), s / 60, s % 60, int(r.kills)]) + (Tx.t("record_pace", roundi(float(r.fps))) if float(r.get("fps", 0.0)) > 0.0 else "")) if fit else Tx.t("record_old"), 34, Ui.MUTED, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(192, 88), b)
 		if r.won: var st := Stars.new(int(r.stars), 24.0); _put(st, Vector2(810, 36), b); st.size = Vector2(230, 70)
 	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 116), 50))
@@ -540,7 +545,8 @@ func result(b: Battle, fresh: bool, can_replay: bool, gain: Dictionary) -> void:
 	if win: l.add_child(Glory.new())
 	if win and not end: var st := Stars.new(b.stars(), 78.0); box.add_child(st); st.arrive(func() -> void: app.sfx.play("place"))
 	elif war == "": box.add_child(Shields.new(int(b.stage.gate), b.sim.gate_hp))
-	if fresh: box.add_child(Ui.label(Tx.t("new_best"), 48, Ui.GOLD, true))
+	if HardStage.is_hard(b.id): box.add_child(Ui.label(Tx.t("hard_won" if fresh else "hard") + "　" + Tx.t("hard_" + b.stage.rule), 46, Color("f0a070"), true))
+	elif fresh: box.add_child(Ui.label(Tx.t("new_best"), 48, Ui.GOLD, true))
 	var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0; var secs := int(b.clock())
 	for v: Array in [["time", "%d:%02d" % [secs / 60, secs % 60]], ["kills", str(b.sim.kills)], ["gate_left" + war, "%d / %d" % [maxi(0, b.sim.gate_hp), int(b.stage.gate)]]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
 	var through: bool = b.leaks.max() > 0; box.add_child(Ui.label(Tx.t(("leak_map" if through else "no_leak") + war), 44, Ui.PAPER, true))

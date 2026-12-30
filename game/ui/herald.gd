@@ -3,7 +3,7 @@ class_name Herald extends Control
 const LONG := 2.5
 var age := LONG; var title := ""; var line := ""
 func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; set_anchors_preset(Control.PRESET_FULL_RECT)
-func announce(id: String) -> void: title = Tx.t("boss_name_" + id); line = Tx.t("boss_" + id); age = 0.0; queue_redraw()
+func announce(at: String) -> void: var id := HardStage.city(at); title = Tx.t("boss_name_" + id); line = Tx.t("boss_" + id); age = 0.0; queue_redraw()
 func live() -> bool: return age < LONG
 func shown() -> float: return smoothstep(0.0, 0.30, age) * (1.0 - smoothstep(LONG - 0.45, LONG, age))
 func stop() -> void: age = LONG; queue_redraw()

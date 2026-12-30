@@ -2,7 +2,7 @@ class_name Merits
 ## Merits, daily orders and rank (PG-REQ-242): what there is to strive for across every mode. Reads the save, pays gold once. No nodes; the day is given from outside.
 ## group -> [id, what is counted, how many, gold]
 const LIST := {
-	"war": [["city1", "cities", 1, 60], ["city6", "cities", 6, 150], ["city12", "cities", 12, 300], ["city18", "cities", 18, 700], ["stars30", "stars", 30, 300], ["stars54", "stars", 54, 800]],
+	"war": [["city1", "cities", 1, 60], ["city6", "cities", 6, 150], ["city12", "cities", 12, 300], ["city18", "cities", 18, 700], ["stars30", "stars", 30, 300], ["stars54", "stars", 54, 800], ["hard6", "hard", 6, 400], ["hard18", "hard", 18, 1200]],
 	"arms": [["kills500", "kills", 500, 80], ["kills3000", "kills", 3000, 200], ["kills10000", "kills", 10000, 500], ["train3", "drill", 3, 80], ["train_top", "top", 1, 300], ["stand10", "stand", 10, 150], ["stand20", "stand", 20, 350]],
 	"run": [["run1", "runs", 1, 200], ["run5", "runs", 5, 500], ["tier3", "tier", 3, 300], ["orders10", "orders", 10, 200], ["orders30", "orders", 30, 500]],
 	"realm": [["realm1", "realms", 1, 100], ["war5", "wars", 5, 250], ["war15", "wars", 15, 800], ["creed3", "creeds", 3, 250], ["creed6", "creeds", 6, 600], ["reign1", "reigns", 1, 600]],
@@ -43,6 +43,7 @@ static func count(b: Dictionary, k: String) -> int:
 		"reigns": return int(b.get("reigns", 0))
 		"realms": return maxi(int(t.get("realms", 0)), W.size()) # wars won before they were counted
 		"wars": return b.get("wars", {}).size()
+		"hard": return b.get("hard", {}).size()
 		"tales": return b.get("tales", {}).size()
 		"tstars": return (b.get("tales", {}) as Dictionary).keys().reduce(func(q: int, id: String) -> int: return q + Tale.stars(b, id), 0)
 		"trials": return b.get("trials", {}).size()

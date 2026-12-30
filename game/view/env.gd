@@ -182,7 +182,7 @@ const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B0
 ## The strategy mode: each foe comes in weather of his own, the same every time, so that a field is known by its look.
 const SKIES := {"rush": "dusk", "boom": "day", "wall": "rain", "ford:rush": "mist", "ford:boom": "dusk", "ford:wall": "night", "snow:rush": "dusk", "snow:boom": "day", "snow:wall": "mist"}
 var mood := "day"; var clear := {}; var rain: MultiMeshInstance3D
-static func hour(id: String, seed_ := 0) -> String: return HOURS.get(id, "day") if id != Expedition.ID else ["day", "dusk", "rain", "night"][absi(seed_) % 4] # mist is kept for the trait that shortens every bow
+static func hour(id: String, seed_ := 0) -> String: return "night" if HardStage.is_hard(id) else HOURS.get(id, "day") if id != Expedition.ID else ["day", "dusk", "rain", "night"][absi(seed_) % 4] # mist is kept for the trait that shortens every bow
 func weather(n: String) -> void:
 	n = fit(scene, n)
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}

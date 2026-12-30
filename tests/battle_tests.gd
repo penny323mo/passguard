@@ -190,7 +190,7 @@ func _init() -> void:
 		ok("SAVE-snapshot-same-ending-" + id, copy != null and copy.state_hash() == b.state_hash())
 	var old: Dictionary = stages.duplicate(true); old.A01.waves[0].t = 1.0; ok("SAVE-snapshot-of-changed-stage", Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, old) == null and Battle.thaw(Battle.new(conf, "A01", stages.A01).freeze(), conf, stages) != null)
 	ok("SAVE-snapshot-damaged", Battle.thaw("AAAA", conf, stages) == null and Battle.thaw("", conf, stages) == null)
-	_works(); _ground(); _sally(); _supplies(); _raiders(); _rally_(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
+	_hard(); _works(); _ground(); _sally(); _supplies(); _raiders(); _rally_(); print("TOTAL %d FAILED %d" % [total, fails]); quit(mini(fails, 100))
 ## The last cities are met with the army a player has by then: every kind at level 3 of 5, against the enemy of that depth. All others must be winnable with no training at all.
 func _works() -> void: # PG-REQ-141: what is built on the road
 	var K := Sim.Kind; var gone := [{"t": 170, "foes": [["light", 5, 1, 1]]}]
@@ -315,3 +315,10 @@ func _supplies() -> void: # PG-REQ-167: something on the road worth going out fo
 	b = mk([], [], QUIET); run(b, 14.0); foe(b, K.LIGHT, b.spoil.x, b.spoil.d + 0.6); run(b, 1.2); var there: bool = not b.spoil.is_empty() and b.spoil.lost > 0.3; run(b, 3.0); ok("REQ-169-the-enemy-carries-it-off", there and b.spoil.is_empty() and b.taken == 0 and b.events.any(func(e: Dictionary) -> bool: return e.type == "seized"))
 	b = mk([], [], QUIET); b.sim.gate_hp = 3; b.spoil = {"kind": "grain", "x": 0.0, "d": 5.0}; b._take("grain"); var up := b.sim.gate_hp; b.sim.gate_hp = 5; b._take("grain"); ok("REQ-167-grain-mends-the-gate-no-further", up == 4 and b.sim.gate_hp == 5)
 	var s: Siege = Siege.make(conf, "C01", stages.C01.duplicate(true)); run(s, 13.5); var seen: bool = not s.spoil.is_empty() and s.spoil.kind == "grain"; s.power = 1.0; foe(s, K.AXE, s.spoil.x, s.spoil.d); run(s, 0.7); ok("REQ-167-attackers-win-orders", seen and s.taken == 1 and s.power > 5.0, "%.1f" % s.power)
+func _hard() -> void: # REQ-273: the harder battle of a held city
+	var st := stages.duplicate(true); HardStage.add(st); ok("REQ-273-one-to-each-city", HardStage.RULES.size() == Campaign.MAP.size() and Campaign.MAP.keys().all(func(k: String) -> bool: return st.has(k + "x") and Tx.t("hard_" + HardStage.RULES[k]) != "hard_" + HardStage.RULES[k]) and JSON.stringify(st.A01) == JSON.stringify(stages.A01))
+	ok("REQ-273-rules", int(st.A01x.gate) == 2 and st.A02x.waves[3].t < st.A02.waves[3].t and st.A03x.start.size() == 1 and st.A03x.hand.is_empty() and st.A04x.waves[2].foes[-1][0] == "giant" and st.A05x.grit > st.A05.grit and int(st.C01x.gate) > int(st.C01.gate) and int(st.C02x.time) < int(st.C02.time) and int(st.C03x.think) == 3 and int(st.C06x.start[1][2]) == 2)
+	var w := Campaign.new({}); w.s.held = {"A01": 2}; var l := HardStage.loadout(w, "A01x"); ok("REQ-273-stronger", l.foe == 115 and w.loadout("A01").foe == 100)
+	var body := {}; var g := HardStage.settle(w, body, "A01x", true, 3); ok("REQ-273-pays", g.hard and g.gold > HardStage.settle(w, body, "A01x", true, 1).gold and int(body.hard.A01) == 3 and w.s.held == {"A01": 2} and HardStage.settle(w, body, "A01x", false, 0).gold == 20)
+	var b := Siege.make(conf, "B01x", st.B01x, HardStage.loadout(w, "B01x")); for i in 600: b.step()
+	var t := Battle.thaw(b.freeze(), conf, st); ok("REQ-273-kept-in-the-save", t != null and t.state_hash() == b.state_hash())

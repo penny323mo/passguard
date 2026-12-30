@@ -6,7 +6,7 @@ static func troop_name(k: String) -> String: return Tx.t(TROOP_NAME.get(k, k))
 static func coin(ci: CanvasItem, at: Vector2, r: float) -> void: Ui.disc(ci, at, r, Color("6b4a16")); Ui.disc(ci, at, r * 0.88, Color("e3b64f")); Ui.disc(ci, at, r * 0.62, Color("b98527")); ci.draw_rect(Rect2(at - Vector2.ONE * r * 0.22, Vector2.ONE * r * 0.44), Color("6b4a16"))
 
 class City extends Ui.Btn: ## a city on the map: whose it is, what kind of battle it needs, how well it was won
-	var id: String; var war: Campaign; var best := 0
+	var id: String; var war: Campaign; var best := 0; var crown := false ## its harder battle is won as well
 	func _init(i: String, w: Campaign, open: bool, stars: int, fn: Callable) -> void:
 		super("", fn, "city", Vector2(246, 232), 38); name = i; id = i; war = w; best = stars; disabled = not open; size = custom_minimum_size
 	func _process(_d: float) -> void: if not disabled and (not war.held(id) or war.s.raid == id): queue_redraw()
@@ -17,6 +17,7 @@ class City extends Ui.Btn: ## a city on the map: whose it is, what kind of battl
 		draw_texture_rect(a, Rect2(mid.x - w * 0.5, mid.y - w * 0.444, w, w * 0.889), false, Color(0.66, 0.66, 0.70) if disabled else Color.WHITE)
 		var tw := Ui.serif.get_string_size(Tx.t("at_" + id), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 34.0; draw_rect(Rect2(mid.x - tw * 0.5, 160, tw, 48), Color(0.04, 0.05, 0.07, 0.80)); draw_rect(Rect2(mid.x - tw * 0.5, 160, tw, 3), Color("ff7a4a") if raid else (Color("6fa8ea") if mine else Color("d2553f"))); Ui.text(self, Ui.serif, Tx.t("at_" + id), Vector2(mid.x, 184), 36, Ui.PAPER if not disabled else Ui.MUTED)
 		Ui.disc(self, Vector2(34, 42), 29, Ui.GOLD if not disabled else Color(0.4, 0.4, 0.4)); Ui.disc(self, Vector2(34, 42), 25, Color("20396a") if id[0] != "C" else Color("7a2320")); Ui.text(self, Ui.serif, Tx.t("kind_" + ("c" if id[0] == "C" else "d")), Vector2(34, 42), 32, Ui.PAPER)
+		if crown: Ui.disc(self, Vector2(212, 42), 27.0, Color("2a0f0c")); Ui.diamond(self, Vector2(212, 42), 19, Color("ff7a3a"))
 		if raid: draw_rect(Rect2(mid.x - 100, 212, 200, 40), Color("7a1c10")); Ui.text(self, Ui.sans, Tx.t("raid_left", int(war.s.raid_left)), Vector2(mid.x, 232), 28, Color("ffd9a0"))
 		elif mine: for i in 3: Ui.diamond(self, Vector2(mid.x + (i - 1) * 30, 222), 10, Ui.GOLD if i < best else Color(0, 0, 0, 0.6))
 
