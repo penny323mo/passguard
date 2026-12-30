@@ -74,7 +74,8 @@ void fragment() {
 	float madder = smoothstep(0.35, 0.60, sat) * (1.0 - skin) * (1.0 - o.b) * smoothstep(0.50, 0.36, gr) * step(al.b, al.r); al *= mix(1.0, pow(min(1.0, 0.21 / max(al.r, 0.001)), 0.62), madder); float woad = trade > 0.5 || cloth.a > 0.5 ? 0.0 : bl * (1.0 - o.b); al *= mix(1.0, pow(min(1.0, 0.070 / max(al.b, 0.001)), 0.70) * mix(0.72, 0.36, swap), woad); al = mix(al, mix(vec3(dot(al, vec3(0.3, 0.59, 0.11))), al, 0.82), woad * swap); // plant-dyed wool in the sun: a brick red, never signal red
 	float lu = dot(al, vec3(0.3, 0.59, 0.11)); al = mix(vec3(lu), al, mix(0.80, al.b > al.r ? 0.49 : 0.61, max(dyed, bl))) * mix(1.12, 1.04, dyed); float occ = mix(0.66, 1.0, smoothstep(0.0, 0.55, high)) * mix(0.70, 1.0, o.r); al *= mix(vec3(0.86, 0.77, 0.70), vec3(1.0), smoothstep(0.0, 0.22, high));
 	vec3 fc = flash.x < 0.5 ? vec3(1.0, 0.50, 0.28) : (flash.x < 1.5 ? vec3(0.35, 0.65, 1.0) : vec3(1.0, 0.85, 0.5));
-	ALBEDO = mix(al, fc, flash.y * 0.34 * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
+	float plain = flash.x < 0.5 ? 0.30 : 1.0; // a common blow lights the edge of a man, it does not paint him; only magic does
+	ALBEDO = mix(al, fc, flash.y * 0.34 * plain * (1.0 - calm)); AO = occ; AO_LIGHT_AFFECT = 0.55; ROUGHNESS = mix(clamp(o.g * 0.9 + 0.22, 0.5, 1.0), clamp(o.g + 0.10, 0.38, 0.7), o.b); METALLIC = o.b * 0.9; SPECULAR = 0.35;
 	vec3 up_n = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; float sky = 0.5 + 0.5 * up_n.y; occ *= mix(0.64, 1.0, sky); ALBEDO *= mix(vec3(0.86, 0.84, 0.90), vec3(1.0), smoothstep(0.15, 0.75, sky)); AO = occ;
 	ALBEDO *= mix(vec3(1.0), mix(vec3(0.50, 0.55, 0.62), who > 5.5 ? vec3(0.47, 0.39, 0.29) : vec3(0.34, 0.35, 0.38), step(4.5, who)), o.b); ROUGHNESS = mix(ROUGHNESS, clamp(o.g * 0.95 + 0.02, 0.30, 0.62), o.b); // steel: dark and cool, bright only where the sun strikes it
 	float ru = o.b * smoothstep(0.50, 0.66, texture(wear, rest * vec2(2.1, 1.7) + who * 0.47).r); ALBEDO = mix(ALBEDO, vec3(0.085, 0.048, 0.028), ru * 0.62); ROUGHNESS = mix(ROUGHNESS, 0.88, ru); METALLIC *= 1.0 - 0.6 * ru; // rust and old grease in patches, his own on each man
@@ -92,5 +93,5 @@ void fragment() {
 	}
 	ALBEDO *= mix(vec3(0.50, 0.54, 0.62), vec3(1.0), spot.a); vec3 bounce = al * spot.rgb * (1.0 - sky) * smoothstep(1.7, 0.0, high) * (0.25 + 0.75 * spot.a) * (1.0 - o.b);
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = (al + 0.02) * lamp_l * 1.6 + blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 + f * 0.30, f * 0.35, calm) + glow * f * 0.30 + lift * (al * (0.45 + 0.55 * sky) + vec3(0.30, 0.27, 0.22) * f * (0.3 + 0.7 * sky) * spot.a);
+	EMISSION = (al + 0.02) * lamp_l * 1.6 + blood + bounce * 1.1 + rim_col * f * 0.30 * al * occ + fc * flash.y * mix(0.10 * plain * plain + f * mix(0.55, 0.30, plain), f * 0.35, calm) + glow * f * 0.30 + lift * (al * (0.45 + 0.55 * sky) + vec3(0.30, 0.27, 0.22) * f * (0.3 + 0.7 * sky) * spot.a);
 }
