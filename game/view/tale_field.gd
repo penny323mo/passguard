@@ -164,6 +164,9 @@ func _note(e: Dictionary) -> void:
 			var g := Vector3(e.x, 0.0, -e.d)
 			if e.id == "mail": s.play("enchant", 0.0, 0.8); fx.ring(g, Color(0.80, 0.88, 1.0, 0.95), 2.6, 0.5); fx.stand(g, 0.7, 1.0, 2.6, Color(0.70, 0.84, 1.0, 0.75), Fx.SHAFT)
 			else: s.play("slam", -6.0, 1.3); fx.ring(g, Color(1.0, 0.72, 0.34, 0.95), 2.8, 0.35); fx.billow(g, 5, 1.8, 0.9, Color(0.78, 0.66, 0.48, 0.6), 0.45)
+		"sap":
+			if t.rival >= 0: var q := Vector3(t.x[t.rival], 0.0, -t.d[t.rival]); var a := Vector3(e.x, 0.0, -e.d); fx.seg(a + Vector3(0, 0.4, 0), q + Vector3(0, 0.8, 0), 0.10, Color(1.0, 0.22, 0.10, 0.9), 0.35, 2.0); fx.ring(q, Color(1.0, 0.25, 0.12, 0.9), 1.8, 0.4); fx.stand(q, 0.5, 0.7, 1.9, Color(1.0, 0.25, 0.10, 0.6), Fx.SHAFT)
+		"stamp": s.play("slam", -4.0, 0.7)
 		"rage": var q := Vector3(t.x[t.rival], 0.0, -t.d[t.rival]) if t.rival >= 0 else o; s.play("horn", 0.0, 0.6); fx.ring(q, Color(1.0, 0.30, 0.12, 1.0), 4.0, 0.7); fx.stand(q, 0.9, 1.2, 3.6, Color(1.0, 0.30, 0.10, 0.8), Fx.SHAFT); hud.say(Tx.t("t_rage", Tx.t("t_lord_" + t.tale.lord)), 1.8, true)
 		"lord_fell": if not us: s.play("cheer", -1.0); hud.say(Tx.t("t_felled", Tx.t("t_lord_" + t.tale.lord)), 2.6); jolt = maxf(jolt, 0.7)
 		"ready": if e.what == "general": s.play("horn", -2.0, 0.75); hud.say(Tx.t("t_lord_back", Tx.t("t_lord_" + t.tale.lord)), 2.2, true)

@@ -250,6 +250,7 @@
   "back": 18,
   "home": 0.06,
   "run": 0.28,
+  "marks": {"fire": {"heal": 0.05}, "frost": {"slow": 1.6, "k": 0.35}, "thunder": {"every": 3, "r": 1.7, "warn": 0.8, "part": 0.5, "stun": 0.7}},
   "arts": {
    "fire": {
     "look": "foundry",

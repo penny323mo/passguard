@@ -187,3 +187,10 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 	Trek.call_(T, J, met); var j1 := Trek.raise(c, T, J, 5); ok("REQ-294-stands-in", j1.who == "cang" and j1.H.skills[0].id == "hook" and j1.tale["in"][-1][0] == "cang" and Trek.raise(c, T, Trek.begin(T, 7), 5).who == "huo")
 	steps(j1, 3.0); var j2 := Tale.wake(j1.freeze(), c, T); ok("REQ-294-is-kept", j2 != null and j2.who == "cang" and j2.state_hash() == j1.state_hash()); Trek.over(T, J, "T1", false, 9.0); ok("REQ-294-may-stay-after-a-defeat", Trek.called(J) and Trek.may_call(T, J, met))
 	Trek.over(T, J, "T1", true, 9.0); Trek.take(J, 0); ok("REQ-294-once-only", not Trek.called(J) and not Trek.may_call(T, J, met)); var J2 := Trek.begin(T, 7); J2.step = 5; ok("REQ-294-not-among-the-three", not Trek.may_call(T, J2, met))
+	for l: String in ["fire", "frost", "thunder"]: # REQ-296: what each enemy commander's own blade does
+		var g: Tale = Tale.new(c, T, "C3", 9); g.wave_t = 1e9; g.tale.lord = l; g.lord_cool = 1e9; var rv := g.rival; var mine := g.muster(0, Sim.Kind.LIGHT); var man: int = g.squads[mine].m[0]; var full := g.max_hp(1, Sim.Kind.GENERAL); g.hp[rv] = full * 0.6
+		if l == "fire": g.hurt(man, 9999.0, g.x[rv], g.d[rv], Sim.Kind.GENERAL); ok("REQ-296-the-butcher-feeds", g.hp[rv] > full * 0.64); var h1 := g.hp[rv]; g.hurt(g.squads[mine].m[1], 9999.0, 0.0, 3.0, Sim.Kind.LIGHT); ok("REQ-296-only-by-his-own-hand", g.hp[rv] == h1)
+		if l == "frost": g.hurt(man, 1.0, g.x[rv], g.d[rv], Sim.Kind.GENERAL); ok("REQ-296-his-cut-slows", g.slow_t[man] > 1.0)
+		if l == "thunder":
+			for q in 3: g.hurt(man, 0.1, g.x[rv], g.d[rv], Sim.Kind.GENERAL); g.hurt(g.squads[mine].m[1], 0.1, g.x[rv], g.d[rv], Sim.Kind.GENERAL); ok("REQ-296-third-blow-%d" % q, g.spells.size() == int(q == 2)); g.tick += 1
+

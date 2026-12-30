@@ -7,6 +7,7 @@ var want := Vector2.ZERO; var walking := false; var lock := -1 ## where he was s
 var level := 1; var xp := 0.0; var cool := [0.0, 0.0, 0.0, 0.0]; var perks: Array = []; var offer: Array = []; var back := 0.0; var fallen := 0
 var ward := 0.0; var fly := {} ## a dash: {x, d (to), t}
 var rival := -1; var lord_back := 0.0; var lord_level := 1; var lord_cool := 9.0; var felled := 0; var lord_runs := false; var turn := 0; var chase := [] ## which of his two arts comes next; bolts still to be sent after the hero
+var lord_blows := 0; var lord_at := -1 ## how often he has struck, and when last
 var raged := false ## below half his strength he strikes sooner, once a life
 var dens: Array = [] ## the outlaw camps off the roads: {x, d, ids, t (seconds until others move in)}
 var silver := 0.0; var gear := {}; var blows := 0; var aegis := 0.0; var aegis_t := 0.0; var calm := 0.0 ## what he carries: {name: rank}; the clocks of its second-rank powers
@@ -603,6 +604,7 @@ func _wound(i: int, dmg: float, fx: float, fd: float, by: int, push: float, elem
 	elif gear.has("flag") and not foe[i] and alive_me() and _by_flag(i): dmg *= 1.0 - float(T.gear.items.flag.less) * rank("flag")
 	if foe[i] and fury > 0.0: dmg *= 1.0 + float(T.chief.more)
 	var was := alive[i]; super.hurt(i, dmg, fx, fd, by, push, elemental)
+	if was and by == Kind.GENERAL and not elemental and not foe[i] and rival >= 0 and fx == x[rival] and fd == d[rival]: _lord_mark(i)
 	if i == me and st[i] == St.HIT: _state(i, St.IDLE)
 	if i == me and alive[i] and rank("mail") > 1 and aegis_t <= 0.0 and hp[i] < max_hp(0, kind[i]) * float(T.gear.items.mail.below): aegis = float(T.gear.items.mail.secs); aegis_t = float(T.gear.items.mail.again); notes.append({"type": "gear", "side": 0, "id": "mail", "x": x[i], "d": d[i]})
 	if not was or alive[i]: return
@@ -615,6 +617,16 @@ func _wound(i: int, dmg: float, fx: float, fd: float, by: int, push: float, elem
 		if i == rival:
 			felled += 1; rival = -1; lord_back = float(T.lord.back) * (0.6 if rule == "wrath" else 1.0); lord_cool = 6.0
 			if goal.type == "duel" and felled >= int(goal.n): _end(0, "duel")
+## What his own blade does besides (PG-REQ-296): the butcher grows strong on every soldier he fells, the frost knight's cut makes slow, and every third blow of the thunderer shakes the ground about him, a moment after it is seen.
+func _lord_mark(i: int) -> void:
+	var M: Dictionary = T.lord.marks[tale.lord]
+	match String(tale.lord):
+		"fire": if not alive[i]: hp[rival] = minf(max_hp(1, Kind.GENERAL), hp[rival] + max_hp(1, Kind.GENERAL) * float(M.heal)); notes.append({"type": "sap", "side": 1, "x": x[i], "d": d[i]})
+		"frost": if alive[i]: slow_t[i] = float(M.slow); slow_k[i] = float(M.k); events.append([Ev.ICE, x[i], d[i], i])
+		"thunder":
+			if lord_at == tick: return
+			lord_at = tick; lord_blows += 1
+			if lord_blows % int(M.every) == 0: var P := _lord_art(float(M.part)); P.r = float(M.r); P.warn = float(M.warn); P.stun = float(M.stun); _zone(1, P, Vector2(x[rival], d[rival])); notes.append({"type": "stamp", "side": 1})
 func _learns(p: Vector2, k: String) -> void: ## a foe has fallen near him
 	if not alive_me() or p.distance_to(at_me()) >= float(T.gear.near): return
 	if p.distance_to(at_me()) < float(T.xp.near): gain(float(T.xp.kill.get(k, 9)))
