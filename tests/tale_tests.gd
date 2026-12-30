@@ -13,7 +13,7 @@ func foe_at(r: Tale, k: int, p: Vector2) -> int: ## one squad of theirs set down
 	return id
 func run() -> void:
 	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var T := Tale.conf(); var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh
-	ok("REQ-266-twenty-chapters", T.wars.size() == 20 and (T.heroes.keys() + ["all", "road"]).all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
+	ok("REQ-292-twenty-four-chapters", T.wars.size() == 24 and (T.heroes.keys() + ["all", "road"]).all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
 	var lost := []
 	for w: Dictionary in T.wars: for k: String in ["w_" + w.id, "w_%s_d" % w.id]: if not tx.has(k): lost.append(k)
 	for w: Dictionary in T.wars: if (w["in"] as Array).is_empty() or w.out.size() != 2: lost.append(w.id)
@@ -82,7 +82,9 @@ func run() -> void:
 	ok("REQ-250-second-arts", many.H4 == 4 and many.X4 == 4 and many.Y4 == 3, str(many)); var m := Tale.new(c, T, "Y4", 8); m.hp[m.rival] *= 0.45; m._lead_lord(); ok("REQ-250-rage", m.raged and m.lord_cool <= 1.5)
 	r.hurt(r.rival, 99999.0, 0.0, 9.0, 0); ok("REQ-244-duel-won", r.out == Realm.Out.WIN and r.why == "duel" and r.shields() == 7, "%s %d" % [r.why, r.shields()])
 	var B := {}; var w1 := Tale.settle(B, r); var w2 := Tale.settle(B, r); ok("REQ-248-first-pays-more", w1.fresh and not w2.fresh and w1.gold == int(r.tale.pay) + 120 and w2.gold < w1.gold)
-	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "Z1" and Tale.next(T, "Z4") == "P1" and Tale.next(T, "P4") == "")
+	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "Z1" and Tale.next(T, "Z4") == "P1" and Tale.next(T, "P4") == "C1")
+	ok("REQ-292-a-side-road", Tale.open(T, {"tales": {"H4": 1}}, "C1") and not Tale.open(T, {"tales": {"H3": 1}}, "C1") and not Tale.open(T, {"tales": {"H4": 1}}, "C2"))
+	_riverman(c, T)
 	var p := Tale.new(c, T, "X2", 6); p.go(Vector2(-1.0, 9.0)); steps(p, 20.0); if not p.offer.is_empty(): p.take(0)
 	var z := Tale.wake(p.freeze(), c, T); ok("REQ-248-taken-up-again", z != null and z.state_hash() == p.state_hash()); steps(p, 15.0); steps(z, 15.0); ok("REQ-248-same-afterwards", z.state_hash() == p.state_hash())
 	var one := SaveData.new(); var two := SaveData.new(); one.body.tales = {"H1": 1}; two.body.tales = {"H1": 4, "H2": 1}; var both := SaveData.merge(one, two); ok("REQ-248-merge", int(both.body.tales.H1) == 5 and both.body.tales.has("H2"))
@@ -130,7 +132,7 @@ func run() -> void:
 	var f2 := Tale.new(c, T, "P3", 3); f2.tick = int(float(f2.goal.secs) * 60.0) + 1; steps(f2, 0.1); ok("REQ-268-dawn-ends-it", f2.out == Realm.Out.LOSE and f2.why == "late")
 	var fd := Tale.new(c, T, "H1", 5); fd.hush = false; fd.use(0, fd.at_me() + Vector2(0.3, 0.6)); ok("REQ-286-shown-where-it-ends", fd.notes[-1].type == "skill" and Vector2(fd.notes[-1].tx, fd.notes[-1].td).distance_to(Vector2(fd.fly.x, fd.fly.d)) < 0.01)
 	# REQ-287: masteries
-	ok("REQ-287-words", T.mastery.keys().all(func(k_: String) -> bool: return tx.has("t_p_x_" + k_) and tx.has("t_p_x_%s_d" % k_)) and T.mastery.size() == 9)
+	ok("REQ-287-words", T.mastery.keys().all(func(k_: String) -> bool: return tx.has("t_p_x_" + k_) and tx.has("t_p_x_%s_d" % k_)) and T.mastery.size() == 12)
 	var ms := Tale.new(c, T, "H1", 5); ms.hush = false; ms.level = 3; ms.xp = 0.0; ms.gain(ms.need()); ok("REQ-287-offered-at-four", ms.level == 4 and ms.offer == ["x_lunge", "x_rally", "x_bulwark"], str(ms.offer))
 	ms.take(0); ok("REQ-287-only-his", ms.H.skills[0].has("twice") and not T.heroes.huo.skills[0].has("twice")); var m1 := ms.use(0, ms.at_me() + Vector2(0, 3)); for q in 40: ms.step()
 	var m2 := ms.use(0, ms.at_me() + Vector2(0, 3)); ok("REQ-287-lunge-twice", m1 == "" and m2 == "" and ms.cool[0] > 4.0, "%s %s %.1f" % [m1, m2, ms.cool[0]])
@@ -166,3 +168,18 @@ func run() -> void:
 		var all := Rect2(Vector2.ZERO, vs); for i in 6: if not all.encloses(y.ware(i)) or y.ware(i).intersects(y.shut_at()): clash.append([s, "ware", i])
 		if not all.encloses(y.purse()) or not all.encloses(y.shut_at()) or y.purse().intersects(y.map_()): clash.append([s, "purse", y.purse(), y.shut_at()])
 	ok("REQ-249-fits-every-screen", clash.is_empty(), str(clash)); print("TALE %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))
+func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the fourth commander can do
+	var fresh := func() -> Tale: var r := Tale.new(c, T, "C1", 9); r.level = 6; r.wave_t = 1e9; r.dens.clear(); var b := r.keep_at(0) + Vector2(0, 3.0); r.x[r.me] = b.x; r.d[r.me] = b.y; r.go(b); return r
+	var h: Tale = fresh.call(); var at := h.at_me(); var id := foe_at(h, Sim.Kind.GUARD, at + Vector2(0, 3.4)); var men: Array = h.squads[id].m.duplicate(); var first: int = men.reduce(func(a: int, b: int) -> int: return a if h.d[a] < h.d[b] or h.d[a] == h.d[b] and a < b else b)
+	h.use(0, at + Vector2(h.x[first] - at.x, 4.0)); steps(h, 0.6); var near := men.filter(func(i: int) -> bool: return h.alive[i] and Vector2(h.x[i], h.d[i]).distance_to(h.at_me()) < 1.7); ok("REQ-292-hook-brings-one", near.size() == 1 and h.tugs.is_empty(), str(near.size()))
+	h = fresh.call(); h.perks = ["x_hook"]; h._learnt(); id = foe_at(h, Sim.Kind.GUARD, at + Vector2(0, 3.4)); h.use(0, at + Vector2(0, 4.0)); ok("REQ-292-mastered-brings-three", h.tugs.size() == 3, str(h.tugs.size()))
+	h = fresh.call(); id = foe_at(h, Sim.Kind.GIANT, at + Vector2(0, 4.0)); var gi: int = h.squads[id].m[0]; h.use(0, at + Vector2(h.x[gi] - at.x, 4.0)); steps(h, 0.4); ok("REQ-292-the-heavy-draw-him", h.at_me().distance_to(at) > 1.5, "%.1f" % h.at_me().distance_to(at))
+	h = fresh.call(); ok("REQ-292-nobody-in-hand", h.use(2, at + Vector2(0, 4)) == "none" and h.cool[2] == 0.0); id = foe_at(h, Sim.Kind.LIGHT, at + Vector2(0, 0.9)); var far_ := foe_at(h, Sim.Kind.GUARD, at + Vector2(0, 4.4)); var was := 0.0; for i: int in h.squads[far_].m: was += h.hp[i]
+	var no := h.use(2, at + Vector2(0, 4.4)); steps(h, 0.8); var now := 0.0; for i: int in h.squads[far_].m: if h.alive[i]: now += h.hp[i]
+	ok("REQ-292-thrown-on-the-others", no == "" and now < was - 60.0, "%s %.0f to %.0f" % [no, was, now])
+	h = fresh.call(); id = foe_at(h, Sim.Kind.GIANT, at + Vector2(0, 2.4)); gi = h.squads[id].m[0]; h.x[gi] = at.x; var g0: float = h.hp[gi]; h.use(1, at + Vector2(0, 4.4)); steps(h, 0.45); var g1: float = h.hp[gi]; steps(h, 0.9); ok("REQ-292-axe-cuts-twice", g1 < g0 and h.hp[gi] < g1 and h.axes.is_empty(), "%.0f %.0f %.0f" % [g0, g1, h.hp[gi]])
+	h = fresh.call(); h.use(3, at); h.go(at + Vector2(0, 5)); steps(h, 1.5); ok("REQ-292-walks-while-he-whirls", h.at_me().y > at.y + 1.5 and h.spins.has(0)); var k := Tale.wake(h.freeze(), c, T); ok("REQ-292-is-kept", k != null and k.spins.has(0) and k.state_hash() == h.state_hash()); steps(h, 4.0); ok("REQ-292-comes-to-an-end", h.spins.is_empty())
+	h = Tale.new(c, T, "C2", 9); h.wave_t = 1e9; steps(h, 41.0); ok("REQ-292-boats-in-the-story", h.boats.size() == 1); var b: Dictionary = h.boats[0]; h.x[h.me] = float(b.x) + 3.0; h.d[h.me] = h.stream(float(b.x) + 3.0) - 1.0; h.go(h.at_me()); var hp0: float = b.hp; h.use(0, Vector2(b.x, b.d)); var bx: float = b.x; steps(h, 1.0)
+	ok("REQ-292-hook-stops-a-boat", absf(float(b.x) - bx) < 0.05 and float(b.hp) < hp0, "%.2f %.0f" % [float(b.x) - bx, hp0 - float(b.hp)]); var had := h.silver; b.hp = 0.1; b.snag = 9.0; h.x[h.me] = float(b.x) + 0.5; h.d[h.me] = b.d; h.go(h.at_me()); for q in 30: h.step()
+	ok("REQ-292-a-boat-pays", h.hauled[0] == 1 and h.silver > had + 85.0, "%s %.0f" % [h.hauled, h.silver - had])
+	for w in ["yue", "cang"]: ok("REQ-293-own-body-" + w, Sim.NAMES.find(T.heroes[w].skin.kind) >= 0)

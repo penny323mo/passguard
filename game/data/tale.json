@@ -53,7 +53,7 @@
   "mastery": {
     "lunge": {"twice": 3.0}, "rally": {"r": 3.4, "fury": 6.0}, "bulwark": {"burst": {"r": 2.4, "dmg": 60, "push": 1.4, "stun": 0.8}},
     "volley": {"arrows": 13, "range": 6.4}, "frost": {"r": 2.3, "beats": 7}, "spring": {"leave": {"look": "tower", "r": 1.6, "beats": 4, "gap": 0.4, "dmg": 12, "slow": 3.0, "k": 0.5, "warn": 0.15}},
-    "quake": {"echo": {"wait": 0.7, "r": 3.0, "dmg": 40, "push": 1.0, "stun": 0.6}}, "awe": {"r": 3.4, "pull": 0.55}, "charge": {"range": 5.0, "hunt": 0.3}
+    "quake": {"echo": {"wait": 0.7, "r": 3.0, "dmg": 40, "push": 1.0, "stun": 0.6}}, "awe": {"r": 3.4, "pull": 0.55}, "hook": {"many": 3, "wide": 1.0, "range": 5.6}, "axes": {"stay": 1.5, "wide": 0.95}, "toss": {"r": 2.1, "dmg": 66, "stun": 1.4, "cd": 8}, "charge": {"range": 5.0, "hunt": 0.3}
   },
  "perks": {
   "hp": 0.22,
@@ -179,7 +179,7 @@
     }
    ]
   },
-  "yue": {
+  "yue": {"skin": {"kind": "giant", "scale": 0.90, "contact": 0.8}, 
    "kind": "general",
    "hp": 570,
    "dmg": 46,
@@ -240,7 +240,8 @@
      "warn": 0.5
     }
    ]
-  }
+  },
+   "cang": {"kind": "general", "skin": {"kind": "axe", "scale": 0.78, "contact": 0.42}, "hp": 450, "dmg": 32, "period": 1.3, "contact": 0.42, "total": 1.1, "reach": 1.3, "arc": 140, "speed": 2.14, "skills": [{"id": "hook", "type": "hook", "cd": 8, "at": 1, "range": 4.8, "wide": 0.5, "dmg": 34, "many": 1, "snag": 3.0, "boat": 9}, {"id": "axes", "type": "axe", "cd": 9, "at": 2, "range": 4.4, "wide": 0.75, "dmg": 26, "out": 0.5, "stay": 0.0}, {"id": "toss", "type": "toss", "cd": 11, "at": 3, "range": 5.0, "r": 1.3, "dmg": 48, "push": 0.8, "stun": 0.9}, {"id": "whirl", "type": "whirl", "cd": 40, "at": 5, "range": 0, "secs": 5.0, "gap": 0.32, "r": 1.65, "dmg": 19, "less": 0.35}]}
  },
  "lord": {
   "hp": 1.0,
@@ -730,7 +731,11 @@
   {"id": "P1", "rule": "once", "hero": "road", "by": "huo", "land": "rift", "sky": "day", "goal": {"type": "escort", "to": [14.6, 16.6], "n": 3, "hp": 520, "pace": 0.5, "traps": 3, "raid": 13}, "par": 300, "pay": 420, "hard": 2, "might": 1.0, "lord": "", "in": [["elder", "仗打完了，雪嶺的人卻還未過冬"], ["huo", "糧車由我送。誰在草裏等着？"], ["scout", "潰兵。他們也餓"], ["huo", "先趕走，再分他們一碗"]], "out": ["huo", "頭一車到了。路，總要有人先走一次"]},
   {"id": "P2", "rule": "slow", "hero": "road", "by": "su", "land": "mesa", "sky": "dusk", "goal": {"type": "bring", "n": 15, "men": ["guard", "archer", "light"]}, "par": 210, "pay": 460, "hard": 2, "might": 1.0, "lord": "frost", "in": [["elder", "山寨裏還關着人，有我女兒"], ["su", "有幾個山寨？"], ["elder", "四個。他們見到你的箭，自會往家裏跑"], ["su", "那就只管跑，後面有我"]], "out": ["elder", "回來了……一個，兩個，她在那裏"]},
   {"id": "P3", "rule": "bare", "hero": "road", "by": "yue", "land": "crag", "sky": "night", "goal": {"type": "burn", "n": 4, "secs": 240, "torch": 6, "men": ["guard", "archer", "guard", "light"]}, "par": 160, "pay": 500, "hard": 3, "might": 1.1, "lord": "thunder", "more": ["light"], "in": [["scout", "北庭餘部藏糧過冬，開春便要再來"], ["yue", "藏在哪裏？"], ["scout", "四處山寨。天亮前燒不盡，他們就搬走"], ["yue", "三十年前我封門，今晚我點燈"]], "out": ["yue", "四處火都亮了。這一次，沒有人困在裏面"]},
-  {"id": "P4", "rule": "tide", "hero": "road", "team": ["huo", "su", "yue"], "land": "crag", "sky": "mist", "goal": {"type": "escort", "to": [-14.8, 21.6], "n": 3, "hp": 900, "pace": 0.5, "traps": 4, "raid": 9}, "par": 340, "pay": 1000, "hard": 4, "might": 1.3, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["light", "lancer"], "in": [["elder", "最後三車，車上是雪嶺的孩子"], ["fire", "留下車，放你們走"], ["su", "他還是老樣子"], ["huo", "一人看前，一人看後，一人看着車"]], "out": ["elder", "關門開着，燈也亮着。都到家了"]}
+  {"id": "P4", "rule": "tide", "hero": "road", "team": ["huo", "su", "yue"], "land": "crag", "sky": "mist", "goal": {"type": "escort", "to": [-14.8, 21.6], "n": 3, "hp": 900, "pace": 0.5, "traps": 4, "raid": 9}, "par": 340, "pay": 1000, "hard": 4, "might": 1.3, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["light", "lancer"], "in": [["elder", "最後三車，車上是雪嶺的孩子"], ["fire", "留下車，放你們走"], ["su", "他還是老樣子"], ["huo", "一人看前，一人看後，一人看着車"]], "out": ["elder", "關門開着，燈也亮着。都到家了"]},
+  {"id": "C1", "after": "H4", "rule": "nest", "hero": "cang", "land": "rift", "sky": "day", "goal": {"type": "hold", "secs": 40, "n": 4}, "par": 300, "pay": 260, "hard": 2, "might": 1.0, "lord": "", "in": [["huo", "江面這條鐵鎖，是你拉的？"], ["cang", "十年前拉的。官船過，收一份；糧船過，放行"], ["huo", "如今過的是北庭的船"], ["cang", "那就一條也不放"]], "out": ["cang", "渡口拿回來了。鎖，重新掛上"]},
+  {"id": "C2", "rule": "tide", "hero": "cang", "land": "rift", "sky": "mist", "goal": {"type": "boats", "n": 5, "let": 3, "first": 40, "gap": 30, "tough": 3.2}, "par": 300, "pay": 300, "hard": 3, "might": 1.0, "lord": "", "in": [["scout", "霧裏有船，一條接一條"], ["cang", "我在這江上長大，聽水聲便知有幾條"], ["cang", "鐵鎖勾得住人，也勾得住船"]], "out": ["cang", "糧分給兩岸的人。船，沉了"]},
+  {"id": "C3", "rule": "bare", "hero": "cang", "land": "mesa", "sky": "dusk", "goal": {"type": "duel", "n": 3}, "par": 420, "pay": 340, "hard": 4, "might": 1.2, "lord": "thunder", "more": ["light"], "in": [["thunder", "水賊也敢上高原？"], ["cang", "你手下划船的，都是我舊兄弟"], ["thunder", "他們如今叫我將軍"], ["cang", "那我來問問他們，誰逼他們叫的"]], "out": ["cang", "兄弟們，船在江邊，要回家的跟我走"]},
+  {"id": "C4", "rule": "once", "hero": "cang", "land": "rift", "sky": "night", "goal": {"type": "keep"}, "par": 620, "pay": 620, "hard": 4, "might": 1.2, "lord": "fire", "keep": 0.45, "more": ["light"], "in": [["fire", "燒了你的船，看你拿甚麼鎖江"], ["cang", "船燒了，江還在"], ["huo", "我帶人從旁過江，正門留給你"], ["cang", "好。鎖住的東西，我從來沒有放過"]], "out": ["huo", "以後這江，還收不收過路錢？"]}
  ],
  "trial": {"might": 1.2, "slow": 1.6, "chief": 40, "pay": 0.6, "again": 0.15},
   "chief": {"first": 75, "back": 120, "men": ["giant", "guard"], "hp": 1.5, "xp": 100, "silver": 120, "secs": 60, "more": 0.25, "gift": ["catapult", "giant"]},

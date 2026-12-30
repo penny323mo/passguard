@@ -121,6 +121,35 @@ func _shocks() -> void:
 		z.t -= DT; if z.t > 0.0: continue
 		owed.erase(z); _shock(z, Vector2(z.x, z.d), float(z.g))
 func _shock(P: Dictionary, at: Vector2, g: float) -> void: _round(at, float(P.r), float(P.dmg) * g, float(P.push), float(P.stun)); notes.append({"type": "shock", "side": 0, "x": at.x, "d": at.y, "r": float(P.r)}); events.append([Ev.SLAM, at.x, at.y, 0])
+## The fourth commander (PG-REQ-292) moves other people about. A tug takes a man through the air or along the ground: {i, gen, x0, d0, x, d, t, dur, wait, up, end}; `end` is the shock where he lands.
+var tugs: Array = []
+var axes: Array = [] ## axes on their way out and back: {o (whose), x, d, tx, td, t, out, dmg, wide, stay, hit}
+var spins := {} ## commander -> how long he still whirls
+func _pull(i: int) -> int: return 4 if owner_of(i) >= 0 else 1 ## a commander is worth four at the side of a boat
+func _tug(j: int, to: Vector2, dur: float, up: float, end := {}, wait := 0.0) -> void:
+	to = dry(Vector2(clampf(to.x, 0.3 - HALF, HALF - 0.3), clampf(to.y, 1.9, LONG - 2.2)), 1); tugs = tugs.filter(func(z: Dictionary) -> bool: return z.i != j)
+	tugs.append({"i": j, "gen": gen[j], "x0": x[j], "d0": d[j], "x": to.x, "d": to.y, "t": -wait, "dur": dur, "up": up, "end": end}); _stun(j, (dur + wait + 0.35) * 2.0)
+func _tugs() -> void:
+	for z: Dictionary in tugs.duplicate():
+		var j: int = z.i
+		if not alive[j] or gen[j] != z.gen: tugs.erase(z); continue
+		z.t += DT; if z.t < 0.0: continue
+		var u := minf(1.0, float(z.t) / float(z.dur)); x[j] = lerpf(z.x0, z.x, u); d[j] = lerpf(z.d0, z.d, u); if u < 1.0: continue
+		tugs.erase(z); if (z.end as Dictionary).is_empty(): continue
+		var P: Dictionary = z.end; hurt(j, float(P.dmg) * float(P.g), z.x, z.d - 0.1, Kind.GENERAL, 0.0); _shock(P, Vector2(z.x, z.d), float(P.g))
+func _axes() -> void:
+	for z: Dictionary in axes.duplicate():
+		z.t += DT; var b := body(z.o); var from := Vector2(z.x, z.d); var far_ := Vector2(z.tx, z.td); var home_ := Vector2(x[b], d[b]) if b >= 0 else from; var p := far_; var leg := 0; var out: float = z.out; var stay: float = z.stay
+		if z.t < out: p = from.lerp(far_, sin(z.t / out * PI * 0.5))
+		elif z.t < out + stay: leg = 1 + int((z.t - out) / 0.3)
+		else: leg = 99; var u := minf(1.0, (z.t - out - stay) / out); p = far_.lerp(home_, u * u); if u >= 1.0: axes.erase(z)
+		z.at = [p.x, p.y]
+		for j: int in _them(): var key := j * 100 + leg; if not z.hit.has(key) and Vector2(x[j], d[j]).distance_to(p) < float(z.wide): z.hit[key] = 1; hurt(j, float(z.dmg), p.x, p.y, Kind.GENERAL, 0.15)
+func _whirl() -> void: ## his own clock, once for every commander
+	if not spins.has(cur): return
+	var S: Dictionary = H.skills[3]; var was: float = spins[cur]; spins[cur] = was - DT
+	if not alive_me() or spins[cur] <= 0.0: spins.erase(cur); return
+	if int(was / float(S.gap)) != int(float(spins[cur]) / float(S.gap)): _round(at_me(), float(S.r), float(S.dmg) * art_k(), 0.22, 0.12); events.append([Ev.SWEEP, x[me], d[me], yaw[me]])
 func _each(f: Callable) -> void: ## the same for every commander
 	if team.is_empty(): f.call(); return
 	var was := cur; for j in team.size(): _load(j); f.call()
@@ -145,7 +174,9 @@ func switch(j: int) -> bool: ## the finger passes to another commander
 func _pass_on() -> void: ## when he falls, whoever is nearest takes over
 	if team.is_empty() or alive_me(): return
 	for j in team.size(): if body(j) >= 0 and alive[body(j)]: switch(_nearest_of(keep_at(1)) if body(_nearest_of(keep_at(1))) >= 0 else j); return
-func _own_step() -> void: _tend(); _think()
+func _spoils() -> void: ## a boat taken pays in silver here
+	for e: Dictionary in notes: if e.type == "boat_us" and not e.has("paid"): e.paid = true; silver += 90.0; _each(func() -> void: gain(40.0))
+func _own_step() -> void: _tend(); _whirl(); _think()
 func _think() -> void: ## one whom nobody leads: he goes with a company, fights what is near, uses his skills, and turns back when badly hurt
 	if cur == lead or not alive_me() or not fly.is_empty() or (tick + cur * 7) % 20 != 0: return
 	var here := at_me(); var part := hp[me] / max_hp(0, kind[me]); var home_ := keep_at(0)
@@ -164,6 +195,9 @@ func _think() -> void: ## one whom nobody leads: he goes with a company, fights 
 				"ward": if part > 0.6 or near < 3: continue
 				"leap": if part > 0.6 or best > 1.6: continue
 				"call": pass
+				"hook": if best < 1.5 or best > float(S.range): continue
+				"toss": if best > 1.6: continue
+				"whirl": if near < 4: continue
 				_: if near < 3 and (reach < 2.5 or best > float(S.range)): continue
 			use(i, aim_for(i)); return
 	var leash := home_ # where he would be if there were nothing to fight
@@ -311,7 +345,12 @@ func strike(j: int) -> void: if j >= 0 and alive[j] and foe[j]: lock = j; walkin
 func why_not(i: int) -> String:
 	if not alive_me(): return "down"
 	if level < int(H.skills[i].at): return "level"
-	return "cool" if cool[i] > 0.0 else ""
+	if cool[i] > 0.0: return "cool"
+	return "none" if H.skills[i].type == "toss" and _in_hand() < 0 else ""
+func _in_hand() -> int: ## whom he could pick up: the nearest within his arms, their commander too
+	var best := 1.75; var o := -1
+	for j: int in _them(): var l := Vector2(x[j], d[j]).distance_to(at_me()); if l < best and kind[j] != Kind.CATAPULT and not veil[j]: best = l; o = j
+	return o
 func aim_for(i: int) -> Vector2: ## where a skill goes when it is only tapped: at the thickest of them within its range
 	var S: Dictionary = H.skills[i]; var at := at_me(); var best := Vector2.INF; var bv := 0.0; var far_ := float(S.range)
 	if S.type == "leap": return at + Vector2(0, -far_)
@@ -351,6 +390,22 @@ func use(i: int, to: Vector2) -> String:
 			var l := _them().filter(func(j: int) -> bool: var p := Vector2(x[j], d[j]) - at; return p.length() < float(S.range) + 0.3 and absf(dir.angle_to(p)) < 0.65)
 			l.sort_custom(func(a: int, b: int) -> bool: return Vector2(x[a], d[a]).distance_squared_to(at) < Vector2(x[b], d[b]).distance_squared_to(at))
 			for q in int(S.arrows): if not l.is_empty(): _shoot(at.x + dir.x * 0.2, at.y + dir.y * 0.2, 0.6, l[q % l.size()], float(S.dmg) * g, 1)
+		"hook": # the first in line come to him; who is too heavy to be moved draws him over instead
+			end = at + dir * float(S.range); var l := []
+			for j in _them(): var p := Vector2(x[j], d[j]) - at; var u := p.dot(dir); if u > 0.3 and u < float(S.range) + 0.3 and absf(p.cross(dir)) < float(S.wide) and not veil[j]: l.append([u, j])
+			l.sort(); l = l.slice(0, int(S.many)); notes[-1].tx = end.x; notes[-1].td = end.y; notes[-1].got = l.map(func(q: Array) -> int: return q[1])
+			for q in l.size():
+				var j: int = l[q][1]; hurt(j, float(S.dmg) * g, at.x, at.y, Kind.GENERAL, 0.0); if not alive[j]: continue
+				if kind[j] in [Kind.GIANT, Kind.GENERAL, Kind.CATAPULT]:
+					_stun(j, 1.2)
+					if q == 0: var to_ := dry(at + dir * (float(l[q][0]) - 1.0), 0); fly = {"x": to_.x, "d": to_.y, "t": 0.26}; want = to_; walking = false; lock = j
+				else: _tug(j, at + dir * 0.85 + dir.orthogonal() * (q - (l.size() - 1) * 0.5) * 0.5, 0.26, 0.0, {}, 0.10); if q == 0: lock = j; walking = false
+			for b: Dictionary in boats: if Geometry2D.get_closest_point_to_segment(Vector2(b.x, b.d), at, end).distance_to(Vector2(b.x, b.d)) < 1.1: b.snag = float(S.snag); b.hp -= float(S.boat); notes.append({"type": "snag", "side": 0, "x": b.x, "d": b.d, "id": b.id})
+		"axe": end = at + dir * float(S.range); notes[-1].tx = end.x; notes[-1].td = end.y; axes.append({"o": cur, "x": at.x, "d": at.y, "tx": end.x, "td": end.y, "t": 0.0, "out": float(S.out), "dmg": float(S.dmg) * g, "wide": float(S.wide), "stay": float(S.stay), "hit": {}, "at": [at.x, at.y]})
+		"toss":
+			var j := _in_hand(); var P := {"r": S.r, "dmg": S.dmg, "push": S.push, "stun": S.stun, "g": g}; if kind[j] == Kind.GENERAL: end = at + v * 0.45
+			notes[-1].tx = end.x; notes[-1].td = end.y; notes[-1].got = [j]; x[j] = at.x + dir.x * 0.4; d[j] = at.y + dir.y * 0.4; _tug(j, end, 0.55, 1.7, P); if lock == j: lock = -1; want = at
+		"whirl": spins[cur] = float(S.secs); walking = false; want = at
 		"zone":
 			var P := S.duplicate(); P.dmg = float(S.dmg) * g; _zone(0, P, end)
 			if S.has("pull"): for j: int in _them(): var p := Vector2(x[j], d[j]); if p.distance_to(at) < float(S.r) and not kind[j] in [Kind.GENERAL, Kind.CATAPULT]: p = dry(p.lerp(at, float(S.pull)), 1); x[j] = p.x; d[j] = p.y
@@ -370,7 +425,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _men(); _shocks(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -494,6 +549,11 @@ func _acts(i: int) -> void:
 	if not fly.is_empty(): return
 	if lock >= 0 and (not alive[lock] or veil[lock]): lock = -1; want = at_me()
 	var here := at_me(); var reach := float(H.reach); var k := float(H.speed) / float(K[kind[i]].speed) * (1.0 + perk("foot")); var t := lock
+	if spins.has(cur): # he goes where he is sent, or after the nearest of them, and strikes nobody in particular
+		if not walking: t = lock if lock >= 0 else _nearest(i, 3.2, 1, 9.0)
+		var to := want if walking else Vector2(x[t], d[t]) if t >= 0 else here; if to.distance_to(here) > 0.25: _go(i, to, k * 0.9)
+		elif walking: walking = false
+		return
 	if walking:
 		if _go(i, want, k): return
 		walking = false
@@ -537,7 +597,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	_wound(i, dmg, fx, fd, by, push, elemental); _load(out_)
 func _wound(i: int, dmg: float, fx: float, fd: float, by: int, push: float, elemental: bool) -> void:
 	if i == me:
-		dmg *= (1.0 - minf(0.4, perk("tough"))) * (1.0 - float(H.skills[2].get("cut", 0.0)) if ward > 0.0 else 1.0) * (1.0 - float(T.gear.items.mail.cut) if aegis > 0.0 else 1.0); push = 0.0; calm = 0.0
+		dmg *= (1.0 - minf(0.4, perk("tough"))) * (1.0 - float(H.skills[2].get("cut", 0.0)) if ward > 0.0 else 1.0) * (1.0 - float(T.gear.items.mail.cut) if aegis > 0.0 else 1.0) * (1.0 - float(H.skills[3].get("less", 0.0)) if spins.has(cur) else 1.0); push = 0.0; calm = 0.0
 	elif gear.has("flag") and not foe[i] and alive_me() and _by_flag(i): dmg *= 1.0 - float(T.gear.items.flag.less) * rank("flag")
 	if foe[i] and fury > 0.0: dmg *= 1.0 + float(T.chief.more)
 	var was := alive[i]; super.hurt(i, dmg, fx, fd, by, push, elemental)
@@ -561,7 +621,7 @@ func _learns(p: Vector2, k: String) -> void: ## a foe has fallen near him
 func _ends() -> void:
 	super(); if goal.type == "burn" and clock() >= float(goal.secs): _end(1, "late")
 	if tale.has("dawn") and out == Out.RUN and clock() >= float(tale.dawn): _end(1, "dawn") # on the road of beacons every fire must be lit before day
-func advice() -> String: return "dawn" if why == "dawn" else "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else "fallen" if fallen > 2 else "tale"
+func advice() -> String: return "boats" if why == "boats" else "dawn" if why == "dawn" else "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else "fallen" if fallen > 2 else "tale"
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= maxi(1, team.size()))
@@ -572,7 +632,7 @@ static func won(b: Dictionary, id: String) -> bool: return b.get("tales", {}).ha
 static func tried(b: Dictionary, id: String) -> bool: return b.get("trials", {}).has(id)
 static func stars(b: Dictionary, id: String) -> int: var v := int(b.get("tales", {}).get(id, 0)); return (v & 1) + (v >> 1 & 1) + (v >> 2 & 1)
 static func open(t: Dictionary, b: Dictionary, id: String) -> bool:
-	for i in t.wars.size(): if t.wars[i].id == id: return i == 0 or won(b, t.wars[i - 1].id)
+	for i in t.wars.size(): if t.wars[i].id == id: return i == 0 or won(b, String(t.wars[i].get("after", t.wars[i - 1].id))) # a side road opens after a war of its own
 	return false
 static func next(t: Dictionary, id: String) -> String:
 	for i in t.wars.size() - 1: if t.wars[i].id == id: return t.wars[i + 1].id

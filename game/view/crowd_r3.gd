@@ -63,7 +63,8 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	for i in s.n:
 		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT or s.veil[i] and s.foe[i]: continue # the enemy in the high grass is not seen
 		var k := s.kind[i]
-		if k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
+		if an.skin.has(i): k = int(an.skin[i].kind)
+		elif k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
 		elif k == Sim.Kind.PEASANT: k = 12
 		var tc: Color = tint[k]; var way := int(s.squads[s.squad[i]].get("way", 0)) if s.squad[i] >= 0 and not s.foe[i] else 0
 		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.14, 1.05, 0.84) # the war drum
@@ -74,7 +75,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if away: fcnt[k] += 1
 		else: cnt[k] += 1
 		var h := float((i * 73 + s.gen[i] * 37) % 97) / 97.0
-		var sc: float = s.K[s.kind[i]].scale * (0.925 + 0.15 * h) * (1.32 if i == s.lord else (1.28 if i == star else 1.0)); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var low := 1.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
+		var sc: float = an.size(s, i) * (0.925 + 0.15 * h) * (1.32 if i == s.lord else (1.28 if i == star else 1.0)); var y := lerp_angle(s.pyaw[i], s.yaw[i], alpha); var py := 0.0; var low := 1.0; var pitch := 0.0; var kd := s.kind[i]; var st := s.st[i]
 		# looks only, the rules never see it: nobody stands exactly on the drill grid or faces exactly the same way
 		var h2 := fmod(h * 11.3, 1.0) - 0.5; var h3 := fmod(h * 23.9, 1.0) - 0.5; var loose := 0.0 if kd == Sim.Kind.LANCER or kd == Sim.Kind.HERO else (0.035 if kd == Sim.Kind.GUARD else (0.17 if s.foe[i] else 0.08))
 		if an.toil.has(i) and st == Sim.St.IDLE: y = an.toil[i]
@@ -86,6 +87,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if st != Sim.St.DEAD and s.burn_n[i] <= 0 and s.flash[i] > 0.0: pitch -= s.flash[i] * s.flash[i] * (0.30 if kd < Sim.Kind.GIANT else 0.10); y += h2 * s.flash[i] * 0.5 # a blow rocks him back
 		var c := cos(y) * sc; var n := sin(y) * sc; var cp := cos(pitch); var sp := sin(pitch)
 		if an.cheer and an.glad(s, i) and kd < Sim.Kind.GIANT: py = 0.16 * absf(sin(time * (4.2 + h) + h * 9.0))
+		if an.pose.has(i): py = an.pose[i].up; y = an.pose[i].yaw; pitch = an.pose[i].get("pitch", 0.0); cp = cos(pitch); sp = sin(pitch); c = cos(y) * sc; n = sin(y) * sc
 		if s.st[i] == Sim.St.LIFT: py = 0.38 * minf(1.0, s.st_t[i] * 9.0)
 		elif s.st[i] == Sim.St.DEAD and s.st_t[i] > Sim.CORPSE: var u := clampf((s.st_t[i] - Sim.CORPSE) / 0.6, 0.0, 1.0); low = lerpf(1.0, 0.06, smoothstep(0.0, 0.75, u)); py = -0.07 * u * u # the body settles flat before it goes under: no cloth is left standing out of the ground
 		var ox := 0.0; var oz := 0.0

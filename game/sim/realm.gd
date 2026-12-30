@@ -407,7 +407,7 @@ func _boats() -> void:
 		var p := Vector2(b.x, b.d); var c := []; b.held = 0
 		for i in n:
 			if not alive[i] or foe[i] or kind[i] == Kind.PEASANT: continue
-			var v := p.distance_to(Vector2(x[i], d[i])); if v < float(B.reach): b.held += 1
+			var v := p.distance_to(Vector2(x[i], d[i])); if v < float(B.reach): b.held += _pull(i)
 			if v < float(B.shot) and not veil[i]: c.append([v, i])
 		b.cd -= DT
 		if b.cd <= 0.0 and not c.is_empty(): c.sort(); b.cd = float(B.period); b.aim = atan2(x[c[0][1]] - b.x, b.d - d[c[0][1]]); for q in int(B.arrows): _shoot(b.x, b.d, 1.0, c[q % c.size()][1], float(B.dmg), 0)
@@ -416,10 +416,11 @@ func _boats() -> void:
 			boats.erase(b); hauled[0] += 1; for i in 3: side[0].stock[i] += float(B.load[i])
 			notes.append({"type": "boat_us", "side": 0, "x": b.x, "d": b.d, "id": b.id}); events.append([Ev.SPOIL, b.x, b.d, 1]); if hauled[0] >= int(goal.n): _end(0, "boats")
 			continue
-		var lean := lie.slope + lie.bend * 0.5 * cos(b.x * 0.5); b.x += float(B.pace) * (float(B.drag) if b.held > 0 else 1.0) * DT / sqrt(1.0 + lean * lean); b.d = stream(b.x)
+		var lean := lie.slope + lie.bend * 0.5 * cos(b.x * 0.5); b.snag = maxf(0.0, float(b.get("snag", 0.0)) - DT); b.x += float(B.pace) * (0.0 if b.snag > 0.0 else float(B.drag) if b.held > 0 else 1.0) * DT / sqrt(1.0 + lean * lean); b.d = stream(b.x)
 		if b.x > HALF - 0.8:
 			boats.erase(b); hauled[1] += 1; for i in 3: side[1].stock[i] += float(B.load[i])
 			notes.append({"type": "boat_foe", "side": 1, "x": b.x, "d": b.d, "id": b.id}); if hauled[1] >= int(goal["let"]): _end(1, "boats")
+func _pull(_i: int) -> int: return 1 ## how many hands a man is worth beside a boat
 func _caravan() -> void:
 	if not river.is_empty() or lie: return # no road for a wagon across a river or over cliffs
 	var C: Dictionary = R.caravan

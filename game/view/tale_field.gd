@@ -54,7 +54,7 @@ func _road(v: float) -> void:
 		if randf() < v * 14.0 * big: app.fx.stand(o + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.4, 0.6)), randf_range(0.5, 0.9), 0.8, randf_range(0.9, 1.9) * (0.4 + 0.6 * big), Color.WHITE, Fx.FLAME, 0.0)
 		if randf() < v * 5.0 * big: app.fx.add(o + Vector3(randf_range(-0.4, 0.4), 1.0, 0.0), Vector3(0.22, randf_range(0.8, 1.3), 0.0), randf_range(1.8, 2.8), 0.6, 2.2, Color(0.12, 0.11, 0.10, 0.45), Fx.SMOKE)
 		if randf() < v * 4.0: app.fx.lamp(o + Vector3(0, 0.9, 0), Color(1.0, 0.48, 0.12), 4.2 * big + 0.8, 2.6 * big, 0.5, 0.35)
-func _exit_tree() -> void: super(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
+func _exit_tree() -> void: super(); app.crowd.an.skin.clear(); app.crowd.an.pose.clear(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
 func _ring(c: Color, s: float) -> MeshInstance3D: var m: MeshInstance3D = app.machines.mark(4, c); m.reparent(self); m.scale = Vector3(s, 1, s); m.visible = false; return m
 func _opening() -> void:
 	if t.rule != "": hud.say(Tx.t("t_rule_" + t.rule), 4.5); app.sfx.play("horn", -3.0, 0.8); return
@@ -66,7 +66,7 @@ func skip_talk() -> void: talk = [talk[-1]] if not talk.is_empty() else []; if n
 func _toil() -> void: pass
 func faster() -> void: speed = speed % 3 + 1; app.sfx.play("tap")
 func _process(dt: float) -> void:
-	app.crowd.star = t.me; super(dt); _look(dt)
+	app.crowd.star = t.me; _dress(); super(dt); _look(dt)
 	if at != At.PLAY: return
 	if leading and not t.hush: again -= dt; if again <= 0.0: again = 0.08; _walk(finger, false)
 	marked = maxf(0.0, marked - dt); _climb(); _wealth()
@@ -81,7 +81,7 @@ func _learn() -> void: ## the first chapter teaches by doing: walk, strike, cast
 	var done: bool = [t.at_me().distance_to(t.keep_at(0)) > 5.0, t.level > 1, t.fallen > 0 or t.clock() > 45.0][lesson]
 	if done: lesson += 1; if lesson < 4: hud.say(Tx.t("t_learn_%d" % lesson), 4.5)
 func _marks(v: float) -> void:
-	super(v); _road(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
+	super(v); _road(v); _arms(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
 	if up: var u := acc / Sim.DT if at != At.PAUSE else 1.0; o.x = lerpf(t.px[t.me], t.x[t.me], u); o.z = -lerpf(t.pd[t.me], t.d[t.me], u)
 	foot.visible = up; foot.position = o; foot.material_override.set_shader_parameter("k", 1.0); foot.material_override.set_shader_parameter("col", Color(0.45, 0.80, 1.0, 1.0) if t.ward > 0.0 else Color(1.0, 0.42, 0.14, 1.0) if t.fury > 0.0 else Color(1.0, 0.80, 0.36, 0.95)); foot.scale = Vector3.ONE * (0.95 if t.ward > 0.0 else 0.62)
 	if up and t.ward > 0.0 and v > 0.0 and randf() < v * 22.0: var a := randf() * TAU; app.fx.add(o + Vector3(cos(a) * 0.5, 0.1, sin(a) * 0.5), Vector3(0, 1.1, 0), 0.7, 0.16, 0.03, Color(0.55, 0.85, 1.0), Fx.MOTE, 1.0)
@@ -138,7 +138,10 @@ var rich := false
 func _wealth() -> void: ## once in a war: he has the price of something and is far from the armoury
 	if rich or t.hush or hud.line_t > 0.0 or t.clock() < 20.0 or t.near_shop(): return
 	if t.gear.size() < 3 and TaleHud.GEAR.any(func(g: String) -> bool: return t.why_not_buy(g) == "far"): rich = true; hud.say(Tx.t("t_rich"), 3.0)
-func _cast(i: int, to: Vector2) -> void: if t.use(i, to) == "": Platform.vibrate(20); hud.say(Tx.t("t_" + t.H.skills[i].id), 1.0)
+func _cast(i: int, to: Vector2) -> void:
+	var no := t.use(i, to)
+	if no == "": Platform.vibrate(20); hud.say(Tx.t("t_" + t.H.skills[i].id), 1.0)
+	elif no == "none": app.sfx.play("deny"); hud.say(Tx.t("t_no_none"), 1.4, true)
 func _note(e: Dictionary) -> void:
 	var us: bool = e.side == 0; var s: Sfx = app.sfx; var fx: Fx = app.fx; var o := Vector3(t.at_me().x, 0.0, -t.at_me().y)
 	match e.type:
@@ -152,6 +155,8 @@ func _note(e: Dictionary) -> void:
 		"down": s.play("breach", -3.0, 1.1); hud.say(Tx.t("t_down"), 2.4, true); jolt = 0.8; Platform.vibrate(60); _drop()
 		"risen": s.play("horn", -3.0, 1.15); hud.say(Tx.t("t_risen"), 1.8)
 		"lord_art": s.play("dread", -4.0); hud.say(Tx.t("t_great_" + t.tale.lord) if e.great else Tx.t("t_dodge"), 1.6, true); if e.great: jolt = maxf(jolt, 0.5)
+		"snag": s.play("slam", -3.0, 1.4); fx.chips(Vector3(e.x, 0.6, -e.d), 10, 1.1); fx.ring(Vector3(e.x, 0.1, -e.d), Color(0.75, 0.88, 1.0, 0.9), 2.6, 0.4); jolt = maxf(jolt, 0.5); hud.say(Tx.t("t_snag"), 1.2)
+		"boat_us": s.play("cheer", -2.0); s.play("splash", -2.0, 0.7); jolt = maxf(jolt, 0.6); hud.say(Tx.t("t_boat_us", 90), 2.4)
 		"camp": s.play("cheer", -2.0); s.play("merge"); fx.ring(o, Color(0.62, 1.0, 0.50, 0.9), 3.6, 0.6); fx.stand(o, 0.8, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); if t.goal.type not in ["bring", "burn"]: hud.say(Tx.t("t_camp"), 2.6)
 		"chief": s.play("horn", -1.0, 0.65); hud.say(Tx.t("t_chief_in"), 3.0, true)
 		"chief_fell": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer"); s.play("horn", -2.0, 1.1); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.55, 0.20, 1.0), 5.0, 0.8); fx.stand(g, 1.0, 1.6, 4.0, Color(1.0, 0.55, 0.20, 0.8), Fx.SHAFT); Platform.vibrate(40); hud.say(Tx.t("t_chief_out"), 3.2)
@@ -177,6 +182,49 @@ func _note(e: Dictionary) -> void:
 		"saved": var g := Vector3(e.x, 0.0, -e.d); s.play("merge", -4.0, 1.2); fx.ring(g, Color(0.62, 1.0, 0.50, 0.9), 1.8, 0.4)
 		"burnt": var g := Vector3(e.x, 0.0, -e.d); s.play("breach", -1.0, 0.8); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.50, 0.14, 1.0), 5.0, 0.7); fx.billow(g, 14, 2.8, 1.7, Color(0.16, 0.14, 0.13, 0.7), 1.0); fx.lay(g, 60.0, 3.0, 3.2, Color(1, 1, 1, 0.8), Fx.SCORCH); Platform.vibrate(40); hud.say(Tx.t("t_burnt"), 2.4)
 		_: super(e)
+## Each commander has a body of his own (PG-REQ-293): the old general is the giant with the hammer, the riverman carries axes. And whoever is thrown, dragged or whirling is posed here.
+var chains: Array = [] ## chains thrown out: {t, a (whose), i, gen (whom it caught), x, z}
+var iron := {} ## the links and the axe, by name: a pool of nodes
+var spun := 0.0
+func _dress() -> void:
+	var an: AnimState = app.crowd.an; an.skin.clear(); an.pose.clear()
+	for j in maxi(1, t.team.size()):
+		var b := t.body(j); if b < 0: continue
+		var S: Dictionary = t.T.heroes[String(t.his(j, "who"))]
+		if S.has("skin"): an.skin[b] = {"kind": Sim.NAMES.find(S.skin.kind), "scale": float(S.skin.scale), "contact": float(S.skin.contact), "own": float(S.contact)}
+		if t.spins.has(j): an.pose[b] = {"clip": "attack", "at": 0.40, "yaw": -spun * 15.0, "up": 0.0}
+	for z: Dictionary in t.tugs:
+		var u := clampf(float(z.t) / float(z.dur), 0.0, 1.0); var over_him := float(z.up) > 0.0; an.pose[z.i] = {"clip": "hit", "at": 0.12, "yaw": t.yaw[z.i] + (u * 9.0 if over_him else 0.0), "up": float(z.up) * 4.0 * u * (1.0 - u) + (0.5 * (1.0 - u) if over_him else 0.0), "pitch": -1.2 * sin(u * PI) if over_him else -0.35}
+func _piece(k: String, i: int) -> Node3D: ## the i-th link or axe in sight
+	if not iron.has(k): iron[k] = []
+	while iron[k].size() <= i:
+		var n := Node3D.new(); add_child(n); var g: Node = load("res://assets/env/%s.glb" % k).instantiate()
+		for q: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false): var c := MeshInstance3D.new(); c.mesh = q.mesh; c.material_override = _lit(String(q.name).get_slice("_", 1)); n.add_child(c)
+		g.free(); iron[k].append(n)
+	return iron[k][i]
+func _arms(v: float) -> void: ## the chain and the axes in the air
+	spun += v; var links := 0; var flown := 0
+	for z: Dictionary in chains:
+		z.t += v; var b := t.body(z.a); if b < 0: continue
+		var a := Land.on(Vector3(t.x[b], 0.0, -t.d[b])) + Vector3(0, 0.62, 0); var u := clampf(z.t / 0.10, 0.0, 1.0); var tip := Vector3(z.x, 0.0, z.z)
+		if z.i >= 0 and t.gen[z.i] == z.gen: tip = Vector3(t.x[z.i], 0.0, -t.d[z.i])
+		elif z.t > 0.10: u = 1.0 - clampf((z.t - 0.10) / 0.24, 0.0, 1.0)
+		var e := a.lerp(Land.on(tip) + Vector3(0, 0.55, 0), u); var l := a.distance_to(e); var m := mini(60, int(l / 0.105)); if m < 1: continue
+		var way := (e - a) / l; var B := Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT)
+		for i in m: var n := _piece("link", links); links += 1; n.visible = true; n.position = a + way * (i + 0.5) * 0.105 - Vector3(0, 0.10 * sin((i + 0.5) / m * PI) * minf(1.0, z.t * 4.0), 0); n.basis = B * Basis(Vector3.FORWARD, PI * 0.5 * (i % 2))
+	chains = chains.filter(func(z: Dictionary) -> bool: return z.t < 0.38)
+	for z: Dictionary in t.axes:
+		var n := _piece("axe", flown); flown += 1; n.visible = true; var o := Land.on(Vector3(z.at[0], 0.0, -float(z.at[1]))) + Vector3(0, 0.55, 0); n.position = o; n.basis = Basis(Vector3.UP, -spun * 24.0).scaled(Vector3.ONE * 1.25)
+		if v > 0.0:
+			for q in 2: var g := -spun * 24.0 + q * PI; app.fx.seg(o + Vector3(cos(g), 0, -sin(g)) * 0.42, o + Vector3(cos(g + 1.1), 0, -sin(g + 1.1)) * 0.42, 0.05, Color(0.92, 0.96, 1.0, 0.55), 0.10, 2.0)
+	for k: String in iron: for i in range(links if k == "link" else flown, iron[k].size()): iron[k][i].visible = false
+	for j: int in t.spins:
+		var b := t.body(j); if b < 0 or v <= 0.0: continue
+		var o := Land.on(Vector3(t.x[b], 0.0, -t.d[b])); var rr := float(t.T.heroes.cang.skills[3].r)
+		for q in 2:
+			var g := -spun * 15.0 + q * PI; for w in 3: app.fx.seg(o + Vector3(cos(g + w * 0.35), 0, -sin(g + w * 0.35)) * rr * (0.62 + 0.18 * q) + Vector3(0, 0.45 + 0.2 * q, 0), o + Vector3(cos(g + (w + 1) * 0.35), 0, -sin(g + (w + 1) * 0.35)) * rr * (0.62 + 0.18 * q) + Vector3(0, 0.45 + 0.2 * q, 0), 0.22, Color(1.0, 0.90, 0.70, 0.95 - 0.22 * w), 0.14, 4.0)
+		if randf() < v * 9.0: app.fx.lay(o, 0.30, rr * 1.5, rr * 2.2, Color(1.0, 0.80, 0.52, 0.42), Fx.WHIRL, 0.4); app.fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.72, 0.40), 3.2, 1.6, 0.25)
+		if randf() < v * 16.0: app.fx.dust(o + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * rr * 0.7, 1, 0.9)
 func _show_skill(e: Dictionary) -> void:
 	var fx: Fx = app.fx; var s: Sfx = app.sfx; var a := Vector3(e.x, 0.0, -e.d); var b := Vector3(e.tx, 0.0, -e.td)
 	var kind_ := String(t.T.heroes[e.who].skills[e.i].type)
@@ -188,6 +236,14 @@ func _show_skill(e: Dictionary) -> void:
 		"ward": s.play("enchant"); fx.ring(a, Color(0.50, 0.82, 1.0, 0.95), 2.6, 0.5)
 		"call": s.play("horn"); s.play("cheer", -5.0); jolt = maxf(jolt, 0.4)
 		"volley": s.play("sweep", -2.0, 1.35); s.play("volley", -2.0)
+		"hook":
+			s.play("sweep", 0.0, 1.5); s.play("merge", -6.0, 0.7); var got: Array = e.got if not (e.got as Array).is_empty() else [-1]
+			for i: int in got: chains.append({"t": 0.0, "a": t.lead if t.who == e.who or t.team.is_empty() else range(t.team.size()).filter(func(j: int) -> bool: return t.his(j, "who") == e.who)[0], "i": i, "gen": t.gen[i] if i >= 0 else 0, "x": b.x, "z": b.z})
+			for i: int in e.got: fx.chips(Vector3(t.x[i], 0.5, -t.d[i]), 4, 0.8)
+			if not (e.got as Array).is_empty(): jolt = maxf(jolt, 0.45)
+		"axe": s.play("sweep", 0.0, 0.9); s.play("sweep", -5.0, 1.4)
+		"toss": s.play("sweep", 1.0, 0.7); s.play("cheer", -9.0, 0.8); jolt = maxf(jolt, 0.3)
+		"whirl": s.play("horn", -4.0, 1.2); s.play("sweep", 2.0, 0.8); fx.ring(a, Color(1.0, 0.80, 0.50, 0.95), 3.2, 0.4)
 	fx.feat(kind_, a, b)
 func _end(won: bool) -> void:
 	at = At.OVER; over = 0.0; _drop(); var trek_ := Trek.on_road(t.T, t.war); var w := {"gold": Trek.over(t.T, app.save.body.get("trek", {}), t.war, won, t.clock()), "fresh": false, "shields": 0} if trek_ else Tale.settle(app.save.body, t) if won else {"gold": 30 if t.clock() >= 120.0 else 0, "fresh": false, "shields": 0}; prize = w.gold; fresh = w.fresh; shields = w.shields; Merits.tale(app.save.body, won, t.kills)

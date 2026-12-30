@@ -243,6 +243,8 @@
 | PG-REQ-289 | realm_tests REQ-289；機械人對戰；截圖 | 爭霸第六章「滄江截糧」五關，用斜河谷；新目標截船：糧船順流而下並放箭，涉水圍住可截下糧木金，走漏達上限即輸；小地圖及船上有標記 | Owner：爭霸可以繼續擴展；關卡要固定 | UNVERIFIED |
 | PG-REQ-290 | 截圖；open.test 順流 | 糧船有兩名弓手及一名舵手，按實際放箭時刻拉弓；圍船的兵揮刀，船被截下時船員跳江 | Owner：特效及動作不可似玩具 | UNVERIFIED |
 | PG-REQ-291 | realm_tests REQ-291、REQ-282；機械人對戰 | 帝業八場涵蓋六張地圖，第五場為斜河谷截船，第七場改在雪嶺堅守 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
+| PG-REQ-292 | tale_tests REQ-292；機械人對戰；截圖 | 將星傳第四位主將顧滄及支線章節「鎖江」四回：鐵鎖勾人勾船、迴旋斧、擒拋、旋斧，三門絕學；第一章全勝後開放 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
+| PG-REQ-293 | 截圖 | 四位主將在戰場上各有不同身形，岳崢與頭像一致為持錘巨漢 | Owner 美術方向 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

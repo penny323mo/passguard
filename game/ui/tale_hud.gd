@@ -1,8 +1,8 @@
 class_name TaleHud extends RealmHud
 ## What the hero story shows over the field: the aim, the two keeps, the commander's strength, his four skills, and the choice of a talent.
-const SKILL_PICS := {"lunge": "way_blade", "rally": "card_drum", "bulwark": "way_wall", "reserve": "card_guard", "volley": "card_archer", "frost": "el_ice", "spring": "way_swift", "rain": "el_fire", "quake": "card_rocks", "awe": "el_arcane", "charge": "card_cavalry", "storm": "el_thunder"}
+const SKILL_PICS := {"lunge": "way_blade", "rally": "card_drum", "bulwark": "way_wall", "reserve": "card_guard", "volley": "card_archer", "frost": "el_ice", "spring": "way_swift", "rain": "el_fire", "quake": "card_rocks", "awe": "el_arcane", "charge": "card_cavalry", "storm": "el_thunder", "hook": "sk_hook", "axes": "sk_axes", "toss": "sk_toss", "whirl": "sk_whirl"}
 const PERK_PICS := {"hp": "res_food", "dmg": "way_blade", "cool": "way_swift", "foot": "card_cavalry", "leech": "el_tornado", "art": "el_arcane", "men": "card_guard", "tough": "way_wall"}
-const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "fire": "foe_general", "frost": "foe_general", "thunder": "foe_general", "elder": "card_peasant", "scout": "card_light"}
+const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "cang": "lead_cang", "fire": "foe_general", "frost": "foe_general", "thunder": "foe_general", "elder": "card_peasant", "scout": "card_light"}
 const GEAR := ["blade", "mail", "boots", "jade", "cup", "flag"]
 var shop := false; var coin := -1.0; var more := 0.0; var more_t := 0.0 ## the armoury page; the silver last seen, and what has just come in
 var f: TaleField; var t_: Tale; var live: Live
@@ -18,6 +18,7 @@ func _hour(at: Vector2) -> void: ## how long it has gone on; on the road of beac
 func _aim_line() -> String:
 	match String(t_.goal.type):
 		"escort", "bring": return Tx.t("t_now_" + t_.goal.type, [mini(t_.brought, int(t_.goal.n)), int(t_.goal.n)])
+		"boats": return super()
 		"burn": return Tx.t("t_now_burn", [t_.burnt, int(t_.goal.n), Tx.clock(maxi(0, ceili(float(t_.goal.secs) - t_.clock())))])
 	return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
 func _mid() -> float: return size.x * 0.5 if turned else (map_().end.x + quick.position.x) * 0.5 ## words are said between the small map and the speed button
@@ -143,7 +144,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 	var h: TaleHud
 	func _init(a: TaleHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func bar(i: int, name_: String, lv: int, part: float, c: Color) -> void:
-		var r := h.r; var p := h.spot(r.x[i], r.d[i], 1.45) - Vector2(0, 20.0 * h.k); var bw := 168.0 * h.k; Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, "%s %d" % [name_, lv] if lv > 0 else name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
+		var r := h.r; var p := h.spot(r.x[i], r.d[i], {Sim.Kind.GIANT: 2.05, Sim.Kind.AXE: 1.95}.get(int(h.f.app.crowd.an.skin.get(i, {"kind": -1}).kind), 1.45)) - Vector2(0, 20.0 * h.k); var bw := 168.0 * h.k; Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, "%s %d" % [name_, lv] if lv > 0 else name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
 	func over(x: float, d: float, up: float, name_: String, part: float, c: Color) -> void: ## a gauge over a thing on the ground
 		var p := h.spot(x, d, up); var bw := 190.0 * h.k; if not Rect2(Vector2.ZERO, size).grow(-40.0).has_point(p) or p.y < h.top + 130.0 * h.k: return
 		Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
@@ -155,6 +156,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		if t.rival >= 0 and t.alive[t.rival] and not t.veil[t.rival]: bar(t.rival, Tx.t("t_lord_" + t.tale.lord), t.lord_level, t.hp[t.rival] / t.max_hp(1, Sim.Kind.GENERAL), Color("d8442e"))
 		if t.chief_id >= 0 and t.alive[t.chief_id]: bar(t.chief_id, Tx.t("t_chief"), 0, t.hp[t.chief_id] / t.chief_full(), Color("e0a040"))
 		if t.goal.type == "escort" and not t.cart.is_empty(): over(t.cart.x, t.cart.d, 2.3, Tx.t("t_cart_stop" if t.cart.halt else "t_cart_go"), t.cart.hp / t.cart.full, Color("e8bd62") if t.cart.hp > t.cart.full * 0.35 else Color("e2553a"))
+		for b: Dictionary in t.boats: over(b.x, b.d, 2.7, Tx.t("t_boat"), float(b.hp) / float(b.full), Color("7fd0ff") if b.held > 0 or float(b.get("snag", 0.0)) > 0.0 else Color("e8bd62"))
 		if t.goal.type == "burn":
 			for c: Dictionary in t.dens:
 				if c.has("ash") or not c.ids.is_empty() and float(c.get("fire", 0.0)) <= 0.0: continue
@@ -176,6 +178,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		for c: Dictionary in t.dens: if not c.ids.is_empty(): var o: Vector2 = on.call(c.x, c.d); draw_colored_polygon(PackedVector2Array([o + Vector2(-9, 7) * u, o + Vector2(0, -10) * u, o + Vector2(9, 7) * u]), Color("e0a040"))
 		if t.goal.type == "burn":
 			for c: Dictionary in t.dens: var o: Vector2 = on.call(c.x, c.d); draw_circle(o + Vector2(0, 2) * u, (13.0 if c.has("ash") else 5.0) * u, Color(0.05, 0.04, 0.04) if c.has("ash") else Color("ffb03a")); if c.has("ash"): draw_circle(o + Vector2(0, 2) * u, 6.0 * u, Color("ff5a1a"))
+		for b: Dictionary in t.boats: var o: Vector2 = on.call(b.x, b.d); draw_circle(o, 10.0 * u, Color(0, 0, 0, 0.7)); draw_colored_polygon(PackedVector2Array([o + Vector2(-11, -2) * u, o + Vector2(11, -2) * u, o + Vector2(5, 7) * u, o + Vector2(-5, 7) * u]), Ui.GOLD); draw_colored_polygon(PackedVector2Array([o + Vector2(-1, -4) * u, o + Vector2(-1, -14) * u, o + Vector2(8, -4) * u]), them)
 		if t.goal.type == "bring": for i: int in t.walkers(): draw_circle(on.call(t.x[i], t.d[i]), 4.5 * u, Color("a6f07a"))
 		if t.goal.type == "escort":
 			draw_arc(on.call(float(t.goal.to[0]), float(t.goal.to[1])), (12.0 + 2.0 * sin(h.t * 4.0)) * u, 0, TAU, 20, Color("a6f07a"), 5.0 * u)
