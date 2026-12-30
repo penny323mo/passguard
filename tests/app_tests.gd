@@ -87,6 +87,8 @@ func run() -> void:
 		fx.P.clear(); fx.event(e); ok("REQ-217-magic-%d-throws-up-smoke" % e[0], fx.P.filter(func(q: Array) -> bool: return q[7] == Fx.SMOKE).size() >= 5)
 	for k in 90: for z in 12: fx.event([[E.FIRE, 0.0, 5.0, 2], [E.ZAP, 0.0, 5.0, 0.0, 5.0, 1]][z % 2])
 	ok("REQ-217-a-storm-of-magic-stays-bounded", fx.P.size() <= Fx.N and fx.lamps.size() <= 40); fx.P.clear(); fx.spikes.clear(); fx.lamps.clear()
+	for wave in 20: fx.event([Sim.Ev.RAIN, 0.0, 0.0, 1])
+	ok("REQ-235-a-storm-of-real-arrows", fx.falls.size() >= 34 and fx.falls.size() <= 150 and fx.falls[0][1].y < -0.8 and fx.falls[0][1].z < 0.0, str(fx.falls.size())); fx.falls.clear(); fx.P.clear()
 	ok("REQ-228-a-tired-phone-gets-less-dust", Fx.dust_for(1.0, 0) == 1.0 and Fx.dust_for(0.86, 0) < 0.7 and Fx.dust_for(0.6, 0) < 0.4 and Fx.dust_for(1.0, 280) == 0.0)
 	fx.airy = 0.0; fx.dust(Vector3.ZERO, 9); var none := fx.P.size(); fx.spark(Vector3.ZERO, Vector3.UP, 4, Color.WHITE); ok("REQ-228-only-dust-is-thinned", none == 0 and fx.P.size() == 5, "%d %d" % [none, fx.P.size()]); fx.airy = 1.0; fx.P.clear()
 	ok("REQ-122-every-sound-has-a-recording", Sfx.VOL.keys().all(func(k: String) -> bool: return not app.sfx.bank[k].is_empty()) and Sfx.VOL.has("mend") and Sfx.VOL.has("dread"))

@@ -6,7 +6,7 @@ var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstanc
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
 	app.get_viewport().disable_3d = false; app._scene(r.land); app._sides(false); app.env.weather(BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
-	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
+	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = RealmHud.new(self); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
 	_reeds()

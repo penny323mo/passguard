@@ -12,7 +12,7 @@ func _init() -> void:
 	for m: MultiMesh in [mm, lit, tr]: m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = q; m.instance_count = N if m != tr else 320; m.visible_instance_count = 0; var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = mt if m == mm else mt_add; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 9, 41)); add_child(mi)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_arrow(st)
-	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 128; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; am.cull_mode = BaseMaterial3D.CULL_DISABLED; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20); buf_lit.resize(N * 20)
+	ar.transform_format = MultiMesh.TRANSFORM_3D; ar.mesh = st.commit(); ar.instance_count = 280; ar.visible_instance_count = 0; var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true; am.roughness = 0.6; am.cull_mode = BaseMaterial3D.CULL_DISABLED; var n2 := MultiMeshInstance3D.new(); n2.multimesh = ar; n2.material_override = am; add_child(n2); buf.resize(N * 20); buf_lit.resize(N * 20)
 ## One arrow, point towards -Z: a round shaft that thins to the nock, a leaf-shaped iron head and three cut goose feathers.
 func _arrow(st: SurfaceTool) -> void:
 	var tri := func(c: Color, a: Vector3, b: Vector3, d: Vector3) -> void:
@@ -64,6 +64,7 @@ func shine(mats: Array, most := 8) -> void: # the eight strongest, handed to eve
 	for m: ShaderMaterial in mats:
 		m.set_shader_parameter("lamps", n)
 		if n > 0: m.set_shader_parameter("lamp_at", at); m.set_shader_parameter("lamp_col", col)
+var falls: Array = [] ## arrows of a storm on their way down: [where it strikes, which way it flies, its clock, how long it falls]
 var spikes: Array = []; var ice := MultiMesh.new(); var funnels: Array = []; var iced := {}
 func _solids() -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(-1) # a six-sided crystal with an off-centre point
@@ -215,7 +216,8 @@ func event(e: Array) -> void:
 			lamp(p + Vector3(0, 0.5, 0), Color(0.45, 0.85, 0.30), 1.6, 1.2, 0.9); lay(p, 0.9, 0.7, 1.2, Color(0.40, 0.85, 0.30, 0.55), GLOW, 1.0)
 			for i in 7: var a := rng.randf() * TAU; add(p + Vector3(cos(a) * 0.24, rng.randf_range(0.05, 0.5), sin(a) * 0.24), Vector3(-sin(a) * 0.35, rng.randf_range(0.7, 1.6), cos(a) * 0.35), rng.randf_range(0.6, 1.2), 0.13, 0.03, Color(0.78, 1.0, 0.55, 1.0), MOTE, 1.0)
 		Sim.Ev.RAIN: # a sheet of arrows, and the ground jumps where they land
-			for i in 26: var q := Vector3(p.x + rng.randf_range(-0.6, 0.6), 0.05, -rng.randf_range(0.2, 13.0)); var up := rng.randf_range(0.2, 2.6); var lean := Vector3(0.107, 1.0, 0.143); seg(q + lean * (up + 1.1), q + lean * up, 0.050, Color(1.0, 0.95, 0.84, 1.0), rng.randf_range(0.14, 0.32)); if i % 2 == 0: dust(q, 2, 0.8)
+			var side := 1.0 if int(e[3]) == 1 else -1.0
+			for i in 34: if falls.size() < 150: falls.append([Vector3(p.x + rng.randf_range(-0.62, 0.62), 0.04, -rng.randf_range(0.2, 13.0)), Vector3(rng.randfn(0.0, 0.05), -1.0, -side * rng.randf_range(0.42, 0.58)).normalized(), -rng.randf() * 0.24, rng.randf_range(0.17, 0.24)])
 		Sim.Ev.DREAD: # dread: a dark breath out of the ground round every man it holds
 			lamp(p + Vector3(0, 0.5, 0), Color(1.0, 0.06, 0.03), 1.8, 1.8, 0.7); lay(p, 0.8, 0.7, 1.5, Color(0.80, 0.05, 0.02, 0.55), GLOW, 1.0)
 			for i in 4: var a := rng.randf() * TAU; add(p + Vector3(cos(a) * 0.22, 0.15 + 0.2 * i, sin(a) * 0.22), Vector3(cos(a) * 0.15, 0.7, sin(a) * 0.15), rng.randf_range(0.8, 1.3), 0.45, 1.30, Color(0.17, 0.05, 0.06, 0.68), SMOKE)
@@ -411,7 +413,15 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if na >= 128: break
 		var a := Vector3(z.x + z.vx * alpha * Sim.DT, 0.55, -(z.d + z.vd * alpha * Sim.DT)); var v := Vector3(z.vx, 0, -z.vd).normalized(); ar.set_instance_transform(na, Transform3D(Basis.looking_at(v), a)); na += 1
 		_line(n, a - v * minf(1.5, z.t * 13.0), a, 0.32, Color(EL[3], 1.0)); n += 1
-	ar.visible_instance_count = na; w = 0
+	w = 0
+	for g: Array in falls: # real arrows, one after another; the ground jumps where each goes in
+		g[2] += dt; var u: float = g[2] / g[3]
+		if u >= 1.0: dust(g[0], 1, 0.9); spark(g[0], Vector3(0, 1.0, 0), 1, Color(1.0, 0.86, 0.62)); continue
+		falls[w] = g; w += 1
+		if u < 0.0 or na >= 280: continue
+		var v: Vector3 = g[1]; var tip: Vector3 = g[0] - v * 6.5 * (1.0 - u); ar.set_instance_transform(na, Transform3D(Basis.looking_at(v).scaled(Vector3.ONE * 2.1), tip)); na += 1
+		if n < 320: _line(n, tip - v * 1.9, tip - v * 0.6, 0.075, Color(0.92, 0.93, 1.0, 0.55)); n += 1
+	falls.resize(w); ar.visible_instance_count = na; w = 0
 	for g: Array in segs:
 		g[4] += dt
 		if g[4] >= g[5]: continue
