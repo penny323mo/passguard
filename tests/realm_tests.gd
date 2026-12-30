@@ -75,7 +75,7 @@ func _ground() -> void:
 		run(ar, 3.5); var now := 0.0; for i: int in ar.squads[e].m: now += ar.hp[i]
 		ok("REQ-203-warns-then-works-" + m, was == full and (now > full * 1.3 if own else now < full * 0.85), "%.0f %.0f %.0f" % [full, was, now])
 	var sn := Realm.new(conf, 5, "wall", "snow"); var mate := RealmBrain.new(0, "boom"); var fair_ := true
-	for z: Dictionary in sn.sites: fair_ = fair_ and sn.sites.any(func(o: Dictionary) -> bool: return is_equal_approx(o.x, -float(z.x)) and is_equal_approx(o.d, Realm.LONG - float(z.d)))
+	for z: Dictionary in sn.sites: fair_ = fair_ and sn.sites.any(func(o: Dictionary) -> bool: return is_equal_approx(o.x, -float(z.x)) and is_equal_approx(o.d, sn.LONG - float(z.d)))
 	ok("REQ-204-four-rings-alike-for-both", sn.sites.size() == 4 and fair_); while sn.out == Realm.Out.RUN and sn.clock() < 725.0: mate.step(sn); sn.step(); sn.events.clear()
 	ok("REQ-204-a-whole-war-in-the-snow", sn.out != Realm.Out.RUN, "%s by %s at %.0f s" % [Realm.Out.keys()[sn.out], sn.why, sn.clock()])
 	var bw := mk(); clear(bw); for q in 4: bw.muster(1, Sim.Kind.GUARD)
@@ -171,7 +171,7 @@ func _match() -> void: ## a whole war between two computers, then the same again
 			var a := Realm.thaw(half, conf); var b := Realm.thaw(half, conf); for i in 1800: a.step(); b.step(); a.events.clear(); b.events.clear()
 			ok("REQ-177-kept-and-opened-again", a.tick == 10800 and a.state_hash() == b.state_hash())
 func _grass() -> void: ## lying in wait in the high grass (PG-REQ-220)
-	var fair := true; for l: Array in [conf.bush, conf.maps.ford.bush, conf.maps.snow.bush]: for b: Array in l: fair = fair and l.any(func(o: Array) -> bool: return is_equal_approx(o[0], -float(b[0])) and is_equal_approx(o[1], Realm.LONG - float(b[1])))
+	var fair := true; for l: Array in [conf.bush, conf.maps.ford.bush, conf.maps.snow.bush]: for b: Array in l: fair = fair and l.any(func(o: Array) -> bool: return is_equal_approx(o[0], -float(b[0])) and is_equal_approx(o[1], 28.0 - float(b[1])))
 	ok("REQ-220-the-grass-is-alike-for-both", fair); var set_ := func(r: Realm, s: int, k: int, p: Vector2) -> int:
 		var id := r.muster(s, k); r.squads[id].gx = p.x; r.squads[id].gd = p.y
 		for i: int in r.squads[id].m: var o := r.off(r.squads[id], r.slot[i]); r.x[i] = p.x + o.x; r.d[i] = p.y + o.y
@@ -211,7 +211,7 @@ func _storm() -> void: ## men sent against the keep strike the keep (PG-REQ-231)
 	r.send_all(0, Vector2(0, 25.0)); for q in 480: if r.out == Realm.Out.RUN: r.step()
 	ok("REQ-231-the-wall-before-villagers", r.side[1].hp < was, "%s of %s" % [r.side[1].hp, was])
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
-	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - Realm.LONG * 0.5) < 0.01)
+	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - r.LONG * 0.5) < 0.01)
 	run(r, 60.0); ok("REQ-218-it-leaves-if-nobody-cares", r.cart.is_empty() and r.cart_t > 0.0)
 	r.cart_t = 0.01; run(r, 12.0); var q := r.muster(0, Sim.Kind.LIGHT); var put := func(id: int, x_: float, d_: float) -> void: for i: int in r.squads[id].m: r.x[i] = x_ + 0.1 * (i % 3); r.d[i] = d_; r.squads[id].gx = x_; r.squads[id].gd = d_
 	put.call(q, r.cart.x, r.cart.d); var was: float = r.cart.x; run(r, 1.0); ok("REQ-218-it-stops-for-soldiers", absf(r.cart.x - was) < 0.02 and r.cart.take > 0.2)

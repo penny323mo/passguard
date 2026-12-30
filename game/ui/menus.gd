@@ -60,7 +60,7 @@ class Vista extends Control:
 	var at := ""; var shown := ""; var pic: Texture2D; var low: Texture2D
 	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; resized.connect(queue_redraw)
 	func _draw() -> void:
-		var n := at + ("wide" if size.x / size.y > BattleEnv.PHONE_ASPECT else "tall")
+		var n := at + ("wide" if size.x / size.y > BattleEnv.PHONE_ASPECT and not at.get_slice("_", 0) in BattleEnv.WILDS else "tall")
 		if n != shown: shown = n; pic = BattleEnv._pic(n); low = BattleEnv._pic(n + "_s"); material.set_shader_parameter("plate", pic); material.set_shader_parameter("dusk", low)
 		var r := pic.get_size(); var k := maxf(size.x / r.x, size.y / r.y); var p := size / (r * k); material.set_shader_parameter("part", Vector4((1.0 - p.x) * 0.5, (1.0 - p.y) * 0.5, p.x, p.y)); draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 class Backdrop extends Control:
