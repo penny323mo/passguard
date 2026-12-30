@@ -12,12 +12,33 @@ func _ready() -> void:
 	_reeds()
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
+## Where two lines first meet there is a shock: dust thrown up along the front, steel, a jolt. While they fight the ground under them smokes.
+var fronts: Array = [] # [where, when the last blow fell there]
+func _meet(p: Vector2) -> void:
+	var now := r.clock(); var o := Vector3(p.x, 0.0, -p.y); fronts = fronts.filter(func(f: Array) -> bool: return now - float(f[1]) < 3.0)
+	for f: Array in fronts:
+		if p.distance_to(f[0]) < 1.9:
+			f[1] = now; f[0] = (f[0] as Vector2).lerp(p, 0.05)
+			if randf() < 0.45: app.fx.dust(o, 1, 1.25)
+			return
+	fronts.append([p, now]); app.fx.billow(o, 7, 1.5, 1.0, Color(0.76, 0.66, 0.50, 0.62), 0.45)
+	for k in 4: app.fx.spark(o + Vector3(randf_range(-0.7, 0.7), 0.6, randf_range(-0.2, 0.2)), Vector3(randf_range(-0.6, 0.6), 0.8, 0), 5, Color(1.0, 0.78, 0.42))
+	jolt = maxf(jolt, 0.42); app.sfx.play("clang", 1.0, 0.85); app.sfx.play("hit", 0.0, 0.8)
+func _charged(e: Dictionary) -> void: ## horses at full gallop go through a line
+	var o := Vector3(e.x, 0.0, -float(e.d)); var way := Vector3(sin(e.yaw), 0, cos(e.yaw)); var fx: Fx = app.fx; fx.billow(o, 6, 1.9, 1.15, Color(0.78, 0.67, 0.50, 0.70), 0.6)
+	for k in 9: fx.add(o + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), way * randf_range(1.2, 3.4) + Vector3(randf_range(-0.9, 0.9), randf_range(1.6, 3.4), 0), randf_range(0.45, 0.8), randf_range(0.10, 0.19), 0.06, Color(0.36, 0.26, 0.17), 0.0, 0.0, 7.5)
+	fx.ring(o, Color(1.0, 0.86, 0.60, 0.8), 1.9, 0.35); jolt = maxf(jolt, 0.6); app.sfx.play("slam", -3.0, 1.15); app.sfx.play("hoof", 0.0)
+	if r.clock() - told > 6.0: told = r.clock(); hud.say(Tx.t("r_charge_us" if e.side == 0 else "r_charge_foe"), 1.6, e.side == 1)
+func _speared(e: Dictionary) -> void:
+	var o := Vector3(e.x, 0.6, -float(e.d)); app.fx.spark(o, Vector3(0, 1.0, 0), 9, Color(1.0, 0.88, 0.62)); app.fx.splinters(o, Vector3(0, 0.6, 0.4), 8); app.sfx.play("clang", 2.0, 0.7)
+	if r.clock() - told > 6.0: told = r.clock(); hud.say(Tx.t("r_spears_us" if e.side == 0 else "r_spears_foe"), 1.6, e.side == 1)
+var told := -9.0
 ## An ambush breaks out: the grass is thrown aside, straw and earth fly up under every man, and for as long as their blows fall harder their steps smoke.
 var reed: ShaderMaterial; var sway := 9.0; var straw := 0.0
 func _spring(id: int) -> void:
 	var q: Dictionary = r.squads[id]; var c := r.centre(id); if c == Vector2.ZERO: return
 	var fx: Fx = app.fx; var o := Vector3(c.x, 0.0, -c.y); sway = 0.0; reed.set_shader_parameter("burst", Vector4(o.x, o.z, 1.0, 0.0))
-	fx.ring(o, Color(0.55, 0.80, 1.0, 0.75) if q.side == 0 else Color(1.0, 0.42, 0.22, 1.0), 3.4, 0.55); fx.billow(o, 14, 2.6, 1.7, Color(0.80, 0.70, 0.52, 0.85), 0.8)
+	fx.ring(o, Color(0.55, 0.80, 1.0, 0.75) if q.side == 0 else Color(1.0, 0.42, 0.22, 1.0), 3.4, 0.55); fx.billow(o, 11, 2.3, 1.35, Color(0.80, 0.70, 0.52, 0.70), 0.8)
 	for i: int in q.m:
 		if r.alive[i]: var p := Vector3(r.x[i], 0.0, -r.d[i]); _straws(p, 16, (p - o).normalized() * 1.6 + Vector3(0, 1.0, 0)); fx.dust(p, 3, 1.3)
 	jolt = maxf(jolt, 0.55); app.sfx.play("reap", 0.0, 0.8); app.sfx.play("sweep", -3.0, 0.85)
@@ -96,6 +117,7 @@ func _step() -> void:
 			if randf() < 0.12: app.sfx.play("ram%d" % (randi() % 3), -9.0)
 			continue
 		app.fx.event(e); app.litter.event(e); app.machines.event(e); if e[0] != Sim.Ev.DROP or app.arg.has("x"): app.sfx.event(e)
+		if e[0] == Sim.Ev.HIT or e[0] == Sim.Ev.STEEL: if int(e[3]) >= 0 and int(e[3]) != Sim.Kind.ARCHER and int(e[3]) != Sim.Kind.CATAPULT: _meet(Vector2(e[1], e[2]))
 		if e[0] == Sim.Ev.DEATH and int(e[4]) == 1: hud.streak.fell(hud.spot(e[1], e[2], 0.5))
 		jolt = maxf(jolt, float(app.JOLT.get(int(e[0]), 0.0)) * 0.5)
 	r.events.clear()
@@ -145,6 +167,8 @@ func _note(e: Dictionary) -> void:
 		"fort": if us: s.play("place"); hud.say(Tx.t("r_fort_done"), 1.6)
 		"fort_lost": s.play("breach", -3.0, 1.25); hud.say(Tx.t("r_fort_lost" if us else "r_fort_down"), 2.2, us)
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
+		"charge": _charged(e)
+		"spears": _speared(e)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
 		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)

@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _gallop(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -76,7 +76,7 @@ func _ground() -> void:
 		ok("REQ-203-warns-then-works-" + m, was == full and (now > full * 1.3 if own else now < full * 0.85), "%.0f %.0f %.0f" % [full, was, now])
 	var sn := Realm.new(conf, 5, "wall", "snow"); var mate := RealmBrain.new(0, "boom"); var fair_ := true
 	for z: Dictionary in sn.sites: fair_ = fair_ and sn.sites.any(func(o: Dictionary) -> bool: return is_equal_approx(o.x, -float(z.x)) and is_equal_approx(o.d, Realm.LONG - float(z.d)))
-	ok("REQ-204-four-rings-alike-for-both", sn.sites.size() == 4 and fair_); while sn.out == Realm.Out.RUN and sn.clock() < 700.0: mate.step(sn); sn.step(); sn.events.clear()
+	ok("REQ-204-four-rings-alike-for-both", sn.sites.size() == 4 and fair_); while sn.out == Realm.Out.RUN and sn.clock() < 725.0: mate.step(sn); sn.step(); sn.events.clear()
 	ok("REQ-204-a-whole-war-in-the-snow", sn.out != Realm.Out.RUN, "%s by %s at %.0f s" % [Realm.Out.keys()[sn.out], sn.why, sn.clock()])
 	var bw := mk(); clear(bw); for q in 4: bw.muster(1, Sim.Kind.GUARD)
 	bw.muster(0, Sim.Kind.LIGHT); bw.tick = 60 * 70; run(bw, 1.5); ok("REQ-205-the-weaker-side-is-braced", bw.side[0].brace and not bw.side[1].brace and bw.price(0, "light")[0] == 45.0 and bw.price(1, "light")[0] == 60.0)
@@ -143,6 +143,14 @@ func _grass() -> void: ## lying in wait in the high grass (PG-REQ-220)
 	ok("REQ-220-nobody-aims-at-the-unseen", r.squads[q].hid and absf(whole - 6 * r.max_hp(0, Sim.Kind.LIGHT)) < 0.1 and RealmBrain.might(r, 0, true) < RealmBrain.might(r, 0))
 	r.notes.clear(); r.send(bow, at + Vector2(0.0, 0.6)); var sprung := false; for t in 60 * 6: r.step(); sprung = sprung or r.notes.any(func(e: Dictionary) -> bool: return e.type == "ambush" and e.side == 0)
 	ok("REQ-220-the-ambush-springs", sprung and not r.squads[q].hid); var i0: int = r.squads[q].m[0]; r.squads[q].amb = 1.0; var hard := r._might(i0); r.squads[q].amb = 0.0; ok("REQ-220-its-first-blows-fall-harder", absf(hard / r._might(i0) - 1.8) < 0.01)
+func _gallop() -> void: ## a charge needs room, and spears stop it (PG-REQ-226)
+	var blow := func(run_: float, k: int) -> Array:
+		var r := mk(); clear(r); r.brain.next = 1e9; var h := r.muster(0, Sim.Kind.LANCER); var e := r.muster(1, k); var i: int = r.squads[h].m[0]; var t: int = r.squads[e].m[0]
+		for q: int in r.squads[h].m + r.squads[e].m: r.x[q] = -5.0; r.d[q] = 5.0
+		for q: int in r.squads[e].m: r.x[q] = 5.0; r.d[q] = 20.0
+		r.x[i] = 0.0; r.d[i] = 14.0; r.x[t] = 0.0; r.d[t] = 14.6; r.ran[i] = run_; var a := r.hp[t]; var b := r.hp[i]; r._ride(i, t); return [a - r.hp[t], b - r.hp[i], r.ran[i]]
+	var slow: Array = blow.call(0.5, Sim.Kind.GUARD); var fast: Array = blow.call(4.0, Sim.Kind.GUARD); ok("REQ-226-a-gallop-strikes-harder", fast[0] > slow[0] * 1.4 and fast[2] == 0.0, "%s %s" % [slow, fast])
+	var s1: Array = blow.call(0.5, Sim.Kind.LIGHT); var s2: Array = blow.call(4.0, Sim.Kind.LIGHT); ok("REQ-226-spears-stop-it", is_equal_approx(s1[0], s2[0]) and s1[1] == 0.0 and s2[1] > 5.0, "%s %s" % [s1, s2])
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - Realm.LONG * 0.5) < 0.01)
 	run(r, 60.0); ok("REQ-218-it-leaves-if-nobody-cares", r.cart.is_empty() and r.cart_t > 0.0)

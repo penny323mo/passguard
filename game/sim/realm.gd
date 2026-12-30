@@ -32,6 +32,15 @@ func grant(s: int, l: Array) -> void: ## given once, before the first step
 func toll(s: int) -> Array: return R.ages[mini(side[s].age, R.ages.size()) - 1].cost.map(func(v: float) -> float: return roundf(v * (1.0 - gift(s, "tax")))) ## the price of the next age
 ## A merchant's wagon that crosses the middle of the valley now and then (PG-REQ-218). Whoever stands by it alone takes it, and it drives to his keep;
 ## on the way it can be taken back. {x, d, own (-1 nobody), take (-1 to 1), yaw, from (-1 or 1: the side it came in by), halt}. Empty when there is none. Not in the ford: the river lies across its road.
+## A horseman who has had room to gallop (PG-REQ-226) comes faster, strikes far harder and rides over those beside the man he hits; not over spears: they stop him and hurt him.
+var ran := PackedFloat32Array()
+func _ride(i: int, t: int) -> void:
+	var W: Dictionary = R.ride; var far_ := ran[i] >= float(W.from); ran[i] = 0.0; var hx := x[t]; var hd := d[t]
+	if not far_: hurt(t, _might(i), x[i], d[i], Kind.LANCER, 0.5); return
+	if kind[t] == Kind.LIGHT:
+		notes.append({"type": "spears", "side": int(foe[t]), "x": hx, "d": hd}); hurt(t, _might(i), x[i], d[i], Kind.LANCER, 0.3); hurt(i, float(K[Kind.LIGHT].dmg), hx, hd, Kind.LIGHT, 0.6); return
+	notes.append({"type": "charge", "side": int(foe[i]), "x": hx, "d": hd, "yaw": yaw[i]}); hurt(t, _might(i) * float(W.edge), x[i], d[i], Kind.LANCER, float(W.push))
+	for j in n: if j != t and alive[j] and foe[j] != foe[i] and kind[j] != Kind.LIGHT and (x[j] - hx) ** 2 + (d[j] - hd) ** 2 < float(W.r) ** 2: hurt(j, _might(i) * float(W.side), x[i], d[i], Kind.LANCER, float(W.push) * 0.8)
 ## High grass (PG-REQ-220): a squad of foot that stands in it unseen can neither be aimed at nor be drawn for the other side, until an enemy is almost upon it or it strikes. Its first blows fall harder.
 var bush: Array = []; const LOW := [Kind.LIGHT, Kind.ARCHER, Kind.GUARD]
 func bush_at(p: Vector2, more := 0.0) -> int:
@@ -70,7 +79,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 		side.append({"stock": (R.start.stock as Array).duplicate(), "age": 1, "marks": [], "hp": float(R.keep.hp), "full": float(R.keep.hp), "cd": 1.0, "line": {"peasant": [], "army": []}, "rise": {}, "made": 0, "lost": 0, "mined": 0.0, "rally": Vector2(0, 3.9) if s == 0 else Vector2(0, LONG - 3.9), "struck": 0.0, "shut": false, "arts": {}, "brace": false})
 		for q: Dictionary in R.nodes: nodes.append({"what": int(q.what), "side": s, "x": q.x if s == 0 else -float(q.x), "d": q.d if s == 0 else LONG - float(q.d), "left": float(R.mine) if int(q.what) == Res.GOLD else INF})
 	for q: Dictionary in M.get("sites", R.sites): sites.append({"x": float(q.x), "d": float(q.d), "own": -1, "take": 0.0, "fort": 0.0, "cd": 0.0, "pay": float(R.site.gold) * float(M.get("pay", 1.0))})
-	bush = M.get("bush", R.bush)
+	bush = M.get("bush", R.bush); ran.resize(MAXU)
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
@@ -282,7 +291,7 @@ func batter(s: int, dmg: float, by: int, ux: float, ud: float) -> void: ## a blo
 	side[s].struck = clock()
 	if side[s].hp <= 0.0: _end(1 - s, "keep")
 func _end(s: int, how: String) -> void: if out == Out.RUN: out = Out.WIN if s == 0 else Out.LOSE; why = how; notes.append({"type": "end", "side": s, "why": how})
-func _release(i: int) -> void: veil[i] = 0; alive[i] = 0; used[i] = 0; free.append(i); squads[squad[i]].m.erase(i)
+func _release(i: int) -> void: veil[i] = 0; ran[i] = 0.0; alive[i] = 0; used[i] = 0; free.append(i); squads[squad[i]].m.erase(i)
 
 # ---------------------------------------------------------------- step
 func step() -> void:
@@ -426,7 +435,8 @@ func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, ro
 	to = _way(Vector2(x[i], d[i]), to)
 	var dx := to.x - x[i]; var dd := to.y - d[i]; var l := sqrt(dx * dx + dd * dd)
 	if l < (0.09 if st[i] == St.MOVE else 0.30): return false
-	var v: float = float(K[kind[i]].speed) * k * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0) * (0.96 + 0.08 * float(i % 7) / 6.0); var m := minf(v * DT, l); var vx := dx / l; var vd := dd / l
+	var v: float = float(K[kind[i]].speed) * k * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0) * (0.96 + 0.08 * float(i % 7) / 6.0); if kind[i] == Kind.LANCER and ran[i] > float(R.ride.from) * 0.5: v *= float(R.ride.swift)
+	var m := minf(v * DT, l); ran[i] += m; var vx := dx / l; var vd := dd / l
 	for s in 2:
 		var at := keep_at(s); var ax := x[i] + vx * 0.3 - at.x; var ad := d[i] + vd * 0.3 - at.y
 		if absf(ax) < float(R.keep.wide) and absf(ad) < float(R.keep.deep): vx = signf(ax if absf(ax) > 0.05 else (1.0 if i % 2 else -1.0)); vd = 0.35 * (1.0 if s == 0 else -1.0); break
@@ -469,6 +479,7 @@ func _soldier(i: int, q: Dictionary) -> void:
 			return
 		_go(i, Vector2(clampf(x[i], at.x - 1.0, at.x + 1.0), at.y), 1.0); return
 	if _go(i, goal, 1.0): return
+	ran[i] = 0.0
 	if st[i] == St.MOVE or st[i] == St.BRACE: _state(i, St.IDLE)
 	_turn(i, PI if s == 0 else 0.0, 4.0)
 func _strike(i: int, q: Dictionary) -> void:
@@ -492,7 +503,7 @@ func _strike(i: int, q: Dictionary) -> void:
 			events.append([Ev.SWEEP, x[i], d[i], yaw[i]]); if t < 0: _at_wall(i, q, float(P.dmg))
 			for j in n: if alive[j] and foe[j] != foe[i]: var v := Vector2(x[j] - x[i], d[j] - d[i]); if v.length() < float(R.lead.reach) and absf(angle_difference(yaw[i], atan2(v.x, -v.y))) < deg_to_rad(float(R.lead.arc) * 0.5): hurt(j, float(P.dmg), x[i], d[i], k, 0.4)
 		elif t >= 0:
-			if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: hurt(t, _might(i), x[i], d[i], k, 0.14 if k != Kind.LANCER else 0.5)
+			if Vector2(x[t] - x[i], d[t] - d[i]).length() < float(P.range) + float(K[kind[t]].radius) + 0.25: _ride(i, t) if k == Kind.LANCER else hurt(t, _might(i), x[i], d[i], k, 0.14)
 		elif k != Kind.PEASANT: _at_wall(i, q, float(P.dmg))
 	if st_t[i] >= float(P.total): _state(i, St.IDLE)
 func _at_wall(i: int, q: Dictionary, dmg: float) -> void:

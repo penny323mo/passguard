@@ -122,7 +122,7 @@ func _rock() -> void: # a block with its corners knocked off
 func billow(p: Vector3, n: int, out: float, s: float, c: Color, rise := 0.35) -> void:
 	for i in n:
 		var a := (i + rng.randf()) * TAU / n
-		add(p + Vector3(cos(a) * 0.22, 0.16, sin(a) * 0.22), Vector3(cos(a) * out, rise * rng.randf_range(0.7, 1.4), sin(a) * out), rng.randf_range(0.7, 1.15), 0.38 * s, 1.25 * s, c, SMOKE)
+		add(p + Vector3(cos(a) * 0.22, 0.16 + 0.22 * maxf(0.0, s - 1.0), sin(a) * 0.22), Vector3(cos(a) * out, rise * rng.randf_range(0.7, 1.4), sin(a) * out), rng.randf_range(0.7, 1.15), 0.38 * s, 1.25 * s, c, SMOKE)
 func dust(p: Vector3, n: int, s := 1.0) -> void:
 	for i in n: var a := rng.randf() * TAU; add(p + Vector3(cos(a), 0.15, sin(a)) * 0.10 * s, Vector3(cos(a) * 0.5, 0.25 + rng.randf() * 0.3, sin(a) * 0.5) * s, 0.6 + rng.randf() * 0.5, 0.28 * s, 0.80 * s, Color(0.74, 0.64, 0.50, 0.42), SMOKE)
 func spark(p: Vector3, dir: Vector3, n: int, c: Color) -> void:
