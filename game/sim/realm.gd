@@ -251,6 +251,7 @@ static func prize(conf: Dictionary, who_: String, won: bool, first: bool, secs: 
 	var P: Dictionary = conf.prize; if not won: return int(P.lost) if secs >= 180.0 else 0
 	return int(int(P[who_]) * [0.5, 1.0][level_]) + (int(P.first) if first else 0)
 func advice() -> String: ## the one thing that most held side 0 back, for the page after a lost war
+	if why == "plunder": return "loot"
 	if side[0].age < side[1].age: return "age"
 	if side[0].mined < side[1].mined * 0.8: return "mine"
 	if why in ["late", "boats"]: return why
