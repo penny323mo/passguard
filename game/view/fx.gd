@@ -121,7 +121,7 @@ func _rock() -> void: # a block with its corners knocked off
 	for f: Array in [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]:
 		var a := v[f[0]]; var b := v[f[1]]; var c := v[f[2]]; var m := (a + b + c) * 0.42 # each side bulges to a blunt point
 		for q: Vector3 in [a, m, b, b, m, c, c, m, a]: st.add_vertex(q)
-	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-8, -2, -31), Vector3(16, 9, 41))
+	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-24, -2, -44), Vector3(48, 12, 56))
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.23, 0.19, 0.165); mat.roughness = 0.95; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; var n := MultiMeshInstance3D.new(); n.multimesh = rubble; n.material_override = mat; add_child(n)
 	var board := BoxMesh.new(); board.size = Vector3.ONE; planks.transform_format = MultiMesh.TRANSFORM_3D; planks.mesh = board; planks.instance_count = 32; planks.visible_instance_count = 0; planks.custom_aabb = rubble.custom_aabb
 	var bark := StandardMaterial3D.new(); bark.albedo_texture = load("res://assets/env/dead_tree_trunk_diff.jpg"); bark.albedo_color = Color(0.58, 0.36, 0.21); bark.roughness = 0.95; var bn := MultiMeshInstance3D.new(); bn.multimesh = planks; bn.material_override = bark; add_child(bn)

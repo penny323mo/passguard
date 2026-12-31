@@ -230,6 +230,7 @@ func _toil() -> void:
 	var hit: float = r.K[Sim.Kind.PEASANT].contact; var more: float = float(r.R.marks.market) if r.has(0, "market") else 1.0
 	for z: Dictionary in r.sites: if z.own == 0: _earn(Vector2(z.x, z.d), Realm.Res.GOLD, float(z.pay) * (1.0 + r.gift(0, "road")) * Sim.DT)
 	for q: Dictionary in r.squads:
+		if not q.dead and q.has("mend"): _hammer(q, hit)
 		if q.dead or q.node < 0: continue
 		var nd: Dictionary = r.nodes[q.node]
 		for i: int in q.m:
@@ -279,7 +280,7 @@ func _note(e: Dictionary) -> void:
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
 		"tent": if r.clock() - told > 20.0: told = r.clock(); s.play("horn", -8.0, 1.25); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("r_tent", Tx.t("r_" + e.what)), 3.2)
 		"hired": s.play("cheer" if us else "deny", -4.0); hud.say(Tx.t("r_hired_us" if us else "r_hired_foe", Tx.t("r_" + e.what)), 2.4, not us)
-		"mended": if us: s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
+		"mended": if us: var kp := r.keep_at(0); app.fx.ring(Vector3(kp.x, 0.0, -kp.y), Color(1.0, 0.86, 0.50, 0.8), 3.2, 0.7); s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
 		"news": s.play("horn", -5.0, 1.25); Platform.vibrate(20); hud.say(Tx.t("r_news_in", Tx.t("r_nw_" + e.k)), 3.0)
@@ -440,6 +441,7 @@ const HEARTHS := [Vector3(0.62, 1.05, 0.10), Vector3(-0.70, 0.95, -0.25), Vector
 var glow := 0.0
 func _burning(v: float) -> void:
 	if v <= 0.0: return
+	for s in 2: _wreck(s)
 	var fx: Fx = app.fx; glow -= v
 	for s in 2:
 		var left: float = float(r.side[s].hp) / float(r.side[s].full); if left >= 0.75: continue
@@ -450,6 +452,42 @@ func _burning(v: float) -> void:
 			if left < 0.5 and randf() < v * 8.0: fx.stand(p + Vector3(randf_range(-0.12, 0.12), -0.08, randf_range(-0.05, 0.08)), randf_range(0.35, 0.6), 0.7, randf_range(0.6, 1.0), Color(1, 1, 1, 1), Fx.FLAME, 0.0)
 		if left < 0.5 and glow <= 0.0: fx.lamp(base + Vector3(0, 1.3, 0.3), Color(1.0, 0.42, 0.10), 2.8, 2.2, 0.4, 0.4)
 	if glow <= 0.0: glow = 0.25
+## What is struck off the walls lies at their foot, and goes back up when they are mended; while hands are at it a scaffold stands against them (PG-REQ-330).
+const HEAP := 30
+var wrecks := {} ## side -> [its stones, how many lie there, its scaffold]
+func _wreck(s: int) -> void:
+	var k := r.keep_at(s); var o := Vector3(k.x, 0.0, -k.y); var left: float = clampf(float(r.side[s].hp) / float(r.side[s].full), 0.0, 1.0); var many := int(ceilf((0.92 - left) / 0.92 * HEAP)) if left < 0.92 else 0
+	if not wrecks.has(s):
+		if many == 0: return
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = app.fx.rubble.mesh; mm.instance_count = HEAP; mm.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = _crag(); add_child(n)
+		for i in HEAP: # the same stones in the same places every time
+			var a := PI * 0.5 + (fposmod(i * 0.618, 1.0) - 0.5) * TAU * 0.80; var far := 1.0 + 0.16 * sin(i * 7.3); var z := lerpf(0.30, 0.13, fposmod(i * 0.382, 1.0)); # most of them on the side one looks from
+			var p := Land.on(o + Vector3(cos(a) * 1.78 * far, 0.0, sin(a) * 1.30 * far)); mm.set_instance_transform(i, Transform3D(Basis(Vector3(sin(i), 1.0, cos(i)).normalized(), i * 1.7).scaled(Vector3(z, z * 0.75, z * 1.1)), p + Vector3(0, z * 0.3, 0)))
+		wrecks[s] = [n, many, null]; mm.visible_instance_count = many
+	var w: Array = wrecks[s]; var mm: MultiMesh = (w[0] as MultiMeshInstance3D).multimesh
+	if many > int(w[1]): # it comes down with dust
+		for i in range(int(w[1]), many): var p := mm.get_instance_transform(i).origin; app.fx.dust(p, 2, 1.0); app.fx.splinters(p + Vector3(0, 0.7, 0), Vector3(0, 0.3, 0.6), 3)
+	if many != int(w[1]): w[1] = many; mm.visible_instance_count = many
+	var busy := r.menders(s) > 0
+	if busy and w[2] == null: w[2] = _scaffold(o)
+	if w[2] != null: (w[2] as Node3D).visible = busy
+func _scaffold(o: Vector3) -> Node3D: ## poles, two decks and a ladder on each side of the walls
+	var all := Node3D.new(); add_child(all)
+	for side: float in [-1.0, 1.0]:
+		var n := Node3D.new(); all.add_child(n); n.position = Land.on(o + Vector3(side * 1.30, 0, 0.62)); n.rotation.y = side * 0.25
+		var bars: Array = [] # [middle, size, lean]
+		for x: float in [-0.42, 0.42]: for z: float in [-0.16, 0.16]: bars.append([Vector3(x, 0.62, z), Vector3(0.045, 1.24, 0.045), 0.0])
+		for y: float in [0.52, 1.02]: bars.append([Vector3(0, y, 0), Vector3(1.0, 0.035, 0.24), 0.0]); bars.append([Vector3(0, y + 0.16, 0.17), Vector3(0.94, 0.025, 0.025), 0.0])
+		bars.append([Vector3(0, 0.28, 0.17), Vector3(0.98, 0.03, 0.03), 0.52])
+		for x: float in [0.52, 0.66]: bars.append([Vector3(x, 0.52, 0.20), Vector3(0.028, 1.06, 0.028), 0.0])
+		for q in 6: bars.append([Vector3(0.59, 0.12 + q * 0.17, 0.20), Vector3(0.15, 0.022, 0.022), 0.0])
+		for b: Array in bars: var c := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = b[1]; c.mesh = m; c.material_override = _lit("wood"); c.position = b[0]; c.rotation.z = b[2]; n.add_child(c)
+	app.fx.dust(o + Vector3(0, 0, 0.9), 6, 1.0); return all
+func _hammer(q: Dictionary, hit: float) -> void:
+	for i: int in q.m:
+		if not r.alive[i] or r.st[i] != Sim.St.ATTACK or r.st_t[i] < hit or r.st_t[i] >= hit + Sim.DT: continue
+		var p := Vector3(r.x[i] + sin(r.yaw[i]) * 0.32, 0.34, -(r.d[i] - cos(r.yaw[i]) * 0.32)); app.fx.splinters(p, Vector3(0, 0.6, 0.4), 5); app.fx.dust(p, 1, 0.7)
+		if q.side == 0: app.sfx.play("chop", -2.0, 0.85)
 ## A keep that is lived in: from the second age two fires burn before its gate, and a foundry at work smokes.
 var ember := 0.0; var bowls := {}
 func _bowls(at_: Vector3) -> void: ## iron fire bowls on three legs
