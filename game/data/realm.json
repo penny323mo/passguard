@@ -372,6 +372,7 @@
  "haste": 1.6,
  "limit": 720.0,
  "hire": {"first": 75.0, "every": 120.0, "take": 5.0, "reach": 1.7, "kinds": ["light", "archer", "lancer"], "late": "guard", "late_from": 300.0, "never": ["V1"]},
+ "vets": {"at": [4, 10], "edge": [1.0, 1.12, 1.25], "less": [1.0, 0.92, 0.84], "near": 4.2, "quiet": 6.0, "still": 4.0, "heal": 0.05, "again": 5.0, "share": 0.5},
  "mend": {"hp": 5.0, "wood": 0.1, "most": 6, "still": 4.0, "near": 2.3},
  "worn": {"from": 480.0, "grow": 1.5},
  "prize": {

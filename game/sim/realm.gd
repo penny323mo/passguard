@@ -180,7 +180,7 @@ func _lurk() -> void:
 			var c := centre(id); for j in n: if alive[j] and int(foe[j]) != q.side and kind[j] != Kind.PEASANT and Vector2(x[j], d[j]).distance_to(c) < float(W.spring) + 0.8: q.amb = float(W.window); notes.append({"type": "ambush", "side": q.side, "id": id}); _recall(1 - q.side, c); break
 		q.hid = hid
 		for i: int in q.m: veil[i] = int(hid)
-func _might(i: int) -> float: return float(K[kind[i]].dmg) * (float(R.lurk.edge) if squad[i] >= 0 and float(squads[squad[i]].get("amb", 0.0)) > 0.0 else 1.0)
+func _might(i: int) -> float: return float(K[kind[i]].dmg) * (float(R.vets.edge[grade(squads[squad[i]])]) if squad[i] >= 0 else 1.0) * (float(R.lurk.edge) if squad[i] >= 0 and float(squads[squad[i]].get("amb", 0.0)) > 0.0 else 1.0)
 var cart := {}; var cart_t := 0.0; var carts := 0
 var lie: Land; const RISE := 0.5 ## the heights of the hero story, or null; from this much higher on a place commands another
 var aim_x := PackedFloat32Array(); var aim_d := PackedFloat32Array(); var via_x := PackedFloat32Array(); var via_d := PackedFloat32Array(); var via_t := PackedInt32Array() ## the way round cliffs: where each man is going, his next turning, and when he looks again
@@ -377,7 +377,10 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 		if side[q.side].stock[Res.WOOD] < 10.0: return "wood"
 		q.mend = true; q.node = -1; _march_to(q, keeps[q.side])
 	elif nd >= 0: _gather(id, nd)
-	else: q.node = -1; _march_to(q, to)
+	else:
+		q.node = -1; var k := keep_at(q.side); var out_ := 1.0 if q.side == 0 else -1.0
+		if proven() and absf(to.x - k.x) < 1.9 and (to.y - k.y) * out_ < 2.6: to = Vector2(clampf(k.x + (to.x - k.x) * 1.4, 0.4 - HALF, HALF - 0.4), k.y + out_ * 2.7) # before the gate, not inside the walls
+		_march_to(q, to)
 	_write(q.side, ["send", id, to.x, to.y]); return ""
 ## Hands at work with the enemy upon them can be called in under the walls (PG-REQ-308); they go back by themselves when he has gone.
 func danger(nd: int, near := 3.5) -> bool:
@@ -424,12 +427,48 @@ func apply(c: Array) -> void: ## a recorded order
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
 	if by == Kind.ARCHER and bush_at(Vector2(x[i], d[i])) >= 0 and rnd() < float(R.blaze.arrow): set_alight(Vector2(x[i], d[i]), 0.0, 1 - int(foe[i]))
 	if by >= 0: var s := 1 - int(foe[i]); dmg *= (1.0 + gift(s, "edge")) * beats[by][kind[i]] * (float(R.marks.tower_dmg) if by == Kind.ARCHER and has(s, "tower") else 1.0) * (float(R.marks.foundry_dmg) if by == Kind.CATAPULT and has(s, "foundry") else 1.0) * (float(R.lead.edge) if led(s, Vector2(fx, fd)) else 1.0); dmg *= float(R.lead.ward) if led(1 - s, Vector2(x[i], d[i])) else 1.0
+	if by >= 0 and squad[i] >= 0: dmg *= float(R.vets.less[grade(squads[squad[i]])])
 	if by >= 0 and lie: var up := above(fx, fd, x[i], d[i]); if up != 0: dmg *= float(R.high.edge) if up > 0 else float(R.high.under)
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
 	if was and not alive[i]:
-		var own := int(foe[i]); side[own].lost += 1
+		var own := int(foe[i]); side[own].lost += 1; if by >= 0 and proven(): _credit(by, 1 - own, Vector2(fx, fd), 3.0 if kind[i] in [Kind.GIANT, Kind.GENERAL, Kind.CATAPULT] else 0.0 if kind[i] == Kind.PEASANT else 1.0)
 		if kind[i] == Kind.GENERAL: chiefs[own] = -1; side[1 - own].stock[Res.GOLD] += float(R.lead.bounty); notes.append({"type": "lord_fell", "side": own}); if own == 1 and goal.type == "lord": _end(0, "lord")
 	elif st[i] == St.HIT and kind[i] == Kind.LANCER: _state(i, St.IDLE) # horsemen ride on
+## Men who have fought and lived fight better (PG-REQ-331): what falls to a squad is counted, twice it is raised a grade. Under their own walls, while all is quiet, the hurt recover and the fallen are replaced; the grade stays.
+func proven() -> bool: return true
+func grade(q: Dictionary) -> int: var w := float(q.get("won", 0.0)); return int(w >= float(R.vets.at[0])) + int(w >= float(R.vets.at[1]))
+func _credit(by: int, s: int, p: Vector2, worth: float) -> void: ## to the squad of that arm that stands nearest to where the blow came from
+	if worth <= 0.0 or by in [Kind.PEASANT, Kind.GENERAL]: return
+	var best := -1; var bv := 1e9
+	for j in n: if alive[j] and kind[j] == by and int(foe[j]) == s and squad[j] >= 0: var v := Vector2(x[j], d[j]).distance_to(p); if v < bv: bv = v; best = squad[j]
+	if best < 0: return
+	var q: Dictionary = squads[best]; var was := grade(q); q["won"] = float(q.get("won", 0.0)) + worth
+	if grade(q) > was: var c := centre(best); notes.append({"type": "raised", "side": s, "id": best, "what": kind_name(q.kind), "grade": grade(q), "x": c.x, "d": c.y})
+func worn_out(q: Dictionary) -> bool: ## has it anything to gain by going home
+	var c := 0; var h := 0.0
+	for i: int in q.m: if alive[i]: c += 1; h += hp[i]
+	return c > 0 and h < max_hp(q.side, q.kind) * float(q.size) * 0.97
+func _any_foe(p: Vector2, far: float, s: int) -> bool:
+	for i in n: if alive[i] and int(foe[i]) == s and kind[i] != Kind.PEASANT and Vector2(x[i], d[i]).distance_to(p) < far: return true
+	return false
+func _recover() -> void: ## twice a second
+	var V: Dictionary = R.vets
+	for s in 2:
+		var k := keep_at(s); if clock() - float(side[s].struck) < float(V.still) or _any_foe(k, float(V.quiet), 1 - s): continue
+		for id in squads.size():
+			var q: Dictionary = squads[id]; if q.dead or q.side != s or q.kind == Kind.PEASANT or centre(id).distance_to(k) > float(V.near) or not worn_out(q): continue
+			var full := max_hp(s, q.kind); var here := []
+			for i: int in q.m:
+				if not alive[i]: continue
+				here.append(slot[i]); if hp[i] >= full: continue
+				hp[i] = minf(full, hp[i] + full * float(V.heal) * 0.5); if tick % 120 == 0: events.append([Ev.MEND, x[i], d[i], i])
+			if here.size() >= int(q.size): continue
+			q["rest"] = float(q.get("rest", 0.0)) + 0.5; if float(q.rest) < float(V.again): continue
+			var cost := price(s, kind_name(q.kind)).map(func(v: Variant) -> float: return ceilf(float(v) / float(q.size) * float(V.share))); if lacks(s, cost) != "": continue
+			var sl := 0
+			while sl in here: sl += 1
+			var o := off(q, sl); var dir := 1.0 if s == 0 else -1.0; var i := spawn(q.kind, s == 1, k.x + o.x, k.y + dir * 0.9, id, sl); if i < 0: continue
+			hp[i] = full; q.m.append(i); q.rest = 0.0; _pay(s, cost); events.append([Ev.DROP, k.x, k.y + dir, id]); notes.append({"type": "filled", "side": s, "id": id, "x": k.x, "d": k.y})
 ## A side that holds no ring while the other holds them all is under siege: its keep shoots half as much and suffers twice.
 func sieged(s: int) -> bool:
 	if clock() < float(R.site.siege): return false
@@ -453,6 +492,7 @@ func step() -> void:
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
 	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
+	if tick % 30 == 0: _recover()
 	_chronicle()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
@@ -779,7 +819,7 @@ func _strike(i: int, q: Dictionary) -> void:
 		fired[i] = 1
 		if k == Kind.GIANT:
 			var sx := x[i] + sin(yaw[i]) * 0.7; var sd := d[i] - cos(yaw[i]) * 0.7; events.append([Ev.SLAM, sx, sd, 0]); if t < 0: _at_wall(i, q, float(P.dmg))
-			for j in n: if alive[j] and foe[j] != foe[i] and (x[j] - sx) ** 2 + (d[j] - sd) ** 2 < 0.6: hurt(j, float(P.dmg), x[i], d[i], k, 0.5)
+			for j in n: if alive[j] and foe[j] != foe[i] and (x[j] - sx) ** 2 + (d[j] - sd) ** 2 < 0.6: hurt(j, _might(i), x[i], d[i], k, 0.5)
 		elif k == Kind.GENERAL:
 			events.append([Ev.SWEEP, x[i], d[i], yaw[i]]); if t < 0: _at_wall(i, q, float(P.dmg))
 			for j in n: if alive[j] and foe[j] != foe[i]: var v := Vector2(x[j] - x[i], d[j] - d[i]); if v.length() < float(R.lead.reach) and absf(angle_difference(yaw[i], atan2(v.x, -v.y))) < deg_to_rad(float(R.lead.arc) * 0.5): hurt(j, float(P.dmg), x[i], d[i], k, 0.4)

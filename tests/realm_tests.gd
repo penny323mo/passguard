@@ -337,7 +337,7 @@ func _pincer() -> void: ## he comes from two sides (PG-REQ-307)
 	ok("REQ-307-ends", b.party.is_empty() and b.party_t > f.clock())
 func _smithy() -> void: ## the forge (PG-REQ-306)
 	var f := mk(); f.brain.next = 1e9; var S: Dictionary = f.side[0]; ok("REQ-306-not-before-the-last-age", f.why_not_rise(0, "blade") == "age"); S.age = 3; S.stock = [2000.0, 2000.0, 2000.0]; S.marks = ["tower", "drill"]
-	var g_: int = f.muster(0, Sim.Kind.LIGHT); var man: int = f.squads[g_].m[0]; f.hp[man] *= 0.5; var full0 := f.max_hp(0, Sim.Kind.LIGHT)
+	var g_: int = f.muster(0, Sim.Kind.LIGHT); var man: int = f.squads[g_].m[0]; f.hp[man] *= 0.5; S.struck = 1e9; var full0 := f.max_hp(0, Sim.Kind.LIGHT) # under attack, so that nobody recovers meanwhile
 	ok("REQ-306-one-of-two", f.ladder(0).marks == ["blade", "plate"] and f.why_not_rise(0, "ram") == "age" and f.rise(0, "plate") == "" and f.why_not_rise(0, "blade") == "age"); ok("REQ-306-is-paid", S.stock[0] < 1800.0); run(f, 16.5)
 	ok("REQ-306-the-army-is-bettered", f.crafts(0) == ["plate"] and S.age == 3 and f.max_hp(0, Sim.Kind.LIGHT) > full0 * 1.15 and absf(f.hp[man] / f.max_hp(0, Sim.Kind.LIGHT) - 0.5) < 0.02 and f.max_hp(1, Sim.Kind.LIGHT) < full0)
 	var pal := Realm.thaw(f.freeze(), conf); ok("REQ-306-is-kept", pal != null and pal.crafts(0) == ["plate"] and pal.state_hash() == f.state_hash())
@@ -390,6 +390,12 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 				p_ = n_; if p_.distance_to(goal_) < 0.5: went = true; break
 			if not went: held += 1
 		ok("REQ-323-no-nook-holds-a-man-" + land_, held == 0 and tried > 60, "%d of %d" % [held, tried])
+	var w1 := Realm.new(conf, 5, "boom", "glen", 0); clear(w1); w1.brain.next = 1e9; var g1 := w1.muster(0, Sim.Kind.LIGHT); var e1 := w1.muster(1, Sim.Kind.ARCHER); var i1: int = w1.squads[g1].m[0]; var m1 := w1._might(i1) # men who have fought and lived (PG-REQ-331)
+	w1._credit(Sim.Kind.LIGHT, 0, w1.centre(g1), 3.0); ok("REQ-331-not-yet", w1.grade(w1.squads[g1]) == 0); w1.hurt(w1.squads[e1].m[0], 9999.0, w1.x[i1], w1.d[i1], Sim.Kind.LIGHT)
+	ok("REQ-331-raised", w1.grade(w1.squads[g1]) == 1 and absf(w1._might(i1) / m1 - 1.12) < 0.001 and w1.notes.any(func(o: Dictionary) -> bool: return o.type == "raised" and o.side == 0)); ok("REQ-331-kept", w1.grade(Realm.thaw(w1.freeze(), conf).squads[g1]) == 1)
+	for j1: int in w1.squads[e1].m.duplicate(): w1.hurt(j1, 9999.0, 0.0, 0.0, -2)
+	w1.send(g1, w1.keep_at(0)); run(w1, 3.0); var size1 := int(w1.squads[g1].size); w1.hurt(w1.squads[g1].m[-1], 9999.0, 0.0, 0.0, -2); w1.hp[i1] *= 0.5; w1.side[0].stock = [500.0, 500.0, 500.0]; var hp1 := w1.hp[i1]; run(w1, 14.0)
+	var alive1: Array = w1.squads[g1].m.filter(func(q: int) -> bool: return w1.alive[q] == 1); ok("REQ-331-mended-and-filled", w1.hp[i1] > hp1 * 1.4 and alive1.size() == size1 and w1.side[0].stock[0] < 500.0 and w1.grade(w1.squads[g1]) == 1, "%d of %d, %.0f to %.0f" % [alive1.size(), size1, hp1, w1.hp[i1]])
 	for land_: String in ["glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # hired men in the tents (PG-REQ-328)
 		var t_ := Realm.new(conf, 5, "boom", land_, 0); clear(t_); t_.brain.next = 1e9; var g_ := t_.muster(0, Sim.Kind.LIGHT); var good_ := t_.tents.size() == 4
 		for z: Dictionary in t_.tents: good_ = good_ and not t_.lie.closed(z.x, z.d)

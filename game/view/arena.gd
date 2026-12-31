@@ -279,6 +279,9 @@ func _note(e: Dictionary) -> void:
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
 		"tent": if r.clock() - told > 20.0: told = r.clock(); s.play("horn", -8.0, 1.25); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("r_tent", Tx.t("r_" + e.what)), 3.2)
+		"raised":
+			app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.84, 0.40, 0.85), 2.2, 0.6); if us: s.play("merge", -5.0, 1.15); hud.say(Tx.t("r_raised_%d" % int(e.grade), Tx.t("r_" + e.what)), 2.4)
+		"filled": if us: s.play("place", -5.0)
 		"hired": s.play("cheer" if us else "deny", -4.0); hud.say(Tx.t("r_hired_us" if us else "r_hired_foe", Tx.t("r_" + e.what)), 2.4, not us)
 		"mended": if us: var kp := r.keep_at(0); app.fx.ring(Vector3(kp.x, 0.0, -kp.y), Color(1.0, 0.86, 0.50, 0.8), 3.2, 0.7); s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
@@ -543,6 +546,7 @@ const ART_TINT := {"tower": Color(0.40, 0.80, 1.0), "foundry": Color(1.0, 0.50, 
 func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if skill != "": return "r_art_" + skill
 	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_mend" if r.can_mend(0, g) else "r_go"
+	if held >= 0 and r.proven() and g.distance_to(r.keep_at(0)) < 3.0 and r.worn_out(r.squads[held]): return "r_rest"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0 and not z.has("ash"): return "r_burn" if z.has("post") and r.goal.type == "raze" else "r_take"

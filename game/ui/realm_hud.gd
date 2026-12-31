@@ -259,8 +259,12 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			var f := clampf(left / full, 0.0, 1.0); var tail: Vector2 = (foot.get(id, c) - c).limit_length(z * 1.75) # a small point says whose it is
 			if tail.length() > z: var n := tail.orthogonal().normalized() * z * 0.42; var col := Color("7fd0ff") if s == 0 else Color("ff8a6a"); draw_colored_polygon(PackedVector2Array([c + tail * 0.45 - n, c + tail * 0.45 + n, c + tail]), Color(col.darkened(0.25), 0.95))
 			Ui.disc(self, c + Vector2(0, 2.0), z + 6.0 * h.k, Color(0, 0, 0, 0.45)); Ui.disc(self, c, z + 3.5 * h.k, Color(0.05, 0.06, 0.09))
-			draw_arc(c, z + 0.5 * h.k, -PI * 0.5, -PI * 0.5 + TAU * f, 20, Color("7fd0ff") if s == 0 else Color("ff8a6a"), 5.0 * h.k); Ui.disc(self, c, z - 3.5 * h.k, Color("24508c") if s == 0 else Color("8c2a1c")); _sign(q.kind, c, z * 0.56)
+			draw_arc(c, z + 0.5 * h.k, -PI * 0.5, -PI * 0.5 + TAU * f, 20, Color("7fd0ff") if s == 0 else Color("ff8a6a"), 5.0 * h.k); Ui.disc(self, c, z - 3.5 * h.k, Color("24508c") if s == 0 else Color("8c2a1c")); _sign(q.kind, c, z * 0.56); _bars(r, q, c, z)
 			if q.get("hid", false): Ui.text(self, Ui.serif, Tx.t("r_hid"), c + Vector2(0, -44.0 * h.k), int(34 * h.k), Color("c9e88a"), 9)
+	func _bars(r: Realm, q: Dictionary, c: Vector2, z: float) -> void: ## gold chevrons over the badge of those who have fought and lived
+		if not r.proven(): return
+		for i in r.grade(q):
+			var o := c - Vector2(0, z * (1.42 + i * 0.42)); var l := PackedVector2Array([o + Vector2(-z * 0.62, z * 0.30), o, o + Vector2(z * 0.62, z * 0.30)]); draw_polyline(l, Color(0, 0, 0, 0.7), z * 0.46); draw_polyline(l, Color("ffcf5a"), z * 0.24)
 	func _sign(k: int, c: Vector2, u: float) -> void:
 		var w := Color(1.0, 0.96, 0.86); var b := u * 0.30; var p := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * u
 		match k:
@@ -306,7 +310,7 @@ class Afar extends Badges: ## our squads that are off the screen stand at its ed
 			for i: int in q.m: if r.alive[i]: left += r.hp[i]; hot = hot or r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK]
 			var way := (h.spot(o.x, o.y, 0.5) - c).normalized(); if way == Vector2.ZERO: way = (c - mid_).normalized()
 			var n := way.orthogonal() * z * 0.55; var col := Color("ff8a5c") if hot and fposmod(h.t, 0.5) < 0.3 else Color("7fd0ff"); draw_colored_polygon(PackedVector2Array([c + way * z * 0.9 - n, c + way * z * 0.9 + n, c + way * z * 1.75]), col)
-			Ui.disc(self, c, z + 6.0 * h.k, Color(0.03, 0.04, 0.07, 0.9)); draw_arc(c, z + 1.0 * h.k, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / full, 0.0, 1.0), 28, col, 6.0 * h.k, true); Ui.disc(self, c, z - 4.0 * h.k, Color("3b6cb4") if h.down == "far_%d" % id else Color("24508c")); _sign(q.kind, c, z * 0.52)
+			Ui.disc(self, c, z + 6.0 * h.k, Color(0.03, 0.04, 0.07, 0.9)); draw_arc(c, z + 1.0 * h.k, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / full, 0.0, 1.0), 28, col, 6.0 * h.k, true); Ui.disc(self, c, z - 4.0 * h.k, Color("3b6cb4") if h.down == "far_%d" % id else Color("24508c")); _sign(q.kind, c, z * 0.52); _bars(r, q, c, z)
 class Chart extends Control: ## the open country in small: heights and cliffs, who holds what, every squad that can be seen, and the part now on the screen
 	var h: RealmHud; var t := 0.0
 	static var charts := {}

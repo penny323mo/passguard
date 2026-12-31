@@ -748,6 +748,7 @@ static func worst(l: Array) -> String: ## what brought them down most often; the
 	for e: Array in l:
 		seen[e[1]] = int(seen.get(e[1], 0)) + 1; if seen[e[1]] >= n_: n_ = seen[e[1]]; best = e[1]
 	return best
+func proven() -> bool: return false ## men have no grades in the story, their commanders have
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
 	var o := owner_of(i); var out_ := cur; if o >= 0: _load(o)
 	_wound(i, dmg, fx, fd, by, push, elemental); _load(out_)
