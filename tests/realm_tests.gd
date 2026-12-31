@@ -405,6 +405,10 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	w5.duty = {"k": "take", "at": 1, "t": 50.0, "got": 0, "need": 1}; w5.sites[1].own = 0; var s5: Array = w5.side[0].stock.duplicate(); w5._duty(); ok("REQ-338-done-pays", w5.duty.is_empty() and w5.duty_won == 1 and is_equal_approx(w5.side[0].stock[0], s5[0] + 80.0) and is_equal_approx(w5.side[0].stock[1], s5[1] + 80.0))
 	w5.duty = {"k": "raid", "at": 0, "t": 0.005, "got": 1, "need": 4}; s5 = w5.side[0].stock.duplicate(); w5._duty(); ok("REQ-338-let-go-costs-nothing", w5.duty.is_empty() and w5.side[0].stock == s5 and w5.duty_won == 1)
 	w5.duty = {"k": "raid", "at": 0, "t": 50.0, "got": 0, "need": 4}; var h5 := range(w5.n).filter(func(i: int) -> bool: return w5.alive[i] and w5.foe[i] == 1 and w5.kind[i] == Sim.Kind.PEASANT); w5.hurt(h5[0], 9999.0, 0.0, 0.0, Sim.Kind.LIGHT); ok("REQ-338-counts-the-hands", w5.duty.got == 1); ok("REQ-338-kept", Realm.thaw(w5.freeze(), conf).duty.got == 1)
+	var v3 := Wars.raise(conf, "S5", "", 5); v3.brain.next = 1e9; var far3 := v3.muster(1, Sim.Kind.LIGHT); var gen3 := v3.muster(1, Sim.Kind.CATAPULT); v3.step(); v3.brain._ward(v3); ok("REQ-343-quiet-at-peace", v3.brain.wards.is_empty())
+	v3.nodes.filter(func(z: Dictionary) -> bool: return z.side == 1)[0]["rob"] = 0; v3.brain._ward(v3); ok("REQ-343-one-turns-back", v3.brain.wards.size() == 1 and v3.squads[v3.brain.wards[0]].has("sent") and not gen3 in v3.brain.wards and far3 >= 0); ok("REQ-343-kept", Realm.thaw(v3.freeze(), conf).brain.wards == v3.brain.wards)
+	var w3: int = v3.brain.wards[0]; v3.brain._ward(v3); ok("REQ-343-goes-back-when-they-are-gone", v3.brain.wards.is_empty() and not v3.squads[w3].has("sent"))
+	var v4 := Wars.raise(conf, "F4", "", 5); v4.brain.level = 1; v4.muster(1, Sim.Kind.LIGHT); v4.nodes.filter(func(z: Dictionary) -> bool: return z.side == 1)[0]["rob"] = 0; v4.brain._ward(v4); ok("REQ-343-not-in-the-first-chapters", v4.brain.wards.is_empty())
 	for wl: String in ["F1", "V1"]:
 		var l9 := Wars.raise(conf, wl, "", 5); l9.brain.next = 1e9
 		for q9: Dictionary in l9.squads: if q9.kind != Sim.Kind.PEASANT: for i9: int in (q9.m as Array).duplicate(): l9._release(i9)

@@ -23,10 +23,31 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level and r.count(s) + r.waiting(s) - men < few: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_flank(r); _hire(r); _spare(r); _foil(r); _stake(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+	_flank(r); _hire(r); _spare(r); _foil(r); _ward(r); _stake(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
 ## A clever commander does not throw away men who have learned their trade: one hurt squad of veterans at a time walks home to be made whole (PG-REQ-333).
 var nursed := -1
 ## He hears of our orders too: from the second on, one squad of his is sent to stand on the ring we are told to take (PG-REQ-339). It pays more to take it from him.
+## His stores are being carried off (PG-REQ-343): the nearest squad, two if there are many thieves, turns back from wherever it is. A raid in his rear draws men from the front.
+var wards := []; var ward_at := -1; var ward_t := 0.0
+func _ward(r: Realm) -> void:
+	if level < 1 or not r.proven() or String(r.war).left(1) in (r.R.loot.lax as Array): return # not in the first two chapters
+	if ward_at >= 0:
+		var z: Dictionary = r.nodes[ward_at]; var p := Vector2(z.x, z.d); wards = wards.filter(func(id: int) -> bool: return not r.squads[id].dead)
+		if wards.is_empty() or _near(r, p, 4.0, 1 - s) == 0 or r.clock() - ward_t > 45.0:
+			for id: int in wards: r.squads[id].erase("sent")
+			wards = []; ward_at = -1; ward_t = r.clock() + 45.0
+		return
+	if r.clock() < ward_t: return
+	for i in r.nodes.size():
+		var z: Dictionary = r.nodes[i]; if z.side != s or z.get("rob", -1) != 1 - s: continue
+		var p := Vector2(z.x, z.d); var l := []
+		for id in r.squads.size():
+			var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.has("sent") or q.has("stay") or q.kind in [Sim.Kind.PEASANT, Sim.Kind.CATAPULT, Sim.Kind.GENERAL]: continue
+			l.append(id)
+		if l.is_empty(): return
+		l.sort_custom(func(a: int, b: int) -> bool: return r.centre(a).distance_to(p) < r.centre(b).distance_to(p)); wards = l.slice(0, 2 if _near(r, p, 4.0, 1 - s) > 4 else 1); ward_at = i; ward_t = r.clock()
+		for id: int in wards: r.squads[id]["sent"] = true; r.send(id, p + (p - r.keep_at(s)).normalized() * 0.6)
+		r.notes.append({"type": "ward", "side": s, "x": z.x, "d": z.d, "what": Realm.kind_name(r.squads[wards[0]].kind)}); return
 ## A ring of his that lies towards us he has staked off when there is wood to spare (PG-REQ-340).
 var stake_t := 110.0
 func _stake(r: Realm) -> void:
