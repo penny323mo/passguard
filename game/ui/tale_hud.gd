@@ -68,7 +68,7 @@ func _process(dt: float) -> void:
 	live.queue_redraw()
 func _draw() -> void:
 	var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := end - x0 if not turned else 900.0 * k
-	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); draw_string(Ui.serif, Vector2(x0 + 34.0 * k, top + 72.0 * k), _aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * k), Ui.PAPER); _hour(Vector2(x0 + wide, top + h * 0.5)); _air_sign()
+	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); draw_string(Ui.serif, Vector2(x0 + 34.0 * k, top + 72.0 * k), _aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * k), Ui.PAPER); _hour(Vector2(x0 + wide, top + h * 0.5)); _air_sign(); _push_sign()
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, size.y * 0.30); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
@@ -79,6 +79,10 @@ func _draw() -> void:
 	if line.visible: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(_mid() - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	if choosing: _talents()
 	elif shop: _armoury()
+func _push_sign() -> void: ## the assault: how long till it comes, then how many of its squads still stand (PG-REQ-315)
+	var left := t_.pushing(); var s := Tx.t("t_push_in", ceili(t_.push_t)) if t_.push_told else (Tx.t("t_push_left", left) if left > 0 else ""); if s == "": return
+	var gs := int(38 * k); var wide := Ui.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, gs).x + 44.0 * k; var p := _air_at(wide) + Vector2(0, 70.0 * k if _air_word() != "" else 0.0)
+	draw_rect(Rect2(p, Vector2(wide, 58.0 * k)), Color(0.42, 0.07, 0.05, 0.72 + 0.2 * sin(t * 6.0))); draw_rect(Rect2(p, Vector2(6.0 * k, 58.0 * k)), Color("ff8a6a")); draw_string(Ui.serif, p + Vector2(24, 42) * k, s, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Color("ffe0d4"))
 func _under_his_sky(c: Vector2, rr: float) -> void: ## a slow shimmer in the colour of the sky round him whom it favours
 	var a: Color = AIR_INK[t_.felt()]; Ui.disc(self, c, rr + 34.0 * k, Color(a, 0.20)); Ui.disc(self, c, rr + 26.0 * k, Color(a.lightened(0.25), 0.78 + 0.22 * sin(t * 3.0)))
 func _person() -> void: ## his face, his level, his strength and how far to the next level

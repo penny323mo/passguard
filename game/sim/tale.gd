@@ -273,6 +273,7 @@ func max_hp(s: int, k: int) -> float:
 var push_t := -1.0; var push_n := 0; var push_told := false
 func pushes() -> bool: return int(tale.hard) >= int(T.push.from) and goal.type in T.push.aims
 func push_lane() -> int: return (push_n + (air_seed & 1)) % 2
+func pushing() -> int: return squads.reduce(func(a: int, q: Dictionary) -> int: return a + int(q.has("push") and not q.dead), 0) ## how many squads of it still stand
 func _pushing() -> void:
 	if not pushes(): return
 	var P: Dictionary = T.push
