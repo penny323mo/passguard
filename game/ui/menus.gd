@@ -487,6 +487,11 @@ func tale_result(t: Tale, prize: int, fresh: bool, bits: int) -> void:
 	var secs := int(t.clock()); var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0
 	var told: Array = [["time", Tx.clock(secs)], ["kills", str(t.kills)], ["t_lv", str(t.level)]] + ([["t_joint", str(t.joined)]] if not t.team.is_empty() else []); var wd := 1000.0 / told.size()
 	for v: Array in told: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(wd, 90); _put(a, Vector2(i * wd, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(wd, 50); _put(c, Vector2(i * wd, 120), p); i += 1
+	var rows := t.deeds(); var dp := Ui.Plate.new(Vector2(1000, 24 + 104 * rows.size())); box.add_child(dp)
+	for j in rows.size():
+		var e: Dictionary = rows[j]; var y := 12.0 + 104.0 * j; _pic(TaleHud.FACES[e.who], Rect2(24, y + 6, 92, 92), dp)
+		_put(Ui.label(speaker(e.who), 44, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(140, y + 20), dp); _put(Ui.label(Tx.t("t_deed", [int(e.level), int(e.casts)]), 38, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(290, y + 25), dp)
+		_put(Ui.label(Tx.t("t_stood") if e.falls == 0 else Tx.t("t_fell", [int(e.falls), Tx.t("t_by_" + e.worst)]), 38, Color("9fd08a") if e.falls == 0 else Color("f0937e"), false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(640, y + 25), dp)
 	var trek_ := Trek.on_road(t.T, t.war); if win and not trek_: _shields(t.tale, bits)
 	if not win: box.add_child(Ui.label(Tx.t("r_tip_" + t.advice()), 44, Ui.PAPER))
 	if prize > 0: box.add_child(Ui.label(Tx.t("w_pay", prize), 50, Ui.GOLD, true))

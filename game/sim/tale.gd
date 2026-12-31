@@ -407,7 +407,7 @@ func aim_for(i: int) -> Vector2: ## where a skill goes when it is only tapped: a
 func use(i: int, to: Vector2) -> String:
 	var no := why_not(i); if no != "": return no
 	var S: Dictionary = H.skills[i]; var at := at_me(); var v := (to - at).limit_length(float(S.range)); var end := at + v; var dir := v.normalized() if v.length() > 0.05 else Vector2(0, 1); var g := art_k()
-	cool[i] = wait_of(S)
+	cool[i] = wait_of(S); casts[who] = int(casts.get(who, 0)) + 1
 	if S.has("twice"):
 		if combo.has(cur): combo.erase(cur)
 		else: combo[cur] = float(S.twice); cool[i] = 0.35
@@ -659,6 +659,24 @@ func _hits(i: int, q: Dictionary) -> void:
 		if t >= 0: _cleave(Vector2(x[t], d[t]))
 	if st_t[i] >= float(H.total): _state(i, St.IDLE)
 func _sip(v: float) -> void: if perk("leech") > 0.0 and alive_me(): hp[me] = minf(max_hp(0, kind[me]), hp[me] + v * perk("leech"))
+## What each commander did, for the page afterwards (PG-REQ-319): how many arts he used, and what brought him down each time.
+var casts := {}; var ends: Array = [] ## who -> how often; [who, cause]
+func _cause(i: int, fx: float, fd: float, by: int) -> String:
+	if by == Kind.GENERAL: return {"fire": "lord_fire"}.get(String(tale.lord), String(tale.lord)) if rival >= 0 and Vector2(fx, fd).distance_to(Vector2(x[rival], d[rival])) < 0.1 else "chief"
+	if by == Kind.ARCHER:
+		if Vector2(fx, fd).distance_to(keep_at(1)) < 2.5: return "wall"
+		for z: Dictionary in sites: if z.own == 1 and Vector2(fx, fd).distance_to(Vector2(z.x, z.d)) < 1.2: return "wall"
+		return "bow"
+	if by < 0: return "fire" if absf(fx - x[i]) < 0.01 and absf(fd - d[i]) < 0.2 else "art"
+	return {Kind.LANCER: "horse", Kind.CATAPULT: "stone"}.get(by, "blade")
+func deeds() -> Array: ## one row for each: {who, level, casts, falls, worst}
+	return range(maxi(1, team.size())).map(func(j: int) -> Dictionary:
+		var w := String(his(j, "who")); var f := ends.filter(func(e: Array) -> bool: return e[0] == w); return {"who": w, "level": int(his(j, "level")), "casts": int(casts.get(w, 0)), "falls": f.size(), "worst": worst(f)})
+static func worst(l: Array) -> String: ## what brought them down most often; the latest among equals
+	var best := ""; var n_ := 0; var seen := {}
+	for e: Array in l:
+		seen[e[1]] = int(seen.get(e[1], 0)) + 1; if seen[e[1]] >= n_: n_ = seen[e[1]]; best = e[1]
+	return best
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
 	var o := owner_of(i); var out_ := cur; if o >= 0: _load(o)
 	_wound(i, dmg, fx, fd, by, push, elemental); _load(out_)
@@ -673,6 +691,7 @@ func _wound(i: int, dmg: float, fx: float, fd: float, by: int, push: float, elem
 	if i == me and st[i] == St.HIT: _state(i, St.IDLE)
 	if i == me and alive[i] and rank("mail") > 1 and aegis_t <= 0.0 and hp[i] < max_hp(0, kind[i]) * float(T.gear.items.mail.below): aegis = float(T.gear.items.mail.secs); aegis_t = float(T.gear.items.mail.again); notes.append({"type": "gear", "side": 0, "id": "mail", "x": x[i], "d": d[i]})
 	if not was or alive[i]: return
+	if i == me: ends.append([who, _cause(i, fx, fd, by)])
 	if i == me and rule == "once": fallen += 1; _end(1, "once"); return
 	if i == me: fallen += 1; back = float(T.back[0]) + float(T.back[1]) * level; me = -1; notes.append({"type": "down", "side": 0, "who": who, "led": cur == lead})
 	elif foe[i]:
@@ -700,7 +719,7 @@ func _learns(p: Vector2, k: String) -> void: ## a foe has fallen near him
 func _ends() -> void:
 	super(); if goal.type == "burn" and clock() >= float(goal.secs): _end(1, "late")
 	if tale.has("dawn") and out == Out.RUN and clock() >= float(tale.dawn): _end(1, "dawn") # on the road of beacons every fire must be lit before day
-func advice() -> String: return "boats" if why == "boats" else "dawn" if why == "dawn" else "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else "fallen" if fallen > 2 else "tale"
+func advice() -> String: return "boats" if why == "boats" else "dawn" if why == "dawn" else "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else ("by_" + worst(ends) if not ends.is_empty() else "fallen") if fallen > 1 else "tale"
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= maxi(1, team.size()))

@@ -186,6 +186,12 @@ func _suited(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-314
 	ok("REQ-314-theirs-too", cool.call("gale") < cool.call("fog") - 0.2, "%.2f %.2f" % [cool.call("gale"), cool.call("fog")])
 	for l: String in ["huo", "su", "yue", "cang", "fire", "frost", "thunder"]: ok("REQ-314-has-a-sky-" + l, T.suits[l] in ["rain", "fog", "gale"])
 	var w: Tale = Tale.new(c, T, "Z4", 5); ok("REQ-314-rain-from-the-start", w.felt() == "rain"); w.air = "calm"; ok("REQ-314-till-it-stops", w.felt() == "")
+func _deeds(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-319
+	var g := Tale.new(c, T, "C3", 9); g.wave_t = 1e9; g.lord_cool = 1e9; g.tale.lord = "frost"; var w := g.who; g.level = 6; g.use(1, g.at_me()); ok("REQ-319-counts-arts", g.deeds()[g.cur].casts == 1 and g.deeds()[g.cur].falls == 0)
+	g.hurt(g.me, 99999.0, g.x[g.rival], g.d[g.rival], Sim.Kind.GENERAL); var e: Dictionary = g.deeds()[g.cur]; ok("REQ-319-knows-the-hand", e.who == w and e.falls == 1 and e.worst == "frost", str(e))
+	var k := Tale.wake(g.freeze(), c, T); ok("REQ-319-is-kept", k != null and k.ends == g.ends and k.casts == g.casts)
+	ok("REQ-319-the-worst", Tale.worst([["a", "bow"], ["a", "wall"], ["a", "bow"]]) == "bow" and Tale.worst([]) == "")
+	for q: String in ["lord_fire", "fire", "frost", "thunder", "chief", "wall", "bow", "art", "horse", "stone", "blade"]: ok("REQ-319-words-" + q, Tx.t("t_by_" + q) != "t_by_" + q and Tx.t("r_tip_by_" + q) != "r_tip_by_" + q)
 func _assault(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-315
 	var t: Tale = Tale.new(c, T, "Z4", 5); t.wave_t = 1e9; steps(t, 0.1); ok("REQ-315-it-is-timed", t.pushes() and t.push_t > 100.0); t.push_t = float(T.push.warn) + 0.05; steps(t, 0.2); ok("REQ-315-is-told", t.push_told and t.push_n == 0)
 	var was := t.count(1); t.push_t = 0.02; steps(t, 0.1); var men: Array = t.squads.filter(func(q: Dictionary) -> bool: return q.has("push")); ok("REQ-315-they-come", t.push_n == 1 and men.size() == 8 and t.count(1) == was + 8 and men.all(func(q: Dictionary) -> bool: return q.lane == men[0].lane), "%d %d" % [men.size(), t.count(1) - was])
@@ -234,5 +240,5 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
 	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
 	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)
-	_springs(c, T); _suited(c, T); _assault(c, T)
+	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")
