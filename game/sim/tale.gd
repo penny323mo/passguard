@@ -68,6 +68,19 @@ func _raid(at: Vector2, k: int, far_ := 5.0) -> bool: ## raiders ride from the n
 func _raiders() -> void:
 	if goal.type != "escort" or cart.is_empty(): return
 	raid_t -= DT; if raid_t <= 0.0: raid_t = float(goal.raid); _raid(Vector2(cart.x, cart.d), [Kind.LANCER, Kind.LIGHT, Kind.GUARD][(tick / 60) % 3], 3.0)
+## Rings are not given up: once enough of them are held for the count to run, companies march from his keep for the held ring that lies farthest from our commander (PG-REQ-335).
+var back_t := 0.0
+func _retake() -> void:
+	if goal.type != "hold" or not goal.has("back"): return
+	if hold[0] <= 0.0: back_t = float(goal.back.first); return
+	back_t -= DT; if back_t > 0.0: return
+	back_t = float(goal.back.every); var at_ := -1; var far_ := -1.0
+	for i in sites.size(): var v := at_me().distance_to(Vector2(sites[i].x, sites[i].d)); if sites[i].own == 0 and v > far_: far_ = v; at_ = i
+	if at_ < 0: return
+	for k: String in goal.back.men:
+		if count(1) >= int(T.wave.most) + int(goal.back.over): break
+		squads[muster(1, kind_id(k))]["back"] = at_
+	notes.append({"type": "retake", "side": 1, "x": sites[at_].x, "d": sites[at_].d})
 func _at_cart(i: int) -> bool: return goal.type == "escort" and foe[i] == 1 and not cart.is_empty() and kind[i] != Kind.CATAPULT and Vector2(x[i], d[i]).distance_to(Vector2(cart.x, cart.d)) < (3.2 if kind[i] == Kind.ARCHER else 1.15)
 func _hack(i: int) -> void: ## one who has reached the wagon and has nobody to fight strikes at it
 	var P: Dictionary = K[kind[i]]; var to := atan2(cart.x - x[i], d[i] - cart.d); var by := 0.45 if kind[i] == Kind.ARCHER else float(P.contact)
@@ -556,7 +569,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _fount(); _dens(); _send_waves(); _pushing(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); _banners(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _fount(); _dens(); _send_waves(); _pushing(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _retake(); _homeward(); _torch(); _banners(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -580,6 +593,9 @@ func _send_waves() -> void:
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead or id == band or q.kind == Kind.GENERAL or q.kind == Kind.HERO or q.has("den"): continue
 		if q.has("home"): _march_to(q, keep_at(0) + Vector2(0, 1.9)); continue
+		if q.has("back"):
+			var z_: Dictionary = sites[q.back]; if z_.own != 1: _march_to(q, Vector2(z_.x, z_.d)); continue
+			q.erase("back") # it is his again: they go on with the rest
 		var home_ := keep_at(q.side); var to := keep_at(1 - q.side); var best := 1e9
 		for j in sites.size():
 			var z: Dictionary = sites[j]; if z.own == q.side: continue

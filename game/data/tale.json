@@ -434,7 +434,7 @@
    "sky": "day",
    "goal": {
     "type": "hold",
-    "secs": 25,
+    "secs": 40, "back": {"first": 3, "every": 24, "over": 2, "men": ["lancer"]},
     "n": 3
    },
    "par": 330,
@@ -613,7 +613,7 @@
    "sky": "mist",
    "goal": {
     "type": "hold",
-    "secs": 25,
+    "secs": 40, "back": {"first": 3, "every": 20, "over": 3, "men": ["lancer", "guard"]},
     "n": 3
    },
    "par": 480,
@@ -726,7 +726,7 @@
    ],
    "keep": 0.45
   },
-  {"id": "Z1", "rule": "nest", "hero": "all", "team": ["huo", "su", "yue"], "land": "bank", "sky": "dusk", "goal": {"type": "hold", "secs": 25, "n": 4}, "par": 420, "pay": 500, "hard": 3, "might": 1.15, "lord": "fire", "lords": ["fire"], "more": ["light", "archer"], "in": [["elder", "北庭破了，潰兵卻聚到江邊來"], ["su", "四處據點，一個人守不來"], ["yue", "那就三個人守"], ["huo", "分頭去。誰吃緊，就喊一聲"]], "out": ["huo", "以前是我守一道門，如今是三個人守一條江"]},
+  {"id": "Z1", "rule": "nest", "hero": "all", "team": ["huo", "su", "yue"], "land": "bank", "sky": "dusk", "goal": {"type": "hold", "secs": 50, "back": {"first": 3, "every": 18, "over": 4, "men": ["guard"]}, "n": 4}, "par": 420, "pay": 500, "hard": 3, "might": 1.15, "lord": "fire", "lords": ["fire"], "more": ["light", "archer"], "in": [["elder", "北庭破了，潰兵卻聚到江邊來"], ["su", "四處據點，一個人守不來"], ["yue", "那就三個人守"], ["huo", "分頭去。誰吃緊，就喊一聲"]], "out": ["huo", "以前是我守一道門，如今是三個人守一條江"]},
   {"id": "Z2", "rule": "wrath", "hero": "all", "team": ["huo", "su", "yue"], "land": "gate", "sky": "night", "goal": {"type": "last", "secs": 300}, "par": 9, "pay": 560, "hard": 4, "might": 1.35, "lord": "frost", "lords": ["frost", "thunder"], "more": ["guard", "archer"], "in": [["scout", "雪嶺四面都是火把！"], ["yue", "他們想趁夜把我們埋在這裏"], ["su", "我看得見每一支火把"], ["huo", "背靠背，撐到天亮"]], "out": ["su", "天亮了。火把都滅了，我們還在"]},
   {"id": "Z3", "rule": "once", "hero": "all", "team": ["huo", "su", "yue"], "land": "mesa", "sky": "mist", "goal": {"type": "duel", "n": 3}, "par": 420, "pay": 620, "hard": 4, "might": 1.35, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["lancer"], "in": [["fire", "三個對三個，公平得很"], ["huo", "你幾時講過公平？"], ["frost", "師妹，今日不放箭在樹上了"], ["su", "我也不會射偏"]], "out": ["yue", "三個舊人，今日都送走了"]},
   {"id": "Z4", "rule": "tide", "hero": "all", "team": ["huo", "su", "yue"], "land": "rift", "sky": "rain", "goal": {"type": "keep"}, "par": 660, "pay": 900, "hard": 5, "might": 1.45, "lord": "thunder", "lords": ["thunder", "fire", "frost"], "more": ["guard", "lancer"], "keep": 0.8, "in": [["elder", "最後一座城，城裏的人都等着"], ["huo", "三路進，城下見"], ["su", "慢的那個請酒"], ["yue", "那我走中間"]], "out": ["elder", "後來的人說，那年天上多了三顆星"]},

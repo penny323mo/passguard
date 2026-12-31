@@ -205,6 +205,7 @@ func _note(e: Dictionary) -> void:
 			if e.shot: fx.seg(Vector3(e.fx, 0.6, -e.fd), g + Vector3(0, 0.6, 0), 0.03, Color(1.0, 0.9, 0.7, 0.7), 0.12)
 			if hit_t <= 0.0 and hud.line_t <= 0.0: hud.say(Tx.t("t_cart_hit"), 1.8, true)
 			hit_t = 1.2
+		"retake": s.play("horn", -4.0, 0.8); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("t_retake"), 2.4, true)
 		"raid": s.play("horn", -9.0, 0.7); if t.goal.type != "escort" and hud.line_t <= 0.0: hud.say(Tx.t("t_raid"), 1.8, true)
 		"freed": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer", -1.0); fx.ring(g, Color(0.62, 1.0, 0.50, 0.95), 3.6, 0.6); fx.stand(g, 0.9, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); hud.say(Tx.t("t_freed"), 2.6)
 		"saved": var g := Vector3(e.x, 0.0, -e.d); s.play("merge", -4.0, 1.2); fx.ring(g, Color(0.62, 1.0, 0.50, 0.9), 1.8, 0.4)
