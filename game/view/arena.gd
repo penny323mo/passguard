@@ -310,7 +310,7 @@ func _note(e: Dictionary) -> void:
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
 		"duty": s.play("horn", -6.0, 1.1); hud.say(Tx.t("r_duty_in"), 2.4); duty_ring = 0.0
-		"duty_done": s.play("cheer", -4.0); var paid: Array = r.R.duty.kinds[e.k]; hud.say(Tx.t("r_duty_done", paid.map(func(v: Variant) -> int: return int(v))), 3.0)
+		"duty_done": s.play("cheer", -4.0); var paid: Array = r.R.duty.kinds[e.k]; hud.say(Tx.t("r_duty_done", "　".join(range(3).filter(func(i: int) -> bool: return int(paid[i]) > 0).map(func(i: int) -> String: return Tx.t("r_duty_pay_%d" % i, int(paid[i]))))), 3.0)
 		"duty_off": hud.say(Tx.t("r_duty_off"), 1.8)
 		"news": s.play("horn", -5.0, 1.25); Platform.vibrate(20); hud.say(Tx.t("r_news_in", Tx.t("r_nw_" + e.k)), 3.0)
 		"news_off": hud.say(Tx.t("r_news_off"), 1.8)
