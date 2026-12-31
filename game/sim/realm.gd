@@ -409,12 +409,13 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 	var q: Dictionary = squads[id]; if q.dead: return "dead"
 	to = Vector2(clampf(to.x, 0.3 - HALF, HALF - 0.3), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
 	if nd >= 0 and q.node != nd and crew(nd) + (q.m as Array).size() > int(R.crew): return "crew"
-	q.erase("safe"); q.erase("mend")
+	q.erase("safe"); q.erase("mend"); q.erase("pale")
 	if nd < 0 and q.kind == Kind.PEASANT and can_mend(q.side, to):
 		if menders(q.side) + (q.m as Array).size() > int(R.mend.most): return "crew"
 		if side[q.side].stock[Res.WOOD] < 10.0: return "wood"
 		q.mend = true; q.node = -1; _march_to(q, keeps[q.side])
 	elif nd >= 0: _gather(id, nd)
+	elif q.kind == Kind.PEASANT and can_fence(q.side, to): q.node = -1; q.pale = to; _march_to(q, to)
 	else:
 		q.node = -1; var k := keep_at(q.side); var out_ := 1.0 if q.side == 0 else -1.0
 		if proven() and absf(to.x - k.x) < 1.9 and (to.y - k.y) * out_ < 2.6: to = Vector2(clampf(k.x + (to.x - k.x) * 1.4, 0.4 - HALF, HALF - 0.4), k.y + out_ * 2.7) # before the gate, not inside the walls
@@ -427,7 +428,7 @@ func danger(nd: int, near := 3.5) -> bool:
 func shelter(s: int, nd: int) -> int:
 	if nd < 0 or nd >= nodes.size() or nodes[nd].side != s: return 0
 	var c := 0; var dir := 1.0 if s == 0 else -1.0
-	for q: Dictionary in squads: if not q.dead and q.side == s and q.kind == Kind.PEASANT and q.node == nd: q.node = -1; q.erase("mend"); q["safe"] = nd; _march_to(q, keeps[s] + Vector2(signf(nodes[nd].x) * 1.2, dir * 0.9)); c += 1
+	for q: Dictionary in squads: if not q.dead and q.side == s and q.kind == Kind.PEASANT and q.node == nd: q.node = -1; q.erase("mend"); q.erase("pale"); q["safe"] = nd; _march_to(q, keeps[s] + Vector2(signf(nodes[nd].x) * 1.2, dir * 0.9)); c += 1
 	if c > 0: _write(s, ["safe", nd])
 	return c
 func _back() -> void:
@@ -446,7 +447,7 @@ func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round 
 func _march_to(q: Dictionary, to: Vector2) -> void:
 	var far_ := Vector2(q.gx, q.gd).distance_to(to) > 1.6; q.gx = to.x; q.gd = to.y
 	if far_: q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
-func _gather(id: int, nd: int) -> void: var q: Dictionary = squads[id]; q.erase("mend"); q.node = nd; q.gx = nodes[nd].x; q.gd = nodes[nd].d; q.rush = float(R.haste)
+func _gather(id: int, nd: int) -> void: var q: Dictionary = squads[id]; q.erase("mend"); q.erase("pale"); q.node = nd; q.gx = nodes[nd].x; q.gd = nodes[nd].d; q.rush = float(R.haste)
 func _write(s: int, c: Array) -> void: if s == 0: log.append([tick] + c)
 func apply(c: Array) -> void: ## a recorded order
 	match c[1]:
@@ -538,7 +539,7 @@ func step() -> void:
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _duty(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _duty(); _pales(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
 	if tick % 30 == 0: _recover()
 	_chronicle()
@@ -695,6 +696,7 @@ func _men() -> void:
 			if st[i] == St.HIT or st[i] == St.BLOCK and st_t[i] > 0.34: _state(i, St.IDLE)
 			if work: _labour(i, q, ring); continue
 			if q.has("mend"): _patch(i, q, ring); continue
+			if q.has("pale"): _drive(i, q, ring); continue
 			if st[i] == St.ATTACK: _strike(i, q); continue
 			_soldier(i, q)
 		if not any and not q.dead: q.dead = true; _struck_down(q)
@@ -736,6 +738,43 @@ func _patch(i: int, q: Dictionary, r: int) -> void:
 	if clock() - float(S.struck) < float(R.mend.still): return
 	if st[i] != St.ATTACK or st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.ATTACK)
 	var g := minf(float(R.mend.hp) * DT / worn(), float(S.full) - float(S.hp)); S.hp += g; S.stock[Res.WOOD] -= minf(S.stock[Res.WOOD], g * worn() * float(R.mend.wood))
+## Hands put on open ground drive sharpened stakes into it for wood (PG-REQ-340): a gallop ends there and costs the horse dearly, men on foot get through slowly, and all of it wears the stakes down.
+var pales := [] ## {x, d, s, hp, t (0 to 1: how far it is built)}
+func can_fence(s: int, to: Vector2) -> bool:
+	if not R.has("fence") or not proven() or lie == null: return false
+	var F: Dictionary = R.fence; if side[s].stock[Res.WOOD] < float(F.wood) or lie.at(to.x, to.y) < -0.2 or lie.open(to).distance_to(to) > 0.25: return false
+	for k in 2: if to.distance_to(keep_at(k)) < 2.8: return false
+	if pales.any(func(f: Dictionary) -> bool: return Vector2(f.x, f.d).distance_to(to) < 1.5): return false
+	return pales.filter(func(f: Dictionary) -> bool: return f.s == s).size() + squads.filter(func(q: Dictionary) -> bool: return not q.dead and q.side == s and q.has("pale") and _pale_at(q.pale) < 0).size() < int(F.most)
+func _pale_at(p: Vector2) -> int:
+	for j in pales.size(): if Vector2(pales[j].x, pales[j].d).distance_to(p) < 0.05: return j
+	return -1
+func _drive(i: int, q: Dictionary, r: int) -> void:
+	var s: int = q.side; var p: Vector2 = q.pale; var to: Vector2 = lie.open(p + Vector2((r - 2) * 0.42, -0.62 if s == 0 else 0.62))
+	if _go(i, to, 1.0): return
+	yaw[i] = lerp_angle(yaw[i], 0.0 if s == 1 else PI, 0.1)
+	if st[i] != St.ATTACK or st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.ATTACK)
+	if r != 1: return
+	var j := _pale_at(p); var done := false
+	if j < 0:
+		if side[s].stock[Res.WOOD] >= float(R.fence.wood): side[s].stock[Res.WOOD] -= float(R.fence.wood); pales.append({"x": p.x, "d": p.y, "s": s, "hp": float(R.fence.hp), "t": 0.0})
+		else: done = true
+	else:
+		pales[j].t = minf(1.0, pales[j].t + DT / float(R.fence.secs)); done = pales[j].t >= 1.0
+		if done: notes.append({"type": "pale", "side": s, "x": p.x, "d": p.y})
+	if done: q.erase("pale"); var nd := _want_node(s); if nd >= 0: _gather(squads.find(q), nd)
+func _pales() -> void:
+	var F: Dictionary = R.get("fence", {})
+	for f: Dictionary in pales.duplicate():
+		if f.t < 1.0:
+			if not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.has("pale") and (q.pale as Vector2).distance_to(Vector2(f.x, f.d)) < 0.05): pales.erase(f)
+			continue
+		for i in n:
+			if not alive[i] or int(foe[i]) == int(f.s) or kind[i] == Kind.PEASANT or absf(x[i] - f.x) > float(F.wide) or absf(d[i] - f.d) > float(F.deep): continue
+			if slow_t[i] <= 0.2: slow_t[i] = 0.2; slow_k[i] = float(F.slow)
+			f.hp -= DT * float(F.heavy if kind[i] in [Kind.GIANT, Kind.CATAPULT] else F.worn)
+			if kind[i] == Kind.LANCER and ran[i] >= float(R.ride.from) * 0.6: ran[i] = 0.0; f.hp -= float(F.horse); notes.append({"type": "pale_hit", "side": f.s, "x": x[i], "d": d[i]}); hurt(i, max_hp(int(foe[i]), Kind.LANCER) * float(F.dmg), f.x, f.d, -1, 0.5)
+		if f.hp <= 0.0: pales.erase(f); notes.append({"type": "pale_down", "side": f.s, "x": f.x, "d": f.d})
 func _labour(i: int, q: Dictionary, r: int) -> void:
 	var nd: Dictionary = nodes[q.node]; var a := (slot[i] + int(q.get("spot", 0)) * 3) * TAU / 9.0 + (0.3 if q.side == 0 else 0.3 + PI)
 	var to := Vector2(nd.x + cos(a) * 0.62, nd.d + sin(a) * 0.62)

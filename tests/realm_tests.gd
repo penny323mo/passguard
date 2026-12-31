@@ -405,6 +405,17 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	w5.duty = {"k": "take", "at": 1, "t": 50.0, "got": 0, "need": 1}; w5.sites[1].own = 0; var s5: Array = w5.side[0].stock.duplicate(); w5._duty(); ok("REQ-338-done-pays", w5.duty.is_empty() and w5.duty_won == 1 and is_equal_approx(w5.side[0].stock[0], s5[0] + 80.0) and is_equal_approx(w5.side[0].stock[1], s5[1] + 80.0))
 	w5.duty = {"k": "raid", "at": 0, "t": 0.005, "got": 1, "need": 4}; s5 = w5.side[0].stock.duplicate(); w5._duty(); ok("REQ-338-let-go-costs-nothing", w5.duty.is_empty() and w5.side[0].stock == s5 and w5.duty_won == 1)
 	w5.duty = {"k": "raid", "at": 0, "t": 50.0, "got": 0, "need": 4}; var h5 := range(w5.n).filter(func(i: int) -> bool: return w5.alive[i] and w5.foe[i] == 1 and w5.kind[i] == Sim.Kind.PEASANT); w5.hurt(h5[0], 9999.0, 0.0, 0.0, Sim.Kind.LIGHT); ok("REQ-338-counts-the-hands", w5.duty.got == 1); ok("REQ-338-kept", Realm.thaw(w5.freeze(), conf).duty.got == 1)
+	var p8 := Wars.raise(conf, "F1", "", 5); p8.brain.next = 1e9; p8.brain.stake_t = 1e9; var at8 := Vector2.INF
+	for zz in 400: var c8 := Vector2(fmod(zz * 0.77, p8.HALF * 2.0 - 2.0) - p8.HALF + 1.0, 9.0 + fmod(zz * 0.31, 7.0)); if p8.node_near(c8, 0) < 0 and p8.can_fence(0, c8) and p8.lie.open(c8 + Vector2(0, 5.0)).distance_to(c8 + Vector2(0, 5.0)) < 0.05: at8 = c8; break
+	ok("REQ-340-open-ground", at8 != Vector2.INF); ok("REQ-340-not-at-the-gate", not p8.can_fence(0, p8.keep_at(0) + Vector2(0, 1.5)))
+	var h8 := range(p8.squads.size()).filter(func(id: int) -> bool: return p8.squads[id].side == 0 and p8.squads[id].kind == Sim.Kind.PEASANT and not p8.squads[id].dead); p8.send(h8[0], at8); ok("REQ-340-order-given", p8.squads[h8[0]].has("pale"))
+	for zz in 60 * 60: p8.step(); p8.events.clear(); if p8.pales.size() == 1 and p8.pales[0].t >= 1.0: break
+	ok("REQ-340-built", p8.pales.size() == 1 and p8.pales[0].t >= 1.0, str(p8.pales)); ok("REQ-340-back-to-work", not p8.squads[h8[0]].has("pale") and p8.squads[h8[0]].node >= 0); ok("REQ-340-kept", Realm.thaw(p8.freeze(), conf).pales.size() == 1)
+	if p8.pales.size() == 1:
+		for sd8 in [0, 1]:
+			var id8 := p8.muster(sd8, Sim.Kind.LANCER); var i8: int = p8.squads[id8].m[0]; p8.x[i8] = at8.x; p8.d[i8] = at8.y; p8.ran[i8] = 9.0; p8.hp[i8] = p8.max_hp(sd8, Sim.Kind.LANCER); var hp8: float = p8.hp[i8]; var st8: float = p8.pales[0].hp; p8._pales()
+			ok("REQ-340-stops-only-his-horse-%d" % sd8, (p8.ran[i8] == 0.0 and p8.hp[i8] < hp8 and p8.pales[0].hp < st8) if sd8 == 1 else (p8.ran[i8] == 9.0 and p8.hp[i8] == hp8))
+		p8.pales[0].hp = 0.01; p8._pales(); ok("REQ-340-comes-down", p8.pales.is_empty())
 	var w7 := Wars.raise(conf, "S5", "", 5); w7.brain.next = 1e9; w7.muster(1, Sim.Kind.LIGHT); w7.step(); w7.duty = {"k": "take", "at": 1, "t": 60.0, "got": 0, "need": 1}; w7.duty_n = 1; w7.brain._foil(w7); ok("REQ-339-not-the-first", w7.brain.foiler < 0)
 	w7.duty_n = 2; w7.brain._foil(w7); ok("REQ-339-sends-one", w7.brain.foiler >= 0 and w7.squads[w7.brain.foiler].has("sent") and w7.duty.has("foe")); ok("REQ-339-kept", Realm.thaw(w7.freeze(), conf).brain.foiler == w7.brain.foiler)
 	var f7: int = w7.brain.foiler; w7.sites[1].own = 0; var s7: Array = w7.side[0].stock.duplicate(); w7._duty(); w7.brain._foil(w7); ok("REQ-339-pays-more-and-lets-go", is_equal_approx(w7.side[0].stock[0], s7[0] + 120.0) and w7.brain.foiler < 0 and not w7.squads[f7].has("sent"))

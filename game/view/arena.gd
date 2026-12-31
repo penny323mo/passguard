@@ -147,6 +147,13 @@ func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 		if k == "cloth": var own: ShaderMaterial = app.machines.mats[k].duplicate(); c.material_override = own; cloth[n] = own
 	g.free(); n.scale = Vector3.ONE * 1.25; return n
 
+var stakes := {} ## place -> the row of stakes that stands there (PG-REQ-340)
+func _stakes() -> void:
+	for p: Vector2 in stakes.keys(): if r._pale_at(p) < 0: stakes[p].queue_free(); stakes.erase(p)
+	for f: Dictionary in r.pales:
+		var p := Vector2(f.x, f.d)
+		if not stakes.has(p): var n: Node3D = app.machines._work(Sim.STAKES); n.reparent(self); n.rotation.y = 0.0 if f.s == 0 else PI; stakes[p] = n
+		var m: Node3D = stakes[p]; m.scale = Vector3(1.15, 1.45, 1.3); m.position = Land.on(Vector3(p.x, 0.0, -p.y)) + Vector3(0, (float(f.t) - 1.0) * 0.55, 0)
 var duty_ring := 0.0
 func _duty_mark(v: float) -> void: ## a golden ring on the ground where the order is to be carried out (PG-REQ-338)
 	if r is Tale or r.duty.is_empty(): return
@@ -154,7 +161,7 @@ func _duty_mark(v: float) -> void: ## a golden ring on the ground where the orde
 	duty_ring = 1.3; var p := r.duty_at(); if p != Vector2.INF: app.fx.ring(Land.on(Vector3(p.x, 0.0, -p.y)), Color(1.0, 0.80, 0.34, 0.8), 1.7, 1.0)
 ## The best squads march under colours of their own (PG-REQ-332).
 var colours := {} ## squad -> its standard
-var praised := 0; var hush_ := 0.0 ## the first veterans are announced, the best always; a retreat once a minute at most
+var praised := 0; var hush2 := 0.0; var hush_ := 0.0 ## the first veterans are announced, the best always; a retreat once a minute at most
 func _colours(v: float) -> void:
 	if not r.proven(): return
 	for id: int in colours.keys():
@@ -309,6 +316,9 @@ func _note(e: Dictionary) -> void:
 		"mended": if us: var kp := r.keep_at(0); app.fx.ring(Vector3(kp.x, 0.0, -kp.y), Color(1.0, 0.86, 0.50, 0.8), 3.2, 0.7); s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
+		"pale": app.fx.dust(Vector3(e.x, 0.0, -e.d), 6, 0.9); if us: s.play("merge", -6.0, 0.9); hud.say(Tx.t("r_fenced"), 1.8)
+		"pale_hit": app.fx.splinters(Vector3(e.x, 0.4, -e.d), Vector3(0, 0.4, 0.4), 5); s.play("breach", -10.0, 1.4); if r.clock() > hush2: hush2 = r.clock() + 25.0; hud.say(Tx.t("r_fence_hit" if us else "r_fence_us"), 1.8)
+		"pale_down": app.fx.dust(Vector3(e.x, 0.0, -e.d), 8, 1.0); app.fx.splinters(Vector3(e.x, 0.4, -e.d), Vector3(0, 0.5, 0.3), 9); s.play("breach", -8.0, 1.2)
 		"duty": s.play("horn", -6.0, 1.1); hud.say(Tx.t("r_duty_in"), 2.4); duty_ring = 0.0
 		"duty_done": s.play("cheer", -4.0); var paid: Array = e.pay; hud.say(Tx.t("r_duty_done", "　".join(range(3).filter(func(i: int) -> bool: return int(paid[i]) > 0).map(func(i: int) -> String: return Tx.t("r_duty_pay_%d" % i, int(paid[i]))))), 3.0, false, true)
 		"foil": s.play("horn", -5.0, 0.8); hud.say(Tx.t("r_foil", Tx.t("r_" + e.what)), 3.0, true, true)
@@ -548,7 +558,7 @@ func _marks(_dt: float) -> void:
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; rings[i].visible = not z.has("ash"); if z.has("ash"): _smoulder(z, _dt)
 		if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
-	_cart(_dt); _fleet(_dt); _colours(_dt); _duty_mark(_dt)
+	_cart(_dt); _fleet(_dt); _colours(_dt); _duty_mark(_dt); _stakes()
 	for s in 2: # the ground a commander holds sway over
 		if halos.size() <= s: var h: MeshInstance3D = app.machines.mark(4, Color(0.42, 0.70, 1.0, 0.55) if s == 0 else Color(1.0, 0.34, 0.16, 0.55)); h.reparent(self); h.scale = Vector3.ONE * float(r.R.lead.r); halos.append(h)
 		var l := r.chief(s); halos[s].visible = l >= 0; if l >= 0: halos[s].position = Vector3(r.x[l], 0.032, -r.d[l])
@@ -572,7 +582,7 @@ var halos: Array[MeshInstance3D] = []
 const ART_TINT := {"tower": Color(0.40, 0.80, 1.0), "foundry": Color(1.0, 0.50, 0.12), "drill": Color(0.62, 0.66, 1.0), "market": Color(1.0, 0.82, 0.38)}
 func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if skill != "": return "r_art_" + skill
-	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_mend" if r.can_mend(0, g) else "r_go"
+	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_mend" if r.can_mend(0, g) else "r_fence" if r.can_fence(0, g) else "r_go"
 	if held >= 0 and r.proven() and g.distance_to(r.keep_at(0)) < 3.0 and r.worn_out(r.squads[held]): return "r_rest"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
