@@ -20,7 +20,10 @@ func _lay() -> void: # on a foldable the page is nearly square: everything grows
 func _under() -> float: return (285.0 if turned else 262.0) + (285.0 if r.lie and not r is Tale else 0.0)
 var mend_told := false
 var end := 0.0 ## how far to the right the bar may go
-func say(s: String, secs: float, bad := false) -> void: line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
+var firm := false ## a word on which the battle turns is not talked over (PG-REQ-337)
+func say(s: String, secs: float, bad := false, weighty := false) -> void:
+	if firm and line_t > 0.2 and not weighty: return
+	firm = weighty; line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
 func skip(_id: int) -> bool: return false ## a squad that carries no badge
 func aim_of() -> Variant: ## what the aim of this war is written with
 	match String(r.goal.type):

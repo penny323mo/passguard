@@ -22,6 +22,7 @@ func _aim_line() -> String:
 		"boats": return super()
 		"flags": return Tx.t("t_now_flags", [t_.brought, int(t_.goal.n), t_.stolen, int(t_.goal.let)])
 		"burn": return Tx.t("t_now_burn", [t_.burnt, int(t_.goal.n), Tx.clock(maxi(0, ceili(float(t_.goal.secs) - t_.clock())))])
+	if t_.oath == 2: return Tx.t("t_now_oath")
 	return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
 func _mid() -> float: return size.x * 0.5 if turned else (map_().end.x + quick.position.x) * 0.5 ## words are said between the small map and the speed button
 func _said() -> float: return top + 150.0 * k

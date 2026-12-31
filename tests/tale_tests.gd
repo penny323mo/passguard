@@ -146,6 +146,8 @@ func run() -> void:
 	app.go_tale("H1"); await process_frame; var a: TaleField = app.arena; a.set_process(false); var h: TaleHud = a.hud; var t := a.t; var lines := a.talk.size(); a._step(); ok("REQ-249-talk-holds-the-war", lines == 4 and t.tick == 0)
 	for q in lines: tap(a, Vector2(300, 900))
 	a._step(); ok("REQ-249-talk-ends", a.talk.is_empty() and t.tick == 1)
+	h.say("one", 3.0, true, true); h.say("two", 3.0); var firm1 := h.line.text == "one"; h.say("three", 3.0, false, true); var firm2 := h.line.text == "three"; h.line_t = 0.0; h.say("four", 1.0); ok("REQ-337-not-talked-over", firm1 and firm2 and h.line.text == "four"); h.line_t = 0.0
+	var aim337 := h._aim_line(); t.oath = 2; ok("REQ-337-aim-says-so", h._aim_line() != aim337 and h._aim_line() != ""); t.oath = 0
 	for q in 3: a._look(1.0)
 	var to: Vector2 = h.spot(-11.0, 6.6); ok("REQ-256-finger-meets-the-ground", app.ground(to).distance_to(Vector2(-11.0, 6.6)) < 0.25, str(app.ground(to))); touch(a, to, true); for q in 240: a._step()
 	touch(a, to, false); ok("REQ-245-finger-leads", t.at_me().distance_to(Vector2(-11.0, 6.6)) < 0.8, str(t.at_me()))
