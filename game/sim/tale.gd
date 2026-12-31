@@ -286,8 +286,9 @@ static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy m
 ## A war that has been won can be fought again as a trial (PG-REQ-271): stronger enemy commanders and one rule of its own, set by the war and never chosen.
 var guest := "" ## who stands in, or goes along
 var rule := "" ## bare: no armoury. wrath: their commander is enraged from the start and soon back. tide: horsemen in every wave. once: whoever falls loses the war. slow: skills take longer. nest: twice the men in every camp, and the chief comes early.
-func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1, again := false, by_ := "") -> void: ## by_: a commander who stands in on the road of beacons
-	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w.duplicate(); rained(w.sky); if again: rule = String(w.rule); tale.might = float(w.might) * float(t.trial.might); if rule == "nest": chief_t = float(t.trial.chief)
+func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1, again := false, by_ := "", land_ := "") -> void: ## by_: a commander who stands in on the road of beacons
+	var w := war_of(t, id); if land_ != "" and land_ != w.land: w = w.duplicate(); w.land = land_ # begun before the war was moved to another land
+	super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w.duplicate(); rained(w.sky); if again: rule = String(w.rule); tale.might = float(w.might) * float(t.trial.might); if rule == "nest": chief_t = float(t.trial.chief)
 	if by_ != "" and w.has("team"): w = w.duplicate(); w.team = (w.team as Array) + [by_]; tale.team = w.team; tale["in"] = (w["in"] as Array) + [[by_, t.trek.guest.with]] ## kept to the end, he goes with the three
 	guest = by_; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.get("team", [w.get("by", w.hero)])[0]
 	if by_ != "" and not w.has("team"): who = by_; tale["in"] = (w["in"] as Array) + [[by_, t.trek.guest["in"]]]; tale.out = [by_, t.trek.guest.out]
@@ -816,7 +817,7 @@ static func settle(b: Dictionary, r: Tale) -> Dictionary:
 	if not b.get("tales") is Dictionary: b.tales = {}
 	var had := int(b.tales.get(r.war, 0)); var more := 0; for i in 3: more += int((s & ~had) >> i & 1)
 	b.tales[r.war] = had | s; return {"gold": int(float(r.tale.pay) * (1.0 if had == 0 else 0.25)) + more * 40, "fresh": had == 0, "shields": s}
-## An unfinished battle outlives an update (PG-REQ-298): numbers, words and new things may change under it. Only another place or aim, or a raised SHAPE, makes it void: raise SHAPE when what is saved can no longer be carried on.
+## An unfinished battle outlives an update (PG-REQ-298): numbers, words and new things may change under it. A war that has moved to another land is finished where it was begun. Only another aim, or a raised SHAPE, makes it void: raise SHAPE when what is saved can no longer be carried on.
 const SHAPE := 1
 static func form_of(w: Dictionary) -> String: return "%d %s %s" % [SHAPE, w.land, w.goal.type]
 func _mend() -> void: ## what an older version did not know gets its first value, what is no more is dropped
@@ -831,7 +832,8 @@ func freeze() -> String:
 static func wake(text: String, c: Dictionary, t: Dictionary) -> Tale:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or war_of(t, String(o.get("id", ""))).is_empty(): return null
-	var r := Tale.new(c, t, o.id, 1, bool(o.get("again", false)), String(o.get("by", ""))); if o.has("form") and o.form != form_of(r.tale): return null
+	var where := String(o.get("form", "")).get_slice(" ", 1); if where != "" and Land.of(where) == null: return null
+	var r := Tale.new(c, t, o.id, 1, bool(o.get("again", false)), String(o.get("by", "")), where); if o.has("form") and o.form != form_of(r.tale): return null
 	if not o.sim is Dictionary or String(o.sim.get("war", "")) != r.war or not t.heroes.has(String(o.sim.get("who", ""))): return null
 	Battle._put(r, o.sim); r._mend(); r._learnt(); if r.tale.has("lords"): r.tale.lord = r.tale.lords[maxi(0, r.felled - int(r.rival < 0)) % (r.tale.lords as Array).size()]
 	return r

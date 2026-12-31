@@ -25,6 +25,13 @@ func _init(kind: String, o: Dictionary) -> void:
 			for k: Vector2 in keeps: if absf(x0 + a * inch - k.x) < 1.35 and absf(d0 + b * inch - k.y) < 0.75: no = true # the keeps themselves
 			if no: grid.set_point_solid(Vector2i(i, j))
 	_whole()
+	perch = perch.map(func(z: Array) -> Array: # a high place that fell on the slope of its hill moves up to the top
+		if at(z[0], z[1]) > 0.8: return z
+		var best := z; var way := 0.2 if z[1] * 2.0 < long else -0.2 # both halves are searched alike
+		for i in range(-8, 9):
+			for j in range(-8, 9):
+				var p := Vector2(z[0] + i * way, z[1] + j * way); if not closed(p.x, p.y) and at(p.x, p.y) > at(best[0], best[1]) + 0.02: best = [p.x, p.y]
+		return best)
 func _whole() -> void: ## a scrap of ground the way-finder cannot leave is no place to start from: only the one great open country stays
 	var seen := {}; var best := {}; var size := grid.region.size
 	for j in size.y:

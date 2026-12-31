@@ -291,7 +291,7 @@
   "wars": [
   {"id": "H1", "rule": "tide",
    "hero": "huo",
-   "land": "rift",
+   "land": "glen",
    "sky": "day",
    "goal": {
     "type": "keep"
@@ -327,7 +327,7 @@
   },
   {"id": "H2", "rule": "wrath",
    "hero": "huo",
-   "land": "mesa",
+   "land": "glen",
    "sky": "dusk",
    "goal": {
     "type": "duel",
@@ -430,7 +430,7 @@
   },
   {"id": "X1", "rule": "nest",
    "hero": "su",
-   "land": "rift",
+   "land": "bank",
    "sky": "day",
    "goal": {
     "type": "hold",
@@ -467,7 +467,7 @@
   },
   {"id": "X2", "rule": "slow",
    "hero": "su",
-   "land": "rift",
+   "land": "bank",
    "sky": "rain",
    "goal": {
     "type": "duel",
@@ -542,7 +542,7 @@
   },
   {"id": "X4", "rule": "bare",
    "hero": "su",
-   "land": "mesa",
+   "land": "marsh",
    "sky": "night",
    "goal": {
     "type": "keep"
@@ -574,7 +574,7 @@
   },
   {"id": "Y1", "rule": "wrath",
    "hero": "yue",
-   "land": "crag",
+   "land": "gate",
    "sky": "day",
    "goal": {
     "type": "duel",
@@ -649,7 +649,7 @@
   },
   {"id": "Y3", "rule": "once",
    "hero": "yue",
-   "land": "mesa",
+   "land": "glen",
    "sky": "rain",
    "goal": {
     "type": "last",
@@ -726,21 +726,21 @@
    ],
    "keep": 0.45
   },
-  {"id": "Z1", "rule": "nest", "hero": "all", "team": ["huo", "su", "yue"], "land": "rift", "sky": "dusk", "goal": {"type": "hold", "secs": 25, "n": 4}, "par": 420, "pay": 500, "hard": 3, "might": 1.15, "lord": "fire", "lords": ["fire"], "more": ["light", "archer"], "in": [["elder", "北庭破了，潰兵卻聚到江邊來"], ["su", "四處據點，一個人守不來"], ["yue", "那就三個人守"], ["huo", "分頭去。誰吃緊，就喊一聲"]], "out": ["huo", "以前是我守一道門，如今是三個人守一條江"]},
-  {"id": "Z2", "rule": "wrath", "hero": "all", "team": ["huo", "su", "yue"], "land": "crag", "sky": "night", "goal": {"type": "last", "secs": 300}, "par": 9, "pay": 560, "hard": 4, "might": 1.35, "lord": "frost", "lords": ["frost", "thunder"], "more": ["guard", "archer"], "in": [["scout", "雪嶺四面都是火把！"], ["yue", "他們想趁夜把我們埋在這裏"], ["su", "我看得見每一支火把"], ["huo", "背靠背，撐到天亮"]], "out": ["su", "天亮了。火把都滅了，我們還在"]},
+  {"id": "Z1", "rule": "nest", "hero": "all", "team": ["huo", "su", "yue"], "land": "bank", "sky": "dusk", "goal": {"type": "hold", "secs": 25, "n": 4}, "par": 420, "pay": 500, "hard": 3, "might": 1.15, "lord": "fire", "lords": ["fire"], "more": ["light", "archer"], "in": [["elder", "北庭破了，潰兵卻聚到江邊來"], ["su", "四處據點，一個人守不來"], ["yue", "那就三個人守"], ["huo", "分頭去。誰吃緊，就喊一聲"]], "out": ["huo", "以前是我守一道門，如今是三個人守一條江"]},
+  {"id": "Z2", "rule": "wrath", "hero": "all", "team": ["huo", "su", "yue"], "land": "gate", "sky": "night", "goal": {"type": "last", "secs": 300}, "par": 9, "pay": 560, "hard": 4, "might": 1.35, "lord": "frost", "lords": ["frost", "thunder"], "more": ["guard", "archer"], "in": [["scout", "雪嶺四面都是火把！"], ["yue", "他們想趁夜把我們埋在這裏"], ["su", "我看得見每一支火把"], ["huo", "背靠背，撐到天亮"]], "out": ["su", "天亮了。火把都滅了，我們還在"]},
   {"id": "Z3", "rule": "once", "hero": "all", "team": ["huo", "su", "yue"], "land": "mesa", "sky": "mist", "goal": {"type": "duel", "n": 3}, "par": 420, "pay": 620, "hard": 4, "might": 1.35, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["lancer"], "in": [["fire", "三個對三個，公平得很"], ["huo", "你幾時講過公平？"], ["frost", "師妹，今日不放箭在樹上了"], ["su", "我也不會射偏"]], "out": ["yue", "三個舊人，今日都送走了"]},
   {"id": "Z4", "rule": "tide", "hero": "all", "team": ["huo", "su", "yue"], "land": "rift", "sky": "rain", "goal": {"type": "keep"}, "par": 660, "pay": 900, "hard": 5, "might": 1.45, "lord": "thunder", "lords": ["thunder", "fire", "frost"], "more": ["guard", "lancer"], "keep": 0.8, "in": [["elder", "最後一座城，城裏的人都等着"], ["huo", "三路進，城下見"], ["su", "慢的那個請酒"], ["yue", "那我走中間"]], "out": ["elder", "後來的人說，那年天上多了三顆星"]},
   {"id": "P1", "rule": "once", "hero": "road", "by": "huo", "land": "rift", "sky": "day", "goal": {"type": "escort", "to": [14.6, 16.6], "n": 3, "hp": 520, "pace": 0.5, "traps": 3, "raid": 13}, "par": 300, "pay": 420, "hard": 2, "might": 1.0, "lord": "", "in": [["elder", "仗打完了，雪嶺的人卻還未過冬"], ["huo", "糧車由我送。誰在草裏等着？"], ["scout", "潰兵。他們也餓"], ["huo", "先趕走，再分他們一碗"]], "out": ["huo", "頭一車到了。路，總要有人先走一次"]},
-  {"id": "P2", "rule": "slow", "hero": "road", "by": "su", "land": "mesa", "sky": "dusk", "goal": {"type": "bring", "n": 15, "men": ["guard", "archer", "light"]}, "par": 210, "pay": 460, "hard": 2, "might": 1.0, "lord": "frost", "in": [["elder", "山寨裏還關着人，有我女兒"], ["su", "有幾個山寨？"], ["elder", "四個。他們見到你的箭，自會往家裏跑"], ["su", "那就只管跑，後面有我"]], "out": ["elder", "回來了……一個，兩個，她在那裏"]},
+  {"id": "P2", "rule": "slow", "hero": "road", "by": "su", "land": "glen", "sky": "dusk", "goal": {"type": "bring", "n": 15, "men": ["guard", "archer", "light"]}, "par": 210, "pay": 460, "hard": 2, "might": 1.0, "lord": "frost", "in": [["elder", "山寨裏還關着人，有我女兒"], ["su", "有幾個山寨？"], ["elder", "四個。他們見到你的箭，自會往家裏跑"], ["su", "那就只管跑，後面有我"]], "out": ["elder", "回來了……一個，兩個，她在那裏"]},
   {"id": "P3", "rule": "bare", "hero": "road", "by": "yue", "land": "crag", "sky": "night", "goal": {"type": "burn", "n": 4, "secs": 240, "torch": 6, "men": ["guard", "archer", "guard", "light"]}, "par": 160, "pay": 500, "hard": 3, "might": 1.1, "lord": "thunder", "more": ["light"], "in": [["scout", "北庭餘部藏糧過冬，開春便要再來"], ["yue", "藏在哪裏？"], ["scout", "四處山寨。天亮前燒不盡，他們就搬走"], ["yue", "三十年前我封門，今晚我點燈"]], "out": ["yue", "四處火都亮了。這一次，沒有人困在裏面"]},
   {"id": "P4", "rule": "tide", "hero": "road", "team": ["huo", "su", "yue"], "land": "crag", "sky": "mist", "goal": {"type": "escort", "to": [-14.8, 21.6], "n": 3, "hp": 900, "pace": 0.5, "traps": 4, "raid": 9}, "par": 340, "pay": 1000, "hard": 4, "might": 1.3, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["light", "lancer"], "in": [["elder", "最後三車，車上是雪嶺的孩子"], ["fire", "留下車，放你們走"], ["su", "他還是老樣子"], ["huo", "一人看前，一人看後，一人看着車"]], "out": ["elder", "關門開着，燈也亮着。都到家了"]},
   {"id": "C1", "after": "H4", "rule": "nest", "hero": "cang", "land": "rift", "sky": "day", "goal": {"type": "hold", "secs": 40, "n": 4}, "par": 300, "pay": 260, "hard": 2, "might": 1.0, "lord": "", "in": [["huo", "江面這條鐵鎖，是你拉的？"], ["cang", "十年前拉的。官船過，收一份；糧船過，放行"], ["huo", "如今過的是北庭的船"], ["cang", "那就一條也不放"]], "out": ["cang", "渡口拿回來了。鎖，重新掛上"]},
   {"id": "C2", "rule": "tide", "hero": "cang", "land": "rift", "sky": "mist", "goal": {"type": "boats", "n": 5, "let": 3, "first": 40, "gap": 30, "tough": 3.2}, "par": 300, "pay": 300, "hard": 3, "might": 1.0, "lord": "", "in": [["scout", "霧裏有船，一條接一條"], ["cang", "我在這江上長大，聽水聲便知有幾條"], ["cang", "鐵鎖勾得住人，也勾得住船"]], "out": ["cang", "糧分給兩岸的人。船，沉了"]},
   {"id": "C3", "rule": "bare", "hero": "cang", "land": "mesa", "sky": "dusk", "goal": {"type": "duel", "n": 3}, "par": 420, "pay": 340, "hard": 4, "might": 1.2, "lord": "thunder", "more": ["light"], "in": [["thunder", "水賊也敢上高原？"], ["cang", "你手下划船的，都是我舊兄弟"], ["thunder", "他們如今叫我將軍"], ["cang", "那我來問問他們，誰逼他們叫的"]], "out": ["cang", "兄弟們，船在江邊，要回家的跟我走"]},
-  {"id": "C4", "rule": "once", "hero": "cang", "land": "rift", "sky": "night", "goal": {"type": "keep"}, "par": 620, "pay": 620, "hard": 4, "might": 1.2, "lord": "fire", "keep": 0.45, "more": ["light"], "in": [["fire", "燒了你的船，看你拿甚麼鎖江"], ["cang", "船燒了，江還在"], ["huo", "我帶人從旁過江，正門留給你"], ["cang", "好。鎖住的東西，我從來沒有放過"]], "out": ["huo", "以後這江，還收不收過路錢？"]},
-  {"id": "N1", "after": "Y4", "rule": "tide", "hero": "flag", "by": "huo", "land": "rift", "sky": "day", "goal": {"type": "flags", "n": 3, "let": 2, "off": [2.4, 6.4], "take": 1.6, "watch": ["light"], "first": 60, "gap": 55}, "par": 200, "pay": 440, "hard": 2, "might": 1.0, "lord": "", "in": [["scout", "北庭營門前掛着一面旗，是我們的"], ["huo", "三十年前守烽台的那一營？"], ["scout", "正是。他們掛出來，等人去搶"], ["huo", "那就去搶"]], "out": ["huo", "旗破了，字還認得"]},
+  {"id": "C4", "rule": "once", "hero": "cang", "land": "bank", "sky": "night", "goal": {"type": "keep"}, "par": 620, "pay": 620, "hard": 4, "might": 1.2, "lord": "fire", "keep": 0.45, "more": ["light"], "in": [["fire", "燒了你的船，看你拿甚麼鎖江"], ["cang", "船燒了，江還在"], ["huo", "我帶人從旁過江，正門留給你"], ["cang", "好。鎖住的東西，我從來沒有放過"]], "out": ["huo", "以後這江，還收不收過路錢？"]},
+  {"id": "N1", "after": "Y4", "rule": "tide", "hero": "flag", "by": "huo", "land": "glen", "sky": "day", "goal": {"type": "flags", "n": 3, "let": 2, "off": [2.4, 6.4], "take": 1.6, "watch": ["light"], "first": 60, "gap": 55}, "par": 200, "pay": 440, "hard": 2, "might": 1.0, "lord": "", "in": [["scout", "北庭營門前掛着一面旗，是我們的"], ["huo", "三十年前守烽台的那一營？"], ["scout", "正是。他們掛出來，等人去搶"], ["huo", "那就去搶"]], "out": ["huo", "旗破了，字還認得"]},
   {"id": "N2", "rule": "slow", "hero": "flag", "by": "su", "land": "mesa", "sky": "mist", "goal": {"type": "flags", "n": 3, "let": 2, "off": [2.4, 5.6], "take": 1.6, "watch": ["guard"], "first": 45, "gap": 45}, "par": 270, "pay": 480, "hard": 3, "might": 1.1, "lord": "frost", "in": [["frost", "旗在我身後，你的箭射得到，手拿不到"], ["su", "拿旗的人，腳要快"], ["scout", "他們也派了騎兵，衝着我們的旗來"], ["su", "那就看誰先回頭"]], "out": ["su", "三面了。霍川，你還欠我一碗酒"]},
-  {"id": "N3", "rule": "nest", "hero": "flag", "by": "yue", "land": "crag", "sky": "night", "goal": {"type": "flags", "n": 4, "let": 2, "off": [2.4, 5.0], "take": 2.0, "watch": ["guard", "archer"], "first": 45, "gap": 36}, "par": 260, "pay": 520, "hard": 3, "might": 1.35, "lord": "thunder", "more": ["light"], "in": [["thunder", "老將軍，這面旗是你當年丟下的"], ["yue", "是我丟的"], ["thunder", "還有臉來拿？"], ["yue", "丟了三十年，臉早不要了。旗要"]], "out": ["yue", "老兄弟們，回家了"]},
+  {"id": "N3", "rule": "nest", "hero": "flag", "by": "yue", "land": "gate", "sky": "night", "goal": {"type": "flags", "n": 4, "let": 2, "off": [2.4, 5.0], "take": 2.0, "watch": ["guard", "archer"], "first": 45, "gap": 36}, "par": 260, "pay": 520, "hard": 3, "might": 1.35, "lord": "thunder", "more": ["light"], "in": [["thunder", "老將軍，這面旗是你當年丟下的"], ["yue", "是我丟的"], ["thunder", "還有臉來拿？"], ["yue", "丟了三十年，臉早不要了。旗要"]], "out": ["yue", "老兄弟們，回家了"]},
   {"id": "N4", "rule": "once", "hero": "flag", "team": ["huo", "su", "yue"], "land": "rift", "sky": "dusk", "goal": {"type": "flags", "n": 5, "let": 3, "off": [2.4, 5.0], "take": 1.6, "watch": ["guard", "light"], "first": 35, "gap": 34}, "par": 300, "pay": 1000, "hard": 4, "might": 1.5, "lord": "fire", "lords": ["fire", "frost", "thunder"], "more": ["light", "lancer"], "in": [["fire", "最後五面，都在我營裏。來一個，燒一個"], ["huo", "一個人拿旗，兩個人開路"], ["su", "拿旗的別回頭"], ["yue", "後面有我"]], "out": ["elder", "旗都掛回城頭了。風一吹，像當年一樣響"]}
  ],
  "trial": {"might": 1.2, "slow": 1.6, "chief": 40, "pay": 0.6, "again": 0.15},

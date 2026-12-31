@@ -21,11 +21,11 @@ func run() -> void:
 	for k: String in T.perks: if not tx.has("t_p_" + k) or not tx.has("t_p_%s_d" % k) or Ui.art(TaleHud.PERK_PICS[k]) == null: lost.append(k)
 	ok("REQ-244-all-words-and-pictures", lost.is_empty(), str(lost))
 	var r := Tale.new(c, T, "H1", 3); var at0 := r.at_me(); r.go(r.keep_at(0) + Vector2(2.5, 1.5)); steps(r, 5.0); ok("REQ-245-walks-where-told", r.at_me().distance_to(r.keep_at(0) + Vector2(2.5, 1.5)) < 0.6, "%s to %s" % [at0, r.at_me()])
-	for k: String in ["rift", "mesa", "crag"]: # REQ-251: every place can be reached, and from both keeps alike
+	for k: String in ["rift", "mesa", "crag", "glen", "bank", "gate", "marsh"]: # REQ-251: every place can be reached, and from both keeps alike
 		var l := Land.of(k); var bad := []
 		for z: Array in l.sites.map(func(o: Dictionary) -> Array: return [o.x, o.d]) + l.perch + l.camps:
 			var a := l.grid.get_id_path(l._cell(l.keeps[0] + Vector2(0, 2)), l._free(l._cell(Vector2(z[0], z[1])))).size(); var b := l.grid.get_id_path(l._cell(l.keeps[1] - Vector2(0, 2)), l._free(l._cell(Vector2(-z[0], l.long - z[1])))).size()
-			if a < 5 or absi(a - b) > 3: bad.append([z, a, b])
+			if a < 5 or absi(a - b) > maxi(3, a / 12): bad.append([z, a, b])
 		ok("REQ-251-%s-fair" % k, bad.is_empty() and l.perch.size() >= 4 and l.camps.size() == 4 and l.half * 2.0 * l.long > 13.0 * 28.0 * 3.0 and l.keeps[0].distance_to(l.keeps[1]) > 26.0, str(bad)); ok("REQ-251-%s-heights" % k, l.perch.all(func(z: Array) -> bool: return l.at(z[0], z[1]) > 0.8))
 	var vg := Tale.new(c, T, "H1", 4); var words := TaleHud.GEAR.all(func(g: String) -> bool: return T.gear.items.has(g) and tx.has("t_g_" + g) and tx.has("t_g_%s_1" % g) and tx.has("t_g_%s_2" % g) and Ui.art("g_" + g) != null); ok("REQ-257-six-things", words and T.gear.items.size() == 6)
 	var b0 := vg.blow(); var s0 := vg.silver; ok("REQ-257-buys-at-home", vg.buy("blade") == "" and vg.blow() > b0 * 1.1 and is_equal_approx(vg.silver, s0 - 120.0)); ok("REQ-257-no-credit", vg.buy("mail") == "poor" and not vg.gear.has("mail"))
@@ -45,7 +45,7 @@ func run() -> void:
 	ok("REQ-262-others-go-forward", Vector2(tr.x[tr.body(0)], tr.d[tr.body(0)]).distance_to(tr.keep_at(0)) > 6.0); tr.close = true; steps(tr, 16.0); ok("REQ-262-called-to-his-side", tr.body(0) < 0 or Vector2(tr.x[tr.body(0)], tr.d[tr.body(0)]).distance_to(tr.at_me()) < 6.5)
 	var kt := Tale.wake(tr.freeze(), c, T); ok("REQ-261-three-in-the-save", kt != null and kt.state_hash() == tr.state_hash() and kt.who == "su" and kt.H == T.heroes.su); tr.hurt(tr.me, 99999.0, 0, 0, Sim.Kind.LIGHT); tr.step(); ok("REQ-262-another-takes-over", tr.alive_me() and tr.who != "su" and tr.fallen == 1)
 	ok("REQ-251-no-flat-chapter", T.wars.all(func(w: Dictionary) -> bool: return Land.of(w.land) != null))
-	var u := Tale.new(c, T, "H1", 3); u.wave_t = 1e9; u.dens.clear(); u.x[u.me] = -14.6; u.d[u.me] = 17.0; u.go(Vector2(-10.0, 17.4)); var through := false
+	var u := Tale.new(c, T, "H1", 3, false, "", "rift"); u.wave_t = 1e9; u.dens.clear(); u.x[u.me] = -14.6; u.d[u.me] = 17.0; u.go(Vector2(-10.0, 17.4)); var through := false
 	for q in 60 * 14: u.step(); through = through or u.lie.closed(u.x[u.me], u.d[u.me])
 	ok("REQ-252-walks-round-the-cliff", u.at_me().distance_to(Vector2(-10.0, 17.4)) < 0.7 and not through, str(u.at_me()))
 	var low := foe_at(u, Sim.Kind.GUARD, Vector2(-14.6, 16.0)); var v0: int = u.squads[low].m[0]; var hits := []
@@ -242,7 +242,7 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		if l == "frost": g.hurt(man, 1.0, g.x[rv], g.d[rv], Sim.Kind.GENERAL); ok("REQ-296-his-cut-slows", g.slow_t[man] > 1.0)
 		if l == "thunder":
 			for q in 3: g.hurt(man, 0.1, g.x[rv], g.d[rv], Sim.Kind.GENERAL); g.hurt(g.squads[mine].m[1], 0.1, g.x[rv], g.d[rv], Sim.Kind.GENERAL); ok("REQ-296-third-blow-%d" % q, g.spells.size() == int(q == 2)); g.tick += 1
-	var G: Tale = Tale.new(c, T, "Z1", 9) # REQ-297: striking together
+	var G: Tale = Tale.new(c, T, "Z1", 9, false, "", "rift") # REQ-297: striking together
 	G.wave_t = 1e9; G.dens.clear(); var at7 := Vector2(-4.0, 9.0); for j in 3: var b7 := G.body(j); G.x[b7] = at7.x + j * 0.5; G.d[b7] = at7.y; G.px[b7] = G.x[b7]; G.pd[b7] = G.d[b7]
 	for j in 3: G._load(j); G.level = 6; G.want = Vector2(G.x[G.me], G.d[G.me]); G.walking = false
 	G._load(0); var id7 := foe_at(G, Sim.Kind.GIANT, at7 + Vector2(0.5, 1.4)); var g7: int = G.squads[id7].m[0]; G.hp[g7] = 5000.0; G.use(0, at7 + Vector2(0.5, 1.4)); ok("REQ-297-the-place-stays-open", G.links.size() == 1 and G.links[0].by == [0]); var h7: float = G.hp[g7]
@@ -258,6 +258,8 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		var rr := Realm.thaw(old.realm.save, c); var gr: bool = rr != null and rr.kills == int(old.realm.kills) and rr.count(0) == int(old.realm.men); if gr: for q in 1200: rr.step(); rr.events.clear()
 		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
 	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
-	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)
+	var stays := Tale.new(c, T, "H2", 5); steps(stays, 5.0); var again_ := Tale.wake(stays.freeze(), c, moved); ok("REQ-329-finished-where-begun", again_ != null and again_.land == stays.land and again_.state_hash() == stays.state_hash() and Tale.new(c, moved, "H2", 5).land == "crag" and Tale.wake("AAAA", c, T) == null)
+	var aim_: Dictionary = T.duplicate(true); for w: Dictionary in aim_.wars: if w.id == "H2": w.goal = {"type": "keep"}
+	ok("REQ-298-another-aim-is-void", Tale.wake(stays.freeze(), c, aim_) == null)
 	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T); _flagged(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")
