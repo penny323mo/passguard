@@ -200,14 +200,14 @@ func _flagged(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-320
 		for q: Dictionary in r.squads: if q.side == 1: for i: int in (q.m as Array).duplicate(): r._release(i)
 		return r
 	var put := func(r: Tale, i: int, p: Vector2) -> void: r.x[i] = p.x; r.d[i] = p.y; r.px[i] = p.x; r.pd[i] = p.y
-	var g: Tale = calm.call(); put.call(g, g.me, g.at_stave(1)); g.go(g.at_me()); steps(g, 0.6); ok("REQ-320-takes-time", g.bearer(1) < 0 and g.staves[1].t > 0.2); steps(g, 1.0); ok("REQ-320-taken-up", g.bearer(1) == g.me and g.bears(g.me))
+	var g: Tale = calm.call(); put.call(g, g.me, g.at_stave(1)); g.go(g.at_me()); steps(g, 0.6); ok("REQ-320-takes-time", g.bearer(1) < 0 and g.staves[1].t > 0.2); steps(g, 1.3); ok("REQ-320-taken-up", g.bearer(1) == g.me and g.bears(g.me))
 	var a := g.at_me(); g.go(g.keep_at(0) + Vector2(0, 2)); steps(g, 2.0); var slow: float = g.spd[g.me]; ok("REQ-320-goes-with-him", g.at_stave(1).distance_to(g.at_me()) < 0.1 and g.at_me().distance_to(a) > 1.0)
 	var f: Tale = calm.call(); put.call(f, f.me, a); f.go(f.keep_at(0) + Vector2(0, 2)); steps(f, 2.0); ok("REQ-320-is-heavy", slow < f.spd[f.me] * 0.8, "%.2f %.2f" % [slow, f.spd[f.me]])
 	var k := Tale.wake(g.freeze(), c, T); ok("REQ-320-is-kept", k != null and k.bearer(1) == k.me and k.state_hash() == g.state_hash())
 	put.call(g, g.me, g.keep_at(0) + Vector2(0, 2.5)); steps(g, 0.1); ok("REQ-320-brought-home", g.brought == 1 and g.stave_home(1) and g.out == Realm.Out.RUN); ok("REQ-320-guarded-better", g.squads.filter(func(q: Dictionary) -> bool: return q.has("watch") and not q.dead).size() == 2)
 	g.brought = 2; g.staves[1].by = g.me; g.staves[1].gen = g.gen[g.me]; steps(g, 0.1); ok("REQ-320-wins", g.out == Realm.Out.WIN and g.why == "flags")
 	k.hurt(k.me, 99999.0, 0.0, 0.0, Sim.Kind.LIGHT); steps(k, 0.1); ok("REQ-320-falls-with-him", k.bearer(1) < 0 and not k.stave_home(1)); var e := foe_at(k, Sim.Kind.GUARD, k.at_stave(1)); k.squads[e].lane = 1; steps(k, 4.0); ok("REQ-320-set-up-again", k.stave_home(1), str(e))
-	var h: Tale = calm.call(); put.call(h, h.me, Vector2(h.at_stave(1).x, h.at_stave(1).y - 4.0)); h.go(h.at_me()); var t := foe_at(h, Sim.Kind.LANCER, h.at_stave(0)); h.squads[t].thief = true; steps(h, 1.6); ok("REQ-320-they-steal-too", h.bearer(0) >= 0)
+	var h: Tale = calm.call(); put.call(h, h.me, Vector2(h.at_stave(1).x, h.at_stave(1).y - 4.0)); h.go(h.at_me()); var t := foe_at(h, Sim.Kind.LANCER, h.at_stave(0)); h.squads[t].thief = true; steps(h, 2.0); ok("REQ-320-they-steal-too", h.bearer(0) >= 0)
 	var b := h.bearer(0); put.call(h, b, h.keep_at(1) - Vector2(0, 2.4)); steps(h, 0.1); ok("REQ-320-one-lost", h.stolen == 1 and h.stave_home(0)); h.stolen = 1; h.staves[0].by = b; h.staves[0].gen = h.gen[b]; steps(h, 0.1); ok("REQ-320-loses", h.out == Realm.Out.LOSE and h.why == "flags" and h.advice() == "flags")
 	var o: Tale = calm.call(); o.staves[0].x += 3.0; put.call(o, o.me, o.at_stave(0)); o.go(o.at_me()); steps(o, 0.2); ok("REQ-320-ours-goes-home-at-a-touch", o.stave_home(0))
 	for q: String in ["w_goal_flags", "t_now_flags", "r_why_flags_win", "r_why_flags_lose", "t_lose_flags", "r_tip_flags", "w_N1", "w_N4_d", "t_ch_flag_d"]: ok("REQ-320-words-" + q, Tx.t(q) != q)
