@@ -95,6 +95,67 @@ func _torch() -> void: ## a cleared store is set alight by the commander who sta
 		if c.fire < 1.0: continue
 		c.ash = true; c.t = INF; burnt += 1; notes.append({"type": "burnt", "side": 0, "x": c.x, "d": c.d}); if burnt >= int(goal.n): _end(0, "burn"); return
 		_raid(at_me(), Kind.LANCER); _raid(at_me(), Kind.LIGHT)
+## Banners (PG-REQ-320): each side has one standing before its keep. A commander who stands at theirs takes it up, walks slower with it and must bring it to our keep; if he falls it lies there until he or another picks it up,
+## their men set it up again, or it has lain too long. Their riders come for ours in the same way; whoever of ours touches ours sends it home. So many of theirs win, so many of ours lost lose.
+var staves: Array = [] ## [ours, theirs]: {x, d, hx, hd (where it belongs), by (who bears it, -1), gen, t (how far it is taken up), b (how far it is set up again), idle}
+var stolen := 0; var thief_t := 0.0; var thieves := 0
+func _plant() -> void:
+	for s in 2:
+		var p := keep_at(s) + Vector2(0, 1.9 if s == 0 else -1.9); var left := float(goal.off[s]); var way := road(p, keep_at(1 - s) + Vector2(0, -1.9 if s == 0 else 1.9))
+		for i in range(1, way.size()): var l: float = way[i].distance_to(way[i - 1]); p = way[i - 1].move_toward(way[i], minf(l, left)); left -= l; if left <= 0.0: break
+		staves.append({"x": p.x, "d": p.y, "hx": p.x, "hd": p.y, "by": -1, "gen": 0, "t": 0.0, "b": 0.0, "idle": 0.0})
+	thief_t = float(goal.first); _watch()
+func _watch() -> void: ## who stands guard over their banner: more of them for every one they have lost
+	var l: Array = (goal.watch as Array).duplicate(); for i in brought: l.append(["guard", "archer", "giant"][i % 3])
+	for i in l.size(): var id := muster(1, kind_id(l[i])); squads[id].den = true; squads[id].watch = true; _put(id, at_stave(1) + Vector2(1.5 * (i - (l.size() - 1) * 0.5), -1.0 if i % 2 == 0 else 0.7))
+func _ride_out() -> void: ## riders for our banner; in the harder battles two troops from the third time on
+	thieves += 1; _stave_note("thieves", 0)
+	for v in 2 if int(tale.hard) >= 3 and thieves >= 3 else 1: var id := muster(1, Kind.LANCER); squads[id].thief = true; squads[id].lane = (thieves + v) % 2
+func bearer(s: int) -> int: return int(staves[s].by) if not staves.is_empty() and staves[s].by >= 0 and alive[staves[s].by] and gen[staves[s].by] == staves[s].gen else -1 ## who carries the banner of side s
+func bears(i: int) -> bool: return not staves.is_empty() and i >= 0 and (bearer(0) == i or bearer(1) == i)
+func at_stave(s: int) -> Vector2: return Vector2(staves[s].x, staves[s].d)
+func stave_home(s: int) -> bool: return staves[s].by < 0 and at_stave(s).distance_to(Vector2(staves[s].hx, staves[s].hd)) < 0.1
+func _set_up(s: int) -> void: staves[s].merge({"x": staves[s].hx, "d": staves[s].hd, "by": -1, "t": 0.0, "b": 0.0, "idle": 0.0}, true)
+func _stave_note(what: String, s: int) -> void: notes.append({"type": what, "side": s, "x": staves[s].x, "d": staves[s].d})
+func _banners() -> void:
+	if goal.type != "flags" or out != Out.RUN: return
+	thief_t -= DT
+	if thief_t <= 0.0:
+		thief_t = float(goal.gap)
+		if not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.has("thief")): _ride_out()
+	for s in 2:
+		var z: Dictionary = staves[s]; var i := bearer(s)
+		if i >= 0:
+			z.x = x[i]; z.d = d[i]
+			if at_stave(s).distance_to(keep_at(1 - s)) < 3.0:
+				_stave_note("flag_in", s); _set_up(s)
+				if s == 1: brought += 1; silver += 80.0; if brought >= int(goal.n): _end(0, "flags"); return
+				if s == 1: _watch()
+				if s == 0: stolen += 1; if stolen >= int(goal.let): _end(1, "flags"); return
+			continue
+		if z.by >= 0: z.by = -1; z.t = 0.0; z.b = 0.0; z.idle = 0.0; _stave_note("flag_down", s)
+		var home_ := stave_home(s); var p := at_stave(s); var taker := -1; var keeper := false
+		for j in n:
+			if not alive[j] or veil[j] or Vector2(x[j], d[j]).distance_to(p) > 1.05: continue
+			if int(foe[j]) == s: keeper = keeper or kind[j] != Kind.PEASANT
+			elif taker < 0 and (s == 1 and owner_of(j) >= 0 and not _flies(j) or s == 0 and squads[squad[j]].has("thief")): taker = j
+		if not home_:
+			z.idle += DT; z.b = clampf(float(z.b) + (DT / (0.05 if s == 0 else 2.6) if keeper and taker < 0 else -DT), 0.0, 1.0)
+			if z.b >= 1.0 or z.idle > 25.0: _set_up(s); _stave_note("flag_home", s); continue
+		z.t = clampf(float(z.t) + (DT / (float(goal.take) if home_ else 0.5) if taker >= 0 else -DT), 0.0, 1.0)
+		if z.t < 1.0: continue
+		z.by = taker; z.gen = gen[taker]; z.t = 0.0; _stave_note("flag_up", s)
+		if s != 1 or not home_: continue
+		for q: Dictionary in squads: if q.has("watch") and not q.dead: q.erase("den"); q.erase("watch"); q.hunt = true # the guard runs after him
+		_raid(p, Kind.LIGHT, 0.0); for v in brought + 1: _raid(p, Kind.LANCER, 0.0)
+func _go(i: int, to: Vector2, k: float) -> bool: return super(i, to, k * (float(T.burden) if bears(i) else 1.0)) # a banner is heavy
+func _steals(i: int) -> bool: ## one who came for the banner fights only whoever stands in his way
+	if staves.is_empty() or squad[i] < 0 or not squads[squad[i]].has("thief"): return false
+	if bearer(0) == i: _go(i, keep_at(1) - Vector2(0, 1.6), 1.0); return true
+	if bearer(0) >= 0 or _nearest(i, 1.3, 0, 9.0) >= 0: return false
+	if at_stave(0).distance_to(Vector2(x[i], d[i])) > 0.4: _go(i, at_stave(0), 1.0)
+	elif st[i] == St.MOVE: _state(i, St.IDLE)
+	return true
 func walkers() -> Array: return range(n).filter(func(i: int) -> bool: return alive[i] == 1 and not foe[i] and kind[i] == Kind.PEASANT) ## the villagers on their way
 
 ## The fourth and the last war of the fifth chapter: three commanders in one war. The finger leads one of them; the others think for themselves. Everything that is a commander's own is kept in his place in `team`
@@ -181,6 +242,8 @@ func _own_step() -> void: _tend(); _whirl(); _think()
 func _think() -> void: ## one whom nobody leads: he goes with a company, fights what is near, uses his skills, and turns back when badly hurt
 	if cur == lead or not alive_me() or not fly.is_empty() or (tick + cur * 7) % 20 != 0: return
 	var here := at_me(); var part := hp[me] / max_hp(0, kind[me]); var home_ := keep_at(0)
+	if bears(me): go(home_ + Vector2(0.0, 1.8)); return # whoever has it brings it home
+	if goal.type == "flags" and part > 0.28 and bearer(1) < 0 and not stave_home(1) and at_stave(1).distance_to(here) < 6.0: go(at_stave(1)); return
 	if part > 0.28 and _answer(): return
 	if part < 0.28 or part < 0.85 and here.distance_to(home_) < float(T.rest.reach): go(home_ + Vector2(1.2 * (cur - 1), 1.8)); return
 	var near := 0; var t := -1; var best := 6.0
@@ -237,6 +300,7 @@ func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1, again := false,
 	if lie: for p: Array in lie.camps: dens.append({"x": p[0], "d": p[1], "ids": [], "t": 0.0})
 	for k: String in w.get("team", []): team.append({"me": -1, "band": -1, "want": Vector2.ZERO, "walking": false, "lock": -1, "level": 1, "xp": 0.0, "cool": [0.0, 0.0, 0.0, 0.0], "perks": [], "offer": [], "back": 0.0, "ward": 0.0, "fly": {}, "gear": {}, "blows": 0, "aegis": 0.0, "aegis_t": 0.0, "calm": 0.0, "who": k})
 	if goal.type == "escort": cart_t = 4.0
+	if goal.type == "flags": _plant()
 	_dens(); _each(_rise); if w.lord != "": _lord_rise()
 	events.clear(); notes.clear()
 
@@ -490,7 +554,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _fount(); _dens(); _send_waves(); _pushing(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _fount(); _dens(); _send_waves(); _pushing(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); _banners(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -527,6 +591,10 @@ func _send_waves() -> void:
 		_march_to(q, to)
 func _prey(q: Dictionary) -> Vector2: ## what a company goes for besides ground, or INF
 	var odd: bool = int(q.get("lane", 0)) == 1
+	if goal.type == "flags":
+		if q.has("thief"): return keep_at(1) if bearer(0) >= 0 else at_stave(0)
+		if q.side == 0 and odd: return at_stave(0) if not stave_home(0) else at_stave(1) if bearer(1) >= 0 else Vector2.INF # every other company chases the thief, or comes to cover the bearer
+		if q.side == 1 and (q.has("hunt") or odd) and not stave_home(1): return at_stave(1)
 	if goal.type == "escort" and not cart.is_empty() and (q.has("hunt") or not odd): var c := Vector2(cart.x, cart.d); return c + (Vector2(goal.to[0], goal.to[1]) - c).limit_length(1.2) if q.side == 0 else c
 	if q.side == 1 and q.has("hunt") and goal.type != "bring" and alive_me(): return at_me()
 	if goal.type == "bring" and q.side == 1 and (odd or q.has("hunt")):
@@ -606,6 +674,7 @@ func _lord_goes() -> void: ## the enemy commander goes with his men, breaks off 
 func _soldier(i: int, q: Dictionary) -> void:
 	var o := owner_of(i)
 	if o < 0:
+		if _steals(i): return
 		if _at_cart(i):
 			var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
 			if (tick + i) % 8 == 0: t = _seek(i, float(R.sight)); tgt[i] = t
@@ -719,11 +788,11 @@ func _learns(p: Vector2, k: String) -> void: ## a foe has fallen near him
 func _ends() -> void:
 	super(); if goal.type == "burn" and clock() >= float(goal.secs): _end(1, "late")
 	if tale.has("dawn") and out == Out.RUN and clock() >= float(tale.dawn): _end(1, "dawn") # on the road of beacons every fire must be lit before day
-func advice() -> String: return "boats" if why == "boats" else "dawn" if why == "dawn" else "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else ("by_" + worst(ends) if not ends.is_empty() else "fallen") if fallen > 1 else "tale"
+func advice() -> String: return why if why in ["boats", "flags"] else "dawn" if why == "dawn" else "escort" if why == "escort" else "burn" if goal.type == "burn" and why == "late" else ("by_" + worst(ends) if not ends.is_empty() else "fallen") if fallen > 1 else "tale"
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= maxi(1, team.size()))
-func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, founts, gift_k, links, lead, close, brought, burnt, traps, raid_t, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
+func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, founts, gift_k, links, lead, close, brought, stolen, staves, burnt, traps, raid_t, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
 
 # ---------------------------------------------------------------- the way through the story, and the save
 static func won(b: Dictionary, id: String) -> bool: return b.get("tales", {}).has(id)

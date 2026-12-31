@@ -44,6 +44,7 @@ func _road(v: float) -> void:
 		if not port: port = _ring(Color(0.62, 1.0, 0.50, 0.95), 1.5)
 		port.visible = true; port.position = Vector3(t.goal.to[0], 0.036, -t.goal.to[1]); port.material_override.set_shader_parameter("k", 1.0)
 		if v > 0.0 and randf() < v * 3.0: app.fx.stand(port.position, 0.9, 1.0, 2.6, Color(0.60, 0.95, 0.45, 0.35), Fx.SHAFT)
+	_carry(v)
 	if t.goal.type != "burn": return
 	if stores.is_empty(): for c: Dictionary in t.dens: stores.append(_store(Vector2(c.x, c.d)))
 	for i in stores.size():
@@ -54,6 +55,16 @@ func _road(v: float) -> void:
 		if randf() < v * 14.0 * big: app.fx.stand(o + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.4, 0.6)), randf_range(0.5, 0.9), 0.8, randf_range(0.9, 1.9) * (0.4 + 0.6 * big), Color.WHITE, Fx.FLAME, 0.0)
 		if randf() < v * 5.0 * big: app.fx.add(o + Vector3(randf_range(-0.4, 0.4), 1.0, 0.0), Vector3(0.22, randf_range(0.8, 1.3), 0.0), randf_range(1.8, 2.8), 0.6, 2.2, Color(0.12, 0.11, 0.10, 0.45), Fx.SMOKE)
 		if randf() < v * 4.0: app.fx.lamp(o + Vector3(0, 0.9, 0), Color(1.0, 0.48, 0.12), 4.2 * big + 0.8, 2.6 * big, 0.5, 0.35)
+var stands: Array = [] ## [pole, ring] of each banner
+func _carry(v: float) -> void: ## a banner stands, lies, or goes on the back of whoever bears it
+	if t.staves.is_empty(): return
+	if stands.is_empty(): for s in 2: var c := Color(0.42, 0.72, 1.0, 0.9) if s == 0 else Color(1.0, 0.36, 0.16, 0.9); var g := _pole({"x": 0.0, "d": 0.0}); cloth[g].set_shader_parameter("dye", DYE[s]); stands.append([g, _ring(c, 1.05)])
+	for s in 2:
+		var z: Dictionary = t.staves[s]; var n: Node3D = stands[s][0]; var ring_: MeshInstance3D = stands[s][1]; var i := t.bearer(s); var u := acc / Sim.DT if at != At.PAUSE else 1.0; var p := Vector3(z.x, 0.0, -z.d)
+		if i >= 0: p = Vector3(lerpf(t.px[i], t.x[i], u), 0.0, -lerpf(t.pd[i], t.d[i], u))
+		n.position = Land.on(p) + Vector3(0.42 if i >= 0 else 0.0, 0.45 if i >= 0 else 0.0, 0.0); n.rotation = Vector3(0.0, 0.0, -0.30 if i >= 0 else 0.0 if t.stave_home(s) else 1.05); n.scale = Vector3.ONE * (1.9 if i >= 0 else 2.1)
+		ring_.visible = true; ring_.position = p + Vector3(0, 0.036, 0); ring_.scale = Vector3.ONE * (0.8 if i >= 0 else 1.05); ring_.material_override.set_shader_parameter("k", 1.0)
+		if v > 0.0 and not t.stave_home(s) and randf() < v * 6.0: app.fx.stand(p, 0.8, 0.8, 2.6, Color(0.45, 0.75, 1.0, 0.45) if s == 0 else Color(1.0, 0.62, 0.25, 0.45), Fx.SHAFT)
 func _exit_tree() -> void: super(); app.crowd.an.skin.clear(); app.crowd.an.pose.clear(); app.crowd.star = -1; app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO
 func _ring(c: Color, s: float) -> MeshInstance3D: var m: MeshInstance3D = app.machines.mark(4, c); m.reparent(self); m.scale = Vector3(s, 1, s); m.visible = false; return m
 func _opening() -> void:
@@ -197,6 +208,11 @@ func _note(e: Dictionary) -> void:
 		"raid": s.play("horn", -9.0, 0.7); if t.goal.type != "escort" and hud.line_t <= 0.0: hud.say(Tx.t("t_raid"), 1.8, true)
 		"freed": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer", -1.0); fx.ring(g, Color(0.62, 1.0, 0.50, 0.95), 3.6, 0.6); fx.stand(g, 0.9, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); hud.say(Tx.t("t_freed"), 2.6)
 		"saved": var g := Vector3(e.x, 0.0, -e.d); s.play("merge", -4.0, 1.2); fx.ring(g, Color(0.62, 1.0, 0.50, 0.9), 1.8, 0.4)
+		"thieves": s.play("horn", -4.0, 0.8); hud.say(Tx.t("t_thieves"), 2.6, true)
+		"flag_up": var g := Vector3(e.x, 0.0, -e.d); s.play("merge" if not us else "horn", -1.0, 1.0 if not us else 0.6); fx.ring(g, Color(0.45, 0.80, 1.0, 1.0) if not us else Color(1.0, 0.36, 0.16, 1.0), 3.4, 0.6); hud.say(Tx.t("t_flag_up_%d" % e.side), 2.8, us); Platform.vibrate(30)
+		"flag_down": s.play("breach", -6.0, 1.2); hud.say(Tx.t("t_flag_down_%d" % e.side), 2.4, not us)
+		"flag_home": s.play("merge", -4.0); hud.say(Tx.t("t_flag_home_%d" % e.side), 2.2, not us)
+		"flag_in": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer" if not us else "dread", -1.0); fx.ring(g, Color(0.62, 1.0, 0.50, 1.0) if not us else Color(1.0, 0.30, 0.12, 1.0), 4.4, 0.7); fx.stand(g, 0.9, 1.2, 3.4, Color(0.60, 0.95, 0.45, 0.8) if not us else Color(1.0, 0.30, 0.10, 0.8), Fx.SHAFT); jolt = maxf(jolt, 0.4); hud.say(Tx.t("t_flag_in_%d" % e.side), 2.8, us)
 		"burnt": var g := Vector3(e.x, 0.0, -e.d); s.play("breach", -1.0, 0.8); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.50, 0.14, 1.0), 5.0, 0.7); fx.billow(g, 14, 2.8, 1.7, Color(0.16, 0.14, 0.13, 0.7), 1.0); fx.lay(g, 60.0, 3.0, 3.2, Color(1, 1, 1, 0.8), Fx.SCORCH); Platform.vibrate(40); hud.say(Tx.t("t_burnt"), 2.4)
 		_: super(e)
 ## Each commander has a body of his own (PG-REQ-293): the old general is the giant with blade and shield, the riverman carries axes. And whoever is thrown, dragged or whirling is posed here.

@@ -13,7 +13,7 @@ func foe_at(r: Tale, k: int, p: Vector2) -> int: ## one squad of theirs set down
 	return id
 func run() -> void:
 	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var T := Tale.conf(); var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh
-	ok("REQ-292-twenty-four-chapters", T.wars.size() == 24 and (T.heroes.keys() + ["all", "road"]).all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
+	ok("REQ-320-twenty-eight-chapters", T.wars.size() == 28 and (T.heroes.keys() + ["all", "road", "flag"]).all(func(h: String) -> bool: return T.wars.filter(func(w: Dictionary) -> bool: return w.hero == h).size() == 4))
 	var lost := []
 	for w: Dictionary in T.wars: for k: String in ["w_" + w.id, "w_%s_d" % w.id]: if not tx.has(k): lost.append(k)
 	for w: Dictionary in T.wars: if (w["in"] as Array).is_empty() or w.out.size() != 2: lost.append(w.id)
@@ -192,6 +192,25 @@ func _deeds(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-319
 	var k := Tale.wake(g.freeze(), c, T); ok("REQ-319-is-kept", k != null and k.ends == g.ends and k.casts == g.casts)
 	ok("REQ-319-the-worst", Tale.worst([["a", "bow"], ["a", "wall"], ["a", "bow"]]) == "bow" and Tale.worst([]) == "")
 	for q: String in ["lord_fire", "fire", "frost", "thunder", "chief", "wall", "bow", "art", "horse", "stone", "blade"]: ok("REQ-319-words-" + q, Tx.t("t_by_" + q) != "t_by_" + q and Tx.t("r_tip_by_" + q) != "r_tip_by_" + q)
+func _flagged(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-320
+	for id: String in ["N1", "N2", "N3", "N4"]: # both banners stand where men can walk
+		var w := Tale.new(c, T, id, 5); var way := w.road(w.keep_at(0) + Vector2(0, 2), w.at_stave(1)); ok("REQ-320-%s-can-be-reached" % id, way[-1].distance_to(w.at_stave(1)) < 0.6 and w.at_stave(0).distance_to(w.keep_at(0)) < 6.0 and w.at_stave(1).distance_to(w.keep_at(1)) < 9.0, str(w.at_stave(1)))
+	var calm := func() -> Tale:
+		var r := Tale.new(c, T, "N1", 5); r.wave_t = 1e9; r.thief_t = 1e9; r.dens.clear()
+		for q: Dictionary in r.squads: if q.side == 1: for i: int in (q.m as Array).duplicate(): r._release(i)
+		return r
+	var put := func(r: Tale, i: int, p: Vector2) -> void: r.x[i] = p.x; r.d[i] = p.y; r.px[i] = p.x; r.pd[i] = p.y
+	var g: Tale = calm.call(); put.call(g, g.me, g.at_stave(1)); g.go(g.at_me()); steps(g, 0.6); ok("REQ-320-takes-time", g.bearer(1) < 0 and g.staves[1].t > 0.2); steps(g, 1.0); ok("REQ-320-taken-up", g.bearer(1) == g.me and g.bears(g.me))
+	var a := g.at_me(); g.go(g.keep_at(0) + Vector2(0, 2)); steps(g, 2.0); var slow: float = g.spd[g.me]; ok("REQ-320-goes-with-him", g.at_stave(1).distance_to(g.at_me()) < 0.1 and g.at_me().distance_to(a) > 1.0)
+	var f: Tale = calm.call(); put.call(f, f.me, a); f.go(f.keep_at(0) + Vector2(0, 2)); steps(f, 2.0); ok("REQ-320-is-heavy", slow < f.spd[f.me] * 0.8, "%.2f %.2f" % [slow, f.spd[f.me]])
+	var k := Tale.wake(g.freeze(), c, T); ok("REQ-320-is-kept", k != null and k.bearer(1) == k.me and k.state_hash() == g.state_hash())
+	put.call(g, g.me, g.keep_at(0) + Vector2(0, 2.5)); steps(g, 0.1); ok("REQ-320-brought-home", g.brought == 1 and g.stave_home(1) and g.out == Realm.Out.RUN); ok("REQ-320-guarded-better", g.squads.filter(func(q: Dictionary) -> bool: return q.has("watch") and not q.dead).size() == 2)
+	g.brought = 2; g.staves[1].by = g.me; g.staves[1].gen = g.gen[g.me]; steps(g, 0.1); ok("REQ-320-wins", g.out == Realm.Out.WIN and g.why == "flags")
+	k.hurt(k.me, 99999.0, 0.0, 0.0, Sim.Kind.LIGHT); steps(k, 0.1); ok("REQ-320-falls-with-him", k.bearer(1) < 0 and not k.stave_home(1)); var e := foe_at(k, Sim.Kind.GUARD, k.at_stave(1)); k.squads[e].lane = 1; steps(k, 4.0); ok("REQ-320-set-up-again", k.stave_home(1), str(e))
+	var h: Tale = calm.call(); put.call(h, h.me, Vector2(h.at_stave(1).x, h.at_stave(1).y - 4.0)); h.go(h.at_me()); var t := foe_at(h, Sim.Kind.LANCER, h.at_stave(0)); h.squads[t].thief = true; steps(h, 1.6); ok("REQ-320-they-steal-too", h.bearer(0) >= 0)
+	var b := h.bearer(0); put.call(h, b, h.keep_at(1) - Vector2(0, 2.4)); steps(h, 0.1); ok("REQ-320-one-lost", h.stolen == 1 and h.stave_home(0)); h.stolen = 1; h.staves[0].by = b; h.staves[0].gen = h.gen[b]; steps(h, 0.1); ok("REQ-320-loses", h.out == Realm.Out.LOSE and h.why == "flags" and h.advice() == "flags")
+	var o: Tale = calm.call(); o.staves[0].x += 3.0; put.call(o, o.me, o.at_stave(0)); o.go(o.at_me()); steps(o, 0.2); ok("REQ-320-ours-goes-home-at-a-touch", o.stave_home(0))
+	for q: String in ["w_goal_flags", "t_now_flags", "r_why_flags_win", "r_why_flags_lose", "t_lose_flags", "r_tip_flags", "w_N1", "w_N4_d", "t_ch_flag_d"]: ok("REQ-320-words-" + q, Tx.t(q) != q)
 func _assault(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-315
 	var t: Tale = Tale.new(c, T, "Z4", 5); t.wave_t = 1e9; steps(t, 0.1); ok("REQ-315-it-is-timed", t.pushes() and t.push_t > 100.0); t.push_t = float(T.push.warn) + 0.05; steps(t, 0.2); ok("REQ-315-is-told", t.push_told and t.push_n == 0)
 	var was := t.count(1); t.push_t = 0.02; steps(t, 0.1); var men: Array = t.squads.filter(func(q: Dictionary) -> bool: return q.has("push")); ok("REQ-315-they-come", t.push_n == 1 and men.size() == 8 and t.count(1) == was + 8 and men.all(func(q: Dictionary) -> bool: return q.lane == men[0].lane), "%d %d" % [men.size(), t.count(1) - was])
@@ -240,5 +259,5 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
 	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
 	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)
-	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T)
+	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T); _flagged(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")
