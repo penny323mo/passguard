@@ -243,7 +243,7 @@
   },
    "cang": {"kind": "general", "skin": {"kind": "axe", "scale": 0.78, "contact": 0.42}, "hp": 450, "dmg": 32, "period": 1.3, "contact": 0.42, "total": 1.1, "reach": 1.3, "arc": 140, "speed": 2.14, "skills": [{"id": "hook", "type": "hook", "cd": 8, "at": 1, "range": 4.8, "wide": 0.5, "dmg": 34, "many": 1, "snag": 3.0, "boat": 9}, {"id": "axes", "type": "axe", "cd": 9, "at": 2, "range": 4.4, "wide": 0.75, "dmg": 26, "out": 0.5, "stay": 0.0}, {"id": "toss", "type": "toss", "cd": 11, "at": 3, "range": 5.0, "r": 1.3, "dmg": 48, "push": 0.8, "stun": 0.9}, {"id": "whirl", "type": "whirl", "cd": 40, "at": 5, "range": 0, "secs": 5.0, "gap": 0.32, "r": 1.65, "dmg": 19, "less": 0.35}]}
  },
- "lord": {
+ "lord": {"oath": {"at": 0.4, "to": 0.55, "less": 0.15, "secs": 50, "men": ["guard", "guard"], "first": ["light", "light"]}, 
   "hp": 1.0,
   "every": 13,
   "warn": 1.15,

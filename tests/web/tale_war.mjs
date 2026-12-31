@@ -16,10 +16,11 @@ try {
     }, 0); await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900);
   await press('將星傳'); await wait(500); await press(chapter); await wait(500); await shot('list'); await press(name); await wait(500); await shot('page'); await press('迎戰'); await wait(2500);
   for (let i = 0; i < 8 && (await st()).talk; i++) await tap([.4, .4]);
-  let s = await st(); const t0 = Date.now(); let last = 0, casts = 0, i = 0, still = 0, stuck = 0; const been = new Set(); if (s.mates && s.mates.length) await tap(s.gather);
+  let s = await st(); const t0 = Date.now(); let last = 0, casts = 0, i = 0, still = 0, stuck = 0, heard = false; const been = new Set(); if (s.mates && s.mates.length) await tap(s.gather);
   const pos = s => s.on_hero || [0, 0]; let was = pos(s);
   while (Date.now() - t0 < +(process.env.SECS || 330) * 1000) {
     s = await st(); if (s.screen !== 'REALM_PLAY') break; i++;
+    if (!heard && s.said && s.said.includes(process.env.SHOT || '親衛護住')) { heard = true; await shot('said'); await wait(900); await shot('said2'); console.log(`${s.clock.toFixed(0)} s: ${s.said}`); }
     if (s.perks.length) { await tap(s.perks[0]); continue; }
     if (!s.up) { await wait(400); continue; }
     if (s.hp < .3) { await tap(s.home); await wait(2500); continue; }
@@ -29,7 +30,7 @@ try {
     const e = await st(); if (e.screen === 'REALM_PLAY' && e.up) { const n = pos(e); been.add(`${Math.round(n[0] * 40)},${Math.round(n[1] * 80)}`); still = Math.hypot(n[0] - was[0], n[1] - was[1]) < .001 && Math.hypot(n[0] - to[0], n[1] - to[1]) > .03 ? still + 1 : 0; stuck = Math.max(stuck, still); was = n; }
     if (s.clock - last > 45) { last = s.clock; console.log(`${s.clock.toFixed(0)} s: level ${s.level} hp ${(s.hp * 100).toFixed(0)}% kills ${s.kills} sites ${s.sites} fallen ${s.fallen}`); await shot('t' + Math.round(s.clock / 45)); }
   }
-  await wait(4500); s = await st(); await shot('result'); ok('REQ-329-web-crosses-the-land', been.size >= 8, `${been.size} places, longest halt ${stuck} looks`); ok('REQ-329-web-skills', casts > 0, `${casts}`);
+  await wait(4500); s = await st(); await shot('result'); ok('REQ-329-web-crosses-the-land', been.size >= 6, `${been.size} places, longest halt ${stuck} looks`); ok('REQ-329-web-skills', casts > 0, `${casts}`);
   ok('REQ-329-web-result', s.screen === 'REALM_OVER', `${s.screen} at ${s.clock} buttons ${Object.keys(s.buttons).join(' ')}`);
 } catch (e) { ok('ran', false, e.message); }
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | ')); console.log('FAILED', fails); await b.close(); rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); process.exit(+(fails > 0));

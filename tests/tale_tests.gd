@@ -80,7 +80,7 @@ func run() -> void:
 		for q in 100: g._lead_lord()
 		many[w] = maxi(seen, g.spells.size())
 	ok("REQ-250-second-arts", many.H4 == 4 and many.X4 == 4 and many.Y4 == 3, str(many)); var m := Tale.new(c, T, "Y4", 8); m.hp[m.rival] *= 0.45; m._lead_lord(); ok("REQ-250-rage", m.raged and m.lord_cool <= 1.5)
-	r.hurt(r.rival, 99999.0, 0.0, 9.0, 0); ok("REQ-244-duel-won", r.out == Realm.Out.WIN and r.why == "duel" and r.shields() == 7, "%s %d" % [r.why, r.shields()])
+	r.oath = 3; r.hurt(r.rival, 99999.0, 0.0, 9.0, 0); ok("REQ-244-duel-won", r.out == Realm.Out.WIN and r.why == "duel" and r.shields() == 7, "%s %d" % [r.why, r.shields()])
 	var B := {}; var w1 := Tale.settle(B, r); var w2 := Tale.settle(B, r); ok("REQ-248-first-pays-more", w1.fresh and not w2.fresh and w1.gold == int(r.tale.pay) + 120 and w2.gold < w1.gold)
 	ok("REQ-248-in-order", Tale.open(T, {}, "H1") and not Tale.open(T, {}, "H2") and Tale.open(T, {"tales": {"H4": 1}}, "X1") and Tale.next(T, "H4") == "X1" and Tale.front(T, {"tales": {"H1": 1}}) == "H2" and Tale.next(T, "Y4") == "Z1" and Tale.next(T, "Z4") == "P1" and Tale.next(T, "P4") == "C1")
 	ok("REQ-292-a-side-road", Tale.open(T, {"tales": {"H4": 1}}, "C1") and not Tale.open(T, {"tales": {"H3": 1}}, "C1") and not Tale.open(T, {"tales": {"H4": 1}}, "C2"))
@@ -205,6 +205,18 @@ func _answered(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-335: held rings 
 	r.sites[far_].own = 1; r.tick = 7; r.wave_t = 9.0; r._send_waves(); ok("REQ-335-then-goes-on", sent_.size() == 1 and not sent_[0].has("back"))
 	r.back_n = int(r.goal.back.n); r.back_t = 0.0; var had := r.squads.size(); r._retake(); ok("REQ-335-comes-to-an-end", r.squads.size() == had); ok("REQ-335-kept", Tale.wake(r.freeze(), c, T).back_n == r.back_n)
 	var h := Tale.new(c, T, "H1", 5); h.hold[0] = 5.0; h.back_t = 0.0; h._retake(); ok("REQ-335-only-there", h.squads.all(func(q: Dictionary) -> bool: return not q.has("back")))
+func _sworn_to(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-336: the last duel
+	var r := Tale.new(c, T, "Y1", 5)
+	for i in 60: if r.rival < 0 or not r.alive[r.rival]: steps(r, 1.0)
+	var full := r.max_hp(1, Sim.Kind.GENERAL); r.hurt(r.rival, 99999.0, 0.0, 0.0, -2); ok("REQ-336-no-single-blow", r.alive[r.rival] == 1 and r.oath == 1, "%.0f of %.0f" % [r.hp[r.rival], full])
+	r._oath(); var men := r.squads.filter(func(q: Dictionary) -> bool: return q.has("oath")); ok("REQ-336-two-companies", men.size() == 2 and r.oath == 2)
+	r.hp[r.rival] = full * 0.5; var h0: float = r.hp[r.rival]; r.hurt(r.rival, 100.0, 0.0, 0.0, -2); var lost: float = h0 - r.hp[r.rival]; ok("REQ-336-hardly-touched", lost > 0.0 and lost <= 15.1, str(lost))
+	ok("REQ-336-kept", Tale.wake(r.freeze(), c, T).oath == 2)
+	for q: Dictionary in men: for i: int in (q.m as Array).duplicate(): r.hurt(i, 99999.0, 0.0, 0.0, -2)
+	r.step(); ok("REQ-336-gone-with-them", r.oath == 3); r.hurt(r.rival, 99999.0, 0.0, 0.0, -2); ok("REQ-336-then-he-falls", r.rival < 0 or not r.alive[r.rival])
+	var x2 := Tale.new(c, T, "X2", 5)
+	for i in 60: if x2.rival < 0 or not x2.alive[x2.rival]: steps(x2, 1.0)
+	x2.hurt(x2.rival, 99999.0, 0.0, 0.0, -2); ok("REQ-336-only-the-last", x2.oath == 0 and x2.felled == 1)
 func _flagged(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-320
 	for id: String in ["N1", "N2", "N3", "N4"]: # both banners stand where men can walk
 		var w := Tale.new(c, T, id, 5); var way := w.road(w.keep_at(0) + Vector2(0, 2), w.at_stave(1)); ok("REQ-320-%s-can-be-reached" % id, way[-1].distance_to(w.at_stave(1)) < 0.6 and w.at_stave(0).distance_to(w.keep_at(0)) < 6.0 and w.at_stave(1).distance_to(w.keep_at(1)) < 9.0, str(w.at_stave(1)))
@@ -274,5 +286,5 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 	var stays := Tale.new(c, T, "H2", 5); steps(stays, 5.0); var again_ := Tale.wake(stays.freeze(), c, moved); ok("REQ-329-finished-where-begun", again_ != null and again_.land == stays.land and again_.state_hash() == stays.state_hash() and Tale.new(c, moved, "H2", 5).land == "crag" and Tale.wake("AAAA", c, T) == null)
 	var aim_: Dictionary = T.duplicate(true); for w: Dictionary in aim_.wars: if w.id == "H2": w.goal = {"type": "keep"}
 	ok("REQ-298-another-aim-is-void", Tale.wake(stays.freeze(), c, aim_) == null)
-	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T); _answered(c, T); _flagged(c, T)
+	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T); _answered(c, T); _sworn_to(c, T); _flagged(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")

@@ -570,7 +570,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _fount(); _dens(); _send_waves(); _pushing(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _retake(); _homeward(); _torch(); _banners(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _fount(); _dens(); _send_waves(); _pushing(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _retake(); _oath(); _homeward(); _torch(); _banners(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -594,6 +594,7 @@ func _send_waves() -> void:
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead or id == band or q.kind == Kind.GENERAL or q.kind == Kind.HERO or q.has("den"): continue
 		if q.has("home"): _march_to(q, keep_at(0) + Vector2(0, 1.9)); continue
+		if q.has("oath") and oath == 2 and rival >= 0: _march_to(q, Vector2(x[rival], d[rival]) + Vector2(0.0, -0.9)); continue
 		if q.has("back"):
 			var z_: Dictionary = sites[q.back]; if z_.own != 1: _march_to(q, Vector2(z_.x, z_.d)); continue
 			q.erase("back") # it is his again: they go on with the rest
@@ -675,7 +676,7 @@ func _lord_goes() -> void: ## the enemy commander goes with his men, breaks off 
 	for i in chase.size(): chase[i] -= DT
 	if not chase.is_empty() and chase[0] <= 0.0: chase.pop_front(); if alive_me(): _zone(1, _lord_art(0.6), at_me())
 	if tick % 30 != 11: return
-	if hp[rival] < full * float(T.lord.run): lord_runs = true
+	if hp[rival] < full * float(T.lord.run) and oath != 2: lord_runs = true
 	elif hp[rival] > full * 0.85: lord_runs = false
 	var q: Dictionary = squads[squad[rival]]; var to := home_ + Vector2(0, -2.4)
 	if not lord_runs:
@@ -766,7 +767,27 @@ static func worst(l: Array) -> String: ## what brought them down most often; the
 		seen[e[1]] = int(seen.get(e[1], 0)) + 1; if seen[e[1]] >= n_: n_ = seen[e[1]]; best = e[1]
 	return best
 func proven() -> bool: return false ## men have no grades in the story, their commanders have
+## The last duel of a war is not over with one good blow: badly hurt, he is sworn to by two companies of his own, and as long as one of them stands hardly anything reaches him (PG-REQ-336).
+var oath := 0 ## 0 not yet, 1 called, 2 they stand about him, 3 they are gone
+var oath_t := 0.0
+func _sworn(i: int, dmg: float) -> float:
+	var O: Dictionary = T.lord.oath; var full := max_hp(1, Kind.GENERAL)
+	if oath == 0 and goal.type == "duel" and felled >= int(goal.n) - 1 and hp[i] - dmg < full * float(O.at): oath = 1; oath_t = float(O.secs); hp[i] = maxf(hp[i], full * float(O.to)); return 0.0
+	return dmg * float(O.less) if oath in [1, 2] else dmg
+func _oath() -> void:
+	if oath == 0 or oath == 3: return
+	if rival < 0 or not alive[rival]: oath = 3; return
+	var here := Vector2(x[rival], d[rival])
+	if oath == 1:
+		oath = 2; var j := 0
+		for k: String in T.lord.oath.men if int(tale.hard) > 1 else T.lord.oath.first:
+			var id := muster(1, kind_id(k)); squads[id].oath = true; _put(id, here + Vector2(1.5 - 3.0 * j, -0.6)); j += 1
+		notes.append({"type": "oath", "side": 1, "x": here.x, "d": here.y}); return
+	oath_t -= DT
+	if oath_t <= 0.0 or not squads.any(func(q: Dictionary) -> bool: return q.has("oath") and q.m.any(func(i: int) -> bool: return alive[i] == 1)): oath = 3; notes.append({"type": "oath_gone", "side": 0, "x": here.x, "d": here.y})
+	elif tick % 45 == 0: notes.append({"type": "oath_beat", "side": 1, "x": here.x, "d": here.y})
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
+	if i == rival and i >= 0 and alive[i]: dmg = _sworn(i, dmg)
 	var o := owner_of(i); var out_ := cur; if o >= 0: _load(o)
 	_wound(i, dmg, fx, fd, by, push, elemental); _load(out_)
 func _wound(i: int, dmg: float, fx: float, fd: float, by: int, push: float, elemental: bool) -> void:
