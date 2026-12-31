@@ -23,7 +23,7 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+	_flank(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
 var guard_t := 0.0 ## when a squad was last told off to walk beside a boat
 func _convoy(r: Realm) -> void:
 	if r.clock() < guard_t: return
@@ -109,9 +109,33 @@ func _march(r: Realm, P: Dictionary) -> void:
 	if to == Vector2.INF and level > 0 and not attack and _hide(r): return
 	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
 	r.send_all(s, to); if level > 0: _raid(r)
+## While his army marches on the keep, one quick squad goes round by the edge of the field and falls on the hands at work (PG-REQ-307). {id, node, leg (0: round, 1: at it), t}
+var party := {}; var party_t := 0.0
+func _flank(r: Realm) -> void:
+	if level < 1: return
+	if party.is_empty():
+		if not attack or r.clock() < party_t or r.count(s) - r.count(s, Sim.Kind.PEASANT) < 5 or _pressed(r): return
+		var best := -1
+		for id in r.squads.size(): var q: Dictionary = r.squads[id]; if not q.dead and q.side == s and q.kind in [Sim.Kind.LANCER, Sim.Kind.LIGHT] and not q.has("stay") and (best < 0 or q.kind == Sim.Kind.LANCER and r.squads[best].kind != Sim.Kind.LANCER): best = id
+		var nd := _prey(r); if best < 0 or nd < 0: return
+		party = {"id": best, "node": nd, "leg": 0, "t": r.clock()}; r.squads[best]["sent"] = true
+		r.send(best, Vector2(signf(r.nodes[nd].x) * (r.HALF - 1.0), r.LONG * 0.5)); return
+	var q: Dictionary = r.squads[party.id]; var past: float = r.clock() - float(party.t)
+	if q.dead or past > 32.0: q.erase("sent"); party = {}; party_t = r.clock() + 50.0; return
+	var at := r.centre(party.id); var to := Vector2(r.nodes[party.node].x, r.nodes[party.node].d)
+	if party.leg == 0:
+		if absf(at.y - r.LONG * 0.5) < 1.5 or (at.y < r.LONG * 0.5) == (s == 1) or past > 14.0: party.leg = 1; party.t = r.clock(); r.send(party.id, to)
+	elif at.distance_to(to) < 5.0 and not party.has("cried"): party.cried = true; r.notes.append({"type": "flank", "side": s, "x": to.x, "d": to.y, "what": r.nodes[party.node].what})
+	elif r.crew(party.node) == 0: var nd := _prey(r); if nd >= 0: party.node = nd; r.send(party.id, Vector2(r.nodes[nd].x, r.nodes[nd].d))
+func _prey(r: Realm) -> int: ## the place of work with hands at it and the fewest soldiers by; gold before the rest
+	var best := -1; var bv := 1e9
+	for i in r.nodes.size():
+		if r.nodes[i].side == s or r.crew(i) == 0: continue
+		var v := _near(r, Vector2(r.nodes[i].x, r.nodes[i].d), 3.0, 1 - s) - (3.0 if r.nodes[i].what == Realm.Res.GOLD else 0.0); if v < bv: bv = v; best = i
+	return best if bv < 5.0 else -1
 func _raid(r: Realm) -> void: ## its horsemen look for bowmen and engines it can see that no spears stand by, and ride at them
 	for id in r.squads.size():
-		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.kind != Sim.Kind.LANCER: continue
+		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.kind != Sim.Kind.LANCER or q.has("sent"): continue
 		var from := r.centre(id); var best := Vector2.INF; var bv := 9.0
 		for o in r.squads.size():
 			var e: Dictionary = r.squads[o]; if e.dead or e.side == s or not e.kind in [Sim.Kind.ARCHER, Sim.Kind.CATAPULT] or e.get("hid", false): continue
@@ -121,9 +145,9 @@ func _raid(r: Realm) -> void: ## its horsemen look for bowmen and engines it can
 		if best != Vector2.INF: r.send(id, best)
 func _hide(r: Realm) -> bool: ## with nothing better to do, two squads of foot lie in the high grass on its own half and the rest stand behind them
 	var home := r.keep_at(s); var spots: Array = r.bush.filter(func(b: Array) -> bool: return absf(b[1] - home.y) < r.LONG * 0.5 + 0.1 and not r.ash.has(r.bush.find(b))); spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1] - home.y) > absf(b[1] - home.y))
-	var foot: Array = range(r.squads.size()).filter(func(id: int) -> bool: return not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind in Realm.LOW and not r.squads[id].has("stay"))
+	var foot: Array = range(r.squads.size()).filter(func(id: int) -> bool: return not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind in Realm.LOW and not r.squads[id].has("stay") and not r.squads[id].has("sent"))
 	if spots.is_empty() or foot.size() < 2: return false
 	var dir := -1.0 if s == 1 else 1.0; var rest := 0
 	for k in mini(2, mini(foot.size(), spots.size())): r.send(foot[k], Vector2(spots[k][0], spots[k][1] + 0.2 * dir))
-	for id in r.squads.size(): if not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind != Sim.Kind.PEASANT and not r.squads[id].has("stay") and not id in foot.slice(0, 2): r.send(id, home + Vector2((rest % 3 - 1) * 1.45, dir * (4.4 - (rest / 3) * 1.0))); rest += 1
+	for id in r.squads.size(): if not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind != Sim.Kind.PEASANT and not r.squads[id].has("stay") and not r.squads[id].has("sent") and not id in foot.slice(0, 2): r.send(id, home + Vector2((rest % 3 - 1) * 1.45, dir * (4.4 - (rest / 3) * 1.0))); rest += 1
 	return true

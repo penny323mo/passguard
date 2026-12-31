@@ -236,6 +236,7 @@ func _note(e: Dictionary) -> void:
 		"spears": _speared(e)
 		"blaze": s.play("fire", 5.0, 0.7); jolt = maxf(jolt, 0.35); hud.say(Tx.t("r_blaze" if int(e.get("from", -1)) < 0 else "r_leap"), 1.8); if int(e.get("from", -1)) >= 0: _fly(int(e.from), int(e.i))
 		"forged": s.play("enchant" if us else "horn", 0.0, 1.1 if us else 0.7); hud.say(Tx.t("r_forged_us" if us else "r_forged_foe", Tx.t("r_" + e.mark)), 2.8, not us); _gleam(e.side)
+		"flank": if not us: s.play("horn", -1.0, 0.85); hud.say(Tx.t("r_flank", Tx.t("r_at_%d" % e.what)), 3.0, true); app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.3, 0.18), 3.0, 1.2); hud.ping(Vector2(e.x, e.d))
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
@@ -499,6 +500,8 @@ func _release(p: Vector2) -> void:
 		elif was.begins_with("mark_"):
 			_said(r.rise(0, was.trim_prefix("mark_")), "place"); hud.choosing = r.side[0].rise.is_empty()
 		elif was.begins_with("art_"): _said("cool", "")
+		elif was.begins_with("safe_"):
+			if r.shelter(0, int(was.trim_prefix("safe_"))) > 0: app.sfx.play("horn", -4.0, 1.3); hud.say(Tx.t("r_safe_done"), 2.2); hud.woe_t = 0.0
 		elif was.begins_with("fort_"): _said(r.fort(0, int(was.trim_prefix("fort_"))), "place")
 		elif was.begins_with("buy_"): _said(r.trade(0, int(was.trim_prefix("buy_"))), "pick")
 		else: _said(r.train(0, was), "card")

@@ -258,6 +258,8 @@
 | PG-REQ-304 | realm_tests REQ-304；open.test.mjs 草中有人；機械人對戰 | 爭霸第七章「蘆葦火海」五關，用新地圖「蘆葦蕩」（38×38，曲水、兩座高台、五據點、十六叢草）；新目標：用草叢火燒倒指定人數，該兩關開戰即有天火；第三關大雨，火不能用；全部七章有 35 關，功勳加入攻下 35 關；帝業第八場改在蘆葦蕩 | Owner：爭霸可以繼續擴展；關卡要固定；「甚至可以埋伏係草叢」 | UNVERIFIED |
 | PG-REQ-305 | realm_tests REQ-305 | 草中伏兵：指定草叢開戰即有敵兵隱伏，不離草；被消滅後，過一段時間會有另一隊由敵城走進未燒的草叢，並有文字提示 | Owner：爭霸可以繼續擴展；關卡要固定；「甚至可以埋伏係草叢」 | UNVERIFIED |
 | PG-REQ-306 | realm_tests REQ-306；forge.test.mjs；四尺寸截圖 | 爭霸「軍備」：升至王權後，升級掣改為軍備，共三級，每級付資源後二選一（利刃／精甲、急行／擴編、破城／固城），全軍即時生效並有光效；較高級敵將在開戰 390 秒後才以餘糧打造；舊存檔可接續 | Owner：爭霸可以繼續擴展；自主設計 | UNVERIFIED |
+| PG-REQ-307 | realm_tests REQ-307 | 爭霸「敵將分兵」：較高級敵將進攻時，另派一隊騎兵（無則槍兵）沿邊繞襲正在工作而守兵最少的工地，金礦優先；接近時有號角、文字及地圖提示；進行中可存檔 | Owner：爭霸可以繼續擴展；戰場空間感要大先有戰術 | UNVERIFIED |
+| PG-REQ-308 | realm_tests REQ-308；bell.test.mjs；四尺寸截圖 | 爭霸「避難」：工地受威脅時其上出現按鈕，一按村民返回主城，敵人離開後自動復工 | 自主設計，配合 PG-REQ-307 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

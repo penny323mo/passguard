@@ -316,11 +316,26 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 	var q: Dictionary = squads[id]; if q.dead: return "dead"
 	to = Vector2(clampf(to.x, 0.3 - HALF, HALF - 0.3), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
 	if nd >= 0 and q.node != nd and crew(nd) + (q.m as Array).size() > int(R.crew): return "crew"
+	q.erase("safe")
 	if nd >= 0: _gather(id, nd)
 	else: q.node = -1; _march_to(q, to)
 	_write(q.side, ["send", id, to.x, to.y]); return ""
+## Hands at work with the enemy upon them can be called in under the walls (PG-REQ-308); they go back by themselves when he has gone.
+func danger(nd: int, near := 3.5) -> bool:
+	var z: Dictionary = nodes[nd]; for i in n: if alive[i] and int(foe[i]) != int(z.side) and kind[i] != Kind.PEASANT and not veil[i] and Vector2(x[i] - z.x, d[i] - z.d).length() < near: return true
+	return false
+func shelter(s: int, nd: int) -> int:
+	if nd < 0 or nd >= nodes.size() or nodes[nd].side != s: return 0
+	var c := 0; var dir := 1.0 if s == 0 else -1.0
+	for q: Dictionary in squads: if not q.dead and q.side == s and q.kind == Kind.PEASANT and q.node == nd: q.node = -1; q["safe"] = nd; _march_to(q, keeps[s] + Vector2(signf(nodes[nd].x) * 1.2, dir * 0.9)); c += 1
+	if c > 0: _write(s, ["safe", nd])
+	return c
+func _back() -> void:
+	for id in squads.size():
+		var q: Dictionary = squads[id]; if q.dead or not q.has("safe") or danger(q.safe, 5.5): continue
+		var nd: int = q.safe; q.erase("safe"); if nodes[nd].left > 0.0 and crew(nd) + (q.m as Array).size() <= int(R.crew): _gather(id, nd)
 func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round the place
-	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT and not squads[id].has("stay") and not (s == 1 and goal.type == "lord" and squads[id].kind == Kind.GENERAL)) # the commander who is hunted stays before his keep
+	var l: Array = range(squads.size()).filter(func(id: int) -> bool: return not squads[id].dead and squads[id].side == s and squads[id].kind != Kind.PEASANT and not squads[id].has("stay") and not squads[id].has("sent") and not (s == 1 and goal.type == "lord" and squads[id].kind == Kind.GENERAL)) # the commander who is hunted stays before his keep
 	var rank := func(k: int) -> int: return [Kind.GUARD, Kind.GIANT, Kind.LIGHT, Kind.GENERAL, Kind.LANCER, Kind.ARCHER, Kind.CATAPULT].find(k)
 	l.sort_custom(func(a: int, b: int) -> bool: var ra: int = rank.call(squads[a].kind); var rb: int = rank.call(squads[b].kind); return ra < rb or ra == rb and a < b)
 	var dir := 1.0 if s == 0 else -1.0; to.x = clampf(to.x, 1.9 - HALF, HALF - 1.9)
@@ -338,6 +353,7 @@ func apply(c: Array) -> void: ## a recorded order
 		"train": train(0, c[2])
 		"cancel": cancel(0, c[2])
 		"rise": rise(0, c[2])
+		"safe": shelter(0, int(c[2]))
 		"trade": trade(0, int(c[2]))
 		"fort": fort(0, int(c[2]))
 		"cast": cast(0, c[2], Vector2(c[3], c[4]))
@@ -375,6 +391,7 @@ func step() -> void:
 	for s in 2: chiefs[s] = chief(s)
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
 	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	if tick % 60 == 15: _back()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)

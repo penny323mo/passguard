@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _reeds_(); _smithy(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _reeds_(); _smithy(); _pincer(); _bell(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -245,6 +245,26 @@ func _reeds_() -> void: ## the seventh chapter: a marsh to burn (PG-REQ-304, 305
 	ok("REQ-304-the-fire-takes-two-patches", m.scorched >= 8 and m.out == Realm.Out.RUN, "%d" % m.scorched); var were := m.squads.size(); run(m, 30.0); ok("REQ-305-others-come", m.squads.size() > were and m.squads.filter(func(g: Dictionary) -> bool: return g.has("stay") and not g.dead).size() <= 4)
 	var still := Realm.thaw(m.freeze(), conf); ok("REQ-305-is-kept", still != null and still.goal.type == "scorch" and still.scorched == m.scorched and still.state_hash() == m.state_hash())
 	m.scorched = 15; run(m, 0.2); ok("REQ-304-enough-of-them-wins", m.out == Realm.Out.WIN and m.why == "scorch" and Wars.shields(m) & 1 == 1); ok("REQ-304-rain-in-the-third", Wars.raise(conf, "L3", "", 3).wet and not Wars.raise(conf, "L4", "", 3).wet)
+func _bell() -> void: ## hands called in from danger (PG-REQ-308)
+	var f := mk(); var nd := -1; for i in f.nodes.size(): if f.nodes[i].side == 0 and f.crew(i) > 0: nd = i; break
+	ok("REQ-308-quiet", nd >= 0 and not f.danger(nd)); var foe_: int = f.muster(1, Sim.Kind.LANCER); var at := Vector2(f.nodes[nd].x, f.nodes[nd].d)
+	for i: int in f.squads[foe_].m: f.x[i] = at.x + 1.5; f.d[i] = at.y + 1.5
+	var men: int = f.crew(nd); ok("REQ-308-danger", f.danger(nd)); ok("REQ-308-called-in", f.shelter(0, nd) == 1 and f.crew(nd) == 0 and f.shelter(0, 999) == 0)
+	run(f, 1.2); ok("REQ-308-stays-in-while-he-is-there", f.crew(nd) == 0)
+	for i: int in f.squads[foe_].m: f.alive[i] = 0
+	f.squads[foe_].dead = true; run(f, 1.5); ok("REQ-308-back-to-work", f.crew(nd) == men, "%d of %d" % [f.crew(nd), men])
+func _pincer() -> void: ## he comes from two sides (PG-REQ-307)
+	var f := mk(); var b := f.brain; b.next = 1e9; for k in [1, 1, 1, 2, 3]: f.muster(1, k)
+	b.level = 0; b.attack = true; b._flank(f); ok("REQ-307-not-in-a-first-war", b.party.is_empty()); b.level = 1; b.attack = false; b._flank(f); ok("REQ-307-only-with-an-attack", b.party.is_empty())
+	b.attack = true; b._flank(f); ok("REQ-307-one-squad-is-sent", b.party.has("id") and f.squads[b.party.id].side == 1 and f.squads[b.party.id].has("sent"))
+	if b.party.is_empty(): return
+	var id: int = b.party.id; var gx: float = f.squads[id].gx; f.send_all(1, f.keep_at(0) + Vector2(0, 1.9)); ok("REQ-307-goes-its-own-way", is_equal_approx(f.squads[id].gx, gx) and absf(gx) > f.HALF - 1.5)
+	var pal := Realm.thaw(f.freeze(), conf); ok("REQ-307-is-kept", pal != null and pal.brain.party.get("id", -1) == id)
+	var cried := false; for q in 60 * 34:
+		if q % 60 == 0: b._flank(f)
+		f.step(); cried = cried or f.notes.any(func(e: Dictionary) -> bool: return e.type == "flank"); f.events.clear(); f.notes.clear()
+	ok("REQ-307-is-cried-out", cried); f.squads[id].dead = true; if not b.party.is_empty(): b.party.id = id; b._flank(f)
+	ok("REQ-307-ends", b.party.is_empty() and b.party_t > f.clock())
 func _smithy() -> void: ## the forge (PG-REQ-306)
 	var f := mk(); f.brain.next = 1e9; var S: Dictionary = f.side[0]; ok("REQ-306-not-before-the-last-age", f.why_not_rise(0, "blade") == "age"); S.age = 3; S.stock = [2000.0, 2000.0, 2000.0]; S.marks = ["tower", "drill"]
 	var g_: int = f.muster(0, Sim.Kind.LIGHT); var man: int = f.squads[g_].m[0]; f.hp[man] *= 0.5; var full0 := f.max_hp(0, Sim.Kind.LIGHT)

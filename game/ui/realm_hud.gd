@@ -91,18 +91,22 @@ func over(p: Vector2) -> String:
 	if medal(true).grow(14).has_point(p): return "all"
 	var A: Array = r.side[0].arts.keys(); for i in A.size(): if art(i).grow(10).has_point(p): return "art_" + String(A[i])
 	if afar and w.held < 0 and not w.horn and w.skill == "": for id: int in afar.at: if (afar.at[id] as Vector2).distance_to(p) < 56.0 * k: return "far_%d" % id
+	if w.held < 0 and not w.horn and w.skill == "": for nd: int in woe: if bell(nd).distance_to(p) < 78.0 * minf(k, 1.4): return "safe_%d" % nd
 	if w.held < 0 and not w.horn and w.skill == "": for i in r.sites.size(): if r.sites[i].own == 0 and r.sites[i].fort <= 0.0 and plan(i).distance_to(p) < 72.0 * minf(k, 1.4): return "fort_%d" % i
 	return ""
+var woe: Array = []; var woe_t := 0.0 ## places of work with the enemy upon them
+func bell(nd: int) -> Vector2: var z: Dictionary = r.nodes[nd]; var c := spot(z.x, z.d, 1.0); var m := 90.0 * k; return Vector2(clampf(c.x, m, size.x - m), c.y - 40.0 * k)
 var streak := Streak.new(); var afar: Afar; var pings: Array = [] ## [place, seconds since something was struck there]
 func ping(p: Vector2) -> void: if r.lie: pings = pings.filter(func(v: Array) -> bool: return (v[0] as Vector2).distance_to(p) > 1.0); pings.append([p, 0.0])
 func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_position(Vector3(x, h + Land.up(x, -d), -d))
 # ---- drawing
 func _process(dt: float) -> void:
-	wise_t -= dt; tip_t -= dt
+	wise_t -= dt; tip_t -= dt; woe_t -= dt
+	if woe_t <= 0.0: woe_t = 0.25; woe = range(r.nodes.size()).filter(func(i: int) -> bool: return r.nodes[i].side == 0 and r.crew(i) > 0 and r.danger(i) and Rect2(Vector2.ZERO, size).has_point(spot(r.nodes[i].x, r.nodes[i].d)))
 	if tip_t <= 0.0 and tips < 3 and taught > 2 and line_t <= 0.0 and r.side[0].stock[2] >= 200.0 and (cheap(0) or cheap(1)): tips += 1; tip_t = 60.0; say(Tx.t("r_trade", r.fair(0)), 4.0)
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0 and not choosing; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5]
+	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5, woe, int(t * 8.0) if not woe.is_empty() else 0, w.app.cam.position if not woe.is_empty() else Vector3.ZERO]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	aim.visible = w.held >= 0 or w.horn or w.skill != ""; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
@@ -126,6 +130,7 @@ func _draw() -> void:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, spot(0, r.LONG * 0.6).y if not r.lie else size.y * 0.36 + s * 90.0 * k); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
 	_plans()
+	for nd: int in woe: var c := bell(nd); var rr := 58.0 * minf(k, 1.4) * (1.0 + 0.05 * sin(t * 9.0)); Ui.disc(self, c, rr + 5.0, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Color("ffb35c") if down != "safe_%d" % nd else Ui.PAPER); Ui.disc(self, c, rr * 0.9, Color("8e2a1c")); Ui.text(self, Ui.serif, Tx.t("r_safe"), c, int(44 * minf(k, 1.4)), Ui.PAPER, 6)
 	for i in KINDS.size(): _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t(("r_rise" if S.age < 3 else "r_forge") if S.rise.is_empty() else "r_rising" if S.age < 3 else "r_forging"), not r.ladder(0).is_empty() and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.ladder(0).time) if not S.rise.is_empty() else 0.0, r.ladder(0).is_empty())
 	for i in r.crafts(0).size(): var c := medal(false); Ui.diamond(self, Vector2(c.get_center().x + (i - 1) * 30.0 * k, c.position.y - 4.0 * k), 11.0 * k, Ui.GOLD)
