@@ -1,5 +1,6 @@
 class_name TaleHud extends RealmHud
 ## What the hero story shows over the field: the aim, the two keeps, the commander's strength, his four skills, and the choice of a talent.
+const SIGNS := {"fire": ["el_fire", Color("a8330c")], "frost": ["el_ice", Color("2c7f9c")], "thunder": ["el_thunder", Color("5b2fa0")]}
 const SKILL_PICS := {"lunge": "way_blade", "rally": "card_drum", "bulwark": "way_wall", "reserve": "card_guard", "volley": "card_archer", "frost": "el_ice", "spring": "way_swift", "rain": "el_fire", "quake": "card_rocks", "awe": "el_arcane", "charge": "card_cavalry", "storm": "el_thunder", "hook": "sk_hook", "axes": "sk_axes", "toss": "sk_toss", "whirl": "sk_whirl"}
 const PERK_PICS := {"hp": "res_food", "dmg": "way_blade", "cool": "way_swift", "foot": "card_cavalry", "leech": "el_tornado", "art": "el_arcane", "men": "card_guard", "tough": "way_wall"}
 const FACES := {"huo": "lead_huo", "su": "lead_su", "yue": "lead_yue", "cang": "lead_cang", "fire": "foe_fire", "frost": "foe_frost", "thunder": "foe_thunder", "elder": "card_peasant", "scout": "card_light"}
@@ -155,6 +156,10 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 	func _init(a: TaleHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func bar(i: int, name_: String, lv: int, part: float, c: Color) -> void:
 		var r := h.r; var p := h.spot(r.x[i], r.d[i], {Sim.Kind.GIANT: 2.05, Sim.Kind.AXE: 1.95}.get(int(h.f.app.crowd.an.skin.get(i, {"kind": -1}).kind), 1.45)) - Vector2(0, 20.0 * h.k); var bw := 168.0 * h.k; Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, "%s %d" % [name_, lv] if lv > 0 else name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
+	func _badge(t: Tale) -> void: ## his element at the end of the gauge: which of the three he is, from afar (PG-REQ-318)
+		var l := String(t.tale.lord); if not SIGNS.has(l): return
+		var i := t.rival; var p := h.spot(t.x[i], t.d[i], {Sim.Kind.GIANT: 2.05, Sim.Kind.AXE: 1.95}.get(int(h.f.app.crowd.an.skin.get(i, {"kind": -1}).kind), 1.45)) + Vector2(-108.0, -16.0) * h.k; var a := 34.0 * h.k
+		Ui.disc(self, p, a, Color("2a0d0a")); Ui.disc(self, p, a * 0.88, SIGNS[l][1]); draw_texture_rect(Ui.art(SIGNS[l][0]), Rect2(p - Vector2(a, a) * 0.80, Vector2(a, a) * 1.6), false)
 	func over(x: float, d: float, up: float, name_: String, part: float, c: Color) -> void: ## a gauge over a thing on the ground
 		var p := h.spot(x, d, up); var bw := 190.0 * h.k; if not Rect2(Vector2.ZERO, size).grow(-40.0).has_point(p) or p.y < h.top + 130.0 * h.k: return
 		Ui.gauge(self, Rect2(p.x - bw * 0.5, p.y, bw, 20.0 * h.k), part, c, 3.0); Ui.text(self, Ui.serif, name_, p - Vector2(0, 24.0 * h.k), int(34 * h.k), Ui.PAPER, 10)
@@ -163,7 +168,7 @@ class Live extends Control: ## what moves with the men: the bars over the two co
 		if not h.f.talk.is_empty(): _talk(h.f.talk[0]); return
 		if h.choosing or h.shop: return
 		_plan(t); for s in 2: if h.life(s).position.y > h.top + 120.0 * h.k and h.life(s).end.y < h.disc(0).y - h.rad() - 20.0 * h.k: Ui.gauge(self, h.life(s), float(t.side[s].hp) / float(t.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
-		if t.rival >= 0 and t.alive[t.rival] and not t.veil[t.rival]: bar(t.rival, Tx.t("t_lord_" + t.tale.lord), t.lord_level, t.hp[t.rival] / t.max_hp(1, Sim.Kind.GENERAL), Color("d8442e"))
+		if t.rival >= 0 and t.alive[t.rival] and not t.veil[t.rival]: bar(t.rival, Tx.t("t_lord_" + t.tale.lord), t.lord_level, t.hp[t.rival] / t.max_hp(1, Sim.Kind.GENERAL), Color("d8442e")); _badge(t)
 		if t.chief_id >= 0 and t.alive[t.chief_id]: bar(t.chief_id, Tx.t("t_chief"), 0, t.hp[t.chief_id] / t.chief_full(), Color("e0a040"))
 		if t.goal.type == "escort" and not t.cart.is_empty(): over(t.cart.x, t.cart.d, 2.3, Tx.t("t_cart_stop" if t.cart.halt else "t_cart_go"), t.cart.hp / t.cart.full, Color("e8bd62") if t.cart.hp > t.cart.full * 0.35 else Color("e2553a"))
 		for b: Dictionary in t.boats: over(b.x, b.d, 2.7, Tx.t("t_boat"), float(b.hp) / float(b.full), Color("7fd0ff") if b.held > 0 or float(b.get("snag", 0.0)) > 0.0 else Color("e8bd62"))

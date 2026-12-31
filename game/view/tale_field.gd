@@ -81,7 +81,8 @@ func _learn() -> void: ## the first chapter teaches by doing: walk, strike, cast
 	var done: bool = [t.at_me().distance_to(t.keep_at(0)) > 5.0, t.level > 1, t.fallen > 0 or t.clock() > 45.0][lesson]
 	if done: lesson += 1; if lesson < 4: hud.say(Tx.t("t_learn_%d" % lesson), 4.5)
 func _marks(v: float) -> void:
-	super(v); _road(v); _arms(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
+	super(v); if SWAY.has(String(t.tale.lord)): halos[1].material_override.set_shader_parameter("col", SWAY[String(t.tale.lord)])
+	_road(v); _arms(v); var up := t.alive_me(); var o := Vector3(t.at_me().x, 0.036, -t.at_me().y)
 	if up: var u := acc / Sim.DT if at != At.PAUSE else 1.0; o.x = lerpf(t.px[t.me], t.x[t.me], u); o.z = -lerpf(t.pd[t.me], t.d[t.me], u)
 	foot.visible = up; foot.position = o; foot.material_override.set_shader_parameter("k", 1.0); foot.material_override.set_shader_parameter("col", Color(0.45, 0.80, 1.0, 1.0) if t.ward > 0.0 else Color(1.0, 0.42, 0.14, 1.0) if t.fury > 0.0 else Color(1.0, 0.80, 0.36, 0.95)); foot.scale = Vector3.ONE * (0.95 if t.ward > 0.0 else 0.62)
 	if up and t.ward > 0.0 and v > 0.0 and randf() < v * 22.0: var a := randf() * TAU; app.fx.add(o + Vector3(cos(a) * 0.5, 0.1, sin(a) * 0.5), Vector3(0, 1.1, 0), 0.7, 0.16, 0.03, Color(0.55, 0.85, 1.0), Fx.MOTE, 1.0)
@@ -203,7 +204,8 @@ var chains: Array = [] ## chains thrown out: {t, a (whose), i, gen (whom it caug
 var iron := {} ## the links and the axe, by name: a pool of nodes
 var spun := 0.0
 ## The three enemy commanders (PG-REQ-295): the butcher with his axe, the frost knight, the giant thunderer, each with his element about him.
-const LORDS := {"fire": {"kind": Sim.Kind.AXE, "scale": 0.84, "contact": 0.42, "own": 0.9, "tint": Color(1.25, 0.86, 0.70)}, "frost": {"kind": Sim.Kind.GENERAL, "scale": 0.86, "contact": 0.9, "own": 0.9, "tint": Color(0.74, 0.98, 1.34)}, "thunder": {"kind": Sim.Kind.GIANT, "scale": 0.94, "contact": 0.8, "own": 0.9, "tint": Color(0.92, 0.88, 1.22)}}
+const LORDS := {"fire": {"kind": Sim.Kind.AXE, "scale": 0.84, "contact": 0.42, "own": 0.9, "tint": Color(1.42, 0.80, 0.52)}, "frost": {"kind": Sim.Kind.GENERAL, "scale": 0.86, "contact": 0.9, "own": 0.9, "tint": Color(0.66, 1.04, 1.52)}, "thunder": {"kind": Sim.Kind.GIANT, "scale": 0.94, "contact": 0.8, "own": 0.9, "tint": Color(0.92, 0.78, 1.50)}}
+const SWAY := {"fire": Color(1.0, 0.36, 0.06, 0.80), "frost": Color(0.74, 0.97, 1.0, 0.85), "thunder": Color(0.70, 0.36, 1.0, 0.85)} ## the ground each of them holds, in the colour of the element (PG-REQ-318)
 const FOUNT := {"swift": Color(0.45, 0.85, 1.0), "might": Color(1.0, 0.45, 0.20), "mend": Color(0.55, 1.0, 0.50)}
 var welling := 0.0
 func _well(v: float) -> void: ## the spring itself, and the shine on an army that has drunk from it
