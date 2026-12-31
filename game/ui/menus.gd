@@ -264,7 +264,8 @@ func creeds(then: Callable) -> void:
 	gap(10); box.add_child(_btn(Tx.t("back"), then, "plain", Vector2(420, 140), 56))
 func _creed_tile(then: Callable) -> void: var k: String = app.realm_creed(); box.add_child(_tile(Tx.t("creed_is", Tx.t("c_" + k)), Tx.t("c_%s_d" % k), CREED_PICS[k], creeds.bind(then), "plain", Vector2(1080, 200)))
 func _creed_line(ours: String, theirs: String) -> void:
-	if ours != "": box.add_child(Ui.label(Tx.t("creed_both", [Tx.t("c_" + ours), Tx.t("c_" + theirs)]), 44, Ui.GOLD, true)); box.add_child(Ui.label(Tx.t("creed_foe_d", Tx.t("c_%s_d" % theirs)), 38, Ui.MUTED))
+	if ours != "" and theirs == "": box.add_child(Ui.label(Tx.t("creed_is", Tx.t("c_" + ours)), 44, Ui.GOLD, true)) # an enemy without a policy
+	elif ours != "": box.add_child(Ui.label(Tx.t("creed_both", [Tx.t("c_" + ours), Tx.t("c_" + theirs)]), 44, Ui.GOLD, true)); box.add_child(Ui.label(Tx.t("creed_foe_d", Tx.t("c_%s_d" % theirs)), 38, Ui.MUTED))
 ## Merits and the orders of the day (PG-REQ-242)
 class Merit extends Control: ## one thing to strive for: its name, how far it has come, what it pays
 	var t: String; var have: int; var need: int; var gold: int; var taken: bool
