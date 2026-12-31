@@ -8,7 +8,7 @@ var env: BattleEnv; var crowd: CrowdR3; var fx: Fx; var litter: Litter; var mach
 var b: Battle; var at := At.MENU; var acc := 0.0; var held := -1; var laying := false; var grab := Vector2.ZERO; var count := 0.0; var over_t := 0.0; var speed := 1; var replay: Array = []; var replay_i := -1; var partial := false; var show_bot: Bot; var low := 0.0; var snap := 0.0; var step_us := 0.0; var bot: Bot; var counted := 0; var fresh := false; var scrim: TextureRect; var stage_id := ""; var war: Campaign; var gain := {}; var casting := false; var grid_on := 0.0; var run: Expedition
 
 func _fence_spot(r: Realm, h: RealmHud, f: Callable) -> Array: ## for the browser tests: where a finger let go would mean "stakes here"
-	for y in [0.52, 0.46, 0.58, 0.40]: for x in [0.5, 0.4, 0.6, 0.3, 0.7]: var p := Vector2(h.size.x * x, h.size.y * y); if h.over(p) == "" and r.can_fence(0, arena.goal(p)) and r.node_near(arena.goal(p), 0) < 0: return f.call(p)
+	for y in [0.52, 0.46, 0.58, 0.40]: for x in [0.5, 0.4, 0.6, 0.3, 0.7]: var p := Vector2(h.size.x * x, h.size.y * y); if h.over(p) == "" and r.can_fence(0, arena.goal(p)) and r.node_near(arena.goal(p), 0) < 0 and not range(r.squads.size()).any(func(i: int) -> bool: return not r.squads[i].dead and r.centre(i).distance_to(arena.goal(p)) < 2.5): return f.call(p)
 	return []
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var p := a.trim_prefix("--").split("=", true, 1); arg[p[0]] = p[1] if p.size() > 1 else "1"
