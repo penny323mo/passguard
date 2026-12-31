@@ -1,6 +1,6 @@
-// The banner chapter by touch: take theirs, bring it home (PG-REQ-320).  node flag.test.mjs <url> <shots dir>
+// The banner chapter by touch: take theirs, bring it home (PG-REQ-320).  node flag.test.mjs <url> <shots dir> [battle name]
 import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import pp from './quiet_browser.mjs';
-const [url, out, side = ''] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const prof = mkdtempSync(tmpdir() + '/pg-flag-'), W = 402, H = 874, errs = []; let fails = 0; const WAR = { 鎖江: ['重掛鐵鎖', '鐵鎖橫江'], 三將星: ['一條江', '背靠背'] };
+const [url, out, side = '營門舊旗'] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const prof = mkdtempSync(tmpdir() + '/pg-flag-'), W = 402, H = 874, errs = []; let fails = 0; const WAR = { 鎖江: ['重掛鐵鎖', '鐵鎖橫江'], 三將星: ['一條江', '背靠背'] };
 const b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
 const p = await b.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); await p.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 p.on('error', e => console.log('PAGE CRASHED', e.message)); b.on('disconnected', () => console.log('BROWSER GONE', new Date().toISOString())); // says which of the two it was when a run breaks off
@@ -11,10 +11,10 @@ const press = async k => { for (let i = 0; i < 40; i++) { const q = ((await st()
 try {
   await p.goto(url + '?probe=1', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900);
   await p.evaluate(async () => { // a test save in this throwaway browser: every battle before the chapter is won
-    const tales = Object.fromEntries('HXYZPC'.split('').flatMap(c => [1, 2, 3, 4].map(i => [c + i, 7]))), body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, tales }), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const tales = Object.fromEntries('HXYZPCN'.split('').flatMap(c => [1, 2, 3, 4].map(i => [c + i, 7]))), body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, tales }), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
     await new Promise((y, n) => { const q = indexedDB.open('passguard', 1); q.onupgradeneeded = () => q.result.createObjectStore('save'); q.onsuccess = () => { const t = q.result.transaction('save', 'readwrite'); t.objectStore('save').put(JSON.stringify({ schema: 1, sum, body }), 'main'); t.oncomplete = () => { q.result.close(); y(); }; t.onerror = n; }; });
   }); await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900);
-  await press('將星傳'); await wait(500); await press('奪旗'); await wait(500); await shot('map'); await press('營門舊旗'); await wait(500); await press('迎戰'); await wait(2500);
+  await press('將星傳'); await wait(500); await press('奪旗'); await wait(500); await shot('map'); await press(side); await wait(500); await press('迎戰'); await wait(2500);
   for (let i = 0; i < 8 && (await st()).talk; i++) await tap([.4, .4]);
   let s = await st(); ok('REQ-320-web-two-banners', s.staves.length === 2 && s.staves.every(z => z[3] === 1), JSON.stringify(s.staves));
   const t0 = Date.now(); let had = false, home = 0, last = 0; const at = {};

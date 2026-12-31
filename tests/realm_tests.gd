@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _skies(); _weatherwise(); _sundown(); _written(); _reeds_(); _smithy(); _pincer(); _bell(); _steely(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _skies(); _tidings_(); _weatherwise(); _sundown(); _written(); _reeds_(); _smithy(); _pincer(); _bell(); _steely(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -237,6 +237,24 @@ func _fire() -> void: ## fire in the grass (PG-REQ-300)
 	var wise := func(rain_: bool) -> Realm:
 		var w := mk(); clear(w); w.brain.next = 1e9; w.brain.level = 1; w._recall(1, p + Vector2(0.5, 0)); w.side[1].arts["foundry"] = 0.0; w.wet = rain_; run(w, 7.0); w.brain._cast(w); return w
 	var w1: Realm = wise.call(false); ok("REQ-302-he-burns-the-grass-he-was-ambushed-from", w1.spells.size() == 1 and Vector2(w1.spells[0].x, w1.spells[0].d).distance_to(p) < 0.01 and not w1.lairs.has(1)); ok("REQ-302-not-in-the-rain", (wise.call(true) as Realm).spells.is_empty())
+func _tidings_() -> void: ## a messenger and two answers (PG-REQ-321)
+	var N: Dictionary = conf.news; var a: Realm = Wars.raise(conf, "V2", "", 3); a.brain.next = 1e9; run(a, 0.1); ok("REQ-321-first-in-time", a.news == "" and a.news_t >= float(N.first[0]) - 1.0 and a.news_t <= float(N.first[1]))
+	a.news_t = 0.01; run(a, 0.1); ok("REQ-321-comes", a.news in N.kinds and a.news_took == [-1, -1]); var twin := Realm.thaw(a.freeze(), conf); ok("REQ-321-is-kept", twin != null and twin.news == a.news and is_equal_approx(twin.news_t, a.news_t))
+	var had := a.news; a.news_t = 0.01; run(a, 0.1); ok("REQ-321-passes", a.news == "" and a.news_n == 1); run(a, 0.1); a.news_t = 0.01; run(a, 0.1); ok("REQ-321-another", a.news != had and a.news != "")
+	for z in 2: a.news_t = 0.01; run(a, 0.1); a.news_t = 0.01; run(a, 0.1)
+	a.news_t = 0.01; run(a, 0.2); ok("REQ-321-three-at-most", a.news == "" and a.news_n == int(N.most)); var v: Realm = Wars.raise(conf, "V1", "", 3); run(v, 0.2); ok("REQ-321-not-in-the-first-war", v.news_t < 0.0)
+	var come := func(what: String) -> Realm:
+		var q: Realm = Wars.raise(conf, "V2", "", 3); q.brain.next = 1e9; q.news = what; q.news_t = 10.0; return q
+	for what: String in N.kinds: for i in 2:
+		var o: Dictionary = N.kinds[what][i]; var q: Realm = come.call(what); q.side[0].stock = [500, 500, 500]; q.side[0].hp = q.side[0].full * 0.5; var e := 0
+		for j in q.n: if q.alive[j] and q.foe[j] == 0 and q.kind[j] != Sim.Kind.PEASANT: q.hp[j] = 1.0; e = j
+		var men := q.count(0) + q.count(0, Sim.Kind.PEASANT); var no := q.take_news(0, i); var good := no == "" and q.take_news(0, 1 - i) == "late" and q.news_took == [i, -1]
+		for j in 3: good = good and is_equal_approx(float(q.side[0].stock[j]), 500.0 - float(o.get("pay", [0, 0, 0])[j]) + float(o.get("get", [0, 0, 0])[j]))
+		good = good and is_equal_approx(q.side[0].hp / q.side[0].full, 0.5 + float(o.get("wall", 0.0))) and (q.hp[e] > 1.0) == o.has("heal") and q.count(0) + q.count(0, Sim.Kind.PEASANT) > men == o.has("men")
+		ok("REQ-321-%s-%d" % [what, i], good, "%s %s" % [no, q.side[0].stock])
+	var p: Realm = come.call("riders"); p.side[0].stock = [0, 0, 0]; ok("REQ-321-must-be-paid", p.take_news(0, 0) == "gold" and p.news_took[0] == -1)
+	var b: Realm = come.call("deserters"); b.brain.level = 1; b.side[1].stock = [300, 300, 300]; b.brain._news(b); ok("REQ-321-he-answers-too", b.news_took[1] >= 0)
+	var sl: Realm = come.call("deserters"); sl.brain.level = 0; sl.brain._news(sl); ok("REQ-321-the-slow-one-lets-it-go", sl.news_took[1] < 0)
 func _skies() -> void: ## the sky turns (PG-REQ-311)
 	var b: Array = conf.bush[0]; var p := Vector2(b[0], b[1]); var S: Dictionary = conf.skies
 	var a: Realm = Wars.raise(conf, "V2", "", 3); a.brain.next = 1e9; run(a, 0.1); ok("REQ-311-first-in-time", a.air_t >= float(S.first[0]) - 1.0 and a.air_t <= float(S.first[1]) and a.air == ""); a.air_t = float(S.warn) + 0.05; run(a, 0.2); var what := a.air_next; ok("REQ-311-is-told-before", what in S.dry and a.air == "")

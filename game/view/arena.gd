@@ -278,6 +278,9 @@ func _note(e: Dictionary) -> void:
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
+		"news": s.play("horn", -5.0, 1.25); Platform.vibrate(20); hud.say(Tx.t("r_news_in", Tx.t("r_nw_" + e.k)), 3.0)
+		"news_off": hud.say(Tx.t("r_news_off"), 1.8)
+		"news_took": var what := Tx.t("r_nw_%s_%d" % [e.k, e.i]); hud.say(Tx.t("r_news_us" if us else "r_news_foe", what), 2.4, not us)
 		"in_fog": if not us: s.play("horn", -2.0, 0.8); hud.say(Tx.t("r_in_fog"), 3.0, true)
 		"spent": if us: hud.say(Tx.t("r_spent"), 2.6)
 		"air_off": hud.say(Tx.t("r_air_wet" if r.wet0 else "r_air_off"), 2.4)
@@ -539,7 +542,9 @@ func _release(p: Vector2) -> void:
 			var k: String = Realm.kind_name(r.squads[held].kind); hud.say(Tx.t("r_" + k) + "：" + Tx.t("r_" + k + "_d"), 2.4)
 		elif what == "": _said(r.send(held, goal(p)), "place")
 	elif was != "" and was == what:
-		if was == "rise": hud.choosing = not hud.choosing and not r.ladder(0).is_empty() and r.side[0].rise.is_empty(); app.sfx.play("tap")
+		if was == "post": hud.reading = true; hud.choosing = false; app.sfx.play("tap")
+		elif was.begins_with("news_"): _said(r.take_news(0, int(was.trim_prefix("news_"))), "merge")
+		elif was == "rise": hud.reading = false; hud.choosing = not hud.choosing and not r.ladder(0).is_empty() and r.side[0].rise.is_empty(); app.sfx.play("tap")
 		elif was.begins_with("mark_"):
 			_said(r.rise(0, was.trim_prefix("mark_")), "place"); hud.choosing = r.side[0].rise.is_empty()
 		elif was.begins_with("art_"): _said("cool", "")
@@ -548,7 +553,7 @@ func _release(p: Vector2) -> void:
 		elif was.begins_with("fort_"): _said(r.fort(0, int(was.trim_prefix("fort_"))), "place")
 		elif was.begins_with("buy_"): _said(r.trade(0, int(was.trim_prefix("buy_"))), "pick")
 		else: _said(r.train(0, was), "card")
-	elif was == "" and hud.choosing: hud.choosing = false
+	elif was == "" and (hud.choosing or hud.reading): hud.choosing = false; hud.reading = false
 	_drop()
 func _said(no: String, good: String) -> void: ## an order was carried out, or why not
 	if no == "": app.sfx.play(good, -3.0); Platform.vibrate(12)

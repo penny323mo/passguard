@@ -100,6 +100,34 @@ func _airs() -> void:
 		if wet: for i: int in ash: ash[i] = maxf(float(ash[i]), float(R.blaze.secs))
 		notes.append({"type": "air", "side": 0, "k": air})
 	else: notes.append({"type": "air_off", "side": 0, "k": air}); air = ""; wet = wet0; air_t = _air_span(3, S.gap)
+## A messenger (PG-REQ-321): a few times in a battle both sides hear the same news and may answer it in one of two ways, each with its price. Which news and when follows from the seed. Whoever does not answer in time has let it pass.
+var news := ""; var news_t := -1.0; var news_n := 0; var news_took := [-1, -1]
+func _news_dice(q: int) -> int: return hash([air_seed, news_n, q, "news"]) & 0xffff
+func _news_span(l: Array) -> float: return lerpf(float(l[0]), float(l[1]), float(_news_dice(1) % 1000) / 999.0)
+func _messenger() -> void:
+	var N: Dictionary = R.news
+	if not air_on or war in N.never or news_n >= int(N.most): return
+	if news_t < 0.0 and news == "": news_t = _news_span(N.first if news_n == 0 else N.gap); return
+	news_t -= DT
+	if news_t > 0.0: return
+	if news == "":
+		var l: Array = N.kinds.keys(); news = l[(absi(hash([air_seed, "news"])) + news_n) % l.size()]; news_t = float(N.stay); news_took = [-1, -1]; notes.append({"type": "news", "side": 0, "k": news})
+	else:
+		if news_took[0] < 0: notes.append({"type": "news_off", "side": 0})
+		news = ""; news_n += 1; news_t = -1.0
+func why_not_news(s: int, i: int) -> String:
+	if news == "" or news_took[s] >= 0: return "late"
+	var o: Dictionary = R.news.kinds[news][i]; var no := lacks(s, o.get("pay", [0, 0, 0])); if no != "": return no
+	return "most" if count(s) + waiting(s) + (o.get("men", []) as Array).filter(func(w: String) -> bool: return w != "peasant").size() > int(R.most) else ""
+func take_news(s: int, i: int) -> String:
+	var no := why_not_news(s, i); if no != "": return no
+	var o: Dictionary = R.news.kinds[news][i]; var S: Dictionary = side[s]; news_took[s] = i; _write(s, ["news", i])
+	_pay(s, o.get("pay", [0, 0, 0])); _pay(s, o.get("get", [0, 0, 0]), 1.0)
+	if o.has("wall"): S.hp = clampf(S.hp + S.full * float(o.wall), minf(S.hp, S.full * 0.1), S.full)
+	if o.has("heal"): for j in n: if alive[j] and int(foe[j]) == s and kind[j] != Kind.PEASANT: hp[j] = max_hp(s, kind[j])
+	for w: String in o.get("men", []):
+		var id := muster(s, kind_id(w)); if w == "peasant": var nd := _want_node(s); if nd >= 0: _gather(id, nd)
+	notes.append({"type": "news_took", "side": s, "k": news, "i": i}); return ""
 func set_alight(p: Vector2, more: float, by: int) -> void:
 	for i in bush.size(): if not ash.has(i) and p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: _catch(i, by, -1)
 func _catch(i: int, by: int, from: int) -> void:
@@ -379,6 +407,7 @@ func apply(c: Array) -> void: ## a recorded order
 		"rise": rise(0, c[2])
 		"safe": shelter(0, int(c[2]))
 		"trade": trade(0, int(c[2]))
+		"news": take_news(0, int(c[2]))
 		"fort": fort(0, int(c[2]))
 		"cast": cast(0, c[2], Vector2(c[3], c[4]))
 		"send": send(int(c[2]), Vector2(c[3], c[4]))
@@ -414,7 +443,7 @@ func step() -> void:
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _messenger(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
 	_chronicle()
 	if out == Out.RUN: brain.step(self)

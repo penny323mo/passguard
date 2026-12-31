@@ -13,7 +13,7 @@ func step(r: Realm) -> void:
 	next = r.clock() + PACE[level]; var P: Dictionary = r.R.foes[who]; var S: Dictionary = r.side[s]
 	broken = broken + PACE[level] if r.side[s].shut and might(r, s) < might(r, 1 - s) * 0.15 else 0.0
 	if broken >= 20.0: r._end(1 - s, "yield"); return # shut in with next to nothing left: the gates are opened (PG-REQ-202)
-	_hands(r); var saving := false
+	_hands(r); _news(r); var saving := false
 	if S.stock[2] > 320.0: var low := 0 if S.stock[0] <= S.stock[1] + 40.0 else 1; if S.stock[low] < 200.0: r.trade(s, low)
 	if S.age < 3 and S.rise.is_empty() and r.clock() > float(P.age[S.age - 1]) + RISE[level]:
 		saving = r.rise(s, PLAN[who][S.age - 1]) != "" and not _pressed(r)
@@ -51,6 +51,18 @@ func _upwind(r: Realm) -> Vector2: ## in a gale fire runs from grass to grass: h
 		var p := Vector2(r.bush[i][0], r.bush[i][1]); var c := _near(r, p, float(r.bush[i][2]) + 0.9, 1 - s)
 		if not r.ash.has(i) and c > most and _near(r, p, 5.0, s) == 0: most = c; best = p
 	return best
+func _news(r: Realm) -> void: ## he answers a messenger as a person would: after a moment, men when he is pressed, walls when they are broken, otherwise what he can pay for. A slow one lets every other go by (PG-REQ-321).
+	if r.news == "" or r.news_took[s] >= 0 or r.news_t > float(r.R.news.stay) - 4.0 or level == 0 and r.news_n % 2 == 0: return
+	var best := -1; var bv := 0.0; var S: Dictionary = r.side[s]
+	for i in 2:
+		if r.why_not_news(s, i) != "": continue
+		var o: Dictionary = r.R.news.kinds[r.news][i]; var v := 0.0; var due: Array = o.get("pay", [0, 0, 0]); var got: Array = o.get("get", [0, 0, 0])
+		for j in 3: v += float(got[j]) * (1.4 if S.stock[j] < 80.0 else 0.7) - float(due[j]) * (1.4 if S.stock[j] < float(due[j]) + 60.0 else 0.7)
+		for w: String in o.get("men", []): v += 130.0 if w != "peasant" else 110.0 if S.age < 3 else 50.0
+		if o.has("wall"): var gone: float = 1.0 - S.hp / S.full; v += 500.0 * minf(gone, float(o.wall)) if o.wall > 0.0 else -500.0 * float(-o.wall) * (1.0 + 2.0 * gone)
+		if o.has("heal"): for j in r.n: if r.alive[j] and int(r.foe[j]) == s and r.kind[j] != Sim.Kind.PEASANT: v += 12.0 * (1.0 - r.hp[j] / r.max_hp(s, r.kind[j]))
+		if v > bv: bv = v; best = i
+	if best >= 0: r.take_news(s, best)
 func _pressed(r: Realm) -> bool: return _near(r, r.keep_at(s), 5.0, 1 - s) > 3
 func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:
 	var c := 0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and not (who_ != s and r.veil[i]) and Vector2(r.x[i], r.d[i]).distance_to(p) < d: c += 1 # it does not see men in the high grass either
