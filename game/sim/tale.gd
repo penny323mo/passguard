@@ -548,6 +548,7 @@ func _place(id: int, at: Vector2) -> void: ## a squad that appears beside him, n
 	for i: int in q.m: var o := off(q, slot[i]); x[i] = clampf(at.x + o.x, 0.3 - HALF, HALF - 0.3); d[i] = maxf(1.6, at.y + 0.9 + o.y); px[i] = x[i]; pd[i] = d[i]
 
 # ---------------------------------------------------------------- one step
+func worn() -> float: return 1.0
 func step() -> void:
 	if cur != lead: _load(lead)
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]

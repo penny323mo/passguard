@@ -277,6 +277,7 @@ func _note(e: Dictionary) -> void:
 		"flank": if not us: s.play("horn", -1.0, 0.85); hud.say(Tx.t("r_flank", Tx.t("r_at_%d" % e.what)), 3.0, true); app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.3, 0.18), 3.0, 1.2); hud.ping(Vector2(e.x, e.d))
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
+		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
 		"news": s.play("horn", -5.0, 1.25); Platform.vibrate(20); hud.say(Tx.t("r_news_in", Tx.t("r_nw_" + e.k)), 3.0)
 		"news_off": hud.say(Tx.t("r_news_off"), 1.8)

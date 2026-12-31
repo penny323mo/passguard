@@ -41,7 +41,7 @@ func _aim_line() -> String: ## the aim, and how far it has come
 func map_() -> Rect2: return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 190.0 * k), Vector2(270, 270) * k) ## the whole country in small, where the country is larger than the screen
 func place(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func on_map(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(q.position.x + q.size.x * (p.x - l.x0) / (l.inch * (l.nx - 1)), q.end.y - q.size.y * (p.y - l.d0) / (l.inch * (l.nd - 1)))
-func _said() -> float: return size.y * 0.63 if turned else (map_().end.y + 24.0 * k if r.lie else top + (212.0 if r.told() else 150.0) * k + (size.y * 0.13 if k > 1.2 else 0.0)) ## below the enemy's walls
+func _said() -> float: return map_().position.y + 14.0 * k if turned and r.lie else size.y * 0.63 if turned else (map_().end.y + 24.0 * k if r.lie else top + (212.0 if r.told() else 150.0) * k + (size.y * 0.13 if k > 1.2 else 0.0)) ## below the enemy's walls
 # ---- the first war is taught by doing: train hands, take a ring, build a landmark. Each line stays until it has been done
 var taught := 9 ## which lesson is on; 9 = none
 func _teach() -> void:
@@ -122,14 +122,14 @@ func _idle() -> int:
 	for i in r.squads.size(): if not r.squads[i].dead and r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.PEASANT and r.squads[i].node < 0: return i
 	return -1
 func _pic(n: String, at: Rect2, c := Color.WHITE) -> void: var a := Ui.art(PICS.get(n, n)); if a: draw_texture_rect(a, at, false, c)
-func _air_word() -> String: return "" if r.air == "" and r.air_next == "" else Tx.t("r_is_" + r.air if r.air != "" else "r_near_" + r.air_next) + " %d" % maxi(0, ceili(r.air_t)) ## the sky that has come, or is coming, and for how long
+func _air_word() -> String: return ("" if r.worn() <= 1.0 else Tx.t("r_worn_now", "%.1f" % r.worn())) if r.air == "" and r.air_next == "" else Tx.t("r_is_" + r.air if r.air != "" else "r_near_" + r.air_next) + " %d" % maxi(0, ceili(r.air_t)) ## the sky that has come, or is coming, and for how long
 func _air_at(wide: float) -> Vector2: ## beside the aim, under the store
 	var x0 := 32.0 + Platform.sides().x * size.x; if r.told(): x0 += Ui.serif.get_string_size(_aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k)).x + 56.0 * k
 	return Vector2(x0, top + 122.0 * k)
 const AIR_INK := {"rain": Color("7fb4e6"), "fog": Color("c4ccd2"), "gale": Color("e0b878"), "calm": Color("f2d68a")}
 func _air_sign() -> void:
 	var s := _air_word(); if s == "": return
-	var c: Color = AIR_INK[r.air if r.air != "" else r.air_next]; var gs := int(38 * k); var wide := Ui.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, gs).x + 44.0 * k; var p := _air_at(wide)
+	var c: Color = AIR_INK.get(r.air if r.air != "" else r.air_next, Color("ff9a6a")); var gs := int(38 * k); var wide := Ui.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, gs).x + 44.0 * k; var p := _air_at(wide)
 	draw_rect(Rect2(p, Vector2(wide, 58.0 * k)), Color(0.04, 0.05, 0.07, 0.72)); draw_rect(Rect2(p, Vector2(6.0 * k, 58.0 * k)), c); draw_string(Ui.serif, p + Vector2(24, 42) * k, s, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, c)
 func _draw() -> void:
 	var S: Dictionary = r.side[0]; var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := end - x0 if not turned else 900.0 * k

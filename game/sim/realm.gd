@@ -430,9 +430,10 @@ func sieged(s: int) -> bool:
 	if clock() < float(R.site.siege): return false
 	for z: Dictionary in sites: if z.own != 1 - s: return false
 	return true
+func worn() -> float: return 1.0 + maxf(0.0, clock() - float(R.worn.from)) / 60.0 * float(R.worn.grow) ## a long war wears both walls out, so that it ends by a storm and not by the clock (PG-REQ-326)
 func batter(s: int, dmg: float, by: int, ux: float, ud: float) -> void: ## a blow on the keep of side s
 	if out != Out.RUN: return
-	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by] * (1.0 + gift(1 - s, "raze")) * (float(R.creeds[creed[1 - s]].get("walls", 1.0)) if creed[1 - s] != "" else 1.0) * (float(R.site.siege_hurt) if side[s].shut else 1.0)); events.append([Ev.GATE, ux, ud, 0, s])
+	side[s].hp = maxf(0.0, side[s].hp - dmg * worn() * walls[by] * (1.0 + gift(1 - s, "raze")) * (float(R.creeds[creed[1 - s]].get("walls", 1.0)) if creed[1 - s] != "" else 1.0) * (float(R.site.siege_hurt) if side[s].shut else 1.0)); events.append([Ev.GATE, ux, ud, 0, s])
 	if clock() - side[s].struck > 12.0: notes.append({"type": "struck", "side": s})
 	side[s].struck = clock()
 	if side[s].hp <= 0.0: _end(1 - s, "keep")
@@ -467,7 +468,7 @@ func _sides_() -> void:
 			S.rise.t += DT
 			if S.rise.t >= float(ladder(s).time) and S.age > R.ages.size(): var f: String = S.rise.mark; S.rise = {}; _forged(s, f)
 			elif S.rise.t >= float(ladder(s).time): S.marks.append(S.rise.mark); S.age += 1; S.arts[S.rise.mark] = float(R.arts.first); notes.append({"type": "age", "side": s, "mark": S.rise.mark}); S.rise = {}; if has(s, "drill"): _drill(s)
-		S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
+		S.cd -= DT / minf(3.0, worn()); if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 func _drill(s: int) -> void: for i in n: if alive[i] and int(foe[i]) == s and kind[i] != Kind.PEASANT and side[s].marks[-1] == "drill": hp[i] *= float(R.marks.drill_hp)
 func _want_node(s: int) -> int: ## new peasants go where the hands and the stores are fewest
 	var best := -1; var bv := 1e9
@@ -806,6 +807,7 @@ func _ends() -> void:
 		if alive[i]: live_foe += foe[i]; live_friend += 1 - foe[i]; continue
 		st_t[i] += DT; x[i] += kx[i] * DT; d[i] += kd[i] * DT; kx[i] *= 0.9; kd[i] *= 0.9
 		if st_t[i] > CORPSE + 0.6: _release(i)
+	if clock() >= float(R.worn.from) and clock() - DT < float(R.worn.from): notes.append({"type": "worn", "side": 0})
 	if goal.type == "guard":
 		if posts().all(func(z: Dictionary) -> bool: return z.own != 0): _end(1, "guard")
 		elif clock() >= float(goal.secs): _end(0, "guard")

@@ -306,8 +306,8 @@
     "bank": [
       {"id": "F1", "foe": "rush", "level": 0, "sky": "day", "goal": {"type": "keep"}, "par": 540, "pay": 180, "hard": 2, "creed": "shield"},
       {"id": "F2", "foe": "wall", "level": 0, "sky": "rain", "goal": {"type": "hold", "secs": 60}, "par": 360, "pay": 200, "hard": 2, "creed": "bow"},
-      {"id": "F3", "foe": "rush", "level": 1, "sky": "mist", "goal": {"type": "last", "secs": 360}, "par": 70, "pay": 220, "hard": 3, "creed": "horse", "troops": ["lancer", "light"], "our_troops": ["archer"]},
-      {"id": "F4", "foe": "boom", "level": 1, "sky": "dusk", "goal": {"type": "keep"}, "par": 660, "pay": 240, "hard": 3, "creed": "trade", "stock": [0, 0, 120]},
+      {"id": "F3", "foe": "rush", "level": 0, "sky": "mist", "goal": {"type": "last", "secs": 360}, "par": 70, "pay": 220, "hard": 3, "creed": "horse", "troops": ["lancer", "lancer", "archer", "light"], "our_troops": ["archer"]},
+      {"id": "F4", "foe": "boom", "level": 1, "sky": "dusk", "goal": {"type": "keep"}, "par": 660, "pay": 240, "hard": 3, "our_troops": ["lancer"], "creed": "trade", "stock": [0, 0, 120]},
       {"id": "F5", "foe": "wall", "level": 1, "sky": "night", "goal": {"type": "lord"}, "par": 600, "pay": 400, "hard": 4, "creed": "bow", "gifts": ["arrows"], "troops": ["general", "archer"]}
     ],
     "gate": [
@@ -371,6 +371,7 @@
  "sight": 4.3,
  "haste": 1.6,
  "limit": 720.0,
+ "worn": {"from": 480.0, "grow": 1.5},
  "prize": {
   "rush": 120,
   "boom": 160,

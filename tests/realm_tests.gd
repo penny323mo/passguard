@@ -282,7 +282,7 @@ func _weatherwise() -> void: ## the enemy uses the sky, and fire lost in the rai
 		q.side[1].arts["foundry"] = 0.0; q._grid(); q.brain._cast(q); return q.spells.size()
 	ok("REQ-312-he-lights-grass-in-a-gale", burn.call("gale") == 1 and burn.call("") == 0, "%d %d" % [burn.call("gale"), burn.call("")])
 	var out := func(k: String) -> bool:
-		var q := mk(); clear(q); q.brain.next = 1e9; q.brain.level = 1; q.tick = 60 * 600; q.air = k; q.air_t = 40.0
+		var q := mk(); clear(q); q.brain.next = 1e9; q.brain.level = 1; q.tick = 60 * 450; q.air = k; q.air_t = 40.0
 		for z in 6: q.muster(1, Sim.Kind.LIGHT)
 		for z in 6: q.muster(0, Sim.Kind.LIGHT)
 		q.brain._march(q, conf.foes[q.brain.who]); return q.brain.attack
@@ -390,6 +390,9 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 				p_ = n_; if p_.distance_to(goal_) < 0.5: went = true; break
 			if not went: held += 1
 		ok("REQ-323-no-nook-holds-a-man-" + land_, held == 0 and tried > 60, "%d of %d" % [held, tried])
+	var w_ := Realm.new(conf, 5, "boom", "bank", 0); clear(w_); w_.brain.next = 1e9; var full_: float = w_.side[1].hp; w_.batter(1, 10.0, Sim.Kind.CATAPULT, 0.0, 0.0); var early: float = full_ - float(w_.side[1].hp) # a long war wears the walls (PG-REQ-326)
+	w_.tick = int(479.5 / Realm.DT); run(w_, 1.0); ok("REQ-326-told-once", w_.worn() > 1.0); w_.tick = int(600.0 / Realm.DT); var was__: float = w_.side[1].hp; w_.batter(1, 10.0, Sim.Kind.CATAPULT, 0.0, 0.0)
+	ok("REQ-326-walls-wear", absf((was__ - float(w_.side[1].hp)) / early - 4.0) < 0.05, "%.2f" % ((was__ - float(w_.side[1].hp)) / early))
 	var o_: Realm = Wars.raise(conf, "V2", "", 3); clear(o_); o_.brain.next = 1e9; o_.news_n = 9; o_.cart_t = 0.01; run(o_, 1.0); ok("REQ-322-open-valley-has-a-wagon", o_.lie != null and o_.land == "glen" and not o_.cart.is_empty())
 	var clear_ := true; var came := Vector2(o_.cart.x, o_.cart.d)
 	var walk := func(q: Realm, secs: float) -> bool:
