@@ -47,6 +47,8 @@ const scenes = {
     console.log(`TOUCH buttons ${good}/${all}`);
     for (let i = 0; i < 3; i++) { s = await st(); const id = Object.keys(s.men).find(k => s.men[k][0] === 'light'), m = s.men[id], g = [[.30, .70], [.72, .62], [.5, .60]][i]; if (!m) break; await drag([m[1], m[2]], g, 20); if (i === 0) { await wait(500); await shot('2_drag'); } let e = null; for (let t = 0; t < 26; t++) { await wait(700); s = await st(); const n = s.men[id]; if (!n) break; e = [(n[1] - g[0]) * W, (n[2] - g[1]) * H]; if (Math.hypot(...e) < 14) break; } console.log(`TOUCH men to place ${i}: off by ${e?.map(v => v.toFixed(0))} px`); if (i === 0) await shot('2_arrived'); }
   },
+  async loud() { let s = await resume('rain'); await wait(300); s = await st(); await drag(s.art_at[0], [.66, .385], 20); await heard('rain, from the moment the fire falls', 3500); },
+  async s5() { await load({}); await press('爭霸'); await press('第三章'); await press('天關'); await shot('7_s5_page'); await press('迎戰'); await wait(3000); await shot('7_s5_start'); },
   async forge() { let s = await resume('forge'); await wait(900); s = await st(); await tap(s.rise, 600); await shot('4_forge'); },
   async flank() { // the enemy commander himself has just decided to go round
     let s = await resume('flank'); const c = s.clock; s = await until(q => q.bells?.length > 0 || q.screen !== 'REALM_PLAY', 1000); await tap([.176, .166], 500); for (let i = 0; i < 40 && !s.bells?.length; i++) { await wait(400); s = await st(); if (s.screen !== 'REALM_PLAY') break; }
