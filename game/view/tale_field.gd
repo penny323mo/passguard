@@ -158,6 +158,9 @@ func _note(e: Dictionary) -> void:
 		"snag": s.play("slam", -3.0, 1.4); fx.chips(Vector3(e.x, 0.6, -e.d), 10, 1.1); fx.ring(Vector3(e.x, 0.1, -e.d), Color(0.75, 0.88, 1.0, 0.9), 2.6, 0.4); jolt = maxf(jolt, 0.5); hud.say(Tx.t("t_snag"), 1.2)
 		"boat_us": s.play("cheer", -2.0); s.play("splash", -2.0, 0.7); jolt = maxf(jolt, 0.6); hud.say(Tx.t("t_boat_us", 90), 2.4)
 		"camp": s.play("cheer", -2.0); s.play("merge"); fx.ring(o, Color(0.62, 1.0, 0.50, 0.9), 3.6, 0.6); fx.stand(o, 0.8, 1.2, 3.2, Color(0.60, 0.95, 0.45, 0.7), Fx.SHAFT); if t.goal.type not in ["bring", "burn"]: hud.say(Tx.t("t_camp"), 2.6)
+		"fount": var g := Vector3(e.x, 0.0, -e.d); s.play("enchant", -3.0, 0.8); fx.ring(g, FOUNT[e.k], 3.4, 0.8); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("t_fount", Tx.t("t_fount_" + e.k)), 2.6)
+		"fount_won":
+			var g := Vector3(e.x, 0.0, -e.d); s.play("enchant" if us else "dread", -1.0, 1.15 if us else 0.9); fx.ring(g, FOUNT[e.k], 5.0, 0.7); fx.stand(g, 0.9, 1.4, 3.6, Color(FOUNT[e.k], 0.8), Fx.SHAFT); hud.say(Tx.t("t_fount_us" if us else "t_fount_foe", Tx.t("t_fount_%s_d" % e.k)), 2.6, not us); if us: Platform.vibrate(30)
 		"chief": s.play("horn", -1.0, 0.65); hud.say(Tx.t("t_chief_in"), 3.0, true)
 		"chief_fell": var g := Vector3(e.x, 0.0, -e.d); s.play("cheer"); s.play("horn", -2.0, 1.1); jolt = maxf(jolt, 0.7); fx.ring(g, Color(1.0, 0.55, 0.20, 1.0), 5.0, 0.8); fx.stand(g, 1.0, 1.6, 4.0, Color(1.0, 0.55, 0.20, 0.8), Fx.SHAFT); Platform.vibrate(40); hud.say(Tx.t("t_chief_out"), 3.2)
 		"gear":
@@ -195,6 +198,20 @@ var iron := {} ## the links and the axe, by name: a pool of nodes
 var spun := 0.0
 ## The three enemy commanders (PG-REQ-295): the butcher with his axe, the frost knight, the giant thunderer, each with his element about him.
 const LORDS := {"fire": {"kind": Sim.Kind.AXE, "scale": 0.84, "contact": 0.42, "own": 0.9, "tint": Color(1.25, 0.86, 0.70)}, "frost": {"kind": Sim.Kind.GENERAL, "scale": 0.86, "contact": 0.9, "own": 0.9, "tint": Color(0.74, 0.98, 1.34)}, "thunder": {"kind": Sim.Kind.GIANT, "scale": 0.94, "contact": 0.8, "own": 0.9, "tint": Color(0.92, 0.88, 1.22)}}
+const FOUNT := {"swift": Color(0.45, 0.85, 1.0), "might": Color(1.0, 0.45, 0.20), "mend": Color(0.55, 1.0, 0.50)}
+var welling := 0.0
+func _well(v: float) -> void: ## the spring itself, and the shine on an army that has drunk from it
+	welling -= v
+	if not t.fount.is_empty():
+		var g := Vector3(t.fount.x, 0.0, -t.fount.d); var c: Color = FOUNT[t.fount.k]
+		if welling <= 0.0:
+			welling = 0.4; var pale := c.lerp(Color.WHITE, 0.45); app.fx.ring(g, Color(c, 1.0), 3.0, 1.1); app.fx.lamp(g + Vector3(0, 0.7, 0), c, 3.6, 3.2, 0.8)
+			for q in 2: app.fx.stand(g, 0.9, 1.9 - 0.9 * q, 3.6 + 0.6 * q, Color(c if q == 0 else pale, 0.95), Fx.SHAFT, 0.55)
+		for q in 2:
+			if randf() < v * 40.0: var a := randf() * TAU; var o := randf_range(0.1, 0.75); app.fx.add(g + Vector3(cos(a) * o, 0.1, sin(a) * o), Vector3(cos(a) * 0.5, randf_range(1.6, 3.4), sin(a) * 0.5), randf_range(0.6, 1.1), 0.24, 0.05, c.lerp(Color.WHITE, randf() * 0.5), Fx.MOTE, 1.0, 2.2)
+	for i in t.n:
+		if not t.alive[i] or t.gift_k[t.foe[i]] == "" or t.veil[i] or randf() > v * 3.0: continue
+		app.fx.add(Vector3(t.x[i], 0.15, -t.d[i]), Vector3(randf_range(-0.15, 0.15), 0.9, 0), 0.6, 0.12, 0.03, FOUNT[t.gift_k[t.foe[i]]], Fx.MOTE, 1.0, 1.0)
 func _aura(v: float) -> void:
 	if t.rival < 0 or not t.alive[t.rival] or t.veil[t.rival]: return
 	var o := Vector3(t.x[t.rival], 0.0, -t.d[t.rival]); var side_ := Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.3, 0.3)); var hot := 2.0 if t.raged else 1.0
@@ -225,7 +242,7 @@ func _piece(k: String, i: int) -> Node3D: ## the i-th link or axe in sight
 		g.free(); iron[k].append(n)
 	return iron[k][i]
 func _arms(v: float) -> void: ## the chain and the axes in the air
-	_aura(v)
+	_well(v); _aura(v)
 	for l: Dictionary in t.links: if fposmod(float(l.t), 0.45) < v: app.fx.ring(Vector3(l.x, 0.0, -l.d), Color(1.0, 0.82, 0.38, 0.85), 2.3, 0.42) # the place is open: strike here too
 	spun += v; var links := 0; var flown := 0
 	for z: Dictionary in chains:

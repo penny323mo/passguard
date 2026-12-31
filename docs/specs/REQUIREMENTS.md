@@ -261,6 +261,7 @@
 | PG-REQ-307 | realm_tests REQ-307 | 爭霸「敵將分兵」：較高級敵將進攻時，另派一隊騎兵（無則槍兵）沿邊繞襲正在工作而守兵最少的工地，金礦優先；接近時有號角、文字及地圖提示；進行中可存檔 | Owner：爭霸可以繼續擴展；戰場空間感要大先有戰術 | UNVERIFIED |
 | PG-REQ-308 | realm_tests REQ-308；bell.test.mjs；四尺寸截圖 | 爭霸「避難」：工地受威脅時其上出現按鈕，一按村民返回主城，敵人離開後自動復工 | 自主設計，配合 PG-REQ-307 | UNVERIFIED |
 | PG-REQ-309 | realm_tests REQ-309；四尺寸截圖 | 爭霸「鐵血戰」：已勝的關可按每章固定的加難規則再打，敵將一律較高級；成績、賞金與戰役分開，章節圖有赤印，另加兩項功績（7 場、35 場）；可存檔接續 | Owner：玩法要再增加；固定關卡，不要設定選單 | UNVERIFIED |
+| PG-REQ-310 | tale_tests REQ-310；四尺寸截圖 | 將星傳「戰場靈泉」：開戰 70 秒起，戰場中線兩側輪流湧出靈泉（疾風、烈焰、回春），留 40 秒；雙方主將先到先得，加成全軍；光柱、小地圖及剩餘時間可見；敵將會前來爭奪；舊存檔可接續 | Owner：玩法要再增加；戰場空間感要大先有戰術 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

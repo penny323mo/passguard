@@ -748,7 +748,8 @@
     "jade": {"price": [130, 280], "gives": {"cool": 0.09, "art": 0.08}, "back": 0.5},
     "cup": {"price": [130, 270], "gives": {"leech": 0.06}, "heal": 0.035},
     "flag": {"price": [120, 250], "gives": {}, "near": 4.2, "less": 0.16, "heal": 0.025}}},
-  "camp": {
+  "fount": {"first": 70, "every": 60, "stay": 40, "off": 5.0, "reach": 1.1, "secs": 20, "swift": 0.22, "might": 0.25, "mend": 0.35, "lure": 11.0, "kinds": ["swift", "might", "mend"]},
+ "camp": {
   "men": [
    "light",
    "archer"

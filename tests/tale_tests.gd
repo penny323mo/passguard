@@ -168,6 +168,16 @@ func run() -> void:
 		var all := Rect2(Vector2.ZERO, vs); for i in 6: if not all.encloses(y.ware(i)) or y.ware(i).intersects(y.shut_at()): clash.append([s, "ware", i])
 		if not all.encloses(y.purse()) or not all.encloses(y.shut_at()) or y.purse().intersects(y.map_()): clash.append([s, "purse", y.purse(), y.shut_at()])
 	ok("REQ-249-fits-every-screen", clash.is_empty(), str(clash)); print("TALE %d passed, %d failed" % [total - fails, fails]); quit(int(fails > 0))
+func _springs(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-310
+	for l: String in ["H1", "H2", "X3"]:
+		var m: Tale = Tale.new(c, T, l, 5); var a := m.fount_at(0); var b := m.fount_at(1); var gap := func(p: Vector2) -> float: return absf(p.distance_to(m.keep_at(0)) - p.distance_to(m.keep_at(1)))
+		ok("REQ-310-near-the-middle-" + l, a.distance_to(b) > 5.0 and gap.call(a) < 6.0 and gap.call(b) < 6.0 and absf(gap.call(a) - gap.call(b)) < 1.0, "%s %s" % [a, b])
+	var t: Tale = Tale.new(c, T, "H1", 5); t.wave_t = 1e9; t.fount_t = 0.05; steps(t, 0.2); ok("REQ-310-rises", not t.fount.is_empty() and t.founts == 1 and t.fount.k == "swift")
+	var at := Vector2(t.fount.x, t.fount.d); t.x[t.me] = at.x; t.d[t.me] = at.y; t.want = at; steps(t, 0.1); ok("REQ-310-is-won", t.fount.is_empty() and t.gift_k[0] == "swift"); steps(t, 0.1); ok("REQ-310-swift", t.haste_[0] > 1.2 and t.haste_[1] == 1.0)
+	var o := Tale.wake(t.freeze(), c, T); ok("REQ-310-is-kept", o != null and o.gift_k[0] == "swift" and o.state_hash() == t.state_hash()); steps(t, 21.0); ok("REQ-310-passes", t.gift_k[0] == "" and t.haste_[0] == 1.0)
+	var v: Tale = Tale.new(c, T, "H1", 5); v.wave_t = 1e9; var id := foe_at(v, Sim.Kind.GIANT, Vector2(2, 12)); var g: int = v.squads[id].m[0]; var h: float = v.hp[g]; v.hurt(g, 10.0, 0, 0, Sim.Kind.LIGHT); var one: float = h - v.hp[g]; v.gift_k[0] = "might"; v.gift_t[0] = 9.0; h = v.hp[g]; v.hurt(g, 10.0, 0, 0, Sim.Kind.LIGHT); ok("REQ-310-might", absf((h - v.hp[g]) / one - 1.25) < 0.1, "%.2f %.2f" % [one, h - v.hp[g]])
+	if v.rival < 0: v._lord_rise()
+	v.fount = {"x": 3.0, "d": 17.0, "k": "mend", "t": 30.0}; v.x[v.rival] = 3.0; v.d[v.rival] = 17.0; v.hp[v.rival] *= 0.5; var hb: float = v.hp[v.rival]; steps(v, 0.05); ok("REQ-310-theirs-too", v.fount.is_empty() and v.hp[v.rival] > hb * 1.5)
 func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the fourth commander can do
 	var fresh := func() -> Tale: var r := Tale.new(c, T, "C1", 9); r.level = 6; r.wave_t = 1e9; r.dens.clear(); var b := r.keep_at(0) + Vector2(0, 3.0); r.x[r.me] = b.x; r.d[r.me] = b.y; r.go(b); return r
 	var h: Tale = fresh.call(); var at := h.at_me(); var id := foe_at(h, Sim.Kind.GUARD, at + Vector2(0, 3.4)); var men: Array = h.squads[id].m.duplicate(); var first: int = men.reduce(func(a: int, b: int) -> int: return a if h.d[a] < h.d[b] or h.d[a] == h.d[b] and a < b else b)
@@ -211,4 +221,5 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
 	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
 	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)
+	_springs(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")

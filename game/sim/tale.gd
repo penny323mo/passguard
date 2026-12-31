@@ -302,6 +302,26 @@ func _dens() -> void:
 			var men: Array = goal.get("men", C.men); if rule == "nest": men = men + men
 			for j in men.size(): var id := muster(1, kind_id(men[j])); squads[id].den = true; _put(id, Vector2(c.x + (j % 2 - 0.5) * 1.1, c.d + 0.9 * (j / 2))); c.ids.append(id)
 ## Now and then a chief takes one of the camps nearest the middle. His fall sets the whole army on fire for a while and brings engines to the siege.
+## A spring rises near the middle of the field now and then (PG-REQ-310), on one side and the other in turn. The first commander to reach it, theirs too, wins its gift for his whole army for a while.
+var fount := {}; var fount_t := -1.0; var founts := 0; var gift_t := [0.0, 0.0]; var gift_k := ["", ""]
+func fount_at(k: int) -> Vector2: var p := Vector2(0, LONG * 0.5) + (keep_at(1) - keep_at(0)).orthogonal().normalized() * float(T.fount.off) * (1.0 if k % 2 == 0 else -1.0); return lie.open(p) if lie else p
+func _fount() -> void:
+	var F: Dictionary = T.fount; if fount_t < 0.0: fount_t = float(F.first)
+	for s in 2:
+		gift_t[s] = maxf(0.0, gift_t[s] - DT); if gift_t[s] <= 0.0: gift_k[s] = ""
+		haste_[s] = 1.0 + (float(F.swift) if gift_k[s] == "swift" else 0.0)
+	if fount.is_empty():
+		fount_t -= DT; if fount_t > 0.0: return
+		var p := fount_at(founts); fount = {"x": p.x, "d": p.y, "k": F.kinds[founts % (F.kinds as Array).size()], "t": float(F.stay)}; founts += 1; fount_t = float(F.every); notes.append({"type": "fount", "side": -1, "x": p.x, "d": p.y, "k": fount.k}); return
+	fount.t -= DT; if fount.t <= 0.0: fount = {}; return
+	var at := Vector2(fount.x, fount.d); var best := -1; var bv := float(F.reach)
+	for j in maxi(1, team.size()): var b := body(j); if b >= 0 and alive[b] and Vector2(x[b], d[b]).distance_to(at) < bv: best = 0; bv = Vector2(x[b], d[b]).distance_to(at)
+	if rival >= 0 and alive[rival] and Vector2(x[rival], d[rival]).distance_to(at) < bv: best = 1
+	if best < 0: return
+	if fount.k == "mend":
+		for i in n: if alive[i] and int(foe[i]) == best: hp[i] = minf(full_of(i), hp[i] + full_of(i) * float(F.mend))
+	else: gift_k[best] = fount.k; gift_t[best] = float(F.secs)
+	notes.append({"type": "fount_won", "side": best, "x": at.x, "d": at.y, "k": fount.k}); fount = {}
 func _chief() -> void:
 	var C: Dictionary = T.chief; fury = maxf(0.0, fury - DT)
 	if chief_at >= 0:
@@ -452,7 +472,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _fount(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -559,6 +579,7 @@ func _lord_goes() -> void: ## the enemy commander goes with his men, breaks off 
 			var c := Vector2(x[o.m[0]], d[o.m[0]]); var l := c.distance_to(door); if l < best: best = l; to = c + (c - door).normalized() * 0.8
 		if alive_me() and here.distance_to(at_me()) < 4.0 and at_me().distance_to(keep_at(0)) > 4.5: to = at_me()
 		if goal.type == "escort" and not cart.is_empty() and not (alive_me() and here.distance_to(at_me()) < 4.0): to = Vector2(cart.x, cart.d)
+		if not fount.is_empty() and here.distance_to(Vector2(fount.x, fount.d)) < float(T.fount.lure) and not (alive_me() and here.distance_to(at_me()) < 2.5): to = Vector2(fount.x, fount.d)
 		if goal.type == "duel" and to.distance_to(door) < door.distance_to(home_) * 0.40: to = door + (to - door).normalized() * door.distance_to(home_) * 0.40
 	_march_to(q, to)
 
@@ -626,6 +647,7 @@ func _wound(i: int, dmg: float, fx: float, fd: float, by: int, push: float, elem
 	if i == me:
 		dmg *= (1.0 - minf(0.4, perk("tough"))) * (1.0 - float(H.skills[2].get("cut", 0.0)) if ward > 0.0 else 1.0) * (1.0 - float(T.gear.items.mail.cut) if aegis > 0.0 else 1.0) * (1.0 - float(H.skills[3].get("less", 0.0)) if spins.has(cur) else 1.0); push = 0.0; calm = 0.0
 	elif gear.has("flag") and not foe[i] and alive_me() and _by_flag(i): dmg *= 1.0 - float(T.gear.items.flag.less) * rank("flag")
+	if gift_k[1 - int(foe[i])] == "might": dmg *= 1.0 + float(T.fount.might)
 	if foe[i] and fury > 0.0: dmg *= 1.0 + float(T.chief.more)
 	var was := alive[i]; super.hurt(i, dmg, fx, fd, by, push, elemental)
 	if was and by == Kind.GENERAL and not elemental and not foe[i] and rival >= 0 and fx == x[rival] and fd == d[rival]: _lord_mark(i)
@@ -663,7 +685,7 @@ func advice() -> String: return "boats" if why == "boats" else "dawn" if why == 
 func shields() -> int: ## won; in time, or falling not too often is what the last two ask
 	if out != Out.WIN: return 0
 	return 1 + 2 * int(level >= int(tale.par) if goal.type == "last" else clock() <= float(tale.par)) + 4 * int(fallen <= maxi(1, team.size()))
-func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, links, lead, close, brought, burnt, traps, raid_t, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
+func state_hash() -> int: return hash([super(), xp, level, cool, perks, lord_level, waves, silver, gear, chief_t, chiefs_down, founts, gift_k, links, lead, close, brought, burnt, traps, raid_t, range(team.size()).map(func(j: int) -> Array: return [body(j), his(j, "level"), his(j, "xp")])])
 
 # ---------------------------------------------------------------- the way through the story, and the save
 static func won(b: Dictionary, id: String) -> bool: return b.get("tales", {}).has(id)
