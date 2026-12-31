@@ -192,6 +192,18 @@ func _deeds(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-319
 	var k := Tale.wake(g.freeze(), c, T); ok("REQ-319-is-kept", k != null and k.ends == g.ends and k.casts == g.casts)
 	ok("REQ-319-the-worst", Tale.worst([["a", "bow"], ["a", "wall"], ["a", "bow"]]) == "bow" and Tale.worst([]) == "")
 	for q: String in ["lord_fire", "fire", "frost", "thunder", "chief", "wall", "bow", "art", "horse", "stone", "blade"]: ok("REQ-319-words-" + q, Tx.t("t_by_" + q) != "t_by_" + q and Tx.t("r_tip_by_" + q) != "r_tip_by_" + q)
+func _answered(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-335: held rings are fought for
+	var r := Tale.new(c, T, "X1", 5); steps(r, 1.0); ok("REQ-335-waits-for-the-count", r.squads.all(func(q: Dictionary) -> bool: return not q.has("back")))
+	for i in 3: r.sites[i].own = 0; r.sites[i].take = 1.0
+	r.back_t = 0.01; r.hold[0] = 1.0; var far_ := -1; var v := -1.0
+	for i in r.sites.size():
+		var l := r.at_me().distance_to(Vector2(r.sites[i].x, r.sites[i].d))
+		if r.sites[i].own == 0 and l > v: v = l; far_ = i
+	r._retake(); var sent_ := r.squads.filter(func(q: Dictionary) -> bool: return q.has("back"))
+	ok("REQ-335-goes-for-the-farthest", sent_.size() == 1 and sent_[0].back == far_ and sent_[0].side == 1 and r.notes.any(func(e: Dictionary) -> bool: return e.type == "retake"), str(sent_.size()))
+	r._retake(); ok("REQ-335-not-at-once-again", r.squads.filter(func(q: Dictionary) -> bool: return q.has("back")).size() == 1)
+	r.sites[far_].own = 1; r.tick = 7; r.wave_t = 9.0; r._send_waves(); ok("REQ-335-then-goes-on", sent_.size() == 1 and not sent_[0].has("back"))
+	var h := Tale.new(c, T, "H1", 5); h.hold[0] = 5.0; h.back_t = 0.0; h._retake(); ok("REQ-335-only-there", h.squads.all(func(q: Dictionary) -> bool: return not q.has("back")))
 func _flagged(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-320
 	for id: String in ["N1", "N2", "N3", "N4"]: # both banners stand where men can walk
 		var w := Tale.new(c, T, id, 5); var way := w.road(w.keep_at(0) + Vector2(0, 2), w.at_stave(1)); ok("REQ-320-%s-can-be-reached" % id, way[-1].distance_to(w.at_stave(1)) < 0.6 and w.at_stave(0).distance_to(w.keep_at(0)) < 6.0 and w.at_stave(1).distance_to(w.keep_at(1)) < 9.0, str(w.at_stave(1)))
@@ -261,5 +273,5 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 	var stays := Tale.new(c, T, "H2", 5); steps(stays, 5.0); var again_ := Tale.wake(stays.freeze(), c, moved); ok("REQ-329-finished-where-begun", again_ != null and again_.land == stays.land and again_.state_hash() == stays.state_hash() and Tale.new(c, moved, "H2", 5).land == "crag" and Tale.wake("AAAA", c, T) == null)
 	var aim_: Dictionary = T.duplicate(true); for w: Dictionary in aim_.wars: if w.id == "H2": w.goal = {"type": "keep"}
 	ok("REQ-298-another-aim-is-void", Tale.wake(stays.freeze(), c, aim_) == null)
-	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T); _flagged(c, T)
+	_springs(c, T); _suited(c, T); _assault(c, T); _deeds(c, T); _answered(c, T); _flagged(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")
