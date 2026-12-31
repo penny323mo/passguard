@@ -186,6 +186,11 @@ func _suited(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-314
 	ok("REQ-314-theirs-too", cool.call("gale") < cool.call("fog") - 0.2, "%.2f %.2f" % [cool.call("gale"), cool.call("fog")])
 	for l: String in ["huo", "su", "yue", "cang", "fire", "frost", "thunder"]: ok("REQ-314-has-a-sky-" + l, T.suits[l] in ["rain", "fog", "gale"])
 	var w: Tale = Tale.new(c, T, "Z4", 5); ok("REQ-314-rain-from-the-start", w.felt() == "rain"); w.air = "calm"; ok("REQ-314-till-it-stops", w.felt() == "")
+func _assault(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-315
+	var t: Tale = Tale.new(c, T, "Z4", 5); t.wave_t = 1e9; steps(t, 0.1); ok("REQ-315-it-is-timed", t.pushes() and t.push_t > 100.0); t.push_t = float(T.push.warn) + 0.05; steps(t, 0.2); ok("REQ-315-is-told", t.push_told and t.push_n == 0)
+	var was := t.count(1); t.push_t = 0.02; steps(t, 0.1); var men: Array = t.squads.filter(func(q: Dictionary) -> bool: return q.has("push")); ok("REQ-315-they-come", t.push_n == 1 and men.size() == 8 and t.count(1) == was + 8 and men.all(func(q: Dictionary) -> bool: return q.lane == men[0].lane), "%d %d" % [men.size(), t.count(1) - was])
+	var o := Tale.wake(t.freeze(), c, T); ok("REQ-315-is-kept", o != null and o.push_n == 1 and o.state_hash() == t.state_hash())
+	ok("REQ-315-not-in-the-first-battles", not Tale.new(c, T, "H1", 5).pushes() and not Tale.new(c, T, "H4", 5).pushes() and not Tale.new(c, T, "P4", 5).pushes() and Tale.new(c, T, "X3", 5).pushes())
 func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the fourth commander can do
 	var fresh := func() -> Tale: var r := Tale.new(c, T, "C1", 9); r.level = 6; r.wave_t = 1e9; r.dens.clear(); var b := r.keep_at(0) + Vector2(0, 3.0); r.x[r.me] = b.x; r.d[r.me] = b.y; r.go(b); return r
 	var h: Tale = fresh.call(); var at := h.at_me(); var id := foe_at(h, Sim.Kind.GUARD, at + Vector2(0, 3.4)); var men: Array = h.squads[id].m.duplicate(); var first: int = men.reduce(func(a: int, b: int) -> int: return a if h.d[a] < h.d[b] or h.d[a] == h.d[b] and a < b else b)
@@ -229,5 +234,5 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
 	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
 	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)
-	_springs(c, T); _suited(c, T)
+	_springs(c, T); _suited(c, T); _assault(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")

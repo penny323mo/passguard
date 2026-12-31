@@ -269,6 +269,20 @@ func max_hp(s: int, k: int) -> float:
 	if s == 0 and k == hero_kind(): return roundf(float(H.hp) * (1.0 + float(T.grow.hp) * (level - 1)) * (1.0 + perk("hp")))
 	if s == 1 and k == Kind.GENERAL: return roundf(float(K[k].hp) * float(tale.might) * (1.0 + 0.12 * (lord_level - 1)))
 	return super(s, k)
+## The great assault (PG-REQ-315): in the later battles his horn calls a whole column down one road at once. It is told beforehand which road; while it is out, few are left at his own door.
+var push_t := -1.0; var push_n := 0; var push_told := false
+func pushes() -> bool: return int(tale.hard) >= int(T.push.from) and goal.type in T.push.aims
+func push_lane() -> int: return (push_n + (air_seed & 1)) % 2
+func _pushing() -> void:
+	if not pushes(): return
+	var P: Dictionary = T.push
+	if push_t < 0.0: push_t = float(P.first)
+	push_t -= DT
+	if push_t <= float(P.warn) and not push_told: push_told = true; notes.append({"type": "push_soon", "side": 1})
+	if push_t > 0.0: return
+	push_t = float(P.every); push_told = false; var l: Array = P.men[mini(int(tale.hard) - int(P.from), (P.men as Array).size() - 1)]; var lane_ := push_lane(); push_n += 1
+	for k: String in l: var id := muster(1, kind_id(k)); squads[id].lane = lane_; squads[id].push = true
+	notes.append({"type": "push", "side": 1, "n": l.size()})
 ## Every commander has a sky of his own, and so has every enemy commander (PG-REQ-314): under it his skills are ready sooner.
 func felt() -> String: return air if air in ["rain", "fog", "gale"] else "rain" if wet and air == "" else ""
 func suits(name_: String) -> bool: return name_ != "" and felt() != "" and T.suits.get(name_, "") == felt()
@@ -475,7 +489,7 @@ func step() -> void:
 	if hush or not offer.is_empty(): return # the war waits while they talk or a talent is chosen
 	tick += 1
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _chief(); _fount(); _dens(); _send_waves(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
+	_grid(); _chief(); _fount(); _dens(); _send_waves(); _pushing(); _sites_(); _paid(); _refort(); _forts(); _arts(); _airs(); _blaze(); _lurk(); _lead_lord(); _convoy(); _raiders(); _homeward(); _torch(); silver += float(T.gear["wait"]) * DT; _each(_own_step); _boats(); _spoils(); _men(); _tugs(); _axes(); _shocks(); _links(); _pass_on(); _separate(); _shore(); _projectiles(); _stones()
 	for s in 2: var S: Dictionary = side[s]; S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 	_ends()
 func _paid() -> void: ## a ring newly ours pays, once every time it is won
@@ -503,6 +517,7 @@ func _send_waves() -> void:
 		for j in sites.size():
 			var z: Dictionary = sites[j]; if z.own == q.side: continue
 			var v := Vector2(z.x, z.d).distance_to(home_) + (6.0 if j % 2 != int(q.get("lane", 0)) else 0.0); if v < best: best = v; to = Vector2(z.x, z.d)
+		if q.has("push"): to = keep_at(0) # an assault does not stop at the rings
 		if q.side == 0 and goal.type == "keep" and waves >= 14 and int(q.get("lane", 0)) == 0: to = keep_at(1) # late in the war half of ours make straight for the walls
 		var aim_ := _prey(q); if aim_ != Vector2.INF: _march_to(q, aim_); continue
 		if lie and q.kind == Kind.ARCHER and int(q.get("lane", 0)) == 1: # every other company of archers climbs the height that looks down on the ring

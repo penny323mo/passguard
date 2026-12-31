@@ -748,6 +748,7 @@
     "jade": {"price": [130, 280], "gives": {"cool": 0.09, "art": 0.08}, "back": 0.5},
     "cup": {"price": [130, 270], "gives": {"leech": 0.06}, "heal": 0.035},
     "flag": {"price": [120, 250], "gives": {}, "near": 4.2, "less": 0.16, "heal": 0.025}}},
+  "push": {"from": 3, "first": 125, "every": 100, "warn": 10, "aims": ["keep", "last", "hold", "duel"], "men": [["guard", "light", "light", "archer"], ["guard", "giant", "light", "light", "archer", "lancer"], ["guard", "giant", "giant", "light", "light", "archer", "lancer", "catapult"]]},
   "suits": {"huo": "rain", "su": "gale", "yue": "fog", "cang": "rain", "fire": "gale", "frost": "fog", "thunder": "rain", "k": 0.3},
   "fount": {"first": 70, "every": 60, "stay": 40, "off": 5.0, "reach": 1.1, "secs": 20, "swift": 0.22, "might": 0.25, "mend": 0.35, "lure": 11.0, "kinds": ["swift", "might", "mend"]},
  "camp": {

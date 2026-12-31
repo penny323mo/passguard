@@ -147,6 +147,8 @@ func _note(e: Dictionary) -> void:
 	match e.type:
 		"level": s.play("enchant", -2.0, 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 3.0, 0.6); fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.35), 3.0, 3.0, 0.8); fx.stand(o, 0.8, 1.0, 3.2, Color(1.0, 0.82, 0.40, 0.8), Fx.SHAFT); hud.say(Tx.t("t_level", int(e.level)), 1.6)
 		"skill": _show_skill(e)
+		"push_soon": s.play("horn", 0.0, 0.62); jolt = maxf(jolt, 0.25); hud.say(Tx.t("t_push_soon"), 3.4, true); var pk := t.keep_at(1); hud.ping(pk); fx.ring(Vector3(pk.x, 0.0, -pk.y), Color(1.0, 0.3, 0.18), 4.2, 1.4)
+		"push": s.play("horn", 1.0, 0.8); s.play("drum", 0.0, 0.8); jolt = maxf(jolt, 0.45); hud.say(Tx.t("t_push", int(e.n)), 3.0, true); Platform.vibrate(40)
 		"air": # whom it favours is said with it (PG-REQ-314)
 			var ours: Array = (range(t.team.size()).map(func(i: int) -> String: return String(t.his(i, "who"))) if not t.team.is_empty() else [t.who]).filter(func(w: String) -> bool: return t.suits(w)).map(func(w: String) -> String: return Tx.t("lead_" + w)); var his: bool = t.suits(t.tale.lord)
 			if ours.is_empty() and not his: super(e); return
