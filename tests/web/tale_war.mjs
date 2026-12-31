@@ -16,11 +16,11 @@ try {
     }, 0); await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900);
   await press('將星傳'); await wait(500); await press(chapter); await wait(500); await shot('list'); await press(name); await wait(500); await shot('page'); await press('迎戰'); await wait(2500);
   for (let i = 0; i < 8 && (await st()).talk; i++) await tap([.4, .4]);
-  let s = await st(); const t0 = Date.now(); let last = 0, casts = 0, i = 0, still = 0, stuck = 0, heard = false; const been = new Set(); if (s.mates && s.mates.length) await tap(s.gather);
+  let s = await st(); const t0 = Date.now(); let last = 0, casts = 0, i = 0, still = 0, stuck = 0, heard = false, top = 0; const been = new Set(); if (s.mates && s.mates.length) await tap(s.gather);
   const pos = s => s.on_hero || [0, 0]; let was = pos(s);
   while (Date.now() - t0 < +(process.env.SECS || 330) * 1000) {
     s = await st(); if (s.screen !== 'REALM_PLAY') break; i++;
-    if (!heard && s.said && s.said.includes(process.env.SHOT || '親衛護住')) { heard = true; await shot('said'); await wait(900); await shot('said2'); console.log(`${s.clock.toFixed(0)} s: ${s.said}`); }
+    top = Math.max(top, s.oath); if (!heard && s.oath === 2) { heard = true; await shot('said'); await wait(900); await shot('said2'); console.log(`${s.clock.toFixed(0)} s: ${s.said}`); }
     if (s.perks.length) { await tap(s.perks[0]); continue; }
     if (!s.up) { await wait(400); continue; }
     if (s.hp < .3) { await tap(s.home); await wait(2500); continue; }
@@ -31,6 +31,7 @@ try {
     if (s.clock - last > 45) { last = s.clock; console.log(`${s.clock.toFixed(0)} s: level ${s.level} hp ${(s.hp * 100).toFixed(0)}% kills ${s.kills} sites ${s.sites} fallen ${s.fallen}`); await shot('t' + Math.round(s.clock / 45)); }
   }
   await wait(4500); s = await st(); await shot('result'); ok('REQ-329-web-crosses-the-land', been.size >= 6, `${been.size} places, longest halt ${stuck} looks`); ok('REQ-329-web-skills', casts > 0, `${casts}`);
+  if (process.env.DUEL) ok('REQ-336-web-guards', (top = Math.max(top, s.oath || 0)) >= 2, `oath ${top}`);
   ok('REQ-329-web-result', s.screen === 'REALM_OVER', `${s.screen} at ${s.clock} buttons ${Object.keys(s.buttons).join(' ')}`);
 } catch (e) { ok('ran', false, e.message); }
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | ')); console.log('FAILED', fails); await b.close(); rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); process.exit(+(fails > 0));
