@@ -152,8 +152,10 @@ func _stakes() -> void:
 	for p: Vector2 in stakes.keys(): if r._pale_at(p) < 0: stakes[p].queue_free(); stakes.erase(p)
 	for f: Dictionary in r.pales:
 		var p := Vector2(f.x, f.d)
-		if not stakes.has(p): var n: Node3D = app.machines._work(Sim.STAKES); n.reparent(self); n.rotation.y = 0.0 if f.s == 0 else PI; stakes[p] = n
-		var m: Node3D = stakes[p]; m.scale = Vector3(1.15, 1.45, 1.3); m.position = Land.on(Vector3(p.x, 0.0, -p.y)) + Vector3(0, (float(f.t) - 1.0) * 0.55, 0)
+		if not stakes.has(p): # three lengths side by side, bent a little towards whoever guards them
+			var n := Node3D.new(); add_child(n); n.rotation.y = 0.0 if f.s == 0 else PI; stakes[p] = n
+			for k: int in [-1, 0, 1]: var w: Node3D = app.machines._work(Sim.STAKES); w.reparent(n); w.position = Vector3(k * 0.86, 0.0, 0.16 * absi(k)); w.rotation = Vector3(-0.10, -0.22 * k, 0.03 * k); w.scale = Vector3(0.95, 1.10 + 0.06 * absi(k), 1.25)
+		var m: Node3D = stakes[p]; m.position = Land.on(Vector3(p.x, 0.0, -p.y)) + Vector3(0, (float(f.t) - 1.0) * 0.55, 0)
 var duty_ring := 0.0
 func _duty_mark(v: float) -> void: ## a golden ring on the ground where the order is to be carried out (PG-REQ-338)
 	if r is Tale or r.duty.is_empty(): return
