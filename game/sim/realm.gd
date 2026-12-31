@@ -728,6 +728,8 @@ func _stones() -> void:
 		if p.wall: batter(1 - p.side, float(P.dmg) * (float(R.marks.foundry_dmg) if has(p.side, "foundry") else 1.0), Kind.CATAPULT, p.x1, p.d1)
 		for j in n: if alive[j] and int(foe[j]) != p.side and (x[j] - p.x1) ** 2 + (d[j] - p.d1) ** 2 < float(P.splash) ** 2: hurt(j, float(P.dmg), p.x1, p.d1 - 0.05, Kind.CATAPULT, 1.2)
 	stones.resize(w)
+func verdict(g: Array) -> float: ## who has done better at sundown (PG-REQ-313): the share of the rings and what is left of the walls weigh alike; above nothing is ours
+	return float(g[0] - g[1]) / maxf(1.0, float(sites.size())) + side[0].hp / float(side[0].full) - side[1].hp / float(side[1].full)
 func _ends() -> void:
 	live_foe = 0; live_friend = 0
 	for i in n:
@@ -744,7 +746,7 @@ func _ends() -> void:
 	if clock() >= float(R.limit) and out == Out.RUN and not goal.type in ["keep", "last"]: _end(1, "late")
 	if clock() >= float(R.limit) and out == Out.RUN: # the sun goes down: ground first, then walls
 		var g := [0, 0]; for z: Dictionary in sites: if z.own >= 0: g[z.own] += 1
-		_end((0 if g[0] > g[1] else 1) if g[0] != g[1] else (0 if side[0].hp > side[1].hp else 1), "time")
+		_end(0 if verdict(g) > 0.0 else 1, "time")
 
 func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out, cart, cart_t, ash])
 # ---------------------------------------------------------------- snapshot
