@@ -37,6 +37,7 @@ func _forged(s: int, f: String) -> void:
 ## A creed (PG-REQ-241): what a realm is good at and what it pays for that, chosen before the war. Both sides may have one; "" is a realm without.
 var creed := ["", ""]
 ## A war of the campaign (Wars, PG-REQ-243) has an aim of its own: {type: keep | hold (every ring for secs) | carts (n brought home) | lord (his commander falls) | last (stand for secs)}. Losing the keep loses any war.
+var steel := false; var meagre := 1.0 ## a won war fought again under the harder rule of its land (PG-REQ-309); what the land yields then
 var war := ""; var goal := {"type": "keep"}; var hauled := [0, 0]; var tally := [0.0, 0.0]; var cart_gap := 0.0 ## hauled: wagons each side has brought in; tally: in a race, a point a second for every ring held
 func hold_need(s: int) -> float: return float(goal.secs) if s == 0 and goal.type == "hold" else float(R.site.win)
 func hold_from(s: int) -> float: return 0.0 if s == 0 and goal.type == "hold" else float(R.site.from)
@@ -538,7 +539,7 @@ func _labour(i: int, q: Dictionary, r: int) -> void:
 	if _go(i, to, 1.0): return
 	yaw[i] = lerp_angle(yaw[i], atan2(nd.x - x[i], d[i] - nd.d), 0.1)
 	if st[i] != St.ATTACK or st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.ATTACK) # swings his tool
-	var g: float = float(R.gather[nd.what]) * DT * (float(R.marks.market) if has(q.side, "market") else 1.0) * (1.0 + gift(q.side, "till")); g *= RealmBrain.LAZY if q.side == 1 and brain.level == 0 else 1.0; g = minf(g, nd.left); nd.left -= g; side[q.side].stock[nd.what] += g; side[q.side].mined += g
+	var g: float = float(R.gather[nd.what]) * DT * (float(R.marks.market) if has(q.side, "market") else 1.0) * (1.0 + gift(q.side, "till")) * meagre; g *= RealmBrain.LAZY if q.side == 1 and brain.level == 0 else 1.0; g = minf(g, nd.left); nd.left -= g; side[q.side].stock[nd.what] += g; side[q.side].mined += g
 func _spot(q: Dictionary) -> int: # three squads share a node, a third of the ring each
 	var had := []; for o: Dictionary in squads: if not o.dead and not is_same(o, q) and o.node == q.node and o.get("spot_of", -1) == q.node: had.append(o.spot)
 	for j in 3: if not j in had: return j

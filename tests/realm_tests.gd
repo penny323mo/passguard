@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _reeds_(); _smithy(); _pincer(); _bell(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _reeds_(); _smithy(); _pincer(); _bell(); _steely(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -245,6 +245,13 @@ func _reeds_() -> void: ## the seventh chapter: a marsh to burn (PG-REQ-304, 305
 	ok("REQ-304-the-fire-takes-two-patches", m.scorched >= 8 and m.out == Realm.Out.RUN, "%d" % m.scorched); var were := m.squads.size(); run(m, 30.0); ok("REQ-305-others-come", m.squads.size() > were and m.squads.filter(func(g: Dictionary) -> bool: return g.has("stay") and not g.dead).size() <= 4)
 	var still := Realm.thaw(m.freeze(), conf); ok("REQ-305-is-kept", still != null and still.goal.type == "scorch" and still.scorched == m.scorched and still.state_hash() == m.state_hash())
 	m.scorched = 15; run(m, 0.2); ok("REQ-304-enough-of-them-wins", m.out == Realm.Out.WIN and m.why == "scorch" and Wars.shields(m) & 1 == 1); ok("REQ-304-rain-in-the-third", Wars.raise(conf, "L3", "", 3).wet and not Wars.raise(conf, "L4", "", 3).wet)
+func _steely() -> void: ## a won war fought again (PG-REQ-309)
+	for l: String in Wars.LANDS: ok("REQ-309-rule-" + l, conf.wars.steel.land.has(l) and Tx.t("w_steel_" + l) != "w_steel_" + l)
+	var v := Wars.raise(conf, "V1", "", 5, true); ok("REQ-309-veterans", v.steel and v.brain.level == 1 and v.gift(1, "edge") > 0.0 and v.gift(0, "edge") == 0.0)
+	ok("REQ-309-lonely-keep", Wars.raise(conf, "K1", "", 5, true).side[0].full < Wars.raise(conf, "K1", "", 5).side[0].full * 0.65); ok("REQ-309-forge", Wars.raise(conf, "M1", "", 5, true).crafts(1) == ["blade"] and Wars.raise(conf, "M1", "", 5).crafts(1).is_empty())
+	var a := Wars.raise(conf, "S1", "", 5, true); var c := Wars.raise(conf, "S1", "", 5); a.brain.next = 1e9; c.brain.next = 1e9; run(a, 20.0); run(c, 20.0); ok("REQ-309-lean-year", a.side[0].mined < c.side[0].mined * 0.8 and a.side[0].mined > 0.0, "%.1f %.1f" % [a.side[0].mined, c.side[0].mined])
+	var pal := Realm.thaw(a.freeze(), conf); ok("REQ-309-is-kept", pal != null and pal.steel and is_equal_approx(pal.meagre, 0.7))
+	var b := {"wars": {"V1": 1}}; v.out = Realm.Out.WIN; var g := Wars.settle(b, v); var g2 := Wars.settle(b, v); ok("REQ-309-kept-apart", b.wars.V1 == 1 and Wars.steeled(b, "V1") > 0 and g.gold > g2.gold and g2.gold > 0 and not g.fresh and Merits.count(b, "steels") == 1)
 func _bell() -> void: ## hands called in from danger (PG-REQ-308)
 	var f := mk(); var nd := -1; for i in f.nodes.size(): if f.nodes[i].side == 0 and f.crew(i) > 0: nd = i; break
 	ok("REQ-308-quiet", nd >= 0 and not f.danger(nd)); var foe_: int = f.muster(1, Sim.Kind.LANCER); var at := Vector2(f.nodes[nd].x, f.nodes[nd].d)

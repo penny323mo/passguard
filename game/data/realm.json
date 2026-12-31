@@ -292,7 +292,8 @@
  "blaze": {"secs": 7.0, "bare": 60.0, "dmg": 6, "arrow": 0.06, "leap": 3.3, "after": 3.0},
  "lurk": {"eye": 1.75, "spring": 2.5, "edge": 1.8, "window": 3.0, "shown": 2.5},
  "creeds": {"farm": {"gifts": {"till": 0.22, "edge": -0.08}, "stock": [80, 0, 0], "love": {"light": 1.2}}, "horse": {"gifts": {"stone": -0.2}, "men": {"lancer": 1}, "cost": {"lancer": 0.8}, "love": {"lancer": 1.6}}, "bow": {"gifts": {"arrows": 2, "mail": -0.08}, "men": {"archer": 1}, "cost": {"archer": 0.9}, "love": {"archer": 1.5}}, "shield": {"gifts": {"mail": 0.08, "till": -0.1}, "age": {"guard": 1}, "love": {"guard": 1.5}}, "trade": {"gifts": {"road": 0.6, "mail": -0.06}, "fair": 20, "stock": [0, 0, 80], "love": {"lancer": 1.2}}, "siege": {"gifts": {"drill": -0.1}, "cost": {"catapult": 0.7, "giant": 0.85}, "walls": 1.35, "love": {"catapult": 1.5, "giant": 1.3}}}, "foe_creeds": {"rush": ["horse", "shield"], "boom": ["farm", "trade"], "wall": ["bow", "siege"]},
-  "wars": {"par_keep": 0.6, "again": 0.25, "star": 40, "creeds": {"farm": "", "horse": "V2", "bow": "V4", "shield": "F2", "trade": "F4", "siege": "S2"}, "land": {
+  "wars": {"steel": {"pay": 1.2, "again": 0.35, "land": {"vale": {"gifts": ["edge", "mail"]}, "ford": {"gifts": ["drill"], "troops": ["lancer"]}, "snow": {"yield": 0.7}, "mesa": {"forge": ["blade"]}, "crag": {"keep": 0.6}, "rift": {"gifts": ["road", "store"]}, "marsh": {"arts": ["foundry"]}}},
+  "par_keep": 0.6, "again": 0.25, "star": 40, "creeds": {"farm": "", "horse": "V2", "bow": "V4", "shield": "F2", "trade": "F4", "siege": "S2"}, "land": {
     "vale": [
       {"id": "V1", "foe": "boom", "level": 0, "sky": "day", "goal": {"type": "keep"}, "par": 420, "pay": 120, "hard": 1, "creed": "", "foe_hp": 0.5, "late": 20},
       {"id": "V2", "foe": "rush", "level": 0, "sky": "mist", "goal": {"type": "carts", "n": 2}, "par": 300, "pay": 140, "hard": 1, "creed": "", "carts": [45, 50]},
@@ -312,7 +313,7 @@
       {"id": "S2", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "carts", "n": 3}, "par": 420, "pay": 260, "hard": 3, "creed": "farm", "carts": [60, 60]},
       {"id": "S3", "foe": "rush", "level": 1, "sky": "dusk", "goal": {"type": "last", "secs": 420}, "par": 90, "pay": 280, "hard": 4, "creed": "horse", "gifts": ["edge"], "troops": ["lancer", "lancer"], "our_troops": ["guard"]},
       {"id": "S4", "foe": "wall", "level": 1, "sky": "day", "goal": {"type": "hold", "secs": 45}, "par": 450, "pay": 300, "hard": 4, "creed": "siege", "gifts": ["drill"]},
-      {"id": "S5", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "keep"}, "par": 600, "pay": 600, "hard": 5, "creed": "farm", "gifts": ["stone"], "stock": [0, 0, 40], "troops": ["general"], "our_troops": ["guard", "archer"], "foe_hp": 0.75, "late": 12}
+      {"id": "S5", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "keep"}, "par": 600, "pay": 600, "hard": 5, "creed": "farm", "gifts": ["stone"], "stock": [0, 0, 40], "troops": ["general"], "our_troops": ["guard", "archer", "light"], "foe_hp": 0.75, "late": 40}
     ],
   "mesa": [
    {"id": "M1", "foe": "boom", "level": 1, "sky": "day", "goal": {"type": "keep"}, "par": 600, "pay": 280, "hard": 3, "creed": "trade", "foe_hp": 0.5, "late": 45, "our_troops": ["guard", "archer"]},
