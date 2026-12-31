@@ -46,7 +46,7 @@ func _spring(id: int) -> void:
 	jolt = maxf(jolt, 0.55); app.sfx.play("reap", 0.0, 0.8); app.sfx.play("sweep", -3.0, 0.85)
 	if q.side == 0: app.sfx.play("cheer", -5.0, 1.15); Platform.vibrate(30)
 func _straws(p: Vector3, n: int, v: Vector3) -> void:
-	for k in n: var pale := randf_range(0.7, 1.15); app.fx.add(p + Vector3(randf_range(-0.2, 0.2), randf_range(0.15, 0.45), randf_range(-0.2, 0.2)), v + Vector3(randf_range(-0.8, 0.8), randf_range(1.4, 3.2), randf_range(-0.8, 0.8)), randf_range(0.5, 0.95), randf_range(0.12, 0.20), 0.09, Color(0.98 * pale, 0.86 * pale, 0.42 * pale) if r.land != "snow" else Color(0.72 * pale, 0.68 * pale, 0.58 * pale), 0.0, 0.0, 5.5)
+	for k in n: var pale := randf_range(0.7, 1.15); app.fx.add(p + Vector3(randf_range(-0.2, 0.2), randf_range(0.15, 0.45), randf_range(-0.2, 0.2)), v + Vector3(randf_range(-0.8, 0.8), randf_range(1.4, 3.2), randf_range(-0.8, 0.8)), randf_range(0.5, 0.95), randf_range(0.12, 0.20), 0.09, Color(0.98 * pale, 0.86 * pale, 0.42 * pale) if not r.land in BattleEnv.WINTERS else Color(0.72 * pale, 0.68 * pale, 0.58 * pale), 0.0, 0.0, 5.5)
 func _stir(v: float) -> void: ## men wading through it, seen or not, set a few stalks flying: the only sign an unseen enemy gives
 	if v <= 0.0: return
 	if sway < 1.4: sway += v; reed.set_shader_parameter("burst", Vector4(reed.get_shader_parameter("burst").x, reed.get_shader_parameter("burst").y, exp(-sway * 3.4) if sway < 1.4 else 0.0, sway))

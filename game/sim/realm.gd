@@ -80,7 +80,7 @@ var ash := {} ## which patch -> seconds since it caught fire
 var wet := false; var scorched := 0; var lairs := {} ## rain: no grass burns (PG-REQ-301); how many foes have died in burning grass; side -> [patch it was last ambushed from, when] (PG-REQ-302)
 func rained(sky: String) -> void: wet = sky == "rain" and not land in COLD; wet0 = wet; air_on = true; air_seed = rng_state ## it does not rain on snow
 ## The sky turns in the middle of a battle (PG-REQ-311): rain puts out burning grass, thick fog shortens every bow, a gale carries fire further, and where it rains from the start the rain may stop. What comes and when follows from the seed of the battle, by dice of its own, and is told beforehand; it is the same for both sides.
-const COLD := ["snow", "crag"]
+const COLD := ["snow", "crag", "gate"]
 var wet0 := false; var air_on := false; var air_seed := 0; var air := ""; var air_next := ""; var air_t := -1.0; var air_n := 0
 static func turning(conf: Dictionary, id: String) -> bool: return not id in conf.skies.fixed
 func _air_dice(k: int) -> int: return hash([air_seed, air_n, k]) & 0xffff

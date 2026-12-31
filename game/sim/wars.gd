@@ -1,8 +1,8 @@
 class_name Wars
 ## The wars of the strategy mode (PG-REQ-243): seven lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
 ## Reads and writes the save: wars = {id: shields won, a bit for each}. No nodes.
-const LANDS: Array[String] = ["glen", "bank", "snow", "mesa", "crag", "rift", "marsh"]
-static func land_of(id: String) -> String: return {"V": "glen", "F": "bank", "S": "snow", "M": "mesa", "K": "crag", "R": "rift", "L": "marsh"}[id[0]]
+const LANDS: Array[String] = ["glen", "bank", "gate", "mesa", "crag", "rift", "marsh"]
+static func land_of(id: String) -> String: return {"V": "glen", "F": "bank", "S": "gate", "M": "mesa", "K": "crag", "R": "rift", "L": "marsh"}[id[0]]
 static func aim(g: Dictionary) -> String: ## what a war is won by, in words
 	match String(g.type):
 		"hold": return Tx.t("w_goal_hold", int(g.secs))

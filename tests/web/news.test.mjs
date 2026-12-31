@@ -8,7 +8,7 @@ const st = () => p.evaluate(() => window.PG.state ? JSON.parse(window.PG.state) 
 try {
   await p.goto(url + '?probe=1&sw=0', { waitUntil: 'load' }); await ready(); await wait(900);
   await p.evaluate(async () => { // a test save in this throwaway browser: the first battles are won
-    const body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, wars: { V1: 7, V2: 7, V3: 7, V4: 7, V5: 7, F1: 7 }, realm_seen: true }), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, wars: { V1: 7, V2: 7, V3: 7, V4: 7, V5: 7, F1: 7, F2: 7, F3: 7, F4: 7, F5: 7, S1: 7, S2: 7 }, realm_seen: true }), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
     await new Promise((y, n) => { const q = indexedDB.open('passguard', 1); q.onupgradeneeded = () => q.result.createObjectStore('save'); q.onsuccess = () => { const t = q.result.transaction('save', 'readwrite'); t.objectStore('save').put(JSON.stringify({ schema: 1, sum, body }), 'main'); t.oncomplete = () => { q.result.close(); y(); }; t.onerror = n; }; });
   }); await p.reload({ waitUntil: 'load' }); await ready(); await wait(900);
   await press('爭霸'); if (process.env.CHAPTER) await press(process.env.CHAPTER); await press(process.env.WAR || '奪糧道'); await press('迎戰'); await wait(1500);

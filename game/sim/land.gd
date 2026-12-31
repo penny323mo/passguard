@@ -24,6 +24,20 @@ func _init(kind: String, o: Dictionary) -> void:
 			for v: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var p := Vector2i(a, b) + v; if p.x >= 0 and p.y >= 0 and p.x < nx and p.y < nd and shut[p.y * nx + p.x]: no = true
 			for k: Vector2 in keeps: if absf(x0 + a * inch - k.x) < 1.35 and absf(d0 + b * inch - k.y) < 0.75: no = true # the keeps themselves
 			if no: grid.set_point_solid(Vector2i(i, j))
+	_whole()
+func _whole() -> void: ## a scrap of ground the way-finder cannot leave is no place to start from: only the one great open country stays
+	var seen := {}; var best := {}; var size := grid.region.size
+	for j in size.y:
+		for i in size.x:
+			var s := Vector2i(i, j); if seen.has(s) or grid.is_point_solid(s): continue
+			var part := {s: true}; var line: Array[Vector2i] = [s]; var k := 0; seen[s] = true
+			while k < line.size():
+				var c := line[k]; k += 1
+				for v: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q := c + v; if not grid.is_in_boundsv(q) or seen.has(q) or grid.is_point_solid(q): continue
+					seen[q] = true; part[q] = true; line.append(q)
+			if part.size() > best.size(): best = part
+	for s: Vector2i in seen: if not best.has(s): grid.set_point_solid(s)
 func at(x: float, d: float) -> float:
 	var u := clampf((x - x0) / inch, 0.0, nx - 1.001); var v := clampf((d - d0) / inch, 0.0, nd - 1.001); var i := int(u); var j := int(v); u -= i; v -= j; var o := j * nx + i
 	return lerpf(lerpf(h[o], h[o + 1], u), lerpf(h[o + nx], h[o + nx + 1], u), v)
@@ -42,18 +56,47 @@ func _free(c: Vector2i) -> Vector2i: ## the nearest place one can stand on
 	return c
 func open(p: Vector2) -> Vector2: return p if not closed(p.x, p.y) else _place(_free(_cell(p)))
 func clear(a: Vector2, b: Vector2) -> bool: ## can one walk straight from here to there
-	var n := int(a.distance_to(b) / 0.16) + 1
-	for i in range(1, n + 1): var p := a.lerp(b, float(i) / n); if shut[clampi(roundi((p.y - d0) / inch), 0, nd - 1) * nx + clampi(roundi((p.x - x0) / inch), 0, nx - 1)]: return false
+	var u := (a.x - x0) / inch + 0.5; var v := (a.y - d0) / inch + 0.5; var du := (b.x - a.x) / inch; var dv := (b.y - a.y) / inch # every square the line touches, so that no corner is missed
+	var i := floori(u); var j := floori(v); var n := absi(floori(u + du) - i) + absi(floori(v + dv) - j); var si := 1 if du > 0.0 else -1; var sj := 1 if dv > 0.0 else -1
+	var ti := (float(i + int(si > 0)) - u) / du if du != 0.0 else INF; var tj := (float(j + int(sj > 0)) - v) / dv if dv != 0.0 else INF; var ei := absf(1.0 / du) if du != 0.0 else INF; var ej := absf(1.0 / dv) if dv != 0.0 else INF
+	for k in n:
+		if ti < tj:
+			i += si; ti += ei
+		else:
+			j += sj; tj += ej
+		if shut[clampi(j, 0, nd - 1) * nx + clampi(i, 0, nx - 1)]: return false
 	return true
 func way(a: Vector2, b: Vector2) -> Vector2: ## the next place to walk to on the way from a to b
 	if clear(a, b): return b
-	var l := grid.get_id_path(_free(_cell(a)), _free(_cell(b)), true); if l.size() < 2: return b
+	var foot := _free(_cell(a)); if not clear(a, _place(foot)): foot = _foot(a) # never one behind a thin wall
+	var l := grid.get_id_path(foot, _free(_cell(b)), true); if l.size() < 2: return b
 	var last := _place(l[1])
+	if not clear(a, last): return _out(a, last) # in a nook of the rock: out of it first
 	for i in range(2, l.size()):
 		if i % 2 == 1 and i < l.size() - 1: continue
 		var q := _place(l[i]); if not clear(a, q): break
 		last = q
 	return last
+func _foot(a: Vector2) -> Vector2i: ## the nearest place of the way-finder that one can really walk to
+	var s := Vector2i(clampi(roundi((a.x - x0) / inch), 0, nx - 1), clampi(roundi((a.y - d0) / inch), 0, nd - 1)); var been := {s: true}; var line: Array[Vector2i] = [s]; var k := 0
+	while k < line.size() and k < 500:
+		var c := line[k]; k += 1
+		if c.x % NAV == 0 and c.y % NAV == 0 and grid.is_in_boundsv(c / NAV) and not grid.is_point_solid(c / NAV): return c / NAV
+		for v: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q := c + v; if q.x < 0 or q.y < 0 or q.x >= nx or q.y >= nd or shut[q.y * nx + q.x] or been.has(q): continue
+			been[q] = true; line.append(q)
+	return _free(_cell(a))
+func _out(a: Vector2, to: Vector2) -> Vector2: ## from a nook, square by square over open ground, to the first place that sees the turning
+	var s := Vector2i(clampi(roundi((a.x - x0) / inch), 0, nx - 1), clampi(roundi((a.y - d0) / inch), 0, nd - 1)); var from := {s: s}; var line: Array[Vector2i] = [s]; var k := 0
+	while k < line.size() and k < 500:
+		var c := line[k]; k += 1; var p := Vector2(x0 + c.x * inch, d0 + c.y * inch)
+		if c != s and clear(p, to):
+			while from[c] != s and not clear(a, Vector2(x0 + c.x * inch, d0 + c.y * inch)): c = from[c]
+			return Vector2(x0 + c.x * inch, d0 + c.y * inch)
+		for v: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q := c + v; if q.x < 0 or q.y < 0 or q.x >= nx or q.y >= nd or shut[q.y * nx + q.x] or from.has(q): continue
+			from[q] = c; line.append(q)
+	return to
 func apart(a: Vector2, b: Vector2) -> bool: ## a cliff lies between, and the way round is long
 	var u := Vector2i((a * 2.0).round()); var v := Vector2i((b * 2.0).round()); var key := Vector4i(u.x, u.y, v.x, v.y)
 	if far_.has(key): return far_[key]

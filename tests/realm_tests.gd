@@ -375,9 +375,21 @@ func _storm() -> void: ## men sent against the keep strike the keep (PG-REQ-231)
 	r.send_all(0, Vector2(0, 25.0)); for q in 480: if r.out == Realm.Out.RUN: r.step()
 	ok("REQ-231-the-wall-before-villagers", r.side[1].hp < was, "%s of %s" % [r.side[1].hp, was])
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
-	for land_: String in ["glen", "bank"]: # a squad finds its way from keep to keep, and nothing of worth lies where nobody can stand (PG-REQ-323)
-		var b_ := Realm.new(conf, 5, "boom", land_, 0); clear(b_); b_.brain.next = 1e9; var id_ := b_.muster(0, Sim.Kind.LANCER); b_.send(id_, b_.keep_at(1) + Vector2(0, -3.4)); run(b_, 45.0)
-		ok("REQ-323-across-" + land_, b_.squads[id_].dead or b_.centre(id_).distance_to(b_.keep_at(1)) < 6.0, str(b_.centre(id_))); ok("REQ-323-open-ground-" + land_, (b_.nodes + b_.sites).all(func(z: Dictionary) -> bool: return not b_.lie.closed(z.x, z.d)))
+	for land_: String in ["glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # every man finds his way over the field, and nothing of worth lies where nobody can stand (PG-REQ-323)
+		for k_: int in [Sim.Kind.LANCER, Sim.Kind.LIGHT]:
+			var b_ := Realm.new(conf, 5, "boom", land_, 0); clear(b_); b_.brain.next = 1e9; var id_ := b_.muster(0, k_); var to_: Vector2 = b_.lie.open(Vector2(b_.keep_at(1).x, b_.LONG - 11.0)); b_.send(id_, to_); run(b_, 75.0) # as near as the bowmen of the keep do not reach
+			var far__ := 0.0; for i: int in b_.squads[id_].m: far__ = maxf(far__, Vector2(b_.x[i], b_.d[i]).distance_to(to_))
+			ok("REQ-323-across-%s-%d" % [land_, k_], b_.squads[id_].m.size() == b_.men_of(0, Realm.kind_name(k_)) and far__ < 1.8, "%.2f" % far__)
+			if k_ == Sim.Kind.LIGHT: ok("REQ-323-open-ground-" + land_, (b_.nodes + b_.sites).all(func(z: Dictionary) -> bool: return not b_.lie.closed(z.x, z.d)))
+		var l_ := Land.of(land_); var held := 0; var tried := 0 # from anywhere on open ground, nooks and all, one gets to the middle
+		for q in 160:
+			var p_ := Vector2(fmod(q * 7.31, 30.0) - 15.0, 3.0 + fmod(q * 11.17, 32.0)); if l_.closed(p_.x, p_.y): continue
+			var goal_ := l_.open(Vector2(0, 19)); tried += 1; var went := false
+			for t in 900:
+				var v_ := l_.way(p_, goal_); var n_ := p_.move_toward(v_, 0.06); if l_.closed(n_.x, n_.y): n_ = Vector2(n_.x, p_.y) if not l_.closed(n_.x, p_.y) else Vector2(p_.x, n_.y) if not l_.closed(p_.x, n_.y) else p_
+				p_ = n_; if p_.distance_to(goal_) < 0.5: went = true; break
+			if not went: held += 1
+		ok("REQ-323-no-nook-holds-a-man-" + land_, held == 0 and tried > 60, "%d of %d" % [held, tried])
 	var o_: Realm = Wars.raise(conf, "V2", "", 3); clear(o_); o_.brain.next = 1e9; o_.news_n = 9; o_.cart_t = 0.01; run(o_, 1.0); ok("REQ-322-open-valley-has-a-wagon", o_.lie != null and o_.land == "glen" and not o_.cart.is_empty())
 	var clear_ := true; var came := Vector2(o_.cart.x, o_.cart.d)
 	var walk := func(q: Realm, secs: float) -> bool:
