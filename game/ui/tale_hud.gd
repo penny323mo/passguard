@@ -23,6 +23,7 @@ func _aim_line() -> String:
 	return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
 func _mid() -> float: return size.x * 0.5 if turned else (map_().end.x + quick.position.x) * 0.5 ## words are said between the small map and the speed button
 func _said() -> float: return top + 150.0 * k
+func _air_at(wide: float) -> Vector2: return Vector2(btn.position.x + 112.0 * k - wide, (btn if turned else quick).position.y + 124.0 * k) ## under the buttons, clear of the words in the middle
 # ---- where things are
 func disc(i: int) -> Vector2: ## the middle of a skill
 	if turned: return Vector2(size.x - Platform.sides().y * size.x - (130.0 + 230.0 * (1 - i % 2)) * k, size.y - low - (445.0 - 295.0 * (i / 2)) * k)
@@ -67,7 +68,7 @@ func _process(dt: float) -> void:
 	live.queue_redraw()
 func _draw() -> void:
 	var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := end - x0 if not turned else 900.0 * k
-	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); draw_string(Ui.serif, Vector2(x0 + 34.0 * k, top + 72.0 * k), _aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * k), Ui.PAPER); _hour(Vector2(x0 + wide, top + h * 0.5))
+	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); draw_string(Ui.serif, Vector2(x0 + 34.0 * k, top + 72.0 * k), _aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(46 * k), Ui.PAPER); _hour(Vector2(x0 + wide, top + h * 0.5)); _air_sign()
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, size.y * 0.30); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)

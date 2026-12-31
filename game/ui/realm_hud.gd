@@ -106,7 +106,7 @@ func _process(dt: float) -> void:
 	if tip_t <= 0.0 and tips < 3 and taught > 2 and line_t <= 0.0 and r.side[0].stock[2] >= 200.0 and (cheap(0) or cheap(1)): tips += 1; tip_t = 60.0; say(Tx.t("r_trade", r.fair(0)), 4.0)
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0 and not choosing; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.2, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5, woe, int(t * 8.0) if not woe.is_empty() else 0, w.app.cam.position if not woe.is_empty() else Vector3.ZERO]
+	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", _air_word(), size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.2, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5, woe, int(t * 8.0) if not woe.is_empty() else 0, w.app.cam.position if not woe.is_empty() else Vector3.ZERO]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	aim.visible = w.held >= 0 or w.horn or w.skill != ""; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
@@ -114,6 +114,15 @@ func _idle() -> int:
 	for i in r.squads.size(): if not r.squads[i].dead and r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.PEASANT and r.squads[i].node < 0: return i
 	return -1
 func _pic(n: String, at: Rect2, c := Color.WHITE) -> void: var a := Ui.art(PICS.get(n, n)); if a: draw_texture_rect(a, at, false, c)
+func _air_word() -> String: return "" if r.air == "" and r.air_next == "" else Tx.t("r_is_" + r.air if r.air != "" else "r_near_" + r.air_next) + " %d" % maxi(0, ceili(r.air_t)) ## the sky that has come, or is coming, and for how long
+func _air_at(wide: float) -> Vector2: ## beside the aim, under the store
+	var x0 := 32.0 + Platform.sides().x * size.x; if r.told(): x0 += Ui.serif.get_string_size(_aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k)).x + 56.0 * k
+	return Vector2(x0, top + 122.0 * k)
+const AIR_INK := {"rain": Color("7fb4e6"), "fog": Color("c4ccd2"), "gale": Color("e0b878"), "calm": Color("f2d68a")}
+func _air_sign() -> void:
+	var s := _air_word(); if s == "": return
+	var c: Color = AIR_INK[r.air if r.air != "" else r.air_next]; var gs := int(38 * k); var wide := Ui.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, gs).x + 44.0 * k; var p := _air_at(wide)
+	draw_rect(Rect2(p, Vector2(wide, 58.0 * k)), Color(0.04, 0.05, 0.07, 0.72)); draw_rect(Rect2(p, Vector2(6.0 * k, 58.0 * k)), c); draw_string(Ui.serif, p + Vector2(24, 42) * k, s, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, c)
 func _draw() -> void:
 	var S: Dictionary = r.side[0]; var x0 := 24.0 + Platform.sides().x * size.x; var h := 112.0 * k; var wide := end - x0 if not turned else 900.0 * k
 	Ui.frame(self, "fr_panel", Rect2(x0, top, wide, h), Color.WHITE, 34.0); var cell := wide * 0.225
@@ -122,6 +131,7 @@ func _draw() -> void:
 	for i in 2: if cheap(i): Ui.text(self, Ui.sans, "+%d" % r.fair(0), Vector2(cell_(i).end.x - 34.0 * k, top + 34.0 * k), int(32 * k), Ui.GOLD, 8)
 	var full := r.count(0) + r.waiting(0) >= int(r.R.most); Ui.text(self, Ui.sans, "%d/%d" % [r.count(0), int(r.R.most)], Vector2(x0 + wide * 0.765, top + h * 0.5), int(44 * k), Color("ffb09a") if full else Ui.PAPER); Ui.text(self, Ui.serif, Tx.t("r_age_%d" % S.age), Vector2(x0 + wide * 0.91, top + h * 0.5), int(44 * k), Ui.GOLD)
 	if r.told(): var gl := _aim_line(); var gs := int(38 * k); var gw := Ui.serif.get_string_size(gl, HORIZONTAL_ALIGNMENT_LEFT, -1, gs).x + 44.0 * k; draw_rect(Rect2(x0 + 8.0, top + h + 10.0 * k, gw, 58.0 * k), Color(0.04, 0.05, 0.07, 0.72)); draw_rect(Rect2(x0 + 8.0, top + h + 10.0 * k, 6.0 * k, 58.0 * k), Ui.GOLD); draw_string(Ui.serif, Vector2(x0 + 8.0 + 24.0 * k, top + h + 52.0 * k), gl, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Ui.PAPER)
+	_air_sign()
 	for s in 2: # the walls, over each keep
 		var bar := life(s); var bw := bar.size.x; var p := bar.position + Vector2(bw * 0.5, 0); Ui.gauge(self, bar, float(r.side[s].hp) / float(r.side[s].full), Color("3f78c4") if s == 0 else Color("b8362a"), 3.0)
 		if r.side[s].shut: Ui.text(self, Ui.serif, Tx.t("r_shut"), p + Vector2(0, -30.0 * k), int(38 * k), Color("ff8a5c") if s == 0 else Ui.GOLD, 10)

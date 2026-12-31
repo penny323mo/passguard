@@ -173,20 +173,34 @@ func _fort() -> void: ## the walls are in the picture; only their torches burn
 const MOODS := {
 	"day": {}, "mist": {"sun": Color(0.70, 0.68, 0.64), "sky": Color(0.98, 1.04, 1.10), "veil": 0.45, "haze": Color(0.40, 0.43, 0.44, 0.78)},
 	"dusk": {"sun": Color(1.10, 0.74, 0.48), "sky": Color(0.74, 0.70, 0.90), "haze": Color(0.42, 0.24, 0.16, 0.30)},
+	"fog": {"sun": Color(0.52, 0.53, 0.54), "sky": Color(1.10, 1.14, 1.18), "veil": 0.80, "men": 1.25, "haze": Color(0.50, 0.53, 0.55, 1.0)}, # these two only come over a field and pass (PG-REQ-311)
+	"gale": {"sun": Color(0.90, 0.82, 0.68), "sky": Color(0.96, 0.94, 0.92), "veil": 0.30, "haze": Color(0.50, 0.40, 0.26, 0.66)},
 	"rain": {"sun": Color(0.33, 0.38, 0.43), "sky": Color(1.45, 1.58, 1.72), "veil": 0.75, "wet": 1.0, "men": 1.45, "haze": Color(0.20, 0.23, 0.26, 0.45)},
 	"night": {"sun": Color(0.48, 0.62, 0.92), "sky": Color(0.88, 1.04, 1.45), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)},
 	"eve": {"sun": Color(1.04, 0.90, 0.74), "sky": Color(0.88, 0.98, 1.20), "haze": Color(0.26, 0.20, 0.22, 0.30)}, # evening between warm walls: the shade is blue, or red coats would be lost on red stone
 	"blaze": {"sun": Color(1.02, 0.86, 0.74), "sky": Color(1.10, 1.16, 1.30), "veil": 0.30, "men": 1.55, "haze": Color(0.15, 0.095, 0.07, 0.40)}} # night over a burning city: smoke lit from below
-const LIFT := {"day": 0.46, "mist": 0.40, "dusk": 0.40, "eve": 0.42, "rain": 0.38, "night": 0.24, "blaze": 0.46} ## how much the men are brightened to stand out from the ground
+const LIFT := {"fog": 0.44, "gale": 0.44, "day": 0.46, "mist": 0.40, "dusk": 0.40, "eve": 0.42, "rain": 0.38, "night": 0.24, "blaze": 0.46} ## how much the men are brightened to stand out from the ground
 const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "mist", "C05": "rain", "C06": "night", "E01": "dusk"}
 ## The strategy mode: each foe comes in weather of his own, the same every time, so that a field is known by its look.
 const SKIES := {"rush": "dusk", "boom": "day", "wall": "rain", "ford:rush": "mist", "ford:boom": "dusk", "ford:wall": "night", "snow:rush": "dusk", "snow:boom": "day", "snow:wall": "mist"}
 var mood := "day"; var clear := {}; var rain: MultiMeshInstance3D
 static func hour(id: String, seed_ := 0) -> String: return "night" if HardStage.is_hard(id) else HOURS.get(id, "day") if id != Expedition.ID else ["day", "dusk", "rain", "night"][absi(seed_) % 4] # mist is kept for the trait that shortens every bow
-func weather(n: String) -> void:
+## to, k: another sky that is coming over this one, and how far it has come. A dark hour stays dark under it.
+static func between(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
+	var m := {}; var u := Color(0, 0, 0, 0)
+	for c: String in ["sun", "sky"]: m[c] = (a.get(c, Color.WHITE) as Color).lerp(b.get(c, Color.WHITE), k)
+	var h: Color = a.get("haze", u); var g: Color = b.get("haze", u); if h.a <= 0.0: h = Color(g, 0.0)
+	if g.a <= 0.0: g = Color(h, 0.0)
+	m.haze = h.lerp(g, k); m.veil = lerpf(a.get("veil", 0.0), b.get("veil", 0.0), k); m.men = lerpf(a.get("men", 1.0), b.get("men", 1.0), k); return m
+static func share(n: String, k: float) -> float: return k * (0.55 if n in ["night", "blaze"] else 1.0)
+func weather(n: String, to := "", part := 0.0) -> void:
 	n = fit(scene, n)
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
-	mood = n; var m: Dictionary = MOODS[n]; var s: Color = m.get("sun", Color.WHITE); var k: Color = m.get("sky", Color.WHITE); var veil := float(m.get("veil", 0.0)); var h: Color = m.get("haze", Color(0, 0, 0, 0))
+	var m: Dictionary = MOODS[n]
+	if to != "":
+		var full := float(m.get("wet", 0.0)); m = between(m, MOODS[to], share(n, part)); var fall := lerpf(full, float(MOODS[to].get("wet", 0.0)), part); if fall > 0.02: m.wet = fall
+		if part >= 0.5: n = to
+	mood = n; var s: Color = m.get("sun", Color.WHITE); var k: Color = m.get("sky", Color.WHITE); var veil := float(m.get("veil", 0.0)); var h: Color = m.get("haze", Color(0, 0, 0, 0))
 	# soldiers keep half their daylight colours, or red and blue could not be told apart at dusk and in the dark
 	var paint := [field, masonry]; var on_field := s; var over_field := k; var fair := float(m.get("men", 1.0)); s = s.lerp(Color.WHITE * maxf(s.get_luminance(), 0.45), 0.6 if n != "day" else 0.0) * fair; k = k.lerp(Color.WHITE * k.get_luminance(), 0.4) * fair
 	var top := maxf(s.r, maxf(s.g, s.b)); sun.light_color = clear.sun * (s / top); sun.light_energy = float(clear.power) * top; sun.shadow_opacity = float(clear.dark) * (1.0 - 0.35 * veil); sun.shadow_blur = float(clear.blur) * (1.0 + 2.0 * veil)
@@ -197,7 +211,7 @@ func weather(n: String) -> void:
 	if pools: pools.set_shader_parameter("power", {"night": 1.75, "dusk": 1.25, "eve": 1.3, "rain": 1.35}.get(n, 1.0))
 	if (m.has("wet") or scene in WINTERS) and rain == null:
 		rain = MultiMeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; var drops := MultiMesh.new(); drops.transform_format = MultiMesh.TRANSFORM_3D; drops.mesh = q; drops.instance_count = 340; drops.custom_aabb = AABB(Vector3(-20, -5, -30), Vector3(40, 20, 45)); rain.multimesh = drops; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)
-	if rain: rain.visible = m.has("wet") or scene in WINTERS; rain.material_override.set_shader_parameter("flake", 1.0 if scene in WINTERS else 0.0)
+	if rain: rain.visible = float(m.get("wet", 0.0)) > 0.3 or scene in WINTERS; rain.material_override.set_shader_parameter("flake", 1.0 if scene in WINTERS else 0.0)
 	storm = 5.0; sky_now = k; bolt = 0.0
 ## Far lightning in the rain: the whole sky brightens for a moment, twice, and the thunder comes later. True when it is due to be heard. calm: no flash at all.
 var storm := 5.0; var bolt := 0.0; var roll := 0.0; var sky_now := Color.WHITE; var ambient := 0.0

@@ -5,7 +5,7 @@ var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.
 var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstance3D] = []; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
-	app.get_viewport().disable_3d = false; Land.now = r.lie; app._scene(r.land); app.env.lie_down(r.lie); app.fx.bend(r.lie != null); app.litter.bend(r.lie != null); app._sides(false); app.env.weather(_sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day")); app.sfx.weather(app.env.mood, app.env.scene); app.crowd.lift(BattleEnv.LIFT[app.env.mood]); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
+	app.get_viewport().disable_3d = false; Land.now = r.lie; app._scene(r.land); app.env.lie_down(r.lie); app.fx.bend(r.lie != null); app.litter.bend(r.lie != null); app._sides(false); sky_of = _sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day"); sky_k = float(r.air != ""); sky_to = AIRS.get(r.air, ""); _turn_sky(); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); hud.resized.connect(_frame); _frame.call_deferred(); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
@@ -70,6 +70,24 @@ func _reeds() -> void: ## the high grass, standing
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = blade; m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
 		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); tufts.append(n)
 var damp := -9.0
+# ---- the sky that turns (PG-REQ-311): it comes over the field in a few seconds
+const AIRS := {"rain": "rain", "fog": "fog", "gale": "gale", "calm": "day"}
+var sky_of := "day"; var sky_to := ""; var sky_k := 0.0; var air_heard := ""
+func _turn_sky() -> void:
+	var n := BattleEnv.fit(app.env.scene, sky_of); app.env.weather(sky_of, sky_to, sky_k); var lift: float = BattleEnv.LIFT[n]; if sky_to != "": lift = lerpf(lift, BattleEnv.LIFT[sky_to], BattleEnv.share(n, sky_k))
+	app.crowd.lift(lift); if reed: reed.set_shader_parameter("gale", sky_k if sky_to == "gale" else 0.0)
+	if app.env.mood != air_heard: air_heard = app.env.mood; app.sfx.weather(app.env.mood, app.env.scene)
+func _over(v: float) -> void:
+	var to: String = AIRS.get(r.air, ""); var k := sky_k
+	if to != "" and sky_to != to: sky_to = to; sky_k = 0.0
+	sky_k = move_toward(sky_k, float(to != ""), v / 3.5)
+	if sky_k != k: _turn_sky(); if sky_k == 0.0: sky_to = ""
+	if sky_to != "gale" or v <= 0.0: return
+	for q in 2: # dust and straw flying across what is seen
+		if randf() > v * 26.0 * sky_k: continue
+		var at: Vector2 = _vs() * Vector2(randf_range(-0.35, 0.8), randf_range(0.08, 0.85)); var o: Vector3 = app.cam.project_ray_origin(at); var n: Vector3 = app.cam.project_ray_normal(at); var p := o - n * (o.y / n.y); p.y = randf_range(0.4, 1.6)
+		app.fx.add(p, Vector3(randf_range(6.0, 9.0), randf_range(-0.1, 0.5), 1.3), randf_range(0.7, 1.2), 0.5, 2.1, Color(0.70, 0.60, 0.44, 0.38), Fx.SMOKE)
+		if q == 0: app.fx.chips(p, 1, 0.9)
 func _gleam(s: int) -> void: ## the whole army shines for a moment: it has been bettered
 	var c := Color(0.55, 0.80, 1.0) if s == 0 else Color(1.0, 0.45, 0.22); var h := r.keep_at(s); app.fx.ring(Vector3(h.x, 0.0, -h.y), c, 4.2, 0.8)
 	for i in r.n: if r.alive[i] and int(r.foe[i]) == s and r.kind[i] != Sim.Kind.PEASANT: for q in 3: app.fx.add(Vector3(r.x[i], 0.2 + 0.2 * q, -r.d[i]), Vector3(randf_range(-0.2, 0.2), randf_range(0.8, 1.6), 0), randf_range(0.5, 0.9), 0.14, 0.03, c, Fx.MOTE, 1.0, 1.0)
@@ -123,6 +141,7 @@ func _process(dt: float) -> void:
 	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v); _ablaze(v); _living(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
+	_over(v)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
 	beat -= dt
 	if beat <= 0.0: beat = 0.2; _noise(); _wade(); _dig()
@@ -238,6 +257,9 @@ func _note(e: Dictionary) -> void:
 		"forged": s.play("enchant" if us else "horn", 0.0, 1.1 if us else 0.7); hud.say(Tx.t("r_forged_us" if us else "r_forged_foe", Tx.t("r_" + e.mark)), 2.8, not us); _gleam(e.side)
 		"flank": if not us: s.play("horn", -1.0, 0.85); hud.say(Tx.t("r_flank", Tx.t("r_at_%d" % e.what)), 3.0, true); app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.3, 0.18), 3.0, 1.2); hud.ping(Vector2(e.x, e.d))
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
+		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
+		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
+		"air_off": hud.say(Tx.t("r_air_wet" if r.wet0 else "r_air_off"), 2.4)
 		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)

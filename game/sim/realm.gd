@@ -78,7 +78,28 @@ func bush_at(p: Vector2, more := 0.0) -> int:
 var haste_ := [1.0, 1.0] ## how fast each side marches, set anew every step
 var ash := {} ## which patch -> seconds since it caught fire
 var wet := false; var scorched := 0; var lairs := {} ## rain: no grass burns (PG-REQ-301); how many foes have died in burning grass; side -> [patch it was last ambushed from, when] (PG-REQ-302)
-func rained(sky: String) -> void: wet = sky == "rain" and land != "snow" ## it does not rain on snow
+func rained(sky: String) -> void: wet = sky == "rain" and not land in COLD; wet0 = wet; air_on = true; air_seed = rng_state ## it does not rain on snow
+## The sky turns in the middle of a battle (PG-REQ-311): rain puts out burning grass, thick fog shortens every bow, a gale carries fire further, and where it rains from the start the rain may stop. What comes and when follows from the seed of the battle, by dice of its own, and is told beforehand; it is the same for both sides.
+const COLD := ["snow", "crag"]
+var wet0 := false; var air_on := false; var air_seed := 0; var air := ""; var air_next := ""; var air_t := -1.0; var air_n := 0
+static func turning(conf: Dictionary, id: String) -> bool: return not id in conf.skies.fixed
+func _air_dice(k: int) -> int: return hash([air_seed, air_n, k]) & 0xffff
+func _air_span(k: int, l: Array) -> float: return lerpf(float(l[0]), float(l[1]), float(_air_dice(k) % 1000) / 999.0)
+func airs() -> Array: ## what may come over this field: a war that is won by burning grass is never rained on
+	var S: Dictionary = R.skies; return S.wet if wet0 else S.cold if land in COLD or goal.get("type", "") == "scorch" else S.dry
+func _airs() -> void:
+	if not air_on or not turning(R, war): return
+	var S: Dictionary = R.skies
+	if air_t < 0.0 and air == "" and air_next == "" and air_n == 0: air_t = _air_span(1, S.first); return
+	air_t -= DT
+	if air == "" and air_next == "" and air_t <= float(S.warn):
+		var l := airs(); air_next = l[(absi(hash(air_seed)) + air_n) % l.size()]; notes.append({"type": "air_soon", "side": 0, "k": air_next})
+	if air_t > 0.0: return
+	if air == "":
+		air = air_next; air_next = ""; air_n += 1; air_t = _air_span(2, S.stay); wet = air == "rain"
+		if wet: for i: int in ash: ash[i] = maxf(float(ash[i]), float(R.blaze.secs))
+		notes.append({"type": "air", "side": 0, "k": air})
+	else: notes.append({"type": "air_off", "side": 0, "k": air}); air = ""; wet = wet0; air_t = _air_span(3, S.gap)
 func set_alight(p: Vector2, more: float, by: int) -> void:
 	for i in bush.size(): if not ash.has(i) and p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: _catch(i, by, -1)
 func _catch(i: int, by: int, from: int) -> void:
@@ -99,7 +120,7 @@ func lay_wait(at_once := false) -> void:
 		if not at_once: notes.append({"type": "creep", "side": 1, "x": p.x, "d": p.y}); return # one at a time
 		var by := p - centre(id); for i: int in q.m: x[i] = p.x + (x[i] + by.x - p.x) * 0.6; d[i] = p.y + (d[i] + by.y - p.y) * 0.6; px[i] = x[i]; pd[i] = d[i]
 func _leap(i: int) -> void: ## the flames reach over to grass that stands near
-	for j in bush.size(): if not ash.has(j) and Vector2(bush[i][0], bush[i][1]).distance_to(Vector2(bush[j][0], bush[j][1])) < float(bush[i][2]) + float(bush[j][2]) + float(R.blaze.leap): _catch(j, -1, i)
+	for j in bush.size(): if not ash.has(j) and Vector2(bush[i][0], bush[i][1]).distance_to(Vector2(bush[j][0], bush[j][1])) < float(bush[i][2]) + float(bush[j][2]) + float(R.blaze.leap) + (float(R.skies.leap) if air == "gale" else 0.0): _catch(j, -1, i)
 func _recall(s: int, p: Vector2) -> void: ## side s has been fallen upon out of the grass, and remembers which
 	var best := -1; var bv := 3.0
 	for i in bush.size(): var v := p.distance_to(Vector2(bush[i][0], bush[i][1])); if v < bv: bv = v; best = i
@@ -391,7 +412,7 @@ func step() -> void:
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
@@ -616,7 +637,7 @@ func _seek(i: int, r: float) -> int:
 		if v < bv: bv = v; best = j
 	return best
 func _soldier(i: int, q: Dictionary) -> void:
-	var k := kind[i]; var P: Dictionary = K[k]; var s: int = q.side; var shoots := k == Kind.ARCHER; var engine := k == Kind.CATAPULT; var reach := float(P.range)
+	var k := kind[i]; var P: Dictionary = K[k]; var s: int = q.side; var shoots := k == Kind.ARCHER; var engine := k == Kind.CATAPULT; var reach := float(P.range) * (float(R.skies.bow) if shoots and air == "fog" else 1.0)
 	var t := tgt[i]; if t >= 0 and not alive[t]: t = -1
 	if q.rush <= 0.0 and (tick + i) % 8 == 0: t = _seek(i, 0.8 if k == Kind.PEASANT else float(R.lurk.spring) if q.get("hid", false) else maxf(float(R.sight), reach if not engine else 0.0))
 	var goal := dry(Vector2(q.gx, q.gd) + off(q, slot[i]), s); var here := Vector2(x[i], d[i])
