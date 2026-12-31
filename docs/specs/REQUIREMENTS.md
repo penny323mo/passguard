@@ -252,6 +252,9 @@
 | PG-REQ-298 | tale_tests REQ-298（v1.30.0、v1.33.0 的真存檔） | 未打完的將星傳及爭霸戰局在更新後可以接續；只有戰場或目標改變，或存檔結構改版，才會作廢 | 自主設計（產品化） | UNVERIFIED |
 | PG-REQ-299 | tale_tests REQ-299 | 功績加入「將星傳取勝 24 回」及「合擊 50 次」 | 自主設計 | UNVERIFIED |
 | PG-REQ-300 | realm_tests REQ-300；截圖 | 火攻草叢（爭霸及將星傳）：火攻技能、投石或射入草叢的箭（每箭 6%）可令草叢着火 7 秒，內裏的人現形並受傷，不分敵我；其後 60 秒為焦土，不能埋伏，之後再生 | 自主設計；回應「甚至可以埋伏係草叢」 | UNVERIFIED |
+| PG-REQ-301 | realm_tests REQ-301；截圖 | 火勢：草叢燒了 3 秒，火會傳到邊緣相距 3.3 格內的草叢；雨天草濕，燒不着，並有文字提示 | 自主設計，延續 PG-REQ-300 | UNVERIFIED |
+| PG-REQ-302 | realm_tests REQ-302 | 敵將（較高級的一種）在草叢邊中過埋伏，會記得該處；火攻可用而無人可打時，先燒該草叢，草內及附近有他的人則不燒 | 自主設計，延續 PG-REQ-300 | UNVERIFIED |
+| PG-REQ-303 | realm_tests REQ-303；四尺寸截圖 | 功勳：草叢火燒倒 40 名敵人，賞金 400；爭霸及將星傳均計算 | 自主設計，延續 PG-REQ-300 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

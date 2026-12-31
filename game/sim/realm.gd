@@ -63,14 +63,26 @@ func bush_at(p: Vector2, more := 0.0) -> int:
 	return -1
 ## Fire in the grass (PG-REQ-300): a rain of fire, a burning stone or now and then an arrow sets it alight. Whoever is in it is seen and burns, friend and foe alike; then the place is bare until it has grown again.
 var ash := {} ## which patch -> seconds since it caught fire
+var wet := false; var scorched := 0; var lairs := {} ## rain: no grass burns (PG-REQ-301); how many foes have died in burning grass; side -> [patch it was last ambushed from, when] (PG-REQ-302)
+func rained(sky: String) -> void: wet = sky == "rain" and land != "snow" ## it does not rain on snow
 func set_alight(p: Vector2, more: float, by: int) -> void:
-	for i in bush.size(): if not ash.has(i) and p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: ash[i] = 0.0; notes.append({"type": "blaze", "side": by, "i": i, "x": bush[i][0], "d": bush[i][1]})
+	for i in bush.size(): if not ash.has(i) and p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: _catch(i, by, -1)
+func _catch(i: int, by: int, from: int) -> void:
+	if wet: notes.append({"type": "damp", "side": by}); return
+	ash[i] = 0.0; notes.append({"type": "blaze", "side": by, "i": i, "x": bush[i][0], "d": bush[i][1], "from": from})
+func _leap(i: int) -> void: ## the flames reach over to grass that stands near
+	for j in bush.size(): if not ash.has(j) and Vector2(bush[i][0], bush[i][1]).distance_to(Vector2(bush[j][0], bush[j][1])) < float(bush[i][2]) + float(bush[j][2]) + float(R.blaze.leap): _catch(j, -1, i)
+func _recall(s: int, p: Vector2) -> void: ## side s has been fallen upon out of the grass, and remembers which
+	var best := -1; var bv := 3.0
+	for i in bush.size(): var v := p.distance_to(Vector2(bush[i][0], bush[i][1])); if v < bv: bv = v; best = i
+	if best >= 0: lairs[s] = [best, clock()]
 func _blaze() -> void:
 	var B: Dictionary = R.blaze
 	for i: int in ash.keys():
-		ash[i] += DT; if ash[i] > float(B.secs) + float(B.bare): ash.erase(i); continue
+		var was := float(ash[i]); ash[i] += DT; if was < float(B.after) and ash[i] >= float(B.after): _leap(i)
+		if ash[i] > float(B.secs) + float(B.bare): ash.erase(i); continue
 		if ash[i] > float(B.secs) or tick % 30 != 0: continue
-		for j in n: if alive[j] and Vector2(x[j], d[j]).distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]): hurt(j, float(B.dmg), x[j], d[j] - 0.1, -2, 0.0, true)
+		for j in n: if alive[j] and Vector2(x[j], d[j]).distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]): hurt(j, float(B.dmg), x[j], d[j] - 0.1, -2, 0.0, true); scorched += int(foe[j] and not alive[j])
 func _lurk() -> void:
 	var W: Dictionary = R.lurk
 	for id in squads.size():
@@ -87,7 +99,7 @@ func _lurk() -> void:
 				if alive[i] and bush_at(Vector2(x[i], d[i]), 0.25) < 0: hid = false
 			if hid: for j in n: if alive[j] and int(foe[j]) != q.side and Vector2(x[j], d[j]).distance_to(centre(id)) < float(W.eye): hid = false; break
 		if was and not hid: # out of the grass and upon them
-			var c := centre(id); for j in n: if alive[j] and int(foe[j]) != q.side and kind[j] != Kind.PEASANT and Vector2(x[j], d[j]).distance_to(c) < float(W.spring) + 0.8: q.amb = float(W.window); notes.append({"type": "ambush", "side": q.side, "id": id}); break
+			var c := centre(id); for j in n: if alive[j] and int(foe[j]) != q.side and kind[j] != Kind.PEASANT and Vector2(x[j], d[j]).distance_to(c) < float(W.spring) + 0.8: q.amb = float(W.window); notes.append({"type": "ambush", "side": q.side, "id": id}); _recall(1 - q.side, c); break
 		q.hid = hid
 		for i: int in q.m: veil[i] = int(hid)
 func _might(i: int) -> float: return float(K[kind[i]].dmg) * (float(R.lurk.edge) if squad[i] >= 0 and float(squads[squad[i]].get("amb", 0.0)) > 0.0 else 1.0)

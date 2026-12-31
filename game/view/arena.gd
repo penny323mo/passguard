@@ -69,6 +69,10 @@ func _reeds() -> void: ## the high grass, standing
 		for q in int(75.0 * float(z[2]) * float(z[2])): var a := g.randf() * TAU; var l := float(z[2]) * sqrt(g.randf()); at_.append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.8, 1.15) * (1.0 - 0.25 * pow(l / float(z[2]), 3.0))), Vector3(float(z[0]) + cos(a) * l, 0, -float(z[1]) - sin(a) * l)))
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = blade; m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
 		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); tufts.append(n)
+var damp := -9.0
+func _fly(i: int, j: int) -> void: ## burning straw carried from one patch of grass to the next
+	var a := Vector3(r.bush[i][0], 0.5, -float(r.bush[i][1])); var b := Vector3(r.bush[j][0], 0.3, -float(r.bush[j][1]))
+	for k in 26: var u := randf(); var p := a.lerp(b, u * 0.6); app.fx.add(p + Vector3(randf_range(-0.4, 0.4), randf_range(0.0, 0.5), randf_range(-0.4, 0.4)), (b - a) * randf_range(0.5, 0.9) + Vector3(0, randf_range(1.0, 2.2), 0), randf_range(0.6, 1.1), 0.16, 0.05, Color(1.0, 0.60, 0.20), Fx.MOTE, 1.0, 2.5)
 var tufts: Array = [] ## the grass of each patch
 var black := {} ## patches whose ground has been drawn black
 func _ablaze(v: float) -> void: ## a patch on fire: it sinks into its flames, leaves black ground, and grows again at the end
@@ -227,7 +231,8 @@ func _note(e: Dictionary) -> void:
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
 		"charge": _charged(e)
 		"spears": _speared(e)
-		"blaze": s.play("fire", 5.0, 0.7); jolt = maxf(jolt, 0.35); hud.say(Tx.t("r_blaze"), 1.8)
+		"blaze": s.play("fire", 5.0, 0.7); jolt = maxf(jolt, 0.35); hud.say(Tx.t("r_blaze" if int(e.get("from", -1)) < 0 else "r_leap"), 1.8); if int(e.get("from", -1)) >= 0: _fly(int(e.from), int(e.i))
+		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
 		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)
@@ -364,7 +369,7 @@ func _end(won: bool) -> void:
 	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who, r.brain.level); 
 	var free_: bool = r.reign < 0 and r.war == ""
 	if free_: fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock(), r.brain.level)
-	app.war.s.gold = int(app.war.s.gold) + prize; Merits.realm(app.save.body, won, r.kills, r.creed[0])
+	app.war.s.gold = int(app.war.s.gold) + prize; Merits.realm(app.save.body, won, r.kills, r.creed[0]); Merits.add(app.save.body, "burnt", r.scorched)
 	if won and free_: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
 	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])

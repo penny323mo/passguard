@@ -34,7 +34,7 @@ static func front(R: Dictionary, b: Dictionary) -> String: ## the first war not 
 static func creed_open(R: Dictionary, b: Dictionary, k: String) -> bool: return won(b, String(R.wars.creeds[k]))
 static func reign_open(b: Dictionary) -> bool: return won(b, "V5") or b.has("reign") or int(b.get("reigns", 0)) > 0 ## whoever had begun one keeps it
 static func raise(R: Dictionary, id: String, creed: String, seed_: int) -> Realm:
-	var w := war(R, id); var r := Realm.new(R, seed_, w.foe, land_of(id), int(w.level)); r.war = id; r.goal = (w.goal as Dictionary).duplicate()
+	var w := war(R, id); var r := Realm.new(R, seed_, w.foe, land_of(id), int(w.level)); r.war = id; r.rained(w.sky); r.goal = (w.goal as Dictionary).duplicate()
 	r.follow(0, creed); r.follow(1, w.creed); r.grant(1, w.get("gifts", []))
 	var S: Dictionary = r.side[1]; S.full = roundf(S.full * float(w.get("foe_hp", 1.0))); S.hp = S.full
 	var l: Array = w.get("stock", [0, 0, 0]); for i in 3: S.stock[i] += float(l[i])

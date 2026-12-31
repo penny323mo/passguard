@@ -224,7 +224,7 @@ static func _prep(c: Dictionary, t: Dictionary) -> Dictionary: ## the strategy m
 var guest := "" ## who stands in, or goes along
 var rule := "" ## bare: no armoury. wrath: their commander is enraged from the start and soon back. tide: horsemen in every wave. once: whoever falls loses the war. slow: skills take longer. nest: twice the men in every camp, and the chief comes early.
 func _init(c: Dictionary, t: Dictionary, id: String, seed_ := 1, again := false, by_ := "") -> void: ## by_: a commander who stands in on the road of beacons
-	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w.duplicate(); if again: rule = String(w.rule); tale.might = float(w.might) * float(t.trial.might); if rule == "nest": chief_t = float(t.trial.chief)
+	var w := war_of(t, id); super(_prep(c, t), seed_, "boom", w.land, 1); T = t; silver = float(t.gear.start); chief_t = float(t.chief.first); tale = w.duplicate(); rained(w.sky); if again: rule = String(w.rule); tale.might = float(w.might) * float(t.trial.might); if rule == "nest": chief_t = float(t.trial.chief)
 	if by_ != "" and w.has("team"): w = w.duplicate(); w.team = (w.team as Array) + [by_]; tale.team = w.team; tale["in"] = (w["in"] as Array) + [[by_, t.trek.guest.with]] ## kept to the end, he goes with the three
 	guest = by_; war = id; goal = (w.goal as Dictionary).duplicate(); who = w.get("team", [w.get("by", w.hero)])[0]
 	if by_ != "" and not w.has("team"): who = by_; tale["in"] = (w["in"] as Array) + [[by_, t.trek.guest["in"]]]; tale.out = [by_, t.trek.guest.out]

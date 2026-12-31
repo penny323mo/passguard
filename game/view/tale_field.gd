@@ -270,7 +270,7 @@ func _show_skill(e: Dictionary) -> void:
 		"whirl": s.play("horn", -4.0, 1.2); s.play("sweep", 2.0, 0.8); fx.ring(a, Color(1.0, 0.80, 0.50, 0.95), 3.2, 0.4)
 	fx.feat(kind_, a, b)
 func _end(won: bool) -> void:
-	at = At.OVER; over = 0.0; _drop(); var trek_ := Trek.on_road(t.T, t.war); var w := {"gold": Trek.over(t.T, app.save.body.get("trek", {}), t.war, won, t.clock()), "fresh": false, "shields": 0} if trek_ else Tale.settle(app.save.body, t) if won else {"gold": 30 if t.clock() >= 120.0 else 0, "fresh": false, "shields": 0}; prize = w.gold; fresh = w.fresh; shields = w.shields; Merits.tale(app.save.body, won, t.kills, t.joined)
+	at = At.OVER; over = 0.0; _drop(); var trek_ := Trek.on_road(t.T, t.war); var w := {"gold": Trek.over(t.T, app.save.body.get("trek", {}), t.war, won, t.clock()), "fresh": false, "shields": 0} if trek_ else Tale.settle(app.save.body, t) if won else {"gold": 30 if t.clock() >= 120.0 else 0, "fresh": false, "shields": 0}; prize = w.gold; fresh = w.fresh; shields = w.shields; Merits.tale(app.save.body, won, t.kills, t.joined); Merits.add(app.save.body, "burnt", t.scorched)
 	app.war.s.gold = int(app.war.s.gold) + prize; app.save.body.erase("tale_war"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if t.why == "keep": var p := t.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
 func _result() -> void: hud.visible = false; app.menus.tale_result(t, prize, fresh, shields)

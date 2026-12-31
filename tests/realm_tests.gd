@@ -229,6 +229,14 @@ func _fire() -> void: ## fire in the grass (PG-REQ-300)
 	var twin := Realm.thaw(r.freeze(), conf); ok("REQ-300-is-kept", twin != null and twin.ash.has(0) and twin.state_hash() == r.state_hash())
 	clear(r); var mine: int = set_.call(0, Sim.Kind.GUARD, p); var h0: float = r.hp[r.squads[mine].m[0]]; run(r, 1.2); ok("REQ-300-friend-and-foe-alike", r.hp[r.squads[mine].m[0]] < h0); r.ash[0] = float(conf.blaze.secs) + float(conf.blaze.bare) - 0.1; run(r, 0.5); ok("REQ-300-it-grows-again", r.ash.is_empty() and r.bush_at(p) == 0)
 	r.set_alight(Vector2(50, 50), 0.0, 0); ok("REQ-300-only-grass", r.ash.is_empty())
+	var near_ := -1; for k in range(1, conf.bush.size()): if Vector2(conf.bush[k][0], conf.bush[k][1]).distance_to(p) - float(conf.bush[k][2]) - float(b[2]) < float(conf.blaze.leap): near_ = k
+	r.set_alight(p, 0.0, 0); run(r, 2.0); var early := r.ash.size(); run(r, 1.5); ok("REQ-301-fire-leaps-to-near-grass", near_ > 0 and early == 1 and r.ash.has(near_) and r.ash.size() < conf.bush.size(), "%d" % r.ash.size())
+	var rain := mk(); rain.rained("rain"); rain.set_alight(p, 0.0, 0); ok("REQ-301-not-in-the-rain", rain.wet and rain.ash.is_empty() and Wars.raise(conf, "F2", "", 3).wet and not Wars.raise(conf, "V1", "", 3).wet)
+	var burn := mk(); clear(burn); burn.brain.next = 1e9; var id_: int = burn.muster(1, Sim.Kind.LIGHT); for i: int in burn.squads[id_].m: burn.x[i] = p.x; burn.d[i] = p.y; burn.hp[i] = 1.0
+	burn.send(id_, p); burn.set_alight(p, 0.0, 0); run(burn, 1.2); ok("REQ-303-the-burnt-are-counted", burn.scorched == 6, "%d" % burn.scorched); var mb := {}; Merits.add(mb, "burnt", 40); ok("REQ-303-merit", Merits.claim(mb, "burn40") == 400 and Tx.t("m_burnt", 40) != "m_burnt")
+	var wise := func(rain_: bool) -> Realm:
+		var w := mk(); clear(w); w.brain.next = 1e9; w.brain.level = 1; w._recall(1, p + Vector2(0.5, 0)); w.side[1].arts["foundry"] = 0.0; w.wet = rain_; run(w, 7.0); w.brain._cast(w); return w
+	var w1: Realm = wise.call(false); ok("REQ-302-he-burns-the-grass-he-was-ambushed-from", w1.spells.size() == 1 and Vector2(w1.spells[0].x, w1.spells[0].d).distance_to(p) < 0.01 and not w1.lairs.has(1)); ok("REQ-302-not-in-the-rain", (wise.call(true) as Realm).spells.is_empty())
 func _gallop() -> void: ## a charge needs room, and spears stop it (PG-REQ-226)
 	var blow := func(run_: float, k: int) -> Array:
 		var r := mk(); clear(r); r.brain.next = 1e9; var h := r.muster(0, Sim.Kind.LANCER); var e := r.muster(1, k); var i: int = r.squads[h].m[0]; var t: int = r.squads[e].m[0]

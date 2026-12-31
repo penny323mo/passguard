@@ -24,6 +24,7 @@ static func over(R: Dictionary, S: Dictionary, won: bool, secs: float) -> int: #
 static func take(S: Dictionary, i: int) -> void: if i >= 0 and i < S.offer.size(): S.gifts.append(S.offer[i]); S.offer = []
 static func raise(conf: Dictionary, S: Dictionary, seed_: int) -> Realm: ## the next war, both sides with what they have been given
 	var w: Array = war(conf, S); var r := Realm.new(conf, seed_, w[0], w[1], int(w[2])); r.reign = int(S.step); r.follow(0, S.get("creed", "")); r.follow(1, rival(conf, S)); r.grant(0, S.gifts); r.grant(1, theirs(conf, S))
+	if w.size() > 4: r.rained(String(w[4]))
 	if w.size() > 3:
 		r.goal = (w[3] as Dictionary).duplicate(); if r.goal.has("posts"): r.station(1 if r.goal.type == "raze" else 0, r.goal.posts, r.goal.get("men", []))
 		if r.goal.type == "carts": r.cart_t = 60.0; r.cart_gap = 60.0

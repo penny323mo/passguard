@@ -5,7 +5,7 @@ const LIST := {
 	"war": [["city1", "cities", 1, 60], ["city6", "cities", 6, 150], ["city12", "cities", 12, 300], ["city18", "cities", 18, 700], ["stars30", "stars", 30, 300], ["stars54", "stars", 54, 800], ["hard6", "hard", 6, 400], ["hard18", "hard", 18, 1200]],
 	"arms": [["kills500", "kills", 500, 80], ["kills3000", "kills", 3000, 200], ["kills10000", "kills", 10000, 500], ["train3", "drill", 3, 80], ["train_top", "top", 1, 300], ["stand10", "stand", 10, 150], ["stand20", "stand", 20, 350]],
 	"run": [["run1", "runs", 1, 200], ["run5", "runs", 5, 500], ["tier3", "tier", 3, 300], ["orders10", "orders", 10, 200], ["orders30", "orders", 30, 500]],
-	"realm": [["realm1", "realms", 1, 100], ["war5", "wars", 5, 250], ["war15", "wars", 15, 800], ["war20", "wars", 20, 1000], ["war25", "wars", 25, 1200], ["war30", "wars", 30, 1500], ["creed3", "creeds", 3, 250], ["creed6", "creeds", 6, 600], ["reign1", "reigns", 1, 600]],
+	"realm": [["realm1", "realms", 1, 100], ["war5", "wars", 5, 250], ["war15", "wars", 15, 800], ["war20", "wars", 20, 1000], ["war25", "wars", 25, 1200], ["war30", "wars", 30, 1500], ["creed3", "creeds", 3, 250], ["creed6", "creeds", 6, 600], ["reign1", "reigns", 1, 600], ["burn40", "burnt", 40, 400]],
 	"tale": [["tale4", "tales", 4, 150], ["tale12", "tales", 12, 400], ["tale20", "tales", 20, 900], ["tale24", "tales", 24, 1200], ["tstars40", "tstars", 40, 500], ["trial5", "trials", 5, 300], ["trial20", "trials", 20, 1200], ["trek1", "treks", 1, 700], ["joint50", "joints", 50, 500]]}
 const RANKS := [0, 2, 5, 9, 14, 19, 24] ## merits needed for each rank
 ## The orders of a day are three of these: [what is counted, how many]

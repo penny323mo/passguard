@@ -36,6 +36,9 @@ func _cast(r: Realm) -> void: ## an art of war goes where most of those it is me
 			var c := 0; var p := Vector2(r.x[i], r.d[i])
 			for j in r.n: if r.alive[j] and r.foe[j] == r.foe[i] and Vector2(r.x[j], r.d[j]).distance_to(p) < float(A.r) * 0.9 and (not own or r.hp[j] < r.max_hp(s, r.kind[j]) * 0.65): c += 1
 			if c > most and (own or _near(r, p, 4.5, s) > 2 or p.distance_to(r.keep_at(s)) < 5.0): most = c; at = p
+		if at == Vector2.INF and m == "foundry" and level > 0 and not r.wet and r.lairs.has(s): # nobody to aim at: burn the grass he was ambushed from, unless his own men are in it (PG-REQ-302)
+			var t: Array = r.lairs[s]; var b: Array = r.bush[t[0]]; var p := Vector2(b[0], b[1])
+			if not r.ash.has(t[0]) and r.clock() - float(t[1]) > 6.0 and _near(r, p, float(b[2]) + float(A.r), s) == 0: at = p; r.lairs.erase(s)
 		if at != Vector2.INF: r.cast(s, m, at); return # one at a time
 func _pressed(r: Realm) -> bool: return _near(r, r.keep_at(s), 5.0, 1 - s) > 3
 func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:
