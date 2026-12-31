@@ -201,3 +201,13 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 	var L7: Dictionary = G.links[0]; G._load(0); G._join(Vector2(L7.x, L7.d)); ok("REQ-297-not-with-himself", L7.by == [0]); G._load(1); G._join(Vector2(L7.x, L7.d)); var h8: float = G.hp[g7]; G._load(2); G._join(Vector2(L7.x, L7.d)); ok("REQ-297-the-more-the-harder", L7.by.size() == 3 and h7 - h8 > 20.0 and h8 - G.hp[g7] > h7 - h8, "%.0f %.0f" % [h7 - h8, h8 - G.hp[g7]])
 	G._load(0); G.links.clear(); G.close = true; G._load(1); G._join(at7 + Vector2(0.5, 1.4)); G._load(2); ok("REQ-297-who-follows-answers", G._answer() and G.links[0].by.size() == 2); G._load(0); G.close = false; G._load(1); ok("REQ-297-apart-he-does-not", not G._answer()); G._load(0); var g8 := Tale.wake(G.freeze(), c, T); ok("REQ-297-is-kept", g8 != null and g8.state_hash() == G.state_hash()); G.links[0].t = 0.01; G._links(); ok("REQ-297-it-closes", G.links.is_empty())
 	var solo := Tale.new(c, T, "H1", 9); foe_at(solo, Sim.Kind.GUARD, solo.at_me() + Vector2(0, 1.0)); solo.use(0, solo.at_me() + Vector2(0, 1.0)); ok("REQ-297-not-alone", solo.links.is_empty())
+	for v: String in ["v1.30.0", "v1.33.0"]: # REQ-298: battles really begun under released versions go on under this one
+		var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://../tests/saves/%s.json" % v))
+		for id9: String in ["H2", "Z1", "C2", "T3"]:
+			var a := Tale.wake(old[id9].save, c, T); var good: bool = a != null and absf(a.clock() - float(old[id9].clock)) < 0.01 and a.level == int(old[id9].level) and a.kills == int(old[id9].kills) and absf(a.silver - float(old[id9].silver)) < 0.01 and a.perks == old[id9].perks and a.gear.size() == (old[id9].gear as Dictionary).size()
+			if good: steps(a, 20.0); if not a.offer.is_empty(): a.take(0); steps(a, 5.0)
+			ok("REQ-298-%s-%s-goes-on" % [v, id9], good and a.clock() > float(old[id9].clock) + 5.0 and Tale.wake(a.freeze(), c, T).state_hash() == a.state_hash())
+		var rr := Realm.thaw(old.realm.save, c); var gr: bool = rr != null and rr.kills == int(old.realm.kills) and rr.count(0) == int(old.realm.men); if gr: for q in 1200: rr.step(); rr.events.clear()
+		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
+	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
+	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)

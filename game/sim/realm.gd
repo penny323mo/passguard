@@ -654,9 +654,10 @@ func _ends() -> void:
 
 func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out, cart, cart_t])
 # ---------------------------------------------------------------- snapshot
+const FORM := 1 ## raise it when an unfinished battle of an older version can no longer be carried on (PG-REQ-298)
 func freeze() -> String:
-	var v := Battle._vars(self, ["cfg", "K", "R", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "sum": JSON.stringify(R).md5_text(), "sim": v, "brain": Battle._vars(brain, [])}).compress(FileAccess.COMPRESSION_DEFLATE))
+	var v := Battle._vars(self, ["cfg", "K", "R", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "form": FORM, "sim": v, "brain": Battle._vars(brain, [])}).compress(FileAccess.COMPRESSION_DEFLATE))
 static func thaw(text: String, conf: Dictionary) -> Realm:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
-	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or o.get("sum") != JSON.stringify(conf).md5_text(): return null
+	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or o.get("form", FORM) != FORM or not o.get("sim") is Dictionary: return null
 	var r := Realm.new(conf, 1, "boom", String(o.sim.get("land", "vale"))); Battle._put(r, o.sim); Battle._put(r.brain, o.brain); return r

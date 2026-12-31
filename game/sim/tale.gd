@@ -686,11 +686,22 @@ static func settle(b: Dictionary, r: Tale) -> Dictionary:
 	if not b.get("tales") is Dictionary: b.tales = {}
 	var had := int(b.tales.get(r.war, 0)); var more := 0; for i in 3: more += int((s & ~had) >> i & 1)
 	b.tales[r.war] = had | s; return {"gold": int(float(r.tale.pay) * (1.0 if had == 0 else 0.25)) + more * 40, "fresh": had == 0, "shields": s}
+## An unfinished battle outlives an update (PG-REQ-298): numbers, words and new things may change under it. Only another place or aim, or a raised SHAPE, makes it void: raise SHAPE when what is saved can no longer be carried on.
+const SHAPE := 1
+static func form_of(w: Dictionary) -> String: return "%d %s %s" % [SHAPE, w.land, w.goal.type]
+func _mend() -> void: ## what an older version did not know gets its first value, what is no more is dropped
+	var known := func(l: Array) -> Array: return l.filter(func(k: Variant) -> bool: return T.perks.has(k) or String(k).begins_with("x_") and T.mastery.has(String(k).substr(2)))
+	var blank := {"me": -1, "band": -1, "want": Vector2.ZERO, "walking": false, "lock": -1, "level": 1, "xp": 0.0, "cool": [0.0, 0.0, 0.0, 0.0], "perks": [], "offer": [], "back": 0.0, "ward": 0.0, "fly": {}, "gear": {}, "blows": 0, "aegis": 0.0, "aegis_t": 0.0, "calm": 0.0, "who": who}
+	for o: Dictionary in team: o.merge(blank); o.perks = known.call(o.perks); o.offer = known.call(o.offer)
+	perks.assign(known.call(perks)); offer.assign(known.call(offer)); boons.assign(boons.filter(func(k: Variant) -> bool: return k == "purse" or T.perks.has(k)))
+	for g: String in gear.keys(): if not T.gear.items.has(g): gear.erase(g)
+	if T.heroes.has(who): H = T.heroes[who]
 func freeze() -> String:
-	var v := Battle._vars(self, ["cfg", "K", "R", "T", "H", "made", "tale", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": war, "again": rule != "", "by": guest, "sum": JSON.stringify([T, R]).md5_text(), "sim": v}).compress(FileAccess.COMPRESSION_DEFLATE))
+	var v := Battle._vars(self, ["cfg", "K", "R", "T", "H", "made", "tale", "events", "notes", "beats", "walls", "brain", "lie"]); return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "id": war, "again": rule != "", "by": guest, "form": form_of(tale), "sim": v}).compress(FileAccess.COMPRESSION_DEFLATE))
 static func wake(text: String, c: Dictionary, t: Dictionary) -> Tale:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or war_of(t, String(o.get("id", ""))).is_empty(): return null
-	var r := Tale.new(c, t, o.id, 1, bool(o.get("again", false)), String(o.get("by", ""))); if o.sum != JSON.stringify([r.T, r.R]).md5_text(): return null
-	Battle._put(r, o.sim); r._learnt(); if r.tale.has("lords"): r.tale.lord = r.tale.lords[maxi(0, r.felled - int(r.rival < 0)) % (r.tale.lords as Array).size()]
+	var r := Tale.new(c, t, o.id, 1, bool(o.get("again", false)), String(o.get("by", ""))); if o.has("form") and o.form != form_of(r.tale): return null
+	if not o.sim is Dictionary or String(o.sim.get("war", "")) != r.war or not t.heroes.has(String(o.sim.get("who", ""))): return null
+	Battle._put(r, o.sim); r._mend(); r._learnt(); if r.tale.has("lords"): r.tale.lord = r.tale.lords[maxi(0, r.felled - int(r.rival < 0)) % (r.tale.lords as Array).size()]
 	return r

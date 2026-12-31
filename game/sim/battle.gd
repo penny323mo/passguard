@@ -328,6 +328,7 @@ static func _vars(o: Object, skip: Array) -> Dictionary:
 	return r
 static func _put(o: Object, v: Dictionary) -> void:
 	for k: String in v:
+		if not k in o or typeof(o.get(k)) != typeof(v[k]) and not (o.get(k) is Object or o.get(k) == null or v[k] == null or typeof(v[k]) in [TYPE_INT, TYPE_FLOAT] and typeof(o.get(k)) in [TYPE_INT, TYPE_FLOAT]): continue # a save of another version may hold what is no more
 		if v[k] is Array: (o.get(k) as Array).assign(v[k])
 		else: o.set(k, v[k])
 func freeze() -> String: return Marshalls.raw_to_base64(var_to_bytes({"v": 2, "id": id, "table": table if table != "" else JSON.stringify(stage).md5_text(), "battle": _vars(self, ["sim", "stage", "events", "log"]), "sim": _vars(sim, ["cfg", "K", "events"])}).compress(FileAccess.COMPRESSION_DEFLATE))
