@@ -524,6 +524,7 @@ func realm_result(r: Realm, prize := 0, fresh := false, bits := 0) -> void:
 	if r.chron.size() > 5: var ch := VBoxContainer.new(); ch.add_theme_constant_override("separation", 12); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(ch); ch.add_child(Chronicle.new(r)); if chron_line(r) != "": ch.add_child(Ui.label(chron_line(r), 42, Ui.GOLD))
 	var hero_ := r.bravest(); if not hero_.is_empty(): box.add_child(Ui.label(Tx.t("r_bravest", [Tx.t("r_" + Realm.kind_name(hero_.kind)), Tx.t("r_grade_%d" % r.grade(hero_)), int(hero_.won)]), 44, Ui.GOLD))
 	if r.duty_won > 0: box.add_child(Ui.label(Tx.t("r_duties", [r.duty_won, r.duty_n]), 44, Ui.GOLD))
+	split = box.get_child_count()
 	if r.war != "" and win: _shields(Wars.war(r.R, r.war), bits)
 	if fresh and r.war != "": for c: String in r.R.wars.creeds: if r.R.wars.creeds[c] == r.war: box.add_child(Ui.label(Tx.t("w_opens", Tx.t("c_" + c)), 50, Ui.GOLD, true))
 	if fresh and r.war == "V5": box.add_child(Ui.label(Tx.t("w_opens_reign"), 50, Ui.GOLD, true))
@@ -569,17 +570,18 @@ static func chron_line(r: Realm) -> String:
 	return Tx.t("r_turn_%d%s" % [t[0], "_after" if t[2] else ""], Tx.clock(int(t[1]) * Realm.BEAT / 60))
 ## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
 const BOOK := [["sally", "book_go", "book_prize", "book_home", "book_rally"], ["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble", "soil_bridge"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
-const RULES := [["rb_war", "rb_win", "rb_siege", "rb_fort", "rb_fence", "rb_cart", "rb_tent", "rb_bush", "rb_sky", "rb_news", "rb_duty", "rb_worn", "rb_trade", "rb_home"], ["rb_men", "rb_vets", "rb_light", "rb_archer", "rb_lancer", "rb_guard", "rb_catapult", "rb_giant", "rb_general"], ["rb_marks", "rb_tower", "rb_market", "rb_foundry", "rb_drill", "rb_forge"]]
+const RULES := [["rb_war", "rb_win", "rb_siege", "rb_worn", "rb_home", "rb_trade", "rb_news", "rb_duty"], ["rb_field", "rb_fort", "rb_fence", "rb_cart", "rb_tent", "rb_bush", "rb_sky"], ["rb_men", "rb_vets", "rb_light", "rb_archer", "rb_lancer", "rb_guard", "rb_catapult", "rb_giant", "rb_general"], ["rb_marks", "rb_tower", "rb_market", "rb_foundry", "rb_drill", "rb_forge"]]
 const RULE_PICS := {"rb_vets": "ic_stand", "rb_news": "ic_event", "rb_fence": "mark_drill", "rb_duty": "ic_war", "rb_worn": "card_catapult", "rb_tent": "card_light", "rb_win": "ic_war", "rb_siege": "ic_stand", "rb_fort": "mark_tower", "rb_cart": "card_stores", "rb_bush": "card_archer", "rb_trade": "res_gold", "rb_home": "rally", "rb_light": "card_light", "rb_archer": "card_archer", "rb_lancer": "card_cavalry", "rb_guard": "card_guard", "rb_catapult": "card_catapult", "rb_giant": "card_giant", "rb_general": "card_general", "rb_tower": "mark_tower", "rb_market": "mark_market", "rb_foundry": "mark_foundry", "rb_drill": "mark_drill", "rb_forge": "g_mail", "rb_sky": "el_tornado"}
-func realm_book(done: Callable) -> void: ## the rules of the strategy mode on one page
-	_new(0.84, 10); if not app.arena: _backdrop(0.74)
-	back = done; _head(Tx.t("rb")); split = 16
-	for part: Array in RULES:
-		box.add_child(Ui.label(Tx.t(part[0]), 46, Ui.GOLD, true))
-		for k: String in part.slice(1):
-			var t := Tx.t(k).split("："); var p := Ui.Plate.new(Vector2(1080, 116), Color(Ui.GOLD, 0.35)); box.add_child(p); _pic(RULE_PICS[k], Rect2(40, 6, 104, 104), p)
-			_put(Ui.label(t[0], 46, Ui.PAPER, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(180, 27), p); _put(Ui.label(t[-1], 36, Color(Ui.PAPER, 0.82), false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(352, 34), p)
-	gap(4); box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 120), 54))
+func realm_book(done: Callable, leaf := 0) -> void: ## the rules of the strategy mode, a leaf for each part (PG-REQ-341)
+	_new(0.84, 16); if not app.arena: _backdrop(0.74)
+	back = done; _head(Tx.t("rb")); var tabs := HBoxContainer.new(); tabs.alignment = BoxContainer.ALIGNMENT_CENTER; tabs.add_theme_constant_override("separation", 20); box.add_child(tabs)
+	for i in RULES.size(): tabs.add_child(_btn(Tx.t(RULES[i][0]).split("　")[0], realm_book.bind(done, i), "main" if i == leaf else "plain", Vector2(255, 130), 52))
+	if leaf == 3: box.add_child(Ui.label(Tx.t("rb_marks").split("　")[-1], 46, Ui.GOLD, true))
+	var rows: Array = RULES[leaf].slice(1); split = box.get_child_count() + ceili(rows.size() * 0.5)
+	for k: String in rows:
+		var t := Tx.t(k).split("："); var p := Ui.Plate.new(Vector2(1080, 184), Color(Ui.GOLD, 0.35)); box.add_child(p); _pic(RULE_PICS[k], Rect2(28, 22, 140, 140), p)
+		_put(Ui.label(t[0], 58, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(196, 18), p); _put(Ui.label(t[-1], 46, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(196, 100), p)
+	gap(4); box.add_child(_btn(Tx.t("back"), done, "plain", Vector2(420, 130), 56))
 func book(from_pause: bool) -> void:
 	_new(0.84, 12)
 	if not from_pause: _backdrop(0.74)
