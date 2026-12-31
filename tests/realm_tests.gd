@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _reeds_(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -109,8 +109,8 @@ func _ground() -> void:
 	var cs := Realm.new(conf, 7, "boom"); cs.follow(0, "siege"); cs.follow(1, "trade"); ok("REQ-241-trade", cs.fair(1) == plain.fair(1) + 20 and cs.side[1].stock[2] == plain.side[1].stock[2] + 80.0 and cs.gift(1, "road") > 0.5)
 	var S_ := Reign.begin(conf, 5, "bow"); var rw := Reign.raise(conf, S_, 3); ok("REQ-241-a-reign-has-one-creed", rw.creed[0] == "bow" and rw.creed[1] in conf.foe_creeds.rush and Reign.raise(conf, Reign.begin(conf, 5), 3).creed == ["", ""])
 	# the wars of the three lands
-	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-six-lands-of-five", wars_.size() == 30 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
-	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "K1" and Wars.next(conf, "K5") == "R1" and Wars.next(conf, "R5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
+	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-seven-lands-of-five", wars_.size() == 35 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
+	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "K1" and Wars.next(conf, "K5") == "R1" and Wars.next(conf, "R5") == "L1" and Wars.next(conf, "L5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
 	for wd: Dictionary in wars_:
 		var rr := Wars.raise(conf, wd.id, "farm", 3)
 		for q in 120: rr.step()
@@ -237,6 +237,14 @@ func _fire() -> void: ## fire in the grass (PG-REQ-300)
 	var wise := func(rain_: bool) -> Realm:
 		var w := mk(); clear(w); w.brain.next = 1e9; w.brain.level = 1; w._recall(1, p + Vector2(0.5, 0)); w.side[1].arts["foundry"] = 0.0; w.wet = rain_; run(w, 7.0); w.brain._cast(w); return w
 	var w1: Realm = wise.call(false); ok("REQ-302-he-burns-the-grass-he-was-ambushed-from", w1.spells.size() == 1 and Vector2(w1.spells[0].x, w1.spells[0].d).distance_to(p) < 0.01 and not w1.lairs.has(1)); ok("REQ-302-not-in-the-rain", (wise.call(true) as Realm).spells.is_empty())
+func _reeds_() -> void: ## the seventh chapter: a marsh to burn (PG-REQ-304, 305)
+	var m := Wars.raise(conf, "L1", "", 3); m.brain.next = 1e9; ok("REQ-304-the-marsh", m.lie != null and m.sites.size() == 5 and m.bush.size() == 16 and m.nodes.all(func(z: Dictionary) -> bool: return not m.lie.closed(z.x, z.d)) and m.bush.all(func(z: Array) -> bool: return not m.lie.closed(z[0], z[1]) and absf(float(z[1]) - m.stream(z[0])) > 1.5 + float(z[2]) * 0.6))
+	var fair_ := m.bush.all(func(z: Array) -> bool: return m.bush.any(func(o: Array) -> bool: return absf(o[0] + z[0]) < 0.01 and absf(o[1] + z[1] - 38.0) < 0.01)); ok("REQ-304-alike-for-both", fair_)
+	run(m, 1.0); var hid := m.squads.filter(func(g: Dictionary) -> bool: return g.has("stay")); ok("REQ-305-they-lie-hidden", hid.size() == 4 and hid.all(func(g: Dictionary) -> bool: return g.hid), str(hid.map(func(g: Dictionary) -> bool: return g.get("hid", false))))
+	ok("REQ-304-fire-is-at-hand", m.side[0].arts.has("foundry") and m.why_not_cast(0, "foundry") == "cool"); run(m, 15.0); ok("REQ-304-it-is-called", m.cast(0, "foundry", Vector2(m.bush[1][0], m.bush[1][1])) == ""); run(m, 14.0)
+	ok("REQ-304-the-fire-takes-two-patches", m.scorched >= 8 and m.out == Realm.Out.RUN, "%d" % m.scorched); var were := m.squads.size(); run(m, 30.0); ok("REQ-305-others-come", m.squads.size() > were and m.squads.filter(func(g: Dictionary) -> bool: return g.has("stay") and not g.dead).size() <= 4)
+	var still := Realm.thaw(m.freeze(), conf); ok("REQ-305-is-kept", still != null and still.goal.type == "scorch" and still.scorched == m.scorched and still.state_hash() == m.state_hash())
+	m.scorched = 15; run(m, 0.2); ok("REQ-304-enough-of-them-wins", m.out == Realm.Out.WIN and m.why == "scorch" and Wars.shields(m) & 1 == 1); ok("REQ-304-rain-in-the-third", Wars.raise(conf, "L3", "", 3).wet and not Wars.raise(conf, "L4", "", 3).wet)
 func _gallop() -> void: ## a charge needs room, and spears stop it (PG-REQ-226)
 	var blow := func(run_: float, k: int) -> Array:
 		var r := mk(); clear(r); r.brain.next = 1e9; var h := r.muster(0, Sim.Kind.LANCER); var e := r.muster(1, k); var i: int = r.squads[h].m[0]; var t: int = r.squads[e].m[0]

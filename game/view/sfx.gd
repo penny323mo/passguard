@@ -41,7 +41,7 @@ var shower := AudioStreamPlayer.new(); var raining := false
 var breeze := AudioStreamPlayer.new(); var airs := {"day": load("res://assets/audio/air.wav"), "night": load("res://assets/audio/night.wav"), "river": load("res://assets/audio/river.wav"), "gale": load("res://assets/audio/gale.wav"), "blaze": load("res://assets/audio/blaze.wav")}
 ## The hour gives the field its own air: rain, crickets by night, or wind in the leaves; a river and snow have a voice of their own.
 func weather(mood: String, scene := "") -> void:
-	raining = mood == "rain"; var s: AudioStream = null if raining else airs["blaze" if scene == "ruin" else "river" if scene in ["bridge", "ford", "rift"] else "gale" if scene in BattleEnv.WINTERS else "night" if mood == "night" else "day"]
+	raining = mood == "rain"; var s: AudioStream = null if raining else airs["blaze" if scene == "ruin" else "river" if scene in ["bridge", "ford", "rift", "marsh"] else "gale" if scene in BattleEnv.WINTERS else "night" if mood == "night" else "day"]
 	if breeze.stream != s: breeze.stop(); breeze.stream = s
 ## Heard between the fights and lost under them (din: how loud the field is, 0 to 1).
 func _breathe() -> void:

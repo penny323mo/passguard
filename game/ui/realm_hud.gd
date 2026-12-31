@@ -24,7 +24,7 @@ func skip(_id: int) -> bool: return false ## a squad that carries no badge
 func aim_of() -> Variant: ## what the aim of this war is written with
 	match String(r.goal.type):
 		"hold": return int(r.goal.secs)
-		"carts", "race": return int(r.goal.n)
+		"carts", "race", "scorch": return int(r.goal.n)
 		"boats": return [int(r.goal.n), int(r.goal["let"])]
 		"last": return Tx.clock(int(r.goal.secs))
 	return null
@@ -32,6 +32,7 @@ func _aim_line() -> String: ## the aim, and how far it has come
 	match String(r.goal.type):
 		"carts": return Tx.t("w_now_carts", [r.hauled[0], int(r.goal.n)])
 		"boats": return Tx.t("w_now_boats", [r.hauled[0], int(r.goal.n), r.hauled[1], int(r.goal["let"])])
+		"scorch": return Tx.t("w_now_scorch", [r.scorched, int(r.goal.n)])
 		"raze": return Tx.t("w_now_raze", [int(r.tally[0]), r.posts().size()])
 		"guard": return Tx.t("w_now_guard", [r.posts().filter(func(z: Dictionary) -> bool: return z.own == 0).size(), r.posts().size(), Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock())))])
 		"race": return Tx.t("w_now_race", [int(r.tally[0]), int(r.goal.n), int(r.tally[1])])

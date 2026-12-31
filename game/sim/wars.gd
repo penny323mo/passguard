@@ -1,12 +1,12 @@
 class_name Wars
-## The wars of the strategy mode (PG-REQ-243): six lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
+## The wars of the strategy mode (PG-REQ-243): seven lands, five wars in each, one after another. Every war has its own field, foe, weather and aim, written in realm.json; nothing is put together by the player.
 ## Reads and writes the save: wars = {id: shields won, a bit for each}. No nodes.
-const LANDS: Array[String] = ["vale", "ford", "snow", "mesa", "crag", "rift"]
-static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow", "M": "mesa", "K": "crag", "R": "rift"}[id[0]]
+const LANDS: Array[String] = ["vale", "ford", "snow", "mesa", "crag", "rift", "marsh"]
+static func land_of(id: String) -> String: return {"V": "vale", "F": "ford", "S": "snow", "M": "mesa", "K": "crag", "R": "rift", "L": "marsh"}[id[0]]
 static func aim(g: Dictionary) -> String: ## what a war is won by, in words
 	match String(g.type):
 		"hold": return Tx.t("w_goal_hold", int(g.secs))
-		"carts", "race": return Tx.t("w_goal_" + String(g.type), int(g.n))
+		"carts", "race", "scorch": return Tx.t("w_goal_" + String(g.type), int(g.n))
 		"boats": return Tx.t("w_goal_boats", [int(g.n), int(g["let"])])
 		"raze": return Tx.t("w_goal_raze", (g.posts as Array).size())
 		"guard": return Tx.t("w_goal_guard", Tx.clock(int(g.secs)))
@@ -42,7 +42,8 @@ static func raise(R: Dictionary, id: String, creed: String, seed_: int) -> Realm
 	for k: String in w.get("our_troops", []): r.muster(0, Realm.kind_id(k))
 	if w.has("carts"): r.cart_t = float(w.carts[0]); r.cart_gap = float(w.carts[1])
 	if r.goal.has("posts"): r.station(1 if r.goal.type == "raze" else 0, r.goal.posts, r.goal.get("men", []))
-	r.brain.next = float(w.get("late", 1.0)); r.events.clear(); r.notes.clear(); return r
+	for m: String in w.get("our_arts", []): r.side[0].arts[m] = float(R.arts.first)
+	r.lay_wait(true); r.brain.next = float(w.get("late", 1.0)); r.events.clear(); r.notes.clear(); return r
 ## The three shields: the war is won; quickly (or, where one has to last, with many foes down); with the keep hardly touched.
 static func shields(r: Realm) -> int:
 	if r.out != Realm.Out.WIN: return 0

@@ -255,6 +255,8 @@
 | PG-REQ-301 | realm_tests REQ-301；截圖 | 火勢：草叢燒了 3 秒，火會傳到邊緣相距 3.3 格內的草叢；雨天草濕，燒不着，並有文字提示 | 自主設計，延續 PG-REQ-300 | UNVERIFIED |
 | PG-REQ-302 | realm_tests REQ-302 | 敵將（較高級的一種）在草叢邊中過埋伏，會記得該處；火攻可用而無人可打時，先燒該草叢，草內及附近有他的人則不燒 | 自主設計，延續 PG-REQ-300 | UNVERIFIED |
 | PG-REQ-303 | realm_tests REQ-303；四尺寸截圖 | 功勳：草叢火燒倒 40 名敵人，賞金 400；爭霸及將星傳均計算 | 自主設計，延續 PG-REQ-300 | UNVERIFIED |
+| PG-REQ-304 | realm_tests REQ-304；open.test.mjs 草中有人；機械人對戰 | 爭霸第七章「蘆葦火海」五關，用新地圖「蘆葦蕩」（38×38，曲水、兩座高台、五據點、十六叢草）；新目標：用草叢火燒倒指定人數，該兩關開戰即有天火；第三關大雨，火不能用；全部七章有 35 關，功勳加入攻下 35 關；帝業第八場改在蘆葦蕩 | Owner：爭霸可以繼續擴展；關卡要固定；「甚至可以埋伏係草叢」 | UNVERIFIED |
+| PG-REQ-305 | realm_tests REQ-305 | 草中伏兵：指定草叢開戰即有敵兵隱伏，不離草；被消滅後，過一段時間會有另一隊由敵城走進未燒的草叢，並有文字提示 | Owner：爭霸可以繼續擴展；關卡要固定；「甚至可以埋伏係草叢」 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

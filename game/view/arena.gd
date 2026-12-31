@@ -232,6 +232,7 @@ func _note(e: Dictionary) -> void:
 		"charge": _charged(e)
 		"spears": _speared(e)
 		"blaze": s.play("fire", 5.0, 0.7); jolt = maxf(jolt, 0.35); hud.say(Tx.t("r_blaze" if int(e.get("from", -1)) < 0 else "r_leap"), 1.8); if int(e.get("from", -1)) >= 0: _fly(int(e.from), int(e.i))
+		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)

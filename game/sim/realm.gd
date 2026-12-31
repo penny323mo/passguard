@@ -70,6 +70,20 @@ func set_alight(p: Vector2, more: float, by: int) -> void:
 func _catch(i: int, by: int, from: int) -> void:
 	if wet: notes.append({"type": "damp", "side": by}); return
 	ash[i] = 0.0; notes.append({"type": "blaze", "side": by, "i": i, "x": bush[i][0], "d": bush[i][1], "from": from})
+## Men in the reeds (PG-REQ-305): a war may have squads of his lie hidden in chosen patches of high grass, who never leave them. When one falls another comes from the keep after a while.
+var lurk_t := 0.0
+func lay_wait(at_once := false) -> void:
+	if not goal.has("hide"): return
+	if not at_once: lurk_t += DT; if lurk_t < float(goal.again): return
+	lurk_t = 0.0
+	var full := func(k: int) -> bool: return squads.any(func(g: Dictionary) -> bool: return g.has("stay") and not g.dead and Vector2(g.gx, g.gd).distance_to(Vector2(bush[k][0], bush[k][1])) < 0.5)
+	var more: int = (goal.hide as Array).size() - squads.filter(func(g: Dictionary) -> bool: return g.has("stay") and not g.dead).size(); if more <= 0: return
+	for v: Variant in (goal.hide as Array) + range(bush.size()): # his own places first; where those are burnt, any other
+		var at := int(v); if more <= 0: return
+		if ash.has(at) or full.call(at): continue
+		var p := Vector2(bush[at][0], bush[at][1]); var id := muster(1, kind_id(goal.men[more % goal.men.size()])); var q: Dictionary = squads[id]; q.stay = true; q.gx = p.x; q.gd = p.y; more -= 1
+		if not at_once: notes.append({"type": "creep", "side": 1, "x": p.x, "d": p.y}); return # one at a time
+		var by := p - centre(id); for i: int in q.m: x[i] = p.x + (x[i] + by.x - p.x) * 0.6; d[i] = p.y + (d[i] + by.y - p.y) * 0.6; px[i] = x[i]; pd[i] = d[i]
 func _leap(i: int) -> void: ## the flames reach over to grass that stands near
 	for j in bush.size(): if not ash.has(j) and Vector2(bush[i][0], bush[i][1]).distance_to(Vector2(bush[j][0], bush[j][1])) < float(bush[i][2]) + float(bush[j][2]) + float(R.blaze.leap): _catch(j, -1, i)
 func _recall(s: int, p: Vector2) -> void: ## side s has been fallen upon out of the grass, and remembers which
@@ -83,6 +97,7 @@ func _blaze() -> void:
 		if ash[i] > float(B.secs) + float(B.bare): ash.erase(i); continue
 		if ash[i] > float(B.secs) or tick % 30 != 0: continue
 		for j in n: if alive[j] and Vector2(x[j], d[j]).distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]): hurt(j, float(B.dmg), x[j], d[j] - 0.1, -2, 0.0, true); scorched += int(foe[j] and not alive[j])
+	if goal.type == "scorch" and scorched >= int(goal.n): _end(0, "scorch")
 func _lurk() -> void:
 	var W: Dictionary = R.lurk
 	for id in squads.size():
@@ -346,7 +361,7 @@ func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _blaze(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)

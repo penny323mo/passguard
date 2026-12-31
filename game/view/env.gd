@@ -48,9 +48,9 @@ func sides(on: bool) -> void:
 static func turned(vs: Vector2) -> bool: return vs.x > vs.y * 1.2 ## a screen on its side: cards stand beside the field, not on it
 const WINTERS: Array[String] = ["snow", "pine", "crag"] ## where snow lies and falls, whatever the hour
 static func fit(where: String, n: String) -> String: return "blaze" if where == "ruin" else "eve" if where == "fort" and n == "dusk" else "day" if n == "rain" and where in WINTERS else n # it does not rain on snow
-const REALMS: Array[String] = ["vale", "ford", "snow", "rift", "mesa", "crag"] ## the fields of the strategy mode, and the three of the hero story
+const REALMS: Array[String] = ["vale", "ford", "snow", "rift", "mesa", "crag", "marsh"] ## the fields of the strategy mode, and the three of the hero story
 const VALE := {false: Vector3(0, 34.3, 15.2), true: Vector3(0, 29.75, 11.35)} ## the strategy mode sees the whole valley: upright screens, screens on their side
-const WILDS: Array[String] = ["rift", "mesa", "crag"] ## open country, painted once for every screen through a long lens
+const WILDS: Array[String] = ["rift", "mesa", "crag", "marsh"] ## open country, painted once for every screen through a long lens
 var span := Vector2.ONE ## half the painted picture, across and up, at one step from the eye
 func _place_wild(cam: Camera3D) -> void:
 	var c: Dictionary = VIEWS.data[scene + "_def_tall"]; cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.frustum_offset = Vector2.ZERO; cam.near = 62.0; cam.far = 135.0; cam.fov = c.fov; cam.position = Vector3(c.pos[0], c.pos[1], c.pos[2]); cam.rotation = Vector3(deg_to_rad(-float(c.pitch)), 0, 0); span.y = tan(deg_to_rad(float(c.fov)) * 0.5); span.x = span.y * float(c.asp); span *= 0.995
