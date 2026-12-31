@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -219,6 +219,16 @@ func _grass() -> void: ## lying in wait in the high grass (PG-REQ-220)
 	ok("REQ-220-nobody-aims-at-the-unseen", r.squads[q].hid and absf(whole - 6 * r.max_hp(0, Sim.Kind.LIGHT)) < 0.1 and RealmBrain.might(r, 0, true) < RealmBrain.might(r, 0))
 	r.notes.clear(); r.send(bow, at + Vector2(0.0, 0.6)); var sprung := false; for t in 60 * 6: r.step(); sprung = sprung or r.notes.any(func(e: Dictionary) -> bool: return e.type == "ambush" and e.side == 0)
 	ok("REQ-220-the-ambush-springs", sprung and not r.squads[q].hid); var i0: int = r.squads[q].m[0]; r.squads[q].amb = 1.0; var hard := r._might(i0); r.squads[q].amb = 0.0; ok("REQ-220-its-first-blows-fall-harder", absf(hard / r._might(i0) - 1.8) < 0.01)
+func _fire() -> void: ## fire in the grass (PG-REQ-300)
+	var r := mk(); var b: Array = conf.bush[0]; var p := Vector2(b[0], b[1]); var set_ := func(s: int, k: int, at: Vector2) -> int:
+		var id := r.muster(s, k); r.send(id, at); for i: int in r.squads[id].m: var o := r.off(r.squads[id], r.slot[i]) * 0.5; r.x[i] = at.x + o.x; r.d[i] = at.y + o.y; r.px[i] = r.x[i]; r.pd[i] = r.d[i]
+		return id
+	var foe_: int = set_.call(1, Sim.Kind.LIGHT, p); run(r, 1.0); ok("REQ-300-they-lie-hidden", r.squads[foe_].hid); var hp0 := 0.0; for i: int in r.squads[foe_].m: hp0 += r.hp[i]
+	r.side[0].arts["foundry"] = 0.0; ok("REQ-300-fire-is-called", r.cast(0, "foundry", p) == ""); run(r, 1.6); var hp1 := 0.0; for i: int in r.squads[foe_].m: hp1 += r.hp[i] if r.alive[i] else 0.0
+	ok("REQ-300-it-burns-and-hides-nobody", r.ash.has(0) and r.bush_at(p) != 0 and not r.squads[foe_].get("hid", false) and hp1 < hp0, "%.0f %.0f" % [hp0, hp1])
+	var twin := Realm.thaw(r.freeze(), conf); ok("REQ-300-is-kept", twin != null and twin.ash.has(0) and twin.state_hash() == r.state_hash())
+	clear(r); var mine: int = set_.call(0, Sim.Kind.GUARD, p); var h0: float = r.hp[r.squads[mine].m[0]]; run(r, 1.2); ok("REQ-300-friend-and-foe-alike", r.hp[r.squads[mine].m[0]] < h0); r.ash[0] = float(conf.blaze.secs) + float(conf.blaze.bare) - 0.1; run(r, 0.5); ok("REQ-300-it-grows-again", r.ash.is_empty() and r.bush_at(p) == 0)
+	r.set_alight(Vector2(50, 50), 0.0, 0); ok("REQ-300-only-grass", r.ash.is_empty())
 func _gallop() -> void: ## a charge needs room, and spears stop it (PG-REQ-226)
 	var blow := func(run_: float, k: int) -> Array:
 		var r := mk(); clear(r); r.brain.next = 1e9; var h := r.muster(0, Sim.Kind.LANCER); var e := r.muster(1, k); var i: int = r.squads[h].m[0]; var t: int = r.squads[e].m[0]

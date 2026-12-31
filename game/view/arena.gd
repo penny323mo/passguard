@@ -62,12 +62,30 @@ func _reeds() -> void: ## the high grass, standing
 		var a := g.randf() * TAU; var o := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.0, 0.13); var lean := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.05, 0.22); var h := g.randf_range(0.34, 0.62); var w := Vector3(-sin(a + 0.6), 0, cos(a + 0.6)) * 0.017
 		var p := [o - w, o + w, o + lean * 0.35 + Vector3(0, h * 0.6, 0) - w * 0.8, o + lean * 0.35 + Vector3(0, h * 0.6, 0) + w * 0.8, o + lean + Vector3(0, h, 0)]; var u := [0.0, 0.0, 0.6, 0.6, 1.0]
 		for j: int in [0, 1, 2, 2, 1, 3, 2, 3, 4]: st.set_uv(Vector2(0, u[j])); st.set_normal(Vector3.UP); st.add_vertex(p[j])
-	var at_: Array[Transform3D] = []
-	for z: Array in r.bush:
-		for q in int(75.0 * float(z[2]) * float(z[2])): var a := g.randf() * TAU; var l := float(z[2]) * sqrt(g.randf()); at_.append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.8, 1.15) * (1.0 - 0.25 * pow(l / float(z[2]), 3.0))), Vector3(float(z[0]) + cos(a) * l, 0, -float(z[1]) - sin(a) * l)))
-	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = st.commit(); m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
-	var n := MultiMeshInstance3D.new(); n.multimesh = m; var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	var s := ShaderMaterial.new(); reed = s; s.shader = load("res://shaders/reed.gdshader"); var blade := st.commit()
 	if r.land in BattleEnv.WINTERS: s.set_shader_parameter("root", Color(0.30, 0.27, 0.21)); s.set_shader_parameter("tip", Color(0.70, 0.66, 0.58))
+	for z: Array in r.bush:
+		var at_: Array[Transform3D] = []
+		for q in int(75.0 * float(z[2]) * float(z[2])): var a := g.randf() * TAU; var l := float(z[2]) * sqrt(g.randf()); at_.append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.8, 1.15) * (1.0 - 0.25 * pow(l / float(z[2]), 3.0))), Vector3(float(z[0]) + cos(a) * l, 0, -float(z[1]) - sin(a) * l)))
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = blade; m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
+		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); tufts.append(n)
+var tufts: Array = [] ## the grass of each patch
+var black := {} ## patches whose ground has been drawn black
+func _ablaze(v: float) -> void: ## a patch on fire: it sinks into its flames, leaves black ground, and grows again at the end
+	var B: Dictionary = r.R.blaze; var fx: Fx = app.fx
+	for i in tufts.size():
+		var t := float(r.ash.get(i, -1.0)); var g: Node3D = tufts[i]; var high := 1.0 if t < 0.0 else maxf(0.0, 1.0 - t / float(B.secs) * 1.1) if t < float(B.secs) else smoothstep(float(B.secs) + float(B.bare) - 9.0, float(B.secs) + float(B.bare), t)
+		g.visible = high > 0.02; g.scale.y = maxf(0.02, high)
+		if t < 0.0: black.erase(i); continue
+		var z: Array = r.bush[i]; var o := Vector3(z[0], 0.0, -float(z[1])); var w := float(z[2])
+		if not black.has(i): black[i] = 1; fx.lay(o, float(B.secs) + float(B.bare) - t, w * 2.5, w * 2.6, Color(1, 1, 1, 0.9), Fx.SCORCH)
+		if t > float(B.secs) + 4.0 or v <= 0.0: continue
+		var on := t < float(B.secs); var k := clampf(t * 1.5, 0.15, 1.0) * clampf((float(B.secs) + 0.6 - t) * 0.7, 0.0, 1.0)
+		if on:
+			for q in 2: if randf() < v * 26.0 * k * w: var a := randf() * TAU; var l := w * sqrt(randf()) * clampf(t * 0.6 + 0.3, 0.0, 1.0); fx.stand(o + Vector3(cos(a) * l, 0, sin(a) * l), randf_range(0.5, 0.9), randf_range(0.6, 0.95), randf_range(0.9, 1.6), Color.WHITE, Fx.FLAME, 0.0)
+			if randf() < v * 12.0 * k: fx.add(o + Vector3(randf_range(-w, w) * 0.7, 0.4, randf_range(-w, w) * 0.7), Vector3(randf_range(-0.4, 0.4), randf_range(1.4, 2.8), randf_range(-0.3, 0.3)), randf_range(0.8, 1.5), 0.12, 0.03, Color(1.0, 0.58, 0.18), Fx.MOTE, 1.0, 0.8)
+			if randf() < v * 7.0: fx.lamp(o + Vector3(randf_range(-0.4, 0.4), 0.7, 0), Color(1.0, 0.50, 0.14), 4.4, 2.4 * k, 0.35, 0.3)
+		if randf() < v * (5.0 if on else 1.6): fx.add(o + Vector3(randf_range(-w, w) * 0.6, 0.7, randf_range(-w, w) * 0.5), Vector3(0.18, randf_range(0.7, 1.2), 0), randf_range(1.6, 2.6), 0.6, 2.0, Color(0.16, 0.14, 0.13, 0.42 if on else 0.22), Fx.SMOKE)
 func _exit_tree() -> void: app.crowd.riders.clear(); app.crowd.an.toil.clear(); Land.now = null; app.env.lie_down(null); app.scrim.offset_top = -640; app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.cam.projection = Camera3D.PROJECTION_PERSPECTIVE; app.cam.frustum_offset = Vector2.ZERO; if hud: hud.queue_free()
 func _sky() -> String: return String(Wars.war(r.R, r.war).sky) if r.war != "" else String(Reign.war(r.R, app.save.body.reign)[4]) if r.reign >= 0 and app.save.body.get("reign") is Dictionary and Reign.war(r.R, app.save.body.reign).size() > 4 else ""
 func _hud() -> RealmHud: return RealmHud.new(self)
@@ -95,7 +113,7 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v); _living(v)
+	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v); _ablaze(v); _living(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
@@ -209,6 +227,7 @@ func _note(e: Dictionary) -> void:
 		"art": if not us: s.play("dread", -4.0); hud.say(Tx.t("r_art_foe", Tx.t("r_art_" + e.what)), 2.0, true)
 		"charge": _charged(e)
 		"spears": _speared(e)
+		"blaze": s.play("fire", 5.0, 0.7); jolt = maxf(jolt, 0.35); hud.say(Tx.t("r_blaze"), 1.8)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
 		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)

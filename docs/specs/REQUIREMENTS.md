@@ -251,6 +251,7 @@
 | PG-REQ-297 | tale_tests REQ-297；機械人對戰；瀏覽器觸控 | 合擊：主將出招打中敵陣後，該處留金圈 2.6 秒，另一主將的招式落在同處即爆發，二、三、四將逐級加重；「跟隨」時眾將自動接招；戰果頁顯示次數 | 自主設計（目標「不停擴展遊戲」） | UNVERIFIED |
 | PG-REQ-298 | tale_tests REQ-298（v1.30.0、v1.33.0 的真存檔） | 未打完的將星傳及爭霸戰局在更新後可以接續；只有戰場或目標改變，或存檔結構改版，才會作廢 | 自主設計（產品化） | UNVERIFIED |
 | PG-REQ-299 | tale_tests REQ-299 | 功績加入「將星傳取勝 24 回」及「合擊 50 次」 | 自主設計 | UNVERIFIED |
+| PG-REQ-300 | realm_tests REQ-300；截圖 | 火攻草叢（爭霸及將星傳）：火攻技能、投石或射入草叢的箭（每箭 6%）可令草叢着火 7 秒，內裏的人現形並受傷，不分敵我；其後 60 秒為焦土，不能埋伏，之後再生 | 自主設計；回應「甚至可以埋伏係草叢」 | UNVERIFIED |
 | PG-REQ-114 | Owner 評審 | GAMEPLAY-EXPANSION（DEC-019／020）：畫面重做 | 進行中 | NOT TESTED |
 
 UNVERIFIED 表示已在 Mac 或模擬環境測試通過，但未在驗收環境（iPhone Safari／PWA）驗收。M0 證據位置見 [M0-WEB 報告](../reports/M0-WEB-REPORT.md)，其後各版見 [state/current.md](../../state/current.md)。

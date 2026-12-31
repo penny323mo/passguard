@@ -59,8 +59,18 @@ func _ride(i: int, t: int) -> void:
 ## High grass (PG-REQ-220): a squad of foot that stands in it unseen can neither be aimed at nor be drawn for the other side, until an enemy is almost upon it or it strikes. Its first blows fall harder.
 var bush: Array = []; const LOW := [Kind.LIGHT, Kind.ARCHER, Kind.GUARD]
 func bush_at(p: Vector2, more := 0.0) -> int:
-	for i in bush.size(): if p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: return i
+	for i in bush.size(): if not ash.has(i) and p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: return i
 	return -1
+## Fire in the grass (PG-REQ-300): a rain of fire, a burning stone or now and then an arrow sets it alight. Whoever is in it is seen and burns, friend and foe alike; then the place is bare until it has grown again.
+var ash := {} ## which patch -> seconds since it caught fire
+func set_alight(p: Vector2, more: float, by: int) -> void:
+	for i in bush.size(): if not ash.has(i) and p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: ash[i] = 0.0; notes.append({"type": "blaze", "side": by, "i": i, "x": bush[i][0], "d": bush[i][1]})
+func _blaze() -> void:
+	var B: Dictionary = R.blaze
+	for i: int in ash.keys():
+		ash[i] += DT; if ash[i] > float(B.secs) + float(B.bare): ash.erase(i); continue
+		if ash[i] > float(B.secs) or tick % 30 != 0: continue
+		for j in n: if alive[j] and Vector2(x[j], d[j]).distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]): hurt(j, float(B.dmg), x[j], d[j] - 0.1, -2, 0.0, true)
 func _lurk() -> void:
 	var W: Dictionary = R.lurk
 	for id in squads.size():
@@ -231,6 +241,7 @@ func _arts() -> void:
 			if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i], x[i], d[i] - 0.1, -2, 0.0, true)
 	for z: Dictionary in spells:
 		z.t -= DT; if z.t > 0.0: continue
+		if z.what == "foundry": set_alight(Vector2(z.x, z.d), float(z.get("P", R.arts[z.what]).r), z.s)
 		z.n -= 1; var P: Dictionary = z.get("P", R.arts[z.what]); z.t += float(P.gap); events.append([Ev.ART, z.x, z.d, z.what, z.n])
 		for i in n:
 			if not alive[i] or (int(foe[i]) == z.s) != (z.what == "market") or Vector2(x[i] - z.x, d[i] - z.d).length() > float(P.r): continue
@@ -296,6 +307,7 @@ func apply(c: Array) -> void: ## a recorded order
 
 # ---------------------------------------------------------------- blows
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
+	if by == Kind.ARCHER and bush_at(Vector2(x[i], d[i])) >= 0 and rnd() < float(R.blaze.arrow): set_alight(Vector2(x[i], d[i]), 0.0, 1 - int(foe[i]))
 	if by >= 0: var s := 1 - int(foe[i]); dmg *= (1.0 + gift(s, "edge")) * beats[by][kind[i]] * (float(R.marks.tower_dmg) if by == Kind.ARCHER and has(s, "tower") else 1.0) * (float(R.marks.foundry_dmg) if by == Kind.CATAPULT and has(s, "foundry") else 1.0) * (float(R.lead.edge) if led(s, Vector2(fx, fd)) else 1.0); dmg *= float(R.lead.ward) if led(1 - s, Vector2(x[i], d[i])) else 1.0
 	if by >= 0 and lie: var up := above(fx, fd, x[i], d[i]); if up != 0: dmg *= float(R.high.edge) if up > 0 else float(R.high.under)
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
@@ -322,7 +334,7 @@ func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _blaze(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)
@@ -630,7 +642,7 @@ func _stones() -> void:
 	for p: Dictionary in stones:
 		p.t += DT
 		if p.t < p.dur: stones[w] = p; w += 1; continue
-		events.append([Ev.BOOM, p.x1, p.d1, 0]); var P: Dictionary = K[Kind.CATAPULT]
+		events.append([Ev.BOOM, p.x1, p.d1, 0]); var P: Dictionary = K[Kind.CATAPULT]; set_alight(Vector2(p.x1, p.d1), 0.3, p.side)
 		if p.wall: batter(1 - p.side, float(P.dmg) * (float(R.marks.foundry_dmg) if has(p.side, "foundry") else 1.0), Kind.CATAPULT, p.x1, p.d1)
 		for j in n: if alive[j] and int(foe[j]) != p.side and (x[j] - p.x1) ** 2 + (d[j] - p.d1) ** 2 < float(P.splash) ** 2: hurt(j, float(P.dmg), p.x1, p.d1 - 0.05, Kind.CATAPULT, 1.2)
 	stones.resize(w)
@@ -652,7 +664,7 @@ func _ends() -> void:
 		var g := [0, 0]; for z: Dictionary in sites: if z.own >= 0: g[z.own] += 1
 		_end((0 if g[0] > g[1] else 1) if g[0] != g[1] else (0 if side[0].hp > side[1].hp else 1), "time")
 
-func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out, cart, cart_t])
+func state_hash() -> int: return hash([tick, n, x, d, hp, st, alive, rng_state, side, sites, hold, out, cart, cart_t, ash])
 # ---------------------------------------------------------------- snapshot
 const FORM := 1 ## raise it when an unfinished battle of an older version can no longer be carried on (PG-REQ-298)
 func freeze() -> String:

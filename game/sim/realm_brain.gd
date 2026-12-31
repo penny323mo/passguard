@@ -114,7 +114,7 @@ func _raid(r: Realm) -> void: ## its horsemen look for bowmen and engines it can
 			if not spears: bv = l; best = p
 		if best != Vector2.INF: r.send(id, best)
 func _hide(r: Realm) -> bool: ## with nothing better to do, two squads of foot lie in the high grass on its own half and the rest stand behind them
-	var home := r.keep_at(s); var spots: Array = r.bush.filter(func(b: Array) -> bool: return absf(b[1] - home.y) < r.LONG * 0.5 + 0.1); spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1] - home.y) > absf(b[1] - home.y))
+	var home := r.keep_at(s); var spots: Array = r.bush.filter(func(b: Array) -> bool: return absf(b[1] - home.y) < r.LONG * 0.5 + 0.1 and not r.ash.has(r.bush.find(b))); spots.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1] - home.y) > absf(b[1] - home.y))
 	var foot: Array = range(r.squads.size()).filter(func(id: int) -> bool: return not r.squads[id].dead and r.squads[id].side == s and r.squads[id].kind in Realm.LOW and not r.squads[id].has("stay"))
 	if spots.is_empty() or foot.size() < 2: return false
 	var dir := -1.0 if s == 1 else 1.0; var rest := 0
