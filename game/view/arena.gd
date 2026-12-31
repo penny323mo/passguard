@@ -160,7 +160,7 @@ func _colours(v: float) -> void:
 		var at_ := Land.on(Vector3(c.x + 0.80, 0.0, -c.y))
 		if not colours.has(id):
 			if colours.size() >= 10: continue
-			var n := _pole({"x": c.x, "d": c.y}); n.scale = Vector3(1.45, 1.75, 1.45); n.position = at_; cloth[n].set_shader_parameter("dye", Color(0.16, 0.30, 0.58) if q.side == 0 else Color(0.52, 0.07, 0.05)); colours[id] = n
+			var n := _pole({"x": c.x, "d": c.y}); n.scale = Vector3(1.45, 1.75, 1.45); n.position = at_; cloth[n].set_shader_parameter("dye", Color(0.10, 0.18, 0.33) if q.side == 0 else Color(0.34, 0.052, 0.04)); colours[id] = n
 		var f: Node3D = colours[id]; f.visible = not (q.side == 1 and q.get("hid", false)); f.position = f.position.lerp(at_, minf(1.0, v * 8.0))
 func _process(dt: float) -> void:
 	var hd := Platform.hides()
