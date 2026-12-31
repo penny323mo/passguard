@@ -211,4 +211,4 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
 	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
 	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)
-	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and tx.has("m_joints"))
+	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")
