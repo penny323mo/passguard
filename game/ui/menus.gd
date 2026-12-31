@@ -516,6 +516,7 @@ func realm_result(r: Realm, prize := 0, fresh := false, bits := 0) -> void:
 	if win: l.add_child(Glory.new())
 	var secs := int(r.clock()); var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0
 	for v: Array in [["time", "%d:%02d" % [secs / 60, secs % 60]], ["kills", str(r.kills)], ["r_mined", str(int(r.side[0].mined))]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
+	if r.chron.size() > 5: var ch := VBoxContainer.new(); ch.add_theme_constant_override("separation", 12); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(ch); ch.add_child(Chronicle.new(r)); if chron_line(r) != "": ch.add_child(Ui.label(chron_line(r), 42, Ui.GOLD))
 	if r.war != "" and win: _shields(Wars.war(r.R, r.war), bits)
 	if fresh and r.war != "": for c: String in r.R.wars.creeds: if r.R.wars.creeds[c] == r.war: box.add_child(Ui.label(Tx.t("w_opens", Tx.t("c_" + c)), 50, Ui.GOLD, true))
 	if fresh and r.war == "V5": box.add_child(Ui.label(Tx.t("w_opens_reign"), 50, Ui.GOLD, true))
@@ -535,6 +536,30 @@ func realm_result(r: Realm, prize := 0, fresh := false, bits := 0) -> void:
 	gap(30); var at_ := FOES.find(r.brain.who); var on := win and at_ >= 0 and at_ < FOES.size() - 1
 	if on: box.add_child(_btn(Tx.t("r_next", Tx.t("r_foe_" + FOES[at_ + 1])), app.go_realm.bind(FOES[at_ + 1], "", r.land), "main", Vector2(760, 170), 64))
 	box.add_child(_btn(Tx.t("r_again"), app.go_realm.bind(r.brain.who, "", r.land), "plain" if on else "main", Vector2(760, 170), 70)); box.add_child(_btn(Tx.t("quit"), app.go_title, "plain", Vector2(760, 150), 60))
+class Chronicle extends Control: ## the war in one picture (PG-REQ-316): both armies over time, what changed when, and the fight that decided it
+	const US := Color("6fa4ea"); const HIM := Color("ea6a55"); var r: Realm
+	func _init(realm: Realm) -> void: r = realm; custom_minimum_size = Vector2(1000, 330); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.07, 0.11, 0.80)); var a := Rect2(30, 78, size.x - 60, size.y - 128); var n := r.chron.size(); var top := 1.0
+		for v: Array in r.chron: top = maxf(top, maxf(v[0], v[1]))
+		var at := func(i: int, v: float) -> Vector2: return Vector2(a.position.x + a.size.x * i / float(n - 1), a.end.y - a.size.y * v / top)
+		draw_string(Ui.serif, Vector2(30, 48), Tx.t("r_chron"), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Ui.GOLD); var x := size.x - 30.0
+		for s in [1, 0]: var w := Tx.t("r_chron_%d" % s); x -= Ui.sans.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x; draw_string(Ui.sans, Vector2(x, 47), w, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Ui.PAPER); x -= 34.0; draw_rect(Rect2(x, 34, 24, 8), HIM if s else US); x -= 28.0
+		for s in [1, 0]:
+			var l := PackedVector2Array(); for i in n: l.append(at.call(i, float(r.chron[i][s])))
+			for i in n - 1: draw_colored_polygon(PackedVector2Array([l[i], l[i + 1] + Vector2(0.01, 0), Vector2(l[i + 1].x + 0.01, a.end.y + 1), Vector2(l[i].x, a.end.y + 1)]), Color(HIM if s else US, 0.15))
+			draw_polyline(l, HIM if s else US, 5.0, true)
+		draw_line(Vector2(a.position.x, a.end.y + 1), Vector2(a.end.x, a.end.y + 1), Color(1, 1, 1, 0.25), 2.0); var free := [-99.0, -99.0]
+		for m: Array in r.chron_marks:
+			var p := Vector2(at.call(mini(m[0], n - 1), 0.0).x, a.end.y + 26); var c: Color = RealmHud.AIR_INK.get(m[1], US if m[2] == 0 else HIM); draw_line(Vector2(p.x, a.end.y - 8), Vector2(p.x, a.end.y + 4), c, 4.0)
+			if p.x - free[0] < 66.0: continue
+			free[0] = p.x; Ui.text(self, Ui.sans, Tx.t("r_cm_" + m[1]), Vector2(clampf(p.x, 58, size.x - 58), p.y), 28, c)
+		var t := r.turning_point(); if t.is_empty(): return
+		var q: Vector2 = at.call(t[1], float(r.chron[t[1]][t[0]])); draw_line(Vector2(q.x, a.position.y), Vector2(q.x, a.end.y), Color(Ui.GOLD, 0.6), 3.0); draw_circle(q, 13.0, Color("1a1208")); draw_circle(q, 9.0, Ui.GOLD)
+## What the picture says in words
+static func chron_line(r: Realm) -> String:
+	var t := r.turning_point(); if t.is_empty(): return ""
+	return Tx.t("r_turn_%d%s" % [t[0], "_after" if t[2] else ""], Tx.clock(int(t[1]) * Realm.BEAT / 60))
 ## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
 const BOOK := [["sally", "book_go", "book_prize", "book_home", "book_rally"], ["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble", "soil_bridge"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
 const RULES := [["rb_war", "rb_win", "rb_siege", "rb_fort", "rb_cart", "rb_bush", "rb_sky", "rb_trade", "rb_home"], ["rb_men", "rb_light", "rb_archer", "rb_lancer", "rb_guard", "rb_catapult", "rb_giant", "rb_general"], ["rb_marks", "rb_tower", "rb_market", "rb_foundry", "rb_drill", "rb_forge"]]

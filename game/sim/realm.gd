@@ -416,6 +416,7 @@ func step() -> void:
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
 	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
+	_chronicle()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
 	if tick % 60 == 30 and clock() >= float(R.brace.from): # the side that has far fewer men trains faster and pays less, until it stands again (PG-REQ-205)
@@ -728,6 +729,26 @@ func _stones() -> void:
 		if p.wall: batter(1 - p.side, float(P.dmg) * (float(R.marks.foundry_dmg) if has(p.side, "foundry") else 1.0), Kind.CATAPULT, p.x1, p.d1)
 		for j in n: if alive[j] and int(foe[j]) != p.side and (x[j] - p.x1) ** 2 + (d[j] - p.d1) ** 2 < float(P.splash) ** 2: hurt(j, float(P.dmg), p.x1, p.d1 - 0.05, Kind.CATAPULT, 1.2)
 	stones.resize(w)
+## How the war went (PG-REQ-316): every five seconds the strength of both armies is written down, and when an age, an armoury or a sky changed.
+const BEAT := 300
+var chron: Array = []; var chron_marks: Array = []; var chron_was: Array = []
+func _chronicle() -> void:
+	if tick % BEAT != 1: return
+	var now := [int(side[0].age), int(side[1].age), crafts(0).size(), crafts(1).size(), air]
+	if not chron_was.is_empty():
+		for s in 2:
+			if now[s] > chron_was[s]: chron_marks.append([chron.size(), "age", s])
+			if now[2 + s] > chron_was[2 + s]: chron_marks.append([chron.size(), "forge", s])
+		if now[4] != chron_was[4] and air != "": chron_marks.append([chron.size(), air, -1])
+	chron_was = now; chron.append([int(brain.might(self, 0)), int(brain.might(self, 1))])
+func turning_point() -> Array: ## [side that bled, when it began, whether it stayed behind ever after]; nothing if no fight stands out
+	var best := 0.0; var at := -1; var s := 0 if out != Out.WIN else 1; var top := 1.0
+	for v: Array in chron: top = maxf(top, float(v[s]))
+	for i in chron.size() - 1:
+		var j := mini(i + 6, chron.size() - 1); var fell := float(chron[i][s] - chron[j][s]) - 0.7 * maxf(0.0, float(chron[i][1 - s] - chron[j][1 - s]))
+		if fell > best: best = fell; at = i
+	if at < 0 or best < top * 0.18: return []
+	var rest := chron.slice(mini(at + 6, chron.size() - 1)); return [s, at, chron[at][s] >= chron[at][1 - s] * 0.9 and rest.all(func(v: Array) -> bool: return v[s] < v[1 - s])]
 func verdict(g: Array) -> float: ## who has done better at sundown (PG-REQ-313): the share of the rings and what is left of the walls weigh alike; above nothing is ours
 	return float(g[0] - g[1]) / maxf(1.0, float(sites.size())) + side[0].hp / float(side[0].full) - side[1].hp / float(side[1].full)
 func _ends() -> void:

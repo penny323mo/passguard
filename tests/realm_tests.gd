@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _skies(); _weatherwise(); _sundown(); _reeds_(); _smithy(); _pincer(); _bell(); _steely(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _skies(); _weatherwise(); _sundown(); _written(); _reeds_(); _smithy(); _pincer(); _bell(); _steely(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -277,6 +277,11 @@ func _weatherwise() -> void: ## the enemy uses the sky, and fire lost in the rai
 func _sundown() -> void: ## PG-REQ-313
 	var j := func(rings: Array, a: float, b: float) -> int: var q := mk(); q.side[0].hp = q.side[0].full * a; q.side[1].hp = q.side[1].full * b; return 0 if q.verdict(rings) > 0.0 else 1
 	ok("REQ-313-walls-count-too", j.call([1, 2], 1.0, 0.45) == 0 and j.call([2, 1], 0.45, 1.0) == 1); ok("REQ-313-ground-still-counts", j.call([2, 1], 0.9, 1.0) == 0 and j.call([1, 2], 1.0, 0.9) == 1)
+func _written() -> void: ## PG-REQ-316
+	var q := mk(); run(q, 21.0); ok("REQ-316-is-written", q.chron.size() == 5 and q.chron[0][0] > 0, str(q.chron.size())); var o := Realm.thaw(q.freeze(), conf); ok("REQ-316-is-kept", o != null and o.chron == q.chron)
+	q.out = Realm.Out.LOSE; q.chron = [[10, 10], [20, 12], [30, 14], [30, 15], [8, 14], [6, 14], [6, 14], [7, 15], [7, 16], [7, 18], [8, 18], [8, 20]]; var t := q.turning_point(); ok("REQ-316-finds-the-fight", not t.is_empty() and t[0] == 0 and t[1] in [2, 3] and t[2], str(t))
+	q.chron = q.chron.map(func(v: Array) -> Array: return [v[0], v[1] + 40]); ok("REQ-316-no-turn-if-always-behind", not q.turning_point()[2])
+	q.chron = [[10, 10], [11, 11], [12, 12], [12, 12], [13, 13], [13, 13], [14, 14], [14, 14]]; ok("REQ-316-says-nothing-without-one", q.turning_point().is_empty())
 func _reeds_() -> void: ## the seventh chapter: a marsh to burn (PG-REQ-304, 305)
 	var m := Wars.raise(conf, "L1", "", 3); m.brain.next = 1e9; ok("REQ-304-the-marsh", m.lie != null and m.sites.size() == 5 and m.bush.size() == 16 and m.nodes.all(func(z: Dictionary) -> bool: return not m.lie.closed(z.x, z.d)) and m.bush.all(func(z: Array) -> bool: return not m.lie.closed(z[0], z[1]) and absf(float(z[1]) - m.stream(z[0])) > 1.5 + float(z[2]) * 0.6))
 	var fair_ := m.bush.all(func(z: Array) -> bool: return m.bush.any(func(o: Array) -> bool: return absf(o[0] + z[0]) < 0.01 and absf(o[1] + z[1] - 38.0) < 0.01)); ok("REQ-304-alike-for-both", fair_)
