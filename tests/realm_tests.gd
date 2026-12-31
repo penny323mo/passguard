@@ -390,6 +390,14 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 				p_ = n_; if p_.distance_to(goal_) < 0.5: went = true; break
 			if not went: held += 1
 		ok("REQ-323-no-nook-holds-a-man-" + land_, held == 0 and tried > 60, "%d of %d" % [held, tried])
+	for land_: String in ["glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # hired men in the tents (PG-REQ-328)
+		var t_ := Realm.new(conf, 5, "boom", land_, 0); clear(t_); t_.brain.next = 1e9; var g_ := t_.muster(0, Sim.Kind.LIGHT); var good_ := t_.tents.size() == 4
+		for z: Dictionary in t_.tents: good_ = good_ and not t_.lie.closed(z.x, z.d)
+		var z_: Dictionary = t_.tents[0]; t_.send(g_, Vector2(z_.x, z_.d)); run(t_, 60.0); var before_ := t_.count(0); run(t_, 25.0)
+		ok("REQ-328-joins-" + land_, good_ and before_ == 1 and t_.count(0) == 2 and not t_.hiring(z_), "%d -> %d" % [before_, t_.count(0)])
+		if land_ != "bank": continue
+		var y_: Dictionary = t_.tents[1]; ok("REQ-328-mirrored", t_.hireling(t_.tents[1]) == t_.hireling(t_.tents[3])); t_.war = "V1"; ok("REQ-328-not-in-the-first", not t_.hiring(y_)); t_.war = ""
+		var back_ := Realm.thaw(t_.freeze(), conf); ok("REQ-328-kept", back_.tents == t_.tents)
 	for land_: String in ["vale", "glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # hands on the keep mend it with wood (PG-REQ-327)
 		var m_ := Realm.new(conf, 5, "boom", land_, 0); clear(m_); m_.brain.next = 1e9; var h_ := m_.muster(0, Sim.Kind.PEASANT); m_.side[0].hp = 2000.0; m_.side[0].stock = [0.0, 300.0, 0.0]; var ok_ := m_.send(h_, m_.keep_at(0)); run(m_, 30.0)
 		ok("REQ-327-mends-" + land_, ok_ == "" and m_.side[0].hp > 2300.0 and absf((300.0 - m_.side[0].stock[1]) - (m_.side[0].hp - 2000.0) * 0.1) < 1.0, "%.0f wood %.0f" % [m_.side[0].hp, m_.side[0].stock[1]])

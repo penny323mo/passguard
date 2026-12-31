@@ -128,6 +128,13 @@ func _air_word() -> String: return ("" if r.worn() <= 1.0 else Tx.t("r_worn_now"
 func _air_at(wide: float) -> Vector2: ## beside the aim, under the store
 	var x0 := 32.0 + Platform.sides().x * size.x; if r.told(): x0 += Ui.serif.get_string_size(_aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k)).x + 56.0 * k
 	return Vector2(x0, top + 122.0 * k)
+func _tents() -> void: ## who waits in the tents, and how near he is to joining
+	if r is Tale: return
+	for z: Dictionary in r.tents:
+		if not r.hiring(z): continue
+		var c := spot(z.x, z.d, 2.6); var g := 56.0 * minf(k, 1.4); if not Rect2(Vector2.ZERO, size).grow(-g).has_point(c): continue
+		Ui.disc(self, c, g + 5.0, Color(0, 0, 0, 0.55)); Ui.disc(self, c, g, Ui.GOLD); Ui.disc(self, c, g * 0.9, Color("2b3a2c")); _pic(r.hireling(z), Rect2(c - Vector2.ONE * g * 1.05, Vector2.ONE * g * 2.1))
+		if absf(z.take) > 0.01: draw_arc(c, g + 9.0, -PI * 0.5, -PI * 0.5 + TAU * absf(z.take), 32, Color("6fa8ff") if z.take > 0.0 else Color("ff5a45"), 9.0, true)
 const AIR_INK := {"rain": Color("7fb4e6"), "fog": Color("c4ccd2"), "gale": Color("e0b878"), "calm": Color("f2d68a")}
 func _air_sign() -> void:
 	var s := _air_word(); if s == "": return
@@ -149,7 +156,7 @@ func _draw() -> void:
 	for s in 2:
 		if r.hold[s] <= 0.0: continue
 		var c := Vector2(size.x * 0.5, spot(0, r.LONG * 0.6).y if not r.lie else size.y * 0.36 + s * 90.0 * k); var bw := 420.0 * minf(k, 1.4); Ui.gauge(self, Rect2(c.x - bw * 0.5, c.y, bw, 24.0 * k), r.hold[s] / r.hold_need(s), Ui.GOLD if s == 0 else Color("d8442e")); Ui.text(self, Ui.sans, str(ceili(r.hold_need(s) - r.hold[s])), c + Vector2(0, -30.0 * k), int(52 * k), Ui.PAPER if s == 0 else Color("ffb09a"), 12)
-	_plans()
+	_plans(); _tents()
 	for nd: int in woe: var c := bell(nd); var rr := 58.0 * minf(k, 1.4) * (1.0 + 0.05 * sin(t * 9.0)); Ui.disc(self, c, rr + 5.0, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Color("ffb35c") if down != "safe_%d" % nd else Ui.PAPER); Ui.disc(self, c, rr * 0.9, Color("8e2a1c")); Ui.text(self, Ui.serif, Tx.t("r_safe"), c, int(44 * minf(k, 1.4)), Ui.PAPER, 6)
 	for i in KINDS.size(): _card(i, S)
 	_medal(medal(false), "way_blade" if S.rise.is_empty() else String(S.rise.mark), Tx.t(("r_rise" if S.age < 3 else "r_forge") if S.rise.is_empty() else "r_rising" if S.age < 3 else "r_forging"), not r.ladder(0).is_empty() and r.lacks(0, r.toll(0)) == "" and S.rise.is_empty(), float(S.rise.t) / float(r.ladder(0).time) if not S.rise.is_empty() else 0.0, r.ladder(0).is_empty())
@@ -326,6 +333,7 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 			var at_ := h.on_map(Vector2(z.x, z.d)); if z.has("ash"): draw_circle(at_, 11.0 * u, Color(0.05, 0.04, 0.04)); draw_circle(at_, 5.0 * u, Color("ff5a1a")); continue
 			if z.has("post"): draw_rect(Rect2(at_ - Vector2.ONE * 17.0 * u, Vector2.ONE * 34.0 * u), Ui.GOLD, false, 4.0 * u)
 			draw_arc(at_, 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
+		for z: Dictionary in r.tents: if r.hiring(z): Ui.diamond(self, h.on_map(Vector2(z.x, z.d)), 9.0 * u, Ui.GOLD)
 		for s in 2:
 			var c := h.on_map(r.keep_at(s)); var wd := 46.0 * u; var b := Rect2(c - Vector2(wd * 0.5, 9.0 * u), Vector2(wd, 18.0 * u)); draw_rect(b, Color(0.04, 0.05, 0.07)); b.size.x *= clampf(float(r.side[s].hp) / float(r.side[s].full), 0.0, 1.0); draw_rect(b, us if s == 0 else them)
 		for id in r.squads.size():

@@ -205,6 +205,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 	for s in 2:
 		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
+	if lie and not lie.camps.is_empty() and R.has("hire"): for p: Array in lie.camps: var at_ := lie.open(Vector2(p[0], p[1])); tents.append({"x": at_.x, "d": at_.y, "t": float(R.hire.first), "take": 0.0, "n": 0})
 	cart_t = float(R.caravan.first); brain = RealmBrain.new(1, foe_, level_); events.clear(); notes.clear()
 
 ## Gold for the war chest of the other modes: the harder the foe the more, and more again the first time. A lost war that was truly fought still pays a little.
@@ -450,7 +451,7 @@ func step() -> void:
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _messenger(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
 	_chronicle()
 	if out == Out.RUN: brain.step(self)
@@ -609,6 +610,27 @@ func _men() -> void:
 			if st[i] == St.ATTACK: _strike(i, q); continue
 			_soldier(i, q)
 		if not any: q.dead = true
+## Hired men (PG-REQ-328): in the tents that stand on the open lands a squad waits for whoever keeps the enemy away for a few seconds; then the tents are empty for a while.
+var tents := []
+func hiring(z: Dictionary) -> bool: return z.t <= 0.0 and not String(war) in (R.hire.never as Array)
+func hireling(z: Dictionary) -> String: ## who waits there: the same in the two places that mirror each other
+	var l: Array = R.hire.kinds; var i := tents.find(z) % maxi(1, tents.size() / 2); return String(R.hire.late) if clock() > float(R.hire.late_from) and (int(z.n) + i) % 2 == 0 else String(l[(absi(hash(air_seed)) + int(z.n) + i) % l.size()])
+func _tents() -> void:
+	for z: Dictionary in tents:
+		if z.t > 0.0:
+			z.t -= DT; if z.t <= 0.0 and hiring(z): notes.append({"type": "tent", "side": -1, "x": z.x, "d": z.d, "what": hireling(z)})
+			continue
+		if not hiring(z): continue
+		var here := [0, 0]; for i in n: if alive[i] and kind[i] != Kind.PEASANT and Vector2(x[i] - z.x, d[i] - z.d).length() < float(R.hire.reach): here[foe[i]] += 1
+		if (here[0] > 0) == (here[1] > 0): z.take = move_toward(z.take, 0.0, DT * 0.2) if here[0] == 0 else z.take; continue
+		var s := 0 if here[0] > 0 else 1; var what := hireling(z)
+		if count(s) + waiting(s) >= int(R.most): continue
+		var way := 1.0 if s == 0 else -1.0; z.take = clampf(z.take + DT / float(R.hire.take) * way, -1.0, 1.0)
+		if z.take * way < 0.999: continue
+		var id := muster(s, kind_id(what)); var q: Dictionary = squads[id]; q.gx = z.x; q.gd = z.d; z.take = 0.0; z.t = float(R.hire.every); z.n += 1
+		for i: int in q.m:
+			var o := off(q, slot[i]); var p := lie.open(Vector2(z.x + o.x, z.d + o.y)); x[i] = p.x; d[i] = p.y; px[i] = p.x; pd[i] = p.y
+		notes.append({"type": "hired", "side": s, "x": z.x, "d": z.d, "what": what})
 ## Hands put on their own keep mend its walls with wood (PG-REQ-327). They rest while it is being struck, and the more a long war has worn the walls the less it helps.
 func can_mend(s: int, to: Vector2) -> bool: return R.has("mend") and side[s].hp < side[s].full - 1.0 and to.distance_to(keep_at(s)) < float(R.mend.near)
 func menders(s: int) -> int:

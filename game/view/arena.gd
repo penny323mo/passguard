@@ -277,6 +277,8 @@ func _note(e: Dictionary) -> void:
 		"flank": if not us: s.play("horn", -1.0, 0.85); hud.say(Tx.t("r_flank", Tx.t("r_at_%d" % e.what)), 3.0, true); app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.3, 0.18), 3.0, 1.2); hud.ping(Vector2(e.x, e.d))
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
+		"tent": if r.clock() - told > 20.0: told = r.clock(); s.play("horn", -8.0, 1.25); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("r_tent", Tx.t("r_" + e.what)), 3.2)
+		"hired": s.play("cheer" if us else "deny", -4.0); hud.say(Tx.t("r_hired_us" if us else "r_hired_foe", Tx.t("r_" + e.what)), 2.4, not us)
 		"mended": if us: s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
@@ -503,6 +505,7 @@ func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0 and not z.has("ash"): return "r_burn" if z.has("post") and r.goal.type == "raze" else "r_take"
+	for z: Dictionary in r.tents: if g.distance_to(Vector2(z.x, z.d)) < 1.5 and r.hiring(z): return "r_hire"
 	if r.lie and held >= 0 and r.squads[held].kind == Sim.Kind.ARCHER and r.lie.at(g.x, g.y) > 0.8 and not r.lie.closed(g.x, g.y): return "r_high"
 	if held >= 0 and r.squads[held].kind in Realm.LOW and r.bush_at(g, -0.2) >= 0: return "r_hide"
 	return "r_go"

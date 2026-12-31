@@ -23,7 +23,7 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_flank(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+	_flank(r); _hire(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
 var guard_t := 0.0 ## when a squad was last told off to walk beside a boat
 func _convoy(r: Realm) -> void:
 	if r.clock() < guard_t: return
@@ -119,6 +119,10 @@ func _march(r: Realm, P: Dictionary) -> void:
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * (1.05 - minf(0.35, (r.worn() - 1.0) * 0.35)): attack = true # a keep under siege is struck at with less
 	if r.hold[1 - s] > (12.0 - 6.0 * level if r.goal.type == "hold" else [45.0, 20.0][level]) or r.goal.type == "race" and r.tally[1 - s] > r.tally[s] + 40.0 or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
 	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return
+	if s == 0 and r.goal.type == "guard": # the camps must stand: to the one with most of his men about it
+		var worst := -1; var wv := -1.0
+		for z: Dictionary in r.posts(): var v := float(_near(r, Vector2(z.x, z.d), 7.0, 1 - s)) + (2.0 if z.own != s else 0.0) - Vector2(z.x, z.d).distance_to(home) * 0.02; if v > wv: wv = v; worst = r.sites.find(z)
+		if worst >= 0: r.send_all(s, Vector2(r.sites[worst].x, r.sites[worst].d)); return
 	if s == 0 and r.goal.type == "boats" and not r.boats.is_empty(): # his boats must not get through: down to the bank, ahead of the foremost
 		var b: Dictionary = r.boats[0]; var ax := minf(float(b.x) + 3.0, r.HALF - 1.5); r.send_all(s, Vector2(ax, r.stream(ax) - 1.0)); return
 	if not attack and not r.cart.is_empty() and r.cart.own != s and army >= 2: # a merchant is worth the walk, a stolen one even more, if there are men enough to take him
@@ -135,6 +139,21 @@ func _march(r: Realm, P: Dictionary) -> void:
 	if to == Vector2.INF and level > 0 and not attack and _hide(r): return
 	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)
 	r.send_all(s, to); if level > 0: _raid(r)
+## One squad is sent for the hired men on its own half (PG-REQ-328).
+var errand := {}
+func _hire(r: Realm) -> void:
+	if not errand.is_empty():
+		var q: Dictionary = r.squads[errand.id]; var z: Dictionary = r.tents[errand.tent]
+		if q.dead or not r.hiring(z) or r.clock() - float(errand.t) > 40.0: q.erase("sent"); errand = {}
+		return
+	if attack or _pressed(r) or r.clock() < (75.0 if level > 0 else 180.0) or r.count(s) + r.waiting(s) >= int(r.R.most): return
+	var best := -1; var bt := -1; var bv := r.LONG * 0.62
+	for i in r.tents.size():
+		var z: Dictionary = r.tents[i]; var p := Vector2(z.x, z.d); if not r.hiring(z) or p.distance_to(r.keep_at(s)) > r.LONG * 0.5 or _near(r, p, 4.0, 1 - s) > 2: continue
+		for id in r.squads.size():
+			var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.kind in [Sim.Kind.PEASANT, Sim.Kind.CATAPULT, Sim.Kind.GENERAL] or q.has("stay") or q.has("sent"): continue
+			var v := r.centre(id).distance_to(p); if v < bv: bv = v; best = id; bt = i
+	if best >= 0: errand = {"id": best, "tent": bt, "t": r.clock()}; r.squads[best]["sent"] = true; r.send(best, Vector2(r.tents[bt].x, r.tents[bt].d))
 ## While his army marches on the keep, one quick squad goes round by the edge of the field and falls on the hands at work (PG-REQ-307). {id, node, leg (0: round, 1: at it), t}
 var party := {}; var party_t := 0.0
 func _flank(r: Realm) -> void:
