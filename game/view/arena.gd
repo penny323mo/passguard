@@ -277,6 +277,7 @@ func _note(e: Dictionary) -> void:
 		"flank": if not us: s.play("horn", -1.0, 0.85); hud.say(Tx.t("r_flank", Tx.t("r_at_%d" % e.what)), 3.0, true); app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.3, 0.18), 3.0, 1.2); hud.ping(Vector2(e.x, e.d))
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
+		"mended": if us: s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
 		"news": s.play("horn", -5.0, 1.25); Platform.vibrate(20); hud.say(Tx.t("r_news_in", Tx.t("r_nw_" + e.k)), 3.0)
@@ -498,7 +499,7 @@ var halos: Array[MeshInstance3D] = []
 const ART_TINT := {"tower": Color(0.40, 0.80, 1.0), "foundry": Color(1.0, 0.50, 0.12), "drill": Color(0.62, 0.66, 1.0), "market": Color(1.0, 0.82, 0.38)}
 func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if skill != "": return "r_art_" + skill
-	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_go"
+	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_mend" if r.can_mend(0, g) else "r_go"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0 and not z.has("ash"): return "r_burn" if z.has("post") and r.goal.type == "raze" else "r_take"

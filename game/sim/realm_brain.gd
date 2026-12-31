@@ -73,9 +73,12 @@ func _hands(r: Realm) -> void: ## one squad of peasants a second is moved to whe
 	for id in r.squads.size():
 		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.kind != Sim.Kind.PEASANT: continue
 		all += 1
+		if q.has("mend"): continue
 		if q.node < 0: idle = id
 		else: have[r.nodes[q.node].what] += 1
 	if all == 0: return
+	if level > 0 and all > 2 and S.hp < S.full * 0.7 and S.stock[1] > 140.0 and r.menders(s) == 0 and r.clock() - float(S.struck) > 8.0 and not _pressed(r): # his walls are low and nobody is at them
+		for id in r.squads.size(): var q: Dictionary = r.squads[id]; if not q.dead and q.side == s and q.kind == Sim.Kind.PEASANT and not q.has("mend"): r.send(id, r.keep_at(s)); return
 	var short := 0; var over := 0; var sv := -99.0; var ov := -99.0
 	for w in 3:
 		var g: float = want[w] * all - have[w] + clampf((200.0 - S.stock[w]) / 250.0, -1.5, 0.8); if g > sv: sv = g; short = w

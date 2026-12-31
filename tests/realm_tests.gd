@@ -390,6 +390,14 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 				p_ = n_; if p_.distance_to(goal_) < 0.5: went = true; break
 			if not went: held += 1
 		ok("REQ-323-no-nook-holds-a-man-" + land_, held == 0 and tried > 60, "%d of %d" % [held, tried])
+	for land_: String in ["vale", "glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # hands on the keep mend it with wood (PG-REQ-327)
+		var m_ := Realm.new(conf, 5, "boom", land_, 0); clear(m_); m_.brain.next = 1e9; var h_ := m_.muster(0, Sim.Kind.PEASANT); m_.side[0].hp = 2000.0; m_.side[0].stock = [0.0, 300.0, 0.0]; var ok_ := m_.send(h_, m_.keep_at(0)); run(m_, 30.0)
+		ok("REQ-327-mends-" + land_, ok_ == "" and m_.side[0].hp > 2300.0 and absf((300.0 - m_.side[0].stock[1]) - (m_.side[0].hp - 2000.0) * 0.1) < 1.0, "%.0f wood %.0f" % [m_.side[0].hp, m_.side[0].stock[1]])
+		if land_ != "bank": continue
+		m_.side[0].struck = m_.clock() + 1.0; var h0: float = m_.side[0].hp; run(m_, 3.0); ok("REQ-327-rests-under-attack", m_.side[0].hp == h0)
+		m_.side[0].hp = m_.side[0].full - 20.0; run(m_, 6.0); ok("REQ-327-back-to-work", m_.squads[h_].node >= 0 and m_.side[0].hp <= m_.side[0].full and m_.side[0].hp > m_.side[0].full - 1.0)
+		m_.side[0].hp = 2000.0; m_.send(h_, m_.keep_at(0)); m_.send(h_, m_.keep_at(0) + Vector2(4, 3)); ok("REQ-327-called-away", m_.menders(0) == 0)
+		m_.send(h_, m_.keep_at(0)); m_.side[0].stock[1] = 5.0; run(m_, 20.0); ok("REQ-327-no-wood-no-work", m_.menders(0) == 0 and m_.side[0].stock[1] >= 0.0)
 	var w_ := Realm.new(conf, 5, "boom", "bank", 0); clear(w_); w_.brain.next = 1e9; var full_: float = w_.side[1].hp; w_.batter(1, 10.0, Sim.Kind.CATAPULT, 0.0, 0.0); var early: float = full_ - float(w_.side[1].hp) # a long war wears the walls (PG-REQ-326)
 	w_.tick = int(479.5 / Realm.DT); run(w_, 1.0); ok("REQ-326-told-once", w_.worn() > 1.0); w_.tick = int(600.0 / Realm.DT); var was__: float = w_.side[1].hp; w_.batter(1, 10.0, Sim.Kind.CATAPULT, 0.0, 0.0)
 	ok("REQ-326-walls-wear", absf((was__ - float(w_.side[1].hp)) / early - 4.0) < 0.05, "%.2f" % ((was__ - float(w_.side[1].hp)) / early))

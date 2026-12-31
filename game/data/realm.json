@@ -371,6 +371,7 @@
  "sight": 4.3,
  "haste": 1.6,
  "limit": 720.0,
+ "mend": {"hp": 5.0, "wood": 0.1, "most": 6, "still": 4.0, "near": 2.3},
  "worn": {"from": 480.0, "grow": 1.5},
  "prize": {
   "rush": 120,

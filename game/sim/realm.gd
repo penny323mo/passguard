@@ -370,8 +370,12 @@ func send(id: int, to: Vector2) -> String: ## peasants put on a node work there,
 	var q: Dictionary = squads[id]; if q.dead: return "dead"
 	to = Vector2(clampf(to.x, 0.3 - HALF, HALF - 0.3), clampf(to.y, 1.5, LONG - 1.5)); var nd := node_near(to, q.side) if q.kind == Kind.PEASANT else -1
 	if nd >= 0 and q.node != nd and crew(nd) + (q.m as Array).size() > int(R.crew): return "crew"
-	q.erase("safe")
-	if nd >= 0: _gather(id, nd)
+	q.erase("safe"); q.erase("mend")
+	if nd < 0 and q.kind == Kind.PEASANT and can_mend(q.side, to):
+		if menders(q.side) + (q.m as Array).size() > int(R.mend.most): return "crew"
+		if side[q.side].stock[Res.WOOD] < 10.0: return "wood"
+		q.mend = true; q.node = -1; _march_to(q, keeps[q.side])
+	elif nd >= 0: _gather(id, nd)
 	else: q.node = -1; _march_to(q, to)
 	_write(q.side, ["send", id, to.x, to.y]); return ""
 ## Hands at work with the enemy upon them can be called in under the walls (PG-REQ-308); they go back by themselves when he has gone.
@@ -381,7 +385,7 @@ func danger(nd: int, near := 3.5) -> bool:
 func shelter(s: int, nd: int) -> int:
 	if nd < 0 or nd >= nodes.size() or nodes[nd].side != s: return 0
 	var c := 0; var dir := 1.0 if s == 0 else -1.0
-	for q: Dictionary in squads: if not q.dead and q.side == s and q.kind == Kind.PEASANT and q.node == nd: q.node = -1; q["safe"] = nd; _march_to(q, keeps[s] + Vector2(signf(nodes[nd].x) * 1.2, dir * 0.9)); c += 1
+	for q: Dictionary in squads: if not q.dead and q.side == s and q.kind == Kind.PEASANT and q.node == nd: q.node = -1; q.erase("mend"); q["safe"] = nd; _march_to(q, keeps[s] + Vector2(signf(nodes[nd].x) * 1.2, dir * 0.9)); c += 1
 	if c > 0: _write(s, ["safe", nd])
 	return c
 func _back() -> void:
@@ -400,7 +404,7 @@ func send_all(s: int, to: Vector2) -> int: ## every soldier, side by side round 
 func _march_to(q: Dictionary, to: Vector2) -> void:
 	var far_ := Vector2(q.gx, q.gd).distance_to(to) > 1.6; q.gx = to.x; q.gd = to.y
 	if far_: q.rush = float(R.haste); for i: int in q.m: tgt[i] = -1
-func _gather(id: int, nd: int) -> void: var q: Dictionary = squads[id]; q.node = nd; q.gx = nodes[nd].x; q.gd = nodes[nd].d; q.rush = float(R.haste)
+func _gather(id: int, nd: int) -> void: var q: Dictionary = squads[id]; q.erase("mend"); q.node = nd; q.gx = nodes[nd].x; q.gd = nodes[nd].d; q.rush = float(R.haste)
 func _write(s: int, c: Array) -> void: if s == 0: log.append([tick] + c)
 func apply(c: Array) -> void: ## a recorded order
 	match c[1]:
@@ -601,9 +605,27 @@ func _men() -> void:
 			if st[i] == St.HIT: if st_t[i] < 0.30: continue
 			if st[i] == St.HIT or st[i] == St.BLOCK and st_t[i] > 0.34: _state(i, St.IDLE)
 			if work: _labour(i, q, ring); continue
+			if q.has("mend"): _patch(i, q, ring); continue
 			if st[i] == St.ATTACK: _strike(i, q); continue
 			_soldier(i, q)
 		if not any: q.dead = true
+## Hands put on their own keep mend its walls with wood (PG-REQ-327). They rest while it is being struck, and the more a long war has worn the walls the less it helps.
+func can_mend(s: int, to: Vector2) -> bool: return R.has("mend") and side[s].hp < side[s].full - 1.0 and to.distance_to(keep_at(s)) < float(R.mend.near)
+func menders(s: int) -> int:
+	var c := 0
+	for q: Dictionary in squads: if not q.dead and q.side == s and q.has("mend"): c += (q.m as Array).size()
+	return c
+func _patch(i: int, q: Dictionary, r: int) -> void:
+	var s: int = q.side; var S: Dictionary = side[s]; var k := keep_at(s); var a := (float(r) - 2.0) * 0.55 + (0.28 if squads.find(q) % 2 else -0.28) + (PI * 0.5 if s == 0 else -PI * 0.5)
+	var to := k + Vector2(cos(a) * 2.0, sin(a) * 1.35); if lie: to = lie.open(to)
+	if S.hp >= S.full - 0.5 or S.stock[Res.WOOD] < 0.5:
+		notes.append({"type": "mended", "side": s, "whole": S.hp >= S.full - 0.5}); var id := squads.find(q); q.erase("mend"); var nd := _want_node(s); if nd >= 0: _gather(id, nd)
+		return
+	if _go(i, to, 1.0): return
+	yaw[i] = lerp_angle(yaw[i], atan2(k.x - x[i], d[i] - k.y), 0.1)
+	if clock() - float(S.struck) < float(R.mend.still): return
+	if st[i] != St.ATTACK or st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.ATTACK)
+	var g := minf(float(R.mend.hp) * DT / worn(), float(S.full) - float(S.hp)); S.hp += g; S.stock[Res.WOOD] -= minf(S.stock[Res.WOOD], g * worn() * float(R.mend.wood))
 func _labour(i: int, q: Dictionary, r: int) -> void:
 	var nd: Dictionary = nodes[q.node]; var a := (slot[i] + int(q.get("spot", 0)) * 3) * TAU / 9.0 + (0.3 if q.side == 0 else 0.3 + PI)
 	var to := Vector2(nd.x + cos(a) * 0.62, nd.d + sin(a) * 0.62)

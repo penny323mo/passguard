@@ -18,6 +18,7 @@ func _lay() -> void: # on a foldable the page is nearly square: everything grows
 	else: end = btn.position.x - 14.0
 	queue_redraw()
 func _under() -> float: return (285.0 if turned else 262.0) + (285.0 if r.lie and not r is Tale else 0.0)
+var mend_told := false
 var end := 0.0 ## how far to the right the bar may go
 func say(s: String, secs: float, bad := false) -> void: line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
 func skip(_id: int) -> bool: return false ## a squad that carries no badge
@@ -110,6 +111,7 @@ func spot(x: float, d: float, h := 0.0) -> Vector2: return w.app.cam.unproject_p
 func _process(dt: float) -> void:
 	wise_t -= dt; tip_t -= dt; woe_t -= dt
 	if woe_t <= 0.0: woe_t = 0.25; woe = range(r.nodes.size()).filter(func(i: int) -> bool: return r.nodes[i].side == 0 and r.crew(i) > 0 and r.danger(i) and Rect2(Vector2.ZERO, size).has_point(spot(r.nodes[i].x, r.nodes[i].d)))
+	if not mend_told and not r is Tale and taught > 2 and line_t <= 0.0 and r.side[0].hp < r.side[0].full * 0.75 and r.menders(0) == 0 and r.side[0].stock[1] >= 30.0 and r.clock() - float(r.side[0].struck) > 5.0: mend_told = true; say(Tx.t("r_mend_tip"), 4.5)
 	if tip_t <= 0.0 and tips < 3 and taught > 2 and line_t <= 0.0 and r.side[0].stock[2] >= 200.0 and (cheap(0) or cheap(1)): tips += 1; tip_t = 60.0; say(Tx.t("r_trade", r.fair(0)), 4.0)
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	if reading and not called(): reading = false
