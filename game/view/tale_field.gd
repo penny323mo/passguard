@@ -147,6 +147,10 @@ func _note(e: Dictionary) -> void:
 	match e.type:
 		"level": s.play("enchant", -2.0, 1.2); fx.ring(o, Color(1.0, 0.84, 0.42, 0.95), 3.0, 0.6); fx.lamp(o + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.35), 3.0, 3.0, 0.8); fx.stand(o, 0.8, 1.0, 3.2, Color(1.0, 0.82, 0.40, 0.8), Fx.SHAFT); hud.say(Tx.t("t_level", int(e.level)), 1.6)
 		"skill": _show_skill(e)
+		"air": # whom it favours is said with it (PG-REQ-314)
+			var ours: Array = (range(t.team.size()).map(func(i: int) -> String: return String(t.his(i, "who"))) if not t.team.is_empty() else [t.who]).filter(func(w: String) -> bool: return t.suits(w)).map(func(w: String) -> String: return Tx.t("lead_" + w)); var his: bool = t.suits(t.tale.lord)
+			if ours.is_empty() and not his: super(e); return
+			hud.say(Tx.t("t_suits", [Tx.t("r_is_" + e.k), "、".join(ours + ([Tx.t("t_lord_" + t.tale.lord)] if his else []))]), 3.4, his and ours.is_empty())
 		"shock": app.sfx.play("slam", 1.0, 0.8); app.fx.feat("shock", Vector3(e.x, 0.0, -e.d), Vector3(e.x + e.r, 0.0, -e.d)); jolt = maxf(jolt, 0.8)
 		"down" when not e.led: s.play("deny"); hud.say(Tx.t("t_mate_down", Tx.t("lead_" + e.who)), 1.8, true)
 		"risen" when not e.led: pass

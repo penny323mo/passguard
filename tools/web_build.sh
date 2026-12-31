@@ -1,7 +1,7 @@
 #!/bin/zsh
 # web_build.sh <outdir> : release web build + app shell + version.json with SHA-256 of every file. GODOT may point to another binary (CI).
 set -e; R=${0:a:h}/..; O=${1:a}; G=${0:a:h}/godot.sh; cd $R
-sha=${SOURCE_SHA:-}; [[ -z $sha ]] && { sha=$(git rev-parse --short=8 HEAD); [[ -n $(git status --porcelain -- game web) ]] && sha=$sha.dirty } || true; V=1.43.0.$sha
+sha=${SOURCE_SHA:-}; [[ -z $sha ]] && { sha=$(git rev-parse --short=8 HEAD); [[ -n $(git status --porcelain -- game web) ]] && sha=$sha.dirty } || true; V=1.44.0.$sha
 [[ -e $O && ! -e $O/version.json && -n $(ls -A $O) ]] && { echo "refusing to clear $O"; exit 1 }; rm -rf $O; mkdir -p $O
 cp game/project.godot $O.project; trap 'cp $O.project $R/game/project.godot; rm -f $O.project' EXIT
 sed -i.bak "s/^config\/version=.*/config\/version=\"$V\"/" game/project.godot; rm -f game/project.godot.bak

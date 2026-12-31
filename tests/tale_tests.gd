@@ -178,6 +178,14 @@ func _springs(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-310
 	var v: Tale = Tale.new(c, T, "H1", 5); v.wave_t = 1e9; var id := foe_at(v, Sim.Kind.GIANT, Vector2(2, 12)); var g: int = v.squads[id].m[0]; var h: float = v.hp[g]; v.hurt(g, 10.0, 0, 0, Sim.Kind.LIGHT); var one: float = h - v.hp[g]; v.gift_k[0] = "might"; v.gift_t[0] = 9.0; h = v.hp[g]; v.hurt(g, 10.0, 0, 0, Sim.Kind.LIGHT); ok("REQ-310-might", absf((h - v.hp[g]) / one - 1.25) < 0.1, "%.2f %.2f" % [one, h - v.hp[g]])
 	if v.rival < 0: v._lord_rise()
 	v.fount = {"x": 3.0, "d": 17.0, "k": "mend", "t": 30.0}; v.x[v.rival] = 3.0; v.d[v.rival] = 17.0; v.hp[v.rival] *= 0.5; var hb: float = v.hp[v.rival]; steps(v, 0.05); ok("REQ-310-theirs-too", v.fount.is_empty() and v.hp[v.rival] > hb * 1.5)
+func _suited(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-314
+	var t: Tale = Tale.new(c, T, "H2", 5); var S: Dictionary = t.H.skills[0]; var base := t.wait_of(S); t.air = "rain"; ok("REQ-314-his-own-sky", t.suits("huo") and is_equal_approx(t.wait_of(S), base * 0.7)); t.air = "fog"; ok("REQ-314-not-another", is_equal_approx(t.wait_of(S), base))
+	var cool := func(sky: String) -> float:
+		var v: Tale = Tale.new(c, T, "H2", 5); v.wave_t = 1e9; if v.rival < 0: v._lord_rise()
+		v.lord_cool = 9.0; v.air = sky; v.air_n = 1; v.air_t = 50.0; steps(v, 1.0); return v.lord_cool
+	ok("REQ-314-theirs-too", cool.call("gale") < cool.call("fog") - 0.2, "%.2f %.2f" % [cool.call("gale"), cool.call("fog")])
+	for l: String in ["huo", "su", "yue", "cang", "fire", "frost", "thunder"]: ok("REQ-314-has-a-sky-" + l, T.suits[l] in ["rain", "fog", "gale"])
+	var w: Tale = Tale.new(c, T, "Z4", 5); ok("REQ-314-rain-from-the-start", w.felt() == "rain"); w.air = "calm"; ok("REQ-314-till-it-stops", w.felt() == "")
 func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the fourth commander can do
 	var fresh := func() -> Tale: var r := Tale.new(c, T, "C1", 9); r.level = 6; r.wave_t = 1e9; r.dens.clear(); var b := r.keep_at(0) + Vector2(0, 3.0); r.x[r.me] = b.x; r.d[r.me] = b.y; r.go(b); return r
 	var h: Tale = fresh.call(); var at := h.at_me(); var id := foe_at(h, Sim.Kind.GUARD, at + Vector2(0, 3.4)); var men: Array = h.squads[id].m.duplicate(); var first: int = men.reduce(func(a: int, b: int) -> int: return a if h.d[a] < h.d[b] or h.d[a] == h.d[b] and a < b else b)
@@ -221,5 +229,5 @@ func _riverman(c: Dictionary, T: Dictionary) -> void: ## REQ-292: what only the 
 		ok("REQ-298-%s-strategy-goes-on" % v, gr and rr.clock() > float(old.realm.clock) + 15.0)
 	var moved: Dictionary = T.duplicate(true); for w: Dictionary in moved.wars: if w.id == "H2": w.land = "crag"
 	ok("REQ-298-another-place-is-void", Tale.wake(Tale.new(c, T, "H2", 5).freeze(), c, moved) == null and Tale.wake("AAAA", c, T) == null)
-	_springs(c, T)
+	_springs(c, T); _suited(c, T)
 	var mb := {}; Merits.tale(mb, true, 5, 60); ok("REQ-299-joint-merit", Merits.count(mb, "joints") == 60 and Merits.claim(mb, "joint50") == 500 and Tx.t("m_joints", 50) != "m_joints")

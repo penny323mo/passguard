@@ -79,7 +79,10 @@ func _draw() -> void:
 	if line.visible: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(_mid() - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	if choosing: _talents()
 	elif shop: _armoury()
+func _under_his_sky(c: Vector2, rr: float) -> void: ## a slow shimmer in the colour of the sky round him whom it favours
+	var a: Color = AIR_INK[t_.felt()]; Ui.disc(self, c, rr + 34.0 * k, Color(a, 0.20)); Ui.disc(self, c, rr + 26.0 * k, Color(a.lightened(0.25), 0.78 + 0.22 * sin(t * 3.0)))
 func _person() -> void: ## his face, his level, his strength and how far to the next level
+	if t_.suits(t_.who): _under_his_sky(face(), 112.0 * k)
 	var c := face(); var rr := 112.0 * k; var up := t_.alive_me(); Ui.disc(self, c, rr + 8.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Color("1b2740")); var s := rr * 1.62; _pic(FACES[t_.who], Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), Color.WHITE if up else Color(0.34, 0.35, 0.40))
 	draw_arc(c, rr, 0, TAU, 56, Color(0.10, 0.12, 0.16), 14.0 * k, true); var full := t_.max_hp(0, t_.hero_kind()); var part := clampf(t_.hp[t_.me] / full, 0.0, 1.0) if up else 0.0
 	if part > 0.0: draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * part, 56, Color("6fd06a") if part > 0.35 else Color("e2553a"), 12.0 * k, true)
@@ -90,6 +93,7 @@ func _person() -> void: ## his face, his level, his strength and how far to the 
 func _mates() -> void: ## those who fight for themselves: a tap on one, and the finger leads him
 	var l := others(); var rr := 74.0 * k
 	for n_ in l.size():
+		if t_.suits(t_.his(l[n_], "who")): _under_his_sky(mate(n_), rr - 8.0 * k)
 		var j: int = l[n_]; var c := mate(n_); var b := t_.body(j); var up: bool = b >= 0 and t_.alive[b] == 1; Ui.disc(self, c, rr + 6.0 * k, Color(0, 0, 0, 0.6)); Ui.disc(self, c, rr, Color("35568c") if down == "mate_%d" % n_ else Color("1b2740")); var s := rr * 1.62
 		_pic(FACES[t_.his(j, "who")], Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), Color.WHITE if up else Color(0.34, 0.35, 0.40)); draw_arc(c, rr, 0, TAU, 44, Color(0.10, 0.12, 0.16), 10.0 * k, true)
 		if up: var part := clampf(t_.hp[b] / t_.full_of(b), 0.0, 1.0); draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * part, 44, Color("6fd06a") if part > 0.35 else Color("e2553a"), 9.0 * k, true)

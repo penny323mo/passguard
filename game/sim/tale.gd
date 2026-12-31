@@ -269,7 +269,10 @@ func max_hp(s: int, k: int) -> float:
 	if s == 0 and k == hero_kind(): return roundf(float(H.hp) * (1.0 + float(T.grow.hp) * (level - 1)) * (1.0 + perk("hp")))
 	if s == 1 and k == Kind.GENERAL: return roundf(float(K[k].hp) * float(tale.might) * (1.0 + 0.12 * (lord_level - 1)))
 	return super(s, k)
-func wait_of(S: Dictionary) -> float: return float(S.cd) * (1.0 - minf(0.5, perk("cool"))) * (float(T.trial.slow) if rule == "slow" else 1.0)
+## Every commander has a sky of his own, and so has every enemy commander (PG-REQ-314): under it his skills are ready sooner.
+func felt() -> String: return air if air in ["rain", "fog", "gale"] else "rain" if wet and air == "" else ""
+func suits(name_: String) -> bool: return name_ != "" and felt() != "" and T.suits.get(name_, "") == felt()
+func wait_of(S: Dictionary) -> float: return float(S.cd) * (1.0 - float(T.suits.k) if suits(who) else 1.0) * (1.0 - minf(0.5, perk("cool"))) * (float(T.trial.slow) if rule == "slow" else 1.0)
 func blow() -> float: return float(H.dmg) * (1.0 + float(T.grow.dmg) * (level - 1)) * (1.0 + perk("dmg"))
 func art_k() -> float: return (1.0 + float(T.grow.art) * (level - 1)) * (1.0 + perk("art"))
 func need() -> float: return float(T.xp.need[level - 1]) if level <= T.xp.need.size() else INF
@@ -559,7 +562,7 @@ func _lord_goes() -> void: ## the enemy commander goes with his men, breaks off 
 	if rival < 0 or not alive[rival]:
 		if lord_back > 0.0: lord_back -= DT; if lord_back <= 0.0: _lord_rise(); notes.append({"type": "ready", "side": 1, "what": "general"})
 		return
-	var home_ := keep_at(1); var here := Vector2(x[rival], d[rival]); var full := max_hp(1, Kind.GENERAL); lord_cool -= DT
+	var home_ := keep_at(1); var here := Vector2(x[rival], d[rival]); var full := max_hp(1, Kind.GENERAL); lord_cool -= DT * (1.0 + float(T.suits.k) if suits(tale.lord) else 1.0)
 	if here.distance_to(home_) < float(T.rest.reach): hp[rival] = minf(full, hp[rival] + full * float(T.lord.home) * DT)
 	if lord_cool <= 0.0 and alive_me() and here.distance_to(at_me()) < 5.6:
 		lord_cool = (float(T.lord.every) - 1.2 * int(tale.hard)) * (0.65 if raged else 1.0); turn += 1
