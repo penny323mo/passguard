@@ -104,6 +104,43 @@ func _airs() -> void:
 var news := ""; var news_t := -1.0; var news_n := 0; var news_took := [-1, -1]
 func _news_dice(q: int) -> int: return hash([air_seed, news_n, q, "news"]) & 0xffff
 func _news_span(l: Array) -> float: return lerpf(float(l[0]), float(l[1]), float(_news_dice(1) % 1000) / 999.0)
+## Orders from the court (PG-REQ-338): now and then one thing to be done somewhere on the field within a set time. Done, it pays; let go, it costs nothing.
+var duty := {}; var duty_t := -1.0; var duty_n := 0; var duty_won := 0
+func duty_at() -> Vector2: ## where it is to be done; INF when that cannot be seen
+	if duty.is_empty(): return Vector2.INF
+	if duty.k == "take": return Vector2(sites[duty.at].x, sites[duty.at].d)
+	if duty.k == "hunt": return Vector2.INF if squads[duty.at].get("hid", false) or centre(duty.at) == Vector2.ZERO else centre(duty.at)
+	var best := Vector2.INF; var bv := 1e9
+	for id in squads.size():
+		var q: Dictionary = squads[id]; if q.dead or q.side != 1 or q.kind != Kind.PEASANT: continue
+		var c := centre(id); if c != Vector2.ZERO and c.distance_to(keep_at(0)) < bv: bv = c.distance_to(keep_at(0)); best = c
+	return best
+func _pick_duty() -> Dictionary:
+	var D: Dictionary = R.duty; var l: Array = D.kinds.keys(); var from: int = absi(hash([air_seed, "duty"])) + duty_n
+	for j in l.size():
+		var k: String = l[(from + j) % l.size()]; var at_ := -1; var bv := 1e9
+		match k:
+			"take":
+				for i in sites.size(): var v := Vector2(sites[i].x, sites[i].d).distance_to(keep_at(0)); if sites[i].own != 0 and not sites[i].has("ash") and not sites[i].has("post") and v < bv: bv = v; at_ = i
+			"hunt":
+				for id in squads.size():
+					var q: Dictionary = squads[id]; if q.dead or q.side != 1 or q.kind in [Kind.PEASANT, Kind.GENERAL] or q.get("hid", false) or q.has("stay") or centre(id) == Vector2.ZERO: continue
+					var v := centre(id).distance_to(keep_at(0)); if v < bv: bv = v; at_ = id
+			"raid": if count(1, Kind.PEASANT) >= 2: at_ = 0
+		if at_ >= 0: return {"k": k, "at": at_, "t": float(D.span), "got": 0, "need": int(D.hands) if k == "raid" else 1}
+	return {}
+func _duty() -> void:
+	if not R.has("duty"): return
+	var D: Dictionary = R.duty; if not air_on or war in D.never: return
+	if duty.is_empty():
+		if duty_n >= int(D.most): return
+		if duty_t < 0.0: duty_t = float(D.first if duty_n == 0 else D.gap)
+		duty_t -= DT; if duty_t > 0.0: return
+		duty_t = -1.0; duty = _pick_duty(); if not duty.is_empty(): duty_n += 1; notes.append({"type": "duty", "side": 0, "k": duty.k})
+		return
+	duty.t -= DT; if duty.k == "take" and sites[duty.at].own == 0 or duty.k == "hunt" and squads[duty.at].dead: duty.got = 1
+	if duty.got >= duty.need: _pay(0, D.kinds[duty.k], 1.0); duty_won += 1; notes.append({"type": "duty_done", "side": 0, "k": duty.k}); duty = {}
+	elif duty.t <= 0.0: notes.append({"type": "duty_off", "side": 0, "k": duty.k}); duty = {}
 func _messenger() -> void:
 	var N: Dictionary = R.news
 	if not air_on or war in N.never or news_n >= int(N.most): return
@@ -432,6 +469,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	var was := alive[i]; super(i, dmg, fx, fd, by, push, elemental)
 	if was and not alive[i]:
 		var own := int(foe[i]); side[own].lost += 1; if by >= 0 and proven(): _credit(by, 1 - own, Vector2(fx, fd), 3.0 if kind[i] in [Kind.GIANT, Kind.GENERAL, Kind.CATAPULT] else 0.0 if kind[i] == Kind.PEASANT else 1.0)
+		if own == 1 and kind[i] == Kind.PEASANT and by >= 0 and duty.get("k", "") == "raid": duty.got += 1
 		if kind[i] == Kind.GENERAL: chiefs[own] = -1; side[1 - own].stock[Res.GOLD] += float(R.lead.bounty); notes.append({"type": "lord_fell", "side": own}); if own == 1 and goal.type == "lord": _end(0, "lord")
 	elif st[i] == St.HIT and kind[i] == Kind.LANCER: _state(i, St.IDLE) # horsemen ride on
 ## Men who have fought and lived fight better (PG-REQ-331): what falls to a squad is counted, twice it is raised a grade. Under their own walls, while all is quiet, the hurt recover and the fallen are replaced; the grade stays.
@@ -499,7 +537,7 @@ func step() -> void:
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _duty(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
 	if tick % 30 == 0: _recover()
 	_chronicle()

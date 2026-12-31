@@ -21,6 +21,7 @@ func _under() -> float: return (285.0 if turned else 262.0) + (285.0 if r.lie an
 var mend_told := false
 var end := 0.0 ## how far to the right the bar may go
 var firm := false ## a word on which the battle turns is not talked over (PG-REQ-337)
+func duty_line() -> String: return Tx.t("r_duty_" + r.duty.k, ([int(r.duty.got), int(r.duty.need)] if r.duty.k == "raid" else []) + [Tx.clock(ceili(r.duty.t))])
 func say(s: String, secs: float, bad := false, weighty := false) -> void:
 	if firm and line_t > 0.2 and not weighty: return
 	firm = weighty; line.text = s; line_t = secs; line.add_theme_font_size_override("font_size", int(50 * minf(k, 1.5))); line.add_theme_color_override("font_color", Color("ffb09a") if bad else Ui.PAPER); key = []
@@ -45,7 +46,8 @@ func _aim_line() -> String: ## the aim, and how far it has come
 func map_() -> Rect2: return Rect2(Vector2(24.0 + Platform.sides().x * size.x, top + 190.0 * k), Vector2(270, 270) * k) ## the whole country in small, where the country is larger than the screen
 func place(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(l.x0 + (p.x - q.position.x) / q.size.x * l.inch * (l.nx - 1), l.d0 + (q.end.y - p.y) / q.size.y * l.inch * (l.nd - 1))
 func on_map(p: Vector2) -> Vector2: var q := map_(); var l := r.lie; return Vector2(q.position.x + q.size.x * (p.x - l.x0) / (l.inch * (l.nx - 1)), q.end.y - q.size.y * (p.y - l.d0) / (l.inch * (l.nd - 1)))
-func _said() -> float: return map_().position.y + 14.0 * k if turned and r.lie else size.y * 0.63 if turned else (map_().end.y + 24.0 * k if r.lie else top + (212.0 if r.told() else 150.0) * k + (size.y * 0.13 if k > 1.2 else 0.0)) ## below the enemy's walls
+func _said() -> float: return (76.0 * k if not turned and r.lie and not r.duty.is_empty() else 0.0) + _said_()
+func _said_() -> float: return map_().position.y + 14.0 * k if turned and r.lie else size.y * 0.63 if turned else (map_().end.y + 24.0 * k if r.lie else top + (212.0 if r.told() else 150.0) * k + (size.y * 0.13 if k > 1.2 else 0.0)) ## below the enemy's walls
 # ---- the first war is taught by doing: train hands, take a ring, build a landmark. Each line stays until it has been done
 var taught := 9 ## which lesson is on; 9 = none
 func _teach() -> void:
@@ -119,7 +121,7 @@ func _process(dt: float) -> void:
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	if reading and not called(): reading = false
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0 and not choosing and not reading; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", _air_word(), size, choosing, reading, ceili(r.news_t) if called() else -1, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.2, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5, woe, int(t * 8.0) if not woe.is_empty() else 0, w.app.cam.position if not woe.is_empty() else Vector3.ZERO]
+	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", _air_word(), "" if r.duty.is_empty() or r is Tale else duty_line(), size, choosing, reading, ceili(r.news_t) if called() else -1, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.2, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5, woe, int(t * 8.0) if not woe.is_empty() else 0, w.app.cam.position if not woe.is_empty() else Vector3.ZERO]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	aim.visible = w.held >= 0 or w.horn or w.skill != ""; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
@@ -150,6 +152,9 @@ func _draw() -> void:
 	for i in 3: _pic(Realm.STOCK[i], Rect2(x0 + 14.0 + i * cell, top + 12.0 * k, 88.0 * k, 88.0 * k)); draw_string(Ui.sans, Vector2(x0 + 104.0 * k + i * cell, top + 72.0 * k), str(int(S.stock[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(50 * k), Ui.PAPER)
 	for i in 2: if cheap(i): Ui.text(self, Ui.sans, "+%d" % r.fair(0), Vector2(cell_(i).end.x - 34.0 * k, top + 34.0 * k), int(32 * k), Ui.GOLD, 8)
 	var full := r.count(0) + r.waiting(0) >= int(r.R.most); Ui.text(self, Ui.sans, "%d/%d" % [r.count(0), int(r.R.most)], Vector2(x0 + wide * 0.765, top + h * 0.5), int(44 * k), Color("ffb09a") if full else Ui.PAPER); Ui.text(self, Ui.serif, Tx.t("r_age_%d" % S.age), Vector2(x0 + wide * 0.91, top + h * 0.5), int(44 * k), Ui.GOLD)
+	if not r is Tale and not r.duty.is_empty() and r.lie:
+		var ds := int(38 * k); var dl := duty_line(); var dp := Vector2(map_().position.x, map_().end.y + 12.0 * k); var dw := Ui.serif.get_string_size(dl, HORIZONTAL_ALIGNMENT_LEFT, -1, ds).x + 44.0 * k
+		draw_rect(Rect2(dp, Vector2(dw, 58.0 * k)), Color(0.04, 0.05, 0.07, 0.78)); draw_rect(Rect2(dp, Vector2(6.0 * k, 58.0 * k)), Ui.GOLD); draw_string(Ui.serif, dp + Vector2(24.0 * k, 42.0 * k), dl, HORIZONTAL_ALIGNMENT_LEFT, -1, ds, Ui.GOLD if r.duty.t > 15.0 else Color("ffb09a"))
 	if r.told(): var gl := _aim_line(); var gs := int(38 * k); var gw := Ui.serif.get_string_size(gl, HORIZONTAL_ALIGNMENT_LEFT, -1, gs).x + 44.0 * k; draw_rect(Rect2(x0 + 8.0, top + h + 10.0 * k, gw, 58.0 * k), Color(0.04, 0.05, 0.07, 0.72)); draw_rect(Rect2(x0 + 8.0, top + h + 10.0 * k, 6.0 * k, 58.0 * k), Ui.GOLD); draw_string(Ui.serif, Vector2(x0 + 8.0 + 24.0 * k, top + h + 52.0 * k), gl, HORIZONTAL_ALIGNMENT_LEFT, -1, gs, Ui.PAPER)
 	_air_sign()
 	for s in 2: # the walls, over each keep
@@ -340,6 +345,7 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 			var at_ := h.on_map(Vector2(z.x, z.d)); if z.has("ash"): draw_circle(at_, 11.0 * u, Color(0.05, 0.04, 0.04)); draw_circle(at_, 5.0 * u, Color("ff5a1a")); continue
 			if z.has("post"): draw_rect(Rect2(at_ - Vector2.ONE * 17.0 * u, Vector2.ONE * 34.0 * u), Ui.GOLD, false, 4.0 * u)
 			draw_arc(at_, 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
+		var du := r.duty_at() if not r is Tale else Vector2.INF; if du != Vector2.INF: draw_arc(h.on_map(du), (19.0 + 5.0 * sin(h.t * 5.0)) * u, 0, TAU, 24, Ui.GOLD, 5.0 * u)
 		for z: Dictionary in r.tents: if r.hiring(z): Ui.diamond(self, h.on_map(Vector2(z.x, z.d)), 9.0 * u, Ui.GOLD)
 		for s in 2:
 			var c := h.on_map(r.keep_at(s)); var wd := 46.0 * u; var b := Rect2(c - Vector2(wd * 0.5, 9.0 * u), Vector2(wd, 18.0 * u)); draw_rect(b, Color(0.04, 0.05, 0.07)); b.size.x *= clampf(float(r.side[s].hp) / float(r.side[s].full), 0.0, 1.0); draw_rect(b, us if s == 0 else them)

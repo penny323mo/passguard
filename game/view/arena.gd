@@ -147,6 +147,11 @@ func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 		if k == "cloth": var own: ShaderMaterial = app.machines.mats[k].duplicate(); c.material_override = own; cloth[n] = own
 	g.free(); n.scale = Vector3.ONE * 1.25; return n
 
+var duty_ring := 0.0
+func _duty_mark(v: float) -> void: ## a golden ring on the ground where the order is to be carried out (PG-REQ-338)
+	if r is Tale or r.duty.is_empty(): return
+	duty_ring -= v; if duty_ring > 0.0: return
+	duty_ring = 1.3; var p := r.duty_at(); if p != Vector2.INF: app.fx.ring(Land.on(Vector3(p.x, 0.0, -p.y)), Color(1.0, 0.80, 0.34, 0.8), 1.7, 1.0)
 ## The best squads march under colours of their own (PG-REQ-332).
 var colours := {} ## squad -> its standard
 var praised := 0; var hush_ := 0.0 ## the first veterans are announced, the best always; a retreat once a minute at most
@@ -304,6 +309,9 @@ func _note(e: Dictionary) -> void:
 		"mended": if us: var kp := r.keep_at(0); app.fx.ring(Vector3(kp.x, 0.0, -kp.y), Color(1.0, 0.86, 0.50, 0.8), 3.2, 0.7); s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
+		"duty": s.play("horn", -6.0, 1.1); hud.say(Tx.t("r_duty_in"), 2.4); duty_ring = 0.0
+		"duty_done": s.play("cheer", -4.0); var paid: Array = r.R.duty.kinds[e.k]; hud.say(Tx.t("r_duty_done", paid.map(func(v: Variant) -> int: return int(v))), 3.0)
+		"duty_off": hud.say(Tx.t("r_duty_off"), 1.8)
 		"news": s.play("horn", -5.0, 1.25); Platform.vibrate(20); hud.say(Tx.t("r_news_in", Tx.t("r_nw_" + e.k)), 3.0)
 		"news_off": hud.say(Tx.t("r_news_off"), 1.8)
 		"news_took": var what := Tx.t("r_nw_%s_%d" % [e.k, e.i]); hud.say(Tx.t("r_news_us" if us else "r_news_foe", what), 2.4, not us)
@@ -539,7 +547,7 @@ func _marks(_dt: float) -> void:
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; rings[i].visible = not z.has("ash"); if z.has("ash"): _smoulder(z, _dt)
 		if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
-	_cart(_dt); _fleet(_dt); _colours(_dt)
+	_cart(_dt); _fleet(_dt); _colours(_dt); _duty_mark(_dt)
 	for s in 2: # the ground a commander holds sway over
 		if halos.size() <= s: var h: MeshInstance3D = app.machines.mark(4, Color(0.42, 0.70, 1.0, 0.55) if s == 0 else Color(1.0, 0.34, 0.16, 0.55)); h.reparent(self); h.scale = Vector3.ONE * float(r.R.lead.r); halos.append(h)
 		var l := r.chief(s); halos[s].visible = l >= 0; if l >= 0: halos[s].position = Vector3(r.x[l], 0.032, -r.d[l])

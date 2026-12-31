@@ -568,11 +568,11 @@ static func chron_line(r: Realm) -> String:
 	return Tx.t("r_turn_%d%s" % [t[0], "_after" if t[2] else ""], Tx.clock(int(t[1]) * Realm.BEAT / 60))
 ## The art of war (PG-REQ-146): what the road, the ground, the neighbours and nine men can do, to read at leisure
 const BOOK := [["sally", "book_go", "book_prize", "book_home", "book_rally"], ["works", "work_stakes_d", "work_oil_d", "work_pit_d"], ["ground", "soil_hill", "soil_well", "soil_rubble", "soil_bridge"], ["bonds", "bond_wall", "bond_cover", "bond_chord"], ["ways", "way_fire_d", "way_swift_d", "way_blade_d", "way_wall_d"]]
-const RULES := [["rb_war", "rb_win", "rb_siege", "rb_fort", "rb_cart", "rb_tent", "rb_bush", "rb_sky", "rb_news", "rb_worn", "rb_trade", "rb_home"], ["rb_men", "rb_vets", "rb_light", "rb_archer", "rb_lancer", "rb_guard", "rb_catapult", "rb_giant", "rb_general"], ["rb_marks", "rb_tower", "rb_market", "rb_foundry", "rb_drill", "rb_forge"]]
-const RULE_PICS := {"rb_vets": "ic_stand", "rb_news": "ic_event", "rb_worn": "card_catapult", "rb_tent": "card_light", "rb_win": "ic_war", "rb_siege": "ic_stand", "rb_fort": "mark_tower", "rb_cart": "card_stores", "rb_bush": "card_archer", "rb_trade": "res_gold", "rb_home": "rally", "rb_light": "card_light", "rb_archer": "card_archer", "rb_lancer": "card_cavalry", "rb_guard": "card_guard", "rb_catapult": "card_catapult", "rb_giant": "card_giant", "rb_general": "card_general", "rb_tower": "mark_tower", "rb_market": "mark_market", "rb_foundry": "mark_foundry", "rb_drill": "mark_drill", "rb_forge": "g_mail", "rb_sky": "el_tornado"}
+const RULES := [["rb_war", "rb_win", "rb_siege", "rb_fort", "rb_cart", "rb_tent", "rb_bush", "rb_sky", "rb_news", "rb_duty", "rb_worn", "rb_trade", "rb_home"], ["rb_men", "rb_vets", "rb_light", "rb_archer", "rb_lancer", "rb_guard", "rb_catapult", "rb_giant", "rb_general"], ["rb_marks", "rb_tower", "rb_market", "rb_foundry", "rb_drill", "rb_forge"]]
+const RULE_PICS := {"rb_vets": "ic_stand", "rb_news": "ic_event", "rb_duty": "ic_war", "rb_worn": "card_catapult", "rb_tent": "card_light", "rb_win": "ic_war", "rb_siege": "ic_stand", "rb_fort": "mark_tower", "rb_cart": "card_stores", "rb_bush": "card_archer", "rb_trade": "res_gold", "rb_home": "rally", "rb_light": "card_light", "rb_archer": "card_archer", "rb_lancer": "card_cavalry", "rb_guard": "card_guard", "rb_catapult": "card_catapult", "rb_giant": "card_giant", "rb_general": "card_general", "rb_tower": "mark_tower", "rb_market": "mark_market", "rb_foundry": "mark_foundry", "rb_drill": "mark_drill", "rb_forge": "g_mail", "rb_sky": "el_tornado"}
 func realm_book(done: Callable) -> void: ## the rules of the strategy mode on one page
 	_new(0.84, 10); if not app.arena: _backdrop(0.74)
-	back = done; _head(Tx.t("rb")); split = 14
+	back = done; _head(Tx.t("rb")); split = 15
 	for part: Array in RULES:
 		box.add_child(Ui.label(Tx.t(part[0]), 46, Ui.GOLD, true))
 		for k: String in part.slice(1):
