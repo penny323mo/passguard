@@ -69,18 +69,19 @@ func _raiders() -> void:
 	if goal.type != "escort" or cart.is_empty(): return
 	raid_t -= DT; if raid_t <= 0.0: raid_t = float(goal.raid); _raid(Vector2(cart.x, cart.d), [Kind.LANCER, Kind.LIGHT, Kind.GUARD][(tick / 60) % 3], 3.0)
 ## Rings are not given up: once enough of them are held for the count to run, companies march from his keep for the held ring that lies farthest from our commander (PG-REQ-335).
-var back_t := 0.0
+var back_t := 0.0; var back_n := 0 ## how many times they have come; there is an end to it
 func _retake() -> void:
-	if goal.type != "hold" or not goal.has("back"): return
+	if goal.type != "hold" or not goal.has("back") or back_n >= int(goal.back.n): return
 	if hold[0] <= 0.0: back_t = float(goal.back.first); return
 	back_t -= DT; if back_t > 0.0: return
 	back_t = float(goal.back.every); var at_ := -1; var far_ := -1.0
 	for i in sites.size(): var v := at_me().distance_to(Vector2(sites[i].x, sites[i].d)); if sites[i].own == 0 and v > far_: far_ = v; at_ = i
 	if at_ < 0: return
+	back_n += 1
 	for k: String in goal.back.men:
 		if count(1) >= int(T.wave.most) + int(goal.back.over): break
 		squads[muster(1, kind_id(k))]["back"] = at_
-	notes.append({"type": "retake", "side": 1, "x": sites[at_].x, "d": sites[at_].d})
+	notes.append({"type": "retake", "side": 1, "nth": back_n, "x": sites[at_].x, "d": sites[at_].d})
 func _at_cart(i: int) -> bool: return goal.type == "escort" and foe[i] == 1 and not cart.is_empty() and kind[i] != Kind.CATAPULT and Vector2(x[i], d[i]).distance_to(Vector2(cart.x, cart.d)) < (3.2 if kind[i] == Kind.ARCHER else 1.15)
 func _hack(i: int) -> void: ## one who has reached the wagon and has nobody to fight strikes at it
 	var P: Dictionary = K[kind[i]]; var to := atan2(cart.x - x[i], d[i] - cart.d); var by := 0.45 if kind[i] == Kind.ARCHER else float(P.contact)

@@ -203,6 +203,7 @@ func _answered(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-335: held rings 
 	ok("REQ-335-goes-for-the-farthest", sent_.size() == 1 and sent_[0].back == far_ and sent_[0].side == 1 and r.notes.any(func(e: Dictionary) -> bool: return e.type == "retake"), str(sent_.size()))
 	r._retake(); ok("REQ-335-not-at-once-again", r.squads.filter(func(q: Dictionary) -> bool: return q.has("back")).size() == 1)
 	r.sites[far_].own = 1; r.tick = 7; r.wave_t = 9.0; r._send_waves(); ok("REQ-335-then-goes-on", sent_.size() == 1 and not sent_[0].has("back"))
+	r.back_n = int(r.goal.back.n); r.back_t = 0.0; var had := r.squads.size(); r._retake(); ok("REQ-335-comes-to-an-end", r.squads.size() == had); ok("REQ-335-kept", Tale.wake(r.freeze(), c, T).back_n == r.back_n)
 	var h := Tale.new(c, T, "H1", 5); h.hold[0] = 5.0; h.back_t = 0.0; h._retake(); ok("REQ-335-only-there", h.squads.all(func(q: Dictionary) -> bool: return not q.has("back")))
 func _flagged(c: Dictionary, T: Dictionary) -> void: ## PG-REQ-320
 	for id: String in ["N1", "N2", "N3", "N4"]: # both banners stand where men can walk
