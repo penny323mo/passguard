@@ -23,9 +23,24 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level and r.count(s) + r.waiting(s) - men < few: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_flank(r); _hire(r); _spare(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+	_flank(r); _hire(r); _spare(r); _foil(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
 ## A clever commander does not throw away men who have learned their trade: one hurt squad of veterans at a time walks home to be made whole (PG-REQ-333).
 var nursed := -1
+## He hears of our orders too: from the second on, one squad of his is sent to stand on the ring we are told to take (PG-REQ-339). It pays more to take it from him.
+var foiler := -1; var foiled := 0
+func _foil(r: Realm) -> void:
+	if level < 1 or not r.proven(): return
+	if foiler >= 0:
+		var q: Dictionary = r.squads[foiler]
+		if q.dead or not r.duty.has("foe") or _pressed(r): q.erase("sent"); foiler = -1
+		return
+	if r.duty.get("k", "") != "take" or r.duty.has("foe") or r.duty_n < 2 or foiled == r.duty_n or _pressed(r): return
+	var p := r.duty_at(); var best := -1; var bv := 1e9
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.has("sent") or q.has("stay") or q.kind in [Sim.Kind.PEASANT, Sim.Kind.CATAPULT, Sim.Kind.GENERAL] or r.worn_out(q): continue
+		var v := r.centre(id).distance_to(p); if v < bv: bv = v; best = id
+	if best < 0: return
+	foiled = r.duty_n; foiler = best; r.squads[best]["sent"] = true; r.duty["foe"] = best; r.send(best, p); r.notes.append({"type": "foil", "side": s, "what": Realm.kind_name(r.squads[best].kind)})
 func _spare(r: Realm) -> void:
 	if level < 1 or not r.proven(): return
 	if nursed >= 0:

@@ -129,6 +129,7 @@ func _pick_duty() -> Dictionary:
 			"raid": if count(1, Kind.PEASANT) >= 2: at_ = 0
 		if at_ >= 0: return {"k": k, "at": at_, "t": float(D.span), "got": 0, "need": int(D.hands) if k == "raid" else 1}
 	return {}
+func duty_pays() -> Array: return R.duty.kinds[duty.k].map(func(v: float) -> float: return v * (float(R.duty.more) if duty.has("foe") else 1.0))
 func _duty() -> void:
 	if not R.has("duty"): return
 	var D: Dictionary = R.duty; if not air_on or war in D.never: return
@@ -139,7 +140,7 @@ func _duty() -> void:
 		duty_t = -1.0; duty = _pick_duty(); if not duty.is_empty(): duty_n += 1; notes.append({"type": "duty", "side": 0, "k": duty.k})
 		return
 	duty.t -= DT; if duty.k == "take" and sites[duty.at].own == 0 or duty.k == "hunt" and squads[duty.at].dead: duty.got = 1
-	if duty.got >= duty.need: _pay(0, D.kinds[duty.k], 1.0); duty_won += 1; notes.append({"type": "duty_done", "side": 0, "k": duty.k}); duty = {}
+	if duty.got >= duty.need: var k_ := duty_pays(); _pay(0, k_, 1.0); duty_won += 1; notes.append({"type": "duty_done", "side": 0, "k": duty.k, "pay": k_}); duty = {}
 	elif duty.t <= 0.0: notes.append({"type": "duty_off", "side": 0, "k": duty.k}); duty = {}
 func _messenger() -> void:
 	var N: Dictionary = R.news

@@ -523,6 +523,7 @@ func realm_result(r: Realm, prize := 0, fresh := false, bits := 0) -> void:
 	for v: Array in [["time", "%d:%02d" % [secs / 60, secs % 60]], ["kills", str(r.kills)], ["r_mined", str(int(r.side[0].mined))]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var c := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); c.size = Vector2(333, 50); _put(c, Vector2(i * 333, 120), p); i += 1
 	if r.chron.size() > 5: var ch := VBoxContainer.new(); ch.add_theme_constant_override("separation", 12); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(ch); ch.add_child(Chronicle.new(r)); if chron_line(r) != "": ch.add_child(Ui.label(chron_line(r), 42, Ui.GOLD))
 	var hero_ := r.bravest(); if not hero_.is_empty(): box.add_child(Ui.label(Tx.t("r_bravest", [Tx.t("r_" + Realm.kind_name(hero_.kind)), Tx.t("r_grade_%d" % r.grade(hero_)), int(hero_.won)]), 44, Ui.GOLD))
+	if r.duty_won > 0: box.add_child(Ui.label(Tx.t("r_duties", [r.duty_won, r.duty_n]), 44, Ui.GOLD))
 	if r.war != "" and win: _shields(Wars.war(r.R, r.war), bits)
 	if fresh and r.war != "": for c: String in r.R.wars.creeds: if r.R.wars.creeds[c] == r.war: box.add_child(Ui.label(Tx.t("w_opens", Tx.t("c_" + c)), 50, Ui.GOLD, true))
 	if fresh and r.war == "V5": box.add_child(Ui.label(Tx.t("w_opens_reign"), 50, Ui.GOLD, true))
