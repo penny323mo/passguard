@@ -420,6 +420,7 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var o4 := Wars.raise(conf, "G4", "", 5); o4.looted = [10.0, float(o4.goal.n)]; for q4: Dictionary in o4.squads: if q4.kind != Sim.Kind.PEASANT: q4.dead = true; for i4: int in (q4.m as Array).duplicate(): o4._release(i4)
 	var y4 := o4.muster(1, Sim.Kind.LANCER); var h4: Dictionary = o4.nodes.filter(func(z: Dictionary) -> bool: return z.side == 0)[0]; o4.brain.reive_t = 0.0; o4.brain._reive(o4); ok("REQ-344-he-rides-out-too", o4.brain.reiver == y4 and o4.squads[y4].has("sent"))
 	for i4: int in o4.squads[y4].m: o4.x[i4] = h4.x; o4.d[i4] = h4.d
+	var o5: float = o4.looted[1]; o4.looted[1] = 0.0; o4._loot(); ok("REQ-344-his-count-is-half", is_equal_approx(o4.looted[1], 3.0 * Sim.DT * 0.5), str(o4.looted[1])); o4.looted[1] = o5
 	o4._loot(); ok("REQ-344-he-can-win-by-it", o4.out == Realm.Out.LOSE and o4.why == "plunder")
 	for wl: String in ["F1", "V1"]:
 		var l9 := Wars.raise(conf, wl, "", 5); l9.brain.next = 1e9

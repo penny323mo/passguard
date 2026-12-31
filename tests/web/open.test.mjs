@@ -25,10 +25,10 @@ try {
     s = await until(q => q.hauled?.[0] > 0, 40000); await wait(350); await shot('open_taken'); ok('REQ-289-web-boat-taken', s.hauled?.[0] === 1, `${s.hauled} at ${s.clock}`);
   }
   if (war === '以牙還牙') { // the army is sent among his fields, those furthest from his keep first, until enough has been carried off (PG-REQ-344)
-    let seen = 0, last = 0, home = 0;
+    let seen = 0, home = 0;
     for (const end = Date.now() + 480000; Date.now() < end;) {
-      s = await st(); if (s.screen !== 'REALM_PLAY') break; const strong = s.army - s.hands.length >= (seen ? 7 : 4), robbed = s.looted[1] > last + 1; last = s.looted[1]; // an army is gathered first; thieves at home are driven off before anything else
-      if (robbed) { home++; await drag(s.horn, s.on_map.at(-1), 0); } else if (strong) { const c = [...s.prey].sort((x, y) => y[2] - x[2])[0]; await drag(s.horn, c, 0); if (seen++ < 2) { await tap(c); await wait(9000); await shot('open_plunder'); } } else if (seen) await drag(s.horn, s.on_map.at(-1), 0);
+      s = await st(); if (s.screen !== 'REALM_PLAY') break; const strong = s.army - s.hands.length >= (seen ? 7 : 4), robbed = s.robbed[0]; // an army is gathered first; thieves at home are driven off before anything else
+      if (robbed) { home++; await drag(s.horn, robbed, 0); } else if (strong) { const c = [...s.prey].sort((x, y) => y[2] - x[2])[0]; await drag(s.horn, c, 0); if (seen++ < 2) { await tap(c); await wait(9000); await shot('open_plunder'); } } else if (seen) await drag(s.horn, s.on_map.at(-1), 0);
       for (let n = 0; n < 9; n++) { s = await st(); if (s.screen !== 'REALM_PLAY') break; if (!s.waiting) await tap(s.cards[s.hands.length < 5 && n % 2 === 0 ? 0 : [1, 3, 2][n % 3]]); await wait(900); }
     }
     s = await until(q => q.screen !== 'REALM_PLAY' && q.screen !== 'REALM_OVER', 9000); await wait(1200); await shot('open_end'); ok('REQ-344-web-won-by-plunder', !!s.buttons?.['下一關：五旗逐風'], `${s.screen} after ${seen} raids, home ${home} times, ${s.looted ?? ''} ${Object.keys(s.buttons || {})}`);

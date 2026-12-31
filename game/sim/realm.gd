@@ -752,7 +752,7 @@ func _loot() -> void:
 			else: held_ += int(l < float(L.guard))
 		if in_ < int(L.men) or held_ > 0: continue
 		var much := minf(float(L.rate) * DT, float(side[own].stock[z.what])); var tale_ := float(L.rate) * DT if goal.type == "plunder" else much; if tale_ <= 0.0: continue # where it is the aim of the war, what is spoilt counts as well
-		side[own].stock[z.what] -= much; side[1 - own].stock[z.what] += much; looted[1 - own] += tale_; z["rob"] = 1 - own
+		side[own].stock[z.what] -= much; side[1 - own].stock[z.what] += much; looted[1 - own] += tale_ * (float(goal.get("his", 1.0)) if own == 0 else 1.0); z["rob"] = 1 - own
 		if not was_ and z.rob_t <= 0.0: z.rob_t = 25.0; notes.append({"type": "loot", "side": 1 - own, "x": z.x, "d": z.d, "what": z.what})
 	if goal.type == "plunder" and out == Out.RUN: for s in 2: if looted[s] >= float(goal.n): _end(s, "plunder"); break
 ## Hands put on open ground drive sharpened stakes into it for wood (PG-REQ-340): a gallop ends there and costs the horse dearly, men on foot get through slowly, and all of it wears the stakes down.
