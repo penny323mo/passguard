@@ -297,7 +297,7 @@
   "wars": {"steel": {"pay": 1.2, "again": 0.35, "land": {"glen": {"gifts": ["edge", "mail"]}, "bank": {"gifts": ["drill"], "troops": ["lancer"]}, "gate": {"yield": 0.7}, "mesa": {"forge": ["blade"]}, "crag": {"keep": 0.6}, "rift": {"gifts": ["road", "store"]}, "marsh": {"arts": ["foundry"]}}},
   "par_keep": 0.6, "again": 0.25, "star": 40, "creeds": {"farm": "", "horse": "V2", "bow": "V4", "shield": "F2", "trade": "F4", "siege": "S2"}, "land": {
     "glen": [
-      {"id": "V1", "foe": "boom", "level": 0, "sky": "day", "goal": {"type": "keep"}, "par": 420, "pay": 120, "hard": 1, "creed": "", "foe_hp": 0.5, "late": 60, "meek": 480, "our_troops": ["light", "archer"]},
+      {"id": "V1", "foe": "boom", "level": 0, "sky": "day", "goal": {"type": "keep"}, "par": 420, "pay": 120, "hard": 1, "creed": "", "foe_hp": 0.5, "late": 60, "meek": 480, "few": 5, "our_troops": ["light", "archer"]},
       {"id": "V2", "foe": "rush", "level": 0, "sky": "mist", "goal": {"type": "carts", "n": 2}, "par": 300, "pay": 140, "hard": 1, "creed": "", "carts": [45, 50]},
       {"id": "V3", "foe": "rush", "level": 0, "sky": "dusk", "goal": {"type": "last", "secs": 300}, "par": 45, "pay": 160, "hard": 2, "creed": "", "troops": ["lancer", "lancer", "light"], "our_troops": ["light", "archer"]},
       {"id": "V4", "foe": "wall", "level": 0, "sky": "day", "goal": {"type": "hold", "secs": 45}, "par": 330, "pay": 180, "hard": 2, "creed": "bow"},

@@ -21,7 +21,7 @@ func step(r: Realm) -> void:
 		var due := r.toll(s); if range(3).all(func(i: int) -> bool: return S.stock[i] >= float(due[i]) + 90.0): r.rise(s, r.ladder(s).marks[CRAFT[who][r.crafts(s).size()]])
 	var men := r.count(s, Sim.Kind.PEASANT) + r.waiting(s, "peasant")
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
-	if S.line.army.size() < 1 + level: _buy(r, P, saving)
+	if S.line.army.size() < 1 + level and r.count(s) + r.waiting(s) - men < few: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
 	_flank(r); _hire(r); _spare(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
 ## A clever commander does not throw away men who have learned their trade: one hurt squad of veterans at a time walks home to be made whole (PG-REQ-333).
@@ -122,6 +122,7 @@ func _weakest(r: Realm) -> Vector2: ## the ring with the fewest of the other sid
 	var to := Vector2.INF; var bv := 1e9
 	for z: Dictionary in r.sites.filter(func(q: Dictionary) -> bool: return not q.has("ash")): var p := Vector2(z.x, z.d); var v := _near(r, p, 2.2, 1 - s) + p.distance_to(r.keep_at(s)) * 0.2; if v < bv: bv = v; to = p
 	return to
+var few := 99 ## the most fighting squads he keeps at once
 var meek := 0.0 ## until then he fights for the rings only and leaves our keep alone: a first war is there to be learned in (PG-REQ-334)
 func _march(r: Realm, P: Dictionary) -> void:
 	if r.clock() < again: return # a new general order every few seconds

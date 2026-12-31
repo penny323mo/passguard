@@ -397,6 +397,9 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	for calm: float in [0.0, 480.0]: # a first war leaves our keep alone (PG-REQ-334)
 		var w3 := Realm.new(conf, 5, "boom", "glen", 0); clear(w3); w3.brain.next = 1e9; w3.brain.meek = calm; w3.brain.attack = true; for z3: Dictionary in w3.sites: z3.own = 1
 		var a3 := w3.muster(1, Sim.Kind.LIGHT); w3.muster(1, Sim.Kind.LIGHT); w3.muster(1, Sim.Kind.LIGHT); w3.brain.again = 0.0; w3.brain._march(w3, conf.foes[w3.brain.who]); var g3 := Vector2(w3.squads[a3].gx, w3.squads[a3].gd); ok("REQ-334-keep-%s" % ("spared" if calm > 0.0 else "stormed"), (g3.distance_to(w3.keep_at(0)) > 8.0) == (calm > 0.0), str(g3))
+	var w4 := Wars.raise(conf, "V1", "", 5); var top4 := 0
+	while w4.out == Realm.Out.RUN and w4.clock() < 300.0: w4.step(); w4.events.clear(); w4.notes.clear(); top4 = maxi(top4, w4.count(1) - w4.count(1, Sim.Kind.PEASANT))
+	ok("REQ-334-few-men", top4 >= 3 and top4 <= 6, str(top4)) # one more may be hired from a tent
 	ok("REQ-334-first-war", Wars.raise(conf, "V1", "", 5).brain.meek == 480.0 and Wars.raise(conf, "V2", "", 5).brain.meek == 0.0)
 	var w2 := Realm.new(conf, 5, "boom", "glen", 1); clear(w2); w2.brain.next = 1e9; var v2 := w2.muster(1, Sim.Kind.LIGHT); var u2 := w2.muster(1, Sim.Kind.LIGHT); w2.squads[v2]["won"] = 5.0; w2.send(v2, Vector2(0, 19)); run(w2, 12.0); for i2: int in w2.squads[v2].m: w2.hp[i2] *= 0.3 # the colours, and those who are spared (PG-REQ-333)
 	w2.brain._spare(w2); ok("REQ-333-veterans-spared", w2.brain.nursed == v2 and w2.squads[v2].has("sent") and not w2.squads[u2].has("sent")); ok("REQ-333-kept", Realm.thaw(w2.freeze(), conf).brain.nursed == v2); run(w2, 90.0); w2.brain._spare(w2); ok("REQ-333-comes-back", w2.brain.nursed == -1 and not w2.squads[v2].has("sent") and not w2.worn_out(w2.squads[v2]))
