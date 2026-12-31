@@ -2,6 +2,7 @@ class_name RealmBrain extends RefCounted
 ## The computer's side of Realm. It gives the same orders at the same prices as a person and sees only what stands on the field.
 var s := 1; var who := "boom"; var next := 1.0; var attack := false; var seen := 0.0; var broken := 0.0 ## how long there has been no hope left
 const PLAN := {"rush": ["tower", "drill"], "boom": ["market", "foundry"], "wall": ["tower", "foundry"]} ## the landmarks it goes for
+const CRAFT := {"rush": [0, 0, 0], "boom": [0, 1, 0], "wall": [1, 1, 1]} ## and which of two betterments at the forge
 ## 0: a first war. It thinks slowly, gathers less (LAZY), rises and attacks late and hardly looks at what it faces. 1: an equal, with nothing given to it that the player has not.
 var level := 1; var again := 0.0 ## when the army may next be sent
 const LAZY := 0.65; const PACE := [2.6, 1.0]; const LATE := [80.0, 0.0]; const RISE := [70.0, 0.0]; const EYE := [0.12, 0.45]
@@ -16,6 +17,8 @@ func step(r: Realm) -> void:
 	if S.stock[2] > 320.0: var low := 0 if S.stock[0] <= S.stock[1] + 40.0 else 1; if S.stock[low] < 200.0: r.trade(s, low)
 	if S.age < 3 and S.rise.is_empty() and r.clock() > float(P.age[S.age - 1]) + RISE[level]:
 		saving = r.rise(s, PLAN[who][S.age - 1]) != "" and not _pressed(r)
+	elif S.age == 3 and level > 0 and S.rise.is_empty() and not _pressed(r) and not r.ladder(s).is_empty() and r.clock() > float(r.R.forge.his[0]) + float(r.R.forge.his[1]) * r.crafts(s).size(): # late, and only with what is left over
+		var due := r.toll(s); if range(3).all(func(i: int) -> bool: return S.stock[i] >= float(due[i]) + 90.0): r.rise(s, r.ladder(s).marks[CRAFT[who][r.crafts(s).size()]])
 	var men := r.count(s, Sim.Kind.PEASANT) + r.waiting(s, "peasant")
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)

@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _reeds_(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _reeds_(); _smithy(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -245,6 +245,17 @@ func _reeds_() -> void: ## the seventh chapter: a marsh to burn (PG-REQ-304, 305
 	ok("REQ-304-the-fire-takes-two-patches", m.scorched >= 8 and m.out == Realm.Out.RUN, "%d" % m.scorched); var were := m.squads.size(); run(m, 30.0); ok("REQ-305-others-come", m.squads.size() > were and m.squads.filter(func(g: Dictionary) -> bool: return g.has("stay") and not g.dead).size() <= 4)
 	var still := Realm.thaw(m.freeze(), conf); ok("REQ-305-is-kept", still != null and still.goal.type == "scorch" and still.scorched == m.scorched and still.state_hash() == m.state_hash())
 	m.scorched = 15; run(m, 0.2); ok("REQ-304-enough-of-them-wins", m.out == Realm.Out.WIN and m.why == "scorch" and Wars.shields(m) & 1 == 1); ok("REQ-304-rain-in-the-third", Wars.raise(conf, "L3", "", 3).wet and not Wars.raise(conf, "L4", "", 3).wet)
+func _smithy() -> void: ## the forge (PG-REQ-306)
+	var f := mk(); f.brain.next = 1e9; var S: Dictionary = f.side[0]; ok("REQ-306-not-before-the-last-age", f.why_not_rise(0, "blade") == "age"); S.age = 3; S.stock = [2000.0, 2000.0, 2000.0]; S.marks = ["tower", "drill"]
+	var g_: int = f.muster(0, Sim.Kind.LIGHT); var man: int = f.squads[g_].m[0]; f.hp[man] *= 0.5; var full0 := f.max_hp(0, Sim.Kind.LIGHT)
+	ok("REQ-306-one-of-two", f.ladder(0).marks == ["blade", "plate"] and f.why_not_rise(0, "ram") == "age" and f.rise(0, "plate") == "" and f.why_not_rise(0, "blade") == "age"); ok("REQ-306-is-paid", S.stock[0] < 1800.0); run(f, 16.5)
+	ok("REQ-306-the-army-is-bettered", f.crafts(0) == ["plate"] and S.age == 3 and f.max_hp(0, Sim.Kind.LIGHT) > full0 * 1.15 and absf(f.hp[man] / f.max_hp(0, Sim.Kind.LIGHT) - 0.5) < 0.02 and f.max_hp(1, Sim.Kind.LIGHT) < full0)
+	var pal := Realm.thaw(f.freeze(), conf); ok("REQ-306-is-kept", pal != null and pal.crafts(0) == ["plate"] and pal.state_hash() == f.state_hash())
+	f.rise(0, "levy"); run(f, 18.5); ok("REQ-306-one-man-more", f.squads[f.muster(0, Sim.Kind.LIGHT)].m.size() == 7 and f.squads[f.muster(1, Sim.Kind.LIGHT)].m.size() == 6)
+	var whole: float = S.full; f.rise(0, "bastion"); run(f, 20.5); ok("REQ-306-the-keep-is-bettered", S.full > whole * 1.2 and f.ladder(0).is_empty() and f.why_not_rise(0, "ram") == "age")
+	var old := mk(); old.side[0].erase("forge"); old.step(); ok("REQ-306-older-battles", old.crafts(0).is_empty())
+	var fo := mk(); fo.brain.level = 1; fo.brain.next = 0.0; fo.tick = 400 * 60; fo.side[1].age = 3; fo.side[1].marks = ["market", "foundry"]; fo.side[1].stock = [900.0, 900.0, 900.0]; run(fo, 22.0); ok("REQ-306-he-uses-it-too", fo.crafts(1).size() >= 1, str(fo.crafts(1)))
+	ok("REQ-306-words", conf.forge.does.keys().all(func(q: String) -> bool: return Tx.t("r_" + q) != "r_" + q and Tx.t("r_%s_d" % q) != "r_%s_d" % q))
 func _gallop() -> void: ## a charge needs room, and spears stop it (PG-REQ-226)
 	var blow := func(run_: float, k: int) -> Array:
 		var r := mk(); clear(r); r.brain.next = 1e9; var h := r.muster(0, Sim.Kind.LANCER); var e := r.muster(1, k); var i: int = r.squads[h].m[0]; var t: int = r.squads[e].m[0]

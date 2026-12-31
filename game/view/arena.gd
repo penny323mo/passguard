@@ -70,6 +70,9 @@ func _reeds() -> void: ## the high grass, standing
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = blade; m.instance_count = at_.size(); for i in at_.size(): m.set_instance_transform(i, at_[i])
 		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); tufts.append(n)
 var damp := -9.0
+func _gleam(s: int) -> void: ## the whole army shines for a moment: it has been bettered
+	var c := Color(0.55, 0.80, 1.0) if s == 0 else Color(1.0, 0.45, 0.22); var h := r.keep_at(s); app.fx.ring(Vector3(h.x, 0.0, -h.y), c, 4.2, 0.8)
+	for i in r.n: if r.alive[i] and int(r.foe[i]) == s and r.kind[i] != Sim.Kind.PEASANT: for q in 3: app.fx.add(Vector3(r.x[i], 0.2 + 0.2 * q, -r.d[i]), Vector3(randf_range(-0.2, 0.2), randf_range(0.8, 1.6), 0), randf_range(0.5, 0.9), 0.14, 0.03, c, Fx.MOTE, 1.0, 1.0)
 func _fly(i: int, j: int) -> void: ## burning straw carried from one patch of grass to the next
 	var a := Vector3(r.bush[i][0], 0.5, -float(r.bush[i][1])); var b := Vector3(r.bush[j][0], 0.3, -float(r.bush[j][1]))
 	for k in 26: var u := randf(); var p := a.lerp(b, u * 0.6); app.fx.add(p + Vector3(randf_range(-0.4, 0.4), randf_range(0.0, 0.5), randf_range(-0.4, 0.4)), (b - a) * randf_range(0.5, 0.9) + Vector3(0, randf_range(1.0, 2.2), 0), randf_range(0.6, 1.1), 0.16, 0.05, Color(1.0, 0.60, 0.20), Fx.MOTE, 1.0, 2.5)
@@ -232,6 +235,7 @@ func _note(e: Dictionary) -> void:
 		"charge": _charged(e)
 		"spears": _speared(e)
 		"blaze": s.play("fire", 5.0, 0.7); jolt = maxf(jolt, 0.35); hud.say(Tx.t("r_blaze" if int(e.get("from", -1)) < 0 else "r_leap"), 1.8); if int(e.get("from", -1)) >= 0: _fly(int(e.from), int(e.i))
+		"forged": s.play("enchant" if us else "horn", 0.0, 1.1 if us else 0.7); hud.say(Tx.t("r_forged_us" if us else "r_forged_foe", Tx.t("r_" + e.mark)), 2.8, not us); _gleam(e.side)
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
@@ -491,7 +495,7 @@ func _release(p: Vector2) -> void:
 			var k: String = Realm.kind_name(r.squads[held].kind); hud.say(Tx.t("r_" + k) + "：" + Tx.t("r_" + k + "_d"), 2.4)
 		elif what == "": _said(r.send(held, goal(p)), "place")
 	elif was != "" and was == what:
-		if was == "rise": hud.choosing = not hud.choosing and r.side[0].age < 3 and r.side[0].rise.is_empty(); app.sfx.play("tap")
+		if was == "rise": hud.choosing = not hud.choosing and not r.ladder(0).is_empty() and r.side[0].rise.is_empty(); app.sfx.play("tap")
 		elif was.begins_with("mark_"):
 			_said(r.rise(0, was.trim_prefix("mark_")), "place"); hud.choosing = r.side[0].rise.is_empty()
 		elif was.begins_with("art_"): _said("cool", "")

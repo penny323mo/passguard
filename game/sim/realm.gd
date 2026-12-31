@@ -21,7 +21,19 @@ static func kind_name(k: int) -> String: return "peasant" if k == Kind.PEASANT e
 
 ## What the ruler of each side has decreed before the war (Reign): names of gifts, each worth what R.reign.gifts says.
 var gifts := [[], []]; var reign := -1 ## reign: which war of a reign this is, -1 a war by itself
-func gift(s: int, id: String) -> float: return (float(R.reign.gifts[id]) if id in gifts[s] else 0.0) + float(creed_of(s, "gifts").get(id, 0.0))
+func gift(s: int, id: String) -> float:
+	var v := (float(R.reign.gifts[id]) if id in gifts[s] else 0.0) + float(creed_of(s, "gifts").get(id, 0.0))
+	for f: String in crafts(s): v += float(R.forge.does[f].get(id, 0.0))
+	return v
+## The forge (PG-REQ-306): when there is no age left to rise to, the same button betters the whole army, three times, one of two things each time. What it does is written like a gift.
+func crafts(s: int) -> Array: return side[s].get("forge", []) if s < side.size() else []
+func ladder(s: int) -> Dictionary: ## what can be raised next, {} when all is done
+	if side[s].age <= R.ages.size(): return R.ages[side[s].age - 1]
+	return R.forge.steps[crafts(s).size()] if crafts(s).size() < R.forge.steps.size() else {}
+func _forged(s: int, f: String) -> void:
+	var S: Dictionary = side[s]; var hp0 := {}; for i in n: if alive[i] and int(foe[i]) == s: hp0[i] = hp[i] / max_hp(s, kind[i])
+	var stone := gift(s, "stone"); S.forge = crafts(s) + [f]; for i: int in hp0: hp[i] = hp0[i] * max_hp(s, kind[i])
+	var more := roundf(float(R.keep.hp) * (gift(s, "stone") - stone)); S.full += more; S.hp += more; notes.append({"type": "forged", "side": s, "mark": f})
 ## A creed (PG-REQ-241): what a realm is good at and what it pays for that, chosen before the war. Both sides may have one; "" is a realm without.
 var creed := ["", ""]
 ## A war of the campaign (Wars, PG-REQ-243) has an aim of its own: {type: keep | hold (every ring for secs) | carts (n brought home) | lord (his commander falls) | last (stand for secs)}. Losing the keep loses any war.
@@ -35,7 +47,7 @@ func follow(s: int, id: String) -> void: ## once, before the first step and befo
 	var l: Array = R.creeds[id].get("stock", [0, 0, 0]); for i in 3: S.stock[i] += float(l[i])
 	for i in n: if alive[i] and int(foe[i]) == s: hp[i] = max_hp(s, kind[i])
 static func foe_creed(conf: Dictionary, who_: String, roll: int) -> String: return conf.foe_creeds[who_][absi(roll) % 2]
-func men_of(s: int, w: String) -> int: return int(R.train[w].men) + int(creed_of(s, "men").get(w, 0))
+func men_of(s: int, w: String) -> int: return int(R.train[w].men) + (int(gift(s, "crew")) if w in ["light", "archer", "lancer", "guard"] else 0) + int(creed_of(s, "men").get(w, 0))
 func age_of(s: int, w: String) -> int: return int(creed_of(s, "age").get(w, R.train[w].age)) ## from which age on a kind can be trained
 func grant(s: int, l: Array) -> void: ## given once, before the first step
 	gifts[s] = l.duplicate(); var S: Dictionary = side[s]
@@ -44,7 +56,7 @@ func grant(s: int, l: Array) -> void: ## given once, before the first step
 	if gift(s, "van") > 0.0: muster(s, Kind.LIGHT); muster(s, Kind.ARCHER)
 	for i in n: if alive[i] and int(foe[i]) == s: hp[i] = max_hp(s, kind[i])
 	events.clear(); notes.clear()
-func toll(s: int) -> Array: return R.ages[mini(side[s].age, R.ages.size()) - 1].cost.map(func(v: float) -> float: return roundf(v * (1.0 - gift(s, "tax")))) ## the price of the next age
+func toll(s: int) -> Array: return ladder(s).get("cost", [0, 0, 0]).map(func(v: float) -> float: return roundf(v * (1.0 - gift(s, "tax")))) ## the price of the next age
 ## A merchant's wagon that crosses the middle of the valley now and then (PG-REQ-218). Whoever stands by it alone takes it, and it drives to his keep;
 ## on the way it can be taken back. {x, d, own (-1 nobody), take (-1 to 1), yaw, from (-1 or 1: the side it came in by), halt}. Empty when there is none. Not in the ford: the river lies across its road.
 ## A horseman who has had room to gallop (PG-REQ-226) comes faster, strikes far harder and rides over those beside the man he hits; not over spears: they stop him and hurt him.
@@ -62,6 +74,7 @@ func bush_at(p: Vector2, more := 0.0) -> int:
 	for i in bush.size(): if not ash.has(i) and p.distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]) + more: return i
 	return -1
 ## Fire in the grass (PG-REQ-300): a rain of fire, a burning stone or now and then an arrow sets it alight. Whoever is in it is seen and burns, friend and foe alike; then the place is bare until it has grown again.
+var haste_ := [1.0, 1.0] ## how fast each side marches, set anew every step
 var ash := {} ## which patch -> seconds since it caught fire
 var wet := false; var scorched := 0; var lairs := {} ## rain: no grass burns (PG-REQ-301); how many foes have died in burning grass; side -> [patch it was last ambushed from, when] (PG-REQ-302)
 func rained(sky: String) -> void: wet = sky == "rain" and land != "snow" ## it does not rain on snow
@@ -243,8 +256,7 @@ func cancel(s: int, what: String) -> bool: ## the last one of its kind in the li
 	for j in range(l.size() - 1, -1, -1): if l[j].what == what: _pay(s, l[j].paid, 1.0); l.remove_at(j); _write(s, ["cancel", what]); return true
 	return false
 func why_not_rise(s: int, m: String) -> String:
-	var a: int = side[s].age - 1
-	if a >= (R.ages as Array).size() or not side[s].rise.is_empty() or not m in R.ages[a].marks: return "age"
+	if not side[s].rise.is_empty() or not m in ladder(s).get("marks", []): return "age"
 	return lacks(s, toll(s))
 func rise(s: int, m: String) -> String:
 	var no := why_not_rise(s, m); if no != "": return no
@@ -349,7 +361,7 @@ func sieged(s: int) -> bool:
 	return true
 func batter(s: int, dmg: float, by: int, ux: float, ud: float) -> void: ## a blow on the keep of side s
 	if out != Out.RUN: return
-	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by] * (float(R.creeds[creed[1 - s]].get("walls", 1.0)) if creed[1 - s] != "" else 1.0) * (float(R.site.siege_hurt) if side[s].shut else 1.0)); events.append([Ev.GATE, ux, ud, 0, s])
+	side[s].hp = maxf(0.0, side[s].hp - dmg * walls[by] * (1.0 + gift(1 - s, "raze")) * (float(R.creeds[creed[1 - s]].get("walls", 1.0)) if creed[1 - s] != "" else 1.0) * (float(R.site.siege_hurt) if side[s].shut else 1.0)); events.append([Ev.GATE, ux, ud, 0, s])
 	if clock() - side[s].struck > 12.0: notes.append({"type": "struck", "side": s})
 	side[s].struck = clock()
 	if side[s].hp <= 0.0: _end(1 - s, "keep")
@@ -361,6 +373,7 @@ func step() -> void:
 	tick += 1
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
+	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
 	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if out == Out.RUN: brain.step(self)
 func _sides_() -> void:
@@ -379,7 +392,8 @@ func _sides_() -> void:
 				if e.what == "peasant": var nd := _want_node(s); if nd >= 0: _gather(id, nd)
 		if not S.rise.is_empty():
 			S.rise.t += DT
-			if S.rise.t >= float(R.ages[S.age - 1].time): S.marks.append(S.rise.mark); S.age += 1; S.arts[S.rise.mark] = float(R.arts.first); notes.append({"type": "age", "side": s, "mark": S.rise.mark}); S.rise = {}; if has(s, "drill"): _drill(s)
+			if S.rise.t >= float(ladder(s).time) and S.age > R.ages.size(): var f: String = S.rise.mark; S.rise = {}; _forged(s, f)
+			elif S.rise.t >= float(ladder(s).time): S.marks.append(S.rise.mark); S.age += 1; S.arts[S.rise.mark] = float(R.arts.first); notes.append({"type": "age", "side": s, "mark": S.rise.mark}); S.rise = {}; if has(s, "drill"): _drill(s)
 		S.cd -= DT; if S.cd <= 0.0 and S.hp > 0.0: _tower(s)
 func _drill(s: int) -> void: for i in n: if alive[i] and int(foe[i]) == s and kind[i] != Kind.PEASANT and side[s].marks[-1] == "drill": hp[i] *= float(R.marks.drill_hp)
 func _want_node(s: int) -> int: ## new peasants go where the hands and the stores are fewest
@@ -563,7 +577,7 @@ func _go(i: int, to: Vector2, k: float) -> bool: ## one step towards a place, ro
 	to = _turning(i, to) if lie else _way(Vector2(x[i], d[i]), to)
 	var dx := to.x - x[i]; var dd := to.y - d[i]; var l := sqrt(dx * dx + dd * dd)
 	if l < (0.09 if st[i] == St.MOVE else 0.30): return false
-	var v: float = float(K[kind[i]].speed) * k * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0) * (0.96 + 0.08 * float(i % 7) / 6.0); if kind[i] == Kind.LANCER and ran[i] > float(R.ride.from) * 0.5: v *= float(R.ride.swift)
+	var v: float = float(K[kind[i]].speed) * k * (haste_[foe[i]] if kind[i] != Kind.PEASANT else 1.0) * (1.0 - slow_k[i] if slow_t[i] > 0.0 else 1.0) * (0.96 + 0.08 * float(i % 7) / 6.0); if kind[i] == Kind.LANCER and ran[i] > float(R.ride.from) * 0.5: v *= float(R.ride.swift)
 	if lie and lie.river and lie.at(x[i], d[i]) < -0.30: v *= 0.68 # wading
 	var m := minf(v * DT, l); ran[i] += m; var vx := dx / l; var vd := dd / l
 	for s in 2:
