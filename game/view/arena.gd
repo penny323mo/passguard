@@ -353,7 +353,7 @@ func _cart(v: float) -> void:
 			elif String(q.name).begins_with("wheel"): wheels.append(c)
 			elif String(q.name).begins_with("roof"): canvas_ = c.material_override.duplicate(); c.material_override = canvas_
 		g.free(); pool = app.machines.mark(4, Color.WHITE); pool.reparent(self); pool.scale = Vector3.ONE * float(r.R.caravan.reach)
-	var z: Dictionary = r.cart; wagon.visible = true; pool.visible = true; wagon.position = Vector3(z.x, 0.0, -z.d); wagon.rotation.y = PI - float(z.yaw); pool.position = Vector3(z.x, 0.034, -z.d)
+	var z: Dictionary = r.cart; wagon.visible = true; pool.visible = true; var up := Land.up(z.x, -z.d); wagon.position = Vector3(z.x, up, -z.d); wagon.rotation.y = PI - float(z.yaw); pool.position = Vector3(z.x, up + 0.034, -z.d)
 	var ran := float(z.gone) - gone; gone = z.gone; for w: Node3D in wheels: w.rotate_x(ran / (CART * 0.48))
 	for i in steps.size(): steps[i].visible = i == int(float(z.gone) / (CART * 1.35) * steps.size()) % steps.size()
 	if ran > 0.0 and randf() < v * 5.0: app.fx.dust(wagon.position + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), 1, 0.7)

@@ -49,10 +49,12 @@ func _teach() -> void:
 	var S: Dictionary = r.side[0]; var done: bool = [r.waiting(0, "peasant") > 0 or r.count(0, Sim.Kind.PEASANT) > 2, r.sites.any(func(z: Dictionary) -> bool: return z.own == 0), not S.rise.is_empty() or S.age > 1][taught]
 	if done: taught += 1; w.app.sfx.play("merge"); if taught > 2: w.app.save.body.realm_seen = true; return
 	if line_t <= 0.0 and w.held < 0 and not w.horn: line.text = Tx.t("r_learn_%d" % taught); line.add_theme_color_override("font_color", Ui.PAPER); line_t = 0.3
+func _off(c: Vector2) -> bool: return r.lie != null and not Rect2(Vector2.ZERO, size).grow(-120.0 * k).has_point(c)
+func _or_small(c: Vector2, p: Vector2) -> Vector2: return on_map(p) if _off(c) else c ## what lies beyond the screen is pointed out on the small map
 func _show_lesson() -> void: ## a ring of light round what the lesson is about
 	if taught > 2 or choosing or reading: return
 	var c := card(0).get_center(); var rr := card(0).size.x * 0.62
-	if taught == 1: var z: Dictionary = r.sites[-1]; c = spot(z.x, z.d); rr = 150.0 * k
+	if taught == 1: var z: Dictionary = r.sites[-1]; c = spot(z.x, z.d); rr = 150.0 * k; c = _or_small(c, Vector2(z.x, z.d)); rr = rr if not _off(spot(z.x, z.d)) else 34.0 * k
 	elif taught == 2: c = medal(false).get_center(); rr = 100.0 * k; if r.lacks(0, r.toll(0)) != "": return
 	draw_arc(c, rr * (1.0 + 0.07 * sin(t * 5.0)), 0, TAU, 48, Color(1.0, 0.86, 0.45, 0.9), 9.0 * k, true)
 var tips := 0; var tip_t := 20.0 ## how often it was said that gold can be traded
@@ -330,6 +332,7 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 			if g.kind == Sim.Kind.PEASANT: draw_circle(h.on_map(c), 3.0 * u, Color(us if g.side == 0 else them, 0.7))
 			else: draw_circle(h.on_map(c), (6.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)
 		for b: Dictionary in r.boats: var o := h.on_map(Vector2(b.x, b.d)); var z := (13.0 + 2.0 * sin(h.t * 6.0)) * u; draw_colored_polygon(PackedVector2Array([o + Vector2(-z, -z * 0.4), o + Vector2(z, -z * 0.4), o + Vector2(z * 0.5, z * 0.6), o + Vector2(-z * 0.5, z * 0.6)]), Ui.GOLD); draw_colored_polygon(PackedVector2Array([o + Vector2(-z * 0.1, -z * 0.5), o + Vector2(-z * 0.1, -z * 1.5), o + Vector2(z * 0.7, -z * 0.6)]), them)
+		if not r.cart.is_empty(): var o := h.on_map(Vector2(r.cart.x, r.cart.d)); var z := (9.0 + 1.5 * sin(h.t * 6.0)) * u; draw_rect(Rect2(o - Vector2(z, z * 0.8), Vector2(z * 2.0, z * 1.6)), Color(0.04, 0.05, 0.07)); draw_rect(Rect2(o - Vector2(z, z * 0.8) * 0.75, Vector2(z * 1.5, z * 1.2)), Ui.GOLD if r.cart.own < 0 else us if r.cart.own == 0 else them)
 		for v: Array in h.pings: var f := fposmod(v[1], 1.0); draw_arc(h.on_map(v[0]), (8.0 + 34.0 * f) * u, 0, TAU, 28, Color(1.0, 0.30, 0.16, 1.0 - f), 6.0 * u, true)
 		var l := PackedVector2Array() # what of it is on the screen
 		for v: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(0, 0)]: l.append(h.on_map(h.w.app.ground(v * h.size)).clamp(q.position, q.end))

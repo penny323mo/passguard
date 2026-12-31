@@ -188,6 +188,8 @@ var land := "vale"; var river: Dictionary = {} ## which valley; in "ford" a rive
 func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_ := 1) -> void:
 	super(conf, seed_); R = conf; land = land_; var M: Dictionary = conf.maps.get(land_, {}); river = M.get("river", {}); lie = Land.of(land_); keeps = [Vector2(0, float(R.keep.d)), Vector2(0, LONG - float(R.keep.d))]
 	if lie: LONG = lie.long; HALF = lie.half; keeps = lie.keeps.duplicate(); GO = HALF + 0.7; GX = ceili(GO * 2.0 / GS); GD = ceili((LONG + 3.2) / GS); head.resize(GX * GD)
+	for v: Array in M.get("road", []): wain_road.append(Vector2(v[0], v[1]))
+	for v: Array in M.get("lane", []): wain_lane.append(Vector2(v[0], v[1]))
 	if lie: M = {"sites": lie.sites, "bush": lie.bush, "pay": M.get("pay", 1.0), "nodes": M.get("nodes", R.nodes)}
 	K.append(conf.kinds.peasant); rim = HALF; even = true; gate_infinite = true
 	for k in Kind.size():
@@ -545,32 +547,48 @@ func _boats() -> void:
 			boats.erase(b); hauled[1] += 1; for i in 3: side[1].stock[i] += float(B.load[i])
 			notes.append({"type": "boat_foe", "side": 1, "x": b.x, "d": b.d, "id": b.id}); if hauled[1] >= int(goal["let"]): _end(1, "boats")
 func _pull(_i: int) -> int: return 1 ## how many hands a man is worth beside a boat
+## In open country a wagon keeps to a road (PG-REQ-322): across the field through its middle, and whoever takes it drives it down the middle road to his keep. Both are written for our half and turned for theirs.
+var wain_road: Array[Vector2] = []; var wain_lane: Array[Vector2] = []
+func _wain_lane(s: int) -> Array: return wain_lane.duplicate() if s == 0 else wain_lane.map(func(v: Vector2) -> Vector2: return Vector2(-v.x, LONG - v.y))
+func _cart_home(s: int) -> Array: ## from where it stands to the middle, on or back, and then down to the keep
+	var c: Vector2 = wain_road[wain_road.size() / 2]; var way: Array = cart.via; var i := way.find(c)
+	if i < 0: way = (cart.done as Array).duplicate(); way.reverse(); i = way.find(c)
+	return way.slice(0, i + 1) + _wain_lane(s)
 func _caravan() -> void:
-	if not river.is_empty() or lie: return # no road for a wagon across a river or over cliffs
+	if not river.is_empty() or lie and wain_road.is_empty(): return # no road for a wagon across a river or over cliffs
 	var C: Dictionary = R.caravan
 	if cart.is_empty():
 		var was := cart_t; cart_t -= DT
 		if was > float(C.warn) and cart_t <= float(C.warn): notes.append({"type": "cart_soon", "side": -1})
 		if cart_t > 0.0: return
-		var from := 1.0 if carts % 2 == 0 else -1.0; carts += 1; cart = {"x": from * (HALF + 0.9), "d": float(C.d), "own": -1, "take": 0.0, "yaw": -from * PI * 0.5, "from": from, "halt": false, "gone": 0.0}; return
+		var from := 1.0 if carts % 2 == 0 else -1.0; carts += 1; cart = {"x": from * (HALF + 0.9), "d": float(C.d), "own": -1, "take": 0.0, "yaw": -from * PI * 0.5, "from": from, "halt": false, "gone": 0.0}
+		if lie:
+			var w: Array = wain_road.duplicate()
+			if from > 0.0: w.reverse()
+			cart.x = w[0].x; cart.d = w[0].y; cart.done = [w.pop_front()]; cart.via = w
+		return
 	var here := [0, 0]; var p := Vector2(cart.x, cart.d)
 	for i in n: if alive[i] and kind[i] != Kind.PEASANT and Vector2(x[i], d[i]).distance_to(p) < float(C.reach): here[foe[i]] += 1
 	cart.halt = here[0] + here[1] > 0 if cart.own < 0 else here[1 - int(cart.own)] > 0 # a merchant stops for anyone, a prize only for the enemy
 	if (here[0] > 0) != (here[1] > 0):
 		var s := 0 if here[0] > 0 else 1; var way := 1.0 if s == 0 else -1.0
 		cart.take = clampf(cart.take + DT / float(C.take) * way, -1.0, 1.0)
-		if cart.own != s and cart.take * way >= 0.999: cart.own = s; cart.halt = false; notes.append({"type": "cart", "side": s}); events.append([Ev.SPOIL, cart.x, cart.d, 1])
+		if cart.own != s and cart.take * way >= 0.999:
+			if cart.has("via"): cart.via = _cart_home(s); cart.done = []
+			cart.own = s; cart.halt = false; notes.append({"type": "cart", "side": s}); events.append([Ev.SPOIL, cart.x, cart.d, 1])
 	elif here[0] == 0: cart.take = move_toward(cart.take, 0.0 if cart.own < 0 else (1.0 if cart.own == 0 else -1.0), DT * 0.3)
 	if cart.halt: return
 	var to := Vector2(-cart.from * (HALF + 1.2), C.d) if cart.own < 0 else keep_at(cart.own) + Vector2(0, 1.7 if cart.own == 0 else -1.7)
+	if cart.has("via"): to = cart.via[0]
 	var v := to - p; var l := v.length(); var turn := atan2(v.x, v.y)
+	if l < 0.25 and cart.has("via") and cart.via.size() > 1: cart.done.append(cart.via.pop_front()); return
 	if l < 0.1:
 		if cart.own >= 0:
 			for i in 3: side[cart.own].stock[i] += float(C.load[i])
 			notes.append({"type": "cart_home", "side": cart.own, "x": cart.x, "d": cart.d}); hauled[cart.own] += 1
 			if goal.type == "carts" and hauled[0] >= int(goal.n): _end(0, "carts")
 		cart = {}; cart_t = cart_gap if cart_gap > 0.0 else float(C.every); return
-	cart.yaw = lerp_angle(cart.yaw, turn, minf(1.0, DT * 1.6)); v = v / l * minf(l, float(C.pace if cart.own < 0 else C.home) * DT * clampf(cos(angle_difference(cart.yaw, turn)), 0.25, 1.0)); cart.x += v.x; cart.d += v.y; cart.gone += v.length()
+	cart.yaw = lerp_angle(cart.yaw, turn, minf(1.0, DT * 1.6)); v = v / l * minf(l, float(C.pace if cart.own < 0 else C.home) * (1.6 if lie else 1.0) * DT * clampf(cos(angle_difference(cart.yaw, turn)), 0.25, 1.0)); cart.x += v.x; cart.d += v.y; cart.gone += v.length()
 func _men() -> void:
 	for q: Dictionary in squads:
 		if q.dead: continue

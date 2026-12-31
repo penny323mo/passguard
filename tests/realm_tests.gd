@@ -117,7 +117,7 @@ func _ground() -> void:
 		ok("REQ-243-starts-" + wd.id, rr.out == Realm.Out.RUN and rr.land == Wars.land_of(wd.id) and rr.brain.level == int(wd.level))
 	var w1 := Wars.raise(conf, "V1", "", 3); ok("REQ-243-its-own-terms", w1.side[1].full == 1800.0 and w1.brain.who == "boom" and w1.brain.level == 0); w1._end(0, "keep"); var g1_ := Wars.settle(body, w1)
 	ok("REQ-243-pays-and-opens", g1_ == {"gold": 240, "fresh": true, "shields": 7} and Wars.open(conf, body, "V2") and Wars.stars(body, "V1") == 3 and Wars.settle(body, w1).gold == 30, str(g1_))
-	var w2 := Wars.raise(conf, "V2", "", 3); w2.brain.next = 1e9; w2.goal.n = 1; w2.cart = {"x": 0.0, "d": 3.0, "own": 0, "take": 1.0, "yaw": 0.0, "from": 1.0, "halt": false, "gone": 0.0}
+	var w2 := Wars.raise(conf, "V2", "", 3); w2.brain.next = 1e9; w2.goal.n = 1; w2.cart = {"x": w2.keep_at(0).x, "d": 3.0, "own": 0, "take": 1.0, "yaw": 0.0, "from": 1.0, "halt": false, "gone": 0.0}
 	for q in 900: if w2.out == Realm.Out.RUN: w2.step()
 	ok("REQ-243-wagons-win", w2.out == Realm.Out.WIN and w2.why == "carts", str(w2.hauled))
 	var w3 := Wars.raise(conf, "V3", "", 3); w3.brain.next = 1e9; w3.tick = int(299.5 / Sim.DT)
@@ -375,6 +375,20 @@ func _storm() -> void: ## men sent against the keep strike the keep (PG-REQ-231)
 	r.send_all(0, Vector2(0, 25.0)); for q in 480: if r.out == Realm.Out.RUN: r.step()
 	ok("REQ-231-the-wall-before-villagers", r.side[1].hp < was, "%s of %s" % [r.side[1].hp, was])
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
+	var o_: Realm = Wars.raise(conf, "V2", "", 3); clear(o_); o_.brain.next = 1e9; o_.news_n = 9; o_.cart_t = 0.01; run(o_, 1.0); ok("REQ-322-open-valley-has-a-wagon", o_.lie != null and o_.land == "glen" and not o_.cart.is_empty())
+	var clear_ := true; var came := Vector2(o_.cart.x, o_.cart.d)
+	var walk := func(q: Realm, secs: float) -> bool:
+		for i in int(secs * 60):
+			if q.cart.is_empty(): return true
+			q.step(); q.events.clear(); q.notes.clear()
+			if not q.cart.is_empty() and absf(q.cart.x) < 16.0 and q.lie.closed(q.cart.x, q.cart.d): return false
+		return true
+	clear_ = walk.call(o_, 30.0); ok("REQ-322-it-keeps-to-the-road", clear_ and Vector2(o_.cart.x, o_.cart.d).distance_to(came) > 8.0, str(o_.cart))
+	for s in 2:
+		var g_: Realm = Realm.thaw(o_.freeze(), conf); g_.brain.next = 1e9; var id := g_.muster(s, Sim.Kind.LIGHT); var stock: float = g_.side[s].stock[1]
+		for i: int in g_.squads[id].m: g_.x[i] = g_.cart.x; g_.d[i] = g_.cart.d
+		g_.squads[id].gx = g_.cart.x; g_.squads[id].gd = g_.cart.d; run(g_, 5.0); ok("REQ-322-taken-%d" % s, g_.cart.get("own", -1) == s); var free_: bool = walk.call(g_, 90.0)
+		ok("REQ-322-home-by-the-road-%d" % s, free_ and g_.cart.is_empty() and g_.hauled[s] == 1 and g_.side[s].stock[1] >= stock + 80.0, str(g_.cart))
 	var C: Dictionary = conf.caravan; var r := mk(); clear(r); r.brain.next = 1e9; run(r, float(C.first) + 5.0); ok("REQ-218-a-wagon-comes", not r.cart.is_empty() and r.cart.own == -1 and absf(r.cart.d - r.LONG * 0.5) < 0.01)
 	run(r, 60.0); ok("REQ-218-it-leaves-if-nobody-cares", r.cart.is_empty() and r.cart_t > 0.0)
 	r.cart_t = 0.01; run(r, 12.0); var q := r.muster(0, Sim.Kind.LIGHT); var put := func(id: int, x_: float, d_: float) -> void: for i: int in r.squads[id].m: r.x[i] = x_ + 0.1 * (i % 3); r.d[i] = d_; r.squads[id].gx = x_; r.squads[id].gd = d_
