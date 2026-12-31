@@ -147,6 +147,21 @@ func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 		if k == "cloth": var own: ShaderMaterial = app.machines.mats[k].duplicate(); c.material_override = own; cloth[n] = own
 	g.free(); n.scale = Vector3.ONE * 1.25; return n
 
+## The best squads march under colours of their own (PG-REQ-332).
+var colours := {} ## squad -> its standard
+func _colours(v: float) -> void:
+	if not r.proven(): return
+	for id: int in colours.keys():
+		if id < r.squads.size() and not r.squads[id].dead: continue
+		var n: Node3D = colours[id]; app.fx.dust(n.position, 4, 0.8); cloth.erase(n); n.queue_free(); colours.erase(id)
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or r.grade(q) < 2: continue
+		var c := r.centre(id); if c == Vector2.ZERO: continue
+		var at_ := Land.on(Vector3(c.x + 0.80, 0.0, -c.y))
+		if not colours.has(id):
+			if colours.size() >= 10: continue
+			var n := _pole({"x": c.x, "d": c.y}); n.scale = Vector3(1.45, 1.75, 1.45); n.position = at_; cloth[n].set_shader_parameter("dye", Color(0.16, 0.30, 0.58) if q.side == 0 else Color(0.52, 0.07, 0.05)); colours[id] = n
+		var f: Node3D = colours[id]; f.visible = not (q.side == 1 and q.get("hid", false)); f.position = f.position.lerp(at_, minf(1.0, v * 8.0))
 func _process(dt: float) -> void:
 	var hd := Platform.hides()
 	if (dt > 1.0 or hd != hides) and not app.arg.has("tour"): pause() # the page was asleep or hidden
@@ -429,7 +444,7 @@ func _end(won: bool) -> void:
 	var had: Dictionary = app.save.body.get("realm_won", {}); var name_ := Realm.record(r.land, r.brain.who, r.brain.level); 
 	var free_: bool = r.reign < 0 and r.war == ""
 	if free_: fresh = won and not had.has(name_); prize = Realm.prize(r.R, r.brain.who, won, fresh, r.clock(), r.brain.level)
-	app.war.s.gold = int(app.war.s.gold) + prize; Merits.realm(app.save.body, won, r.kills, r.creed[0]); Merits.add(app.save.body, "burnt", r.scorched)
+	app.war.s.gold = int(app.war.s.gold) + prize; Merits.realm(app.save.body, won, r.kills, r.creed[0]); Merits.add(app.save.body, "burnt", r.scorched); Merits.add(app.save.body, "elites", r.elites)
 	if won and free_: had[name_] = minf(float(had.get(name_, 9999.0)), r.clock()); app.save.body.realm_won = had
 	app.save.body.erase("realm"); app._store(); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 	if r.why == "keep": var p := r.keep_at(1 if won else 0); app.fx.breach(Vector3(p.x, 0.3, -p.y)); app.sfx.play("breach"); jolt = 1.0; for q in 3: app.fx.event([Sim.Ev.BOOM, p.x + (q - 1) * 0.7, p.y, 0])
@@ -521,7 +536,7 @@ func _marks(_dt: float) -> void:
 		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; rings[i].visible = not z.has("ash"); if z.has("ash"): _smoulder(z, _dt)
 		if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
-	_cart(_dt); _fleet(_dt)
+	_cart(_dt); _fleet(_dt); _colours(_dt)
 	for s in 2: # the ground a commander holds sway over
 		if halos.size() <= s: var h: MeshInstance3D = app.machines.mark(4, Color(0.42, 0.70, 1.0, 0.55) if s == 0 else Color(1.0, 0.34, 0.16, 0.55)); h.reparent(self); h.scale = Vector3.ONE * float(r.R.lead.r); halos.append(h)
 		var l := r.chief(s); halos[s].visible = l >= 0; if l >= 0: halos[s].position = Vector3(r.x[l], 0.032, -r.d[l])

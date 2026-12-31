@@ -436,6 +436,11 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	elif st[i] == St.HIT and kind[i] == Kind.LANCER: _state(i, St.IDLE) # horsemen ride on
 ## Men who have fought and lived fight better (PG-REQ-331): what falls to a squad is counted, twice it is raised a grade. Under their own walls, while all is quiet, the hurt recover and the fallen are replaced; the grade stays.
 func proven() -> bool: return true
+var elites := 0 ## how many of our squads came to the highest grade
+func bravest() -> Dictionary: ## our squad that did most, whether it lived or not; nothing if none earned a grade
+	var best := {}
+	for q: Dictionary in squads: if q.side == 0 and grade(q) > 0 and float(q.won) > float(best.get("won", 0.0)): best = q
+	return best
 func grade(q: Dictionary) -> int: var w := float(q.get("won", 0.0)); return int(w >= float(R.vets.at[0])) + int(w >= float(R.vets.at[1]))
 func _credit(by: int, s: int, p: Vector2, worth: float) -> void: ## to the squad of that arm that stands nearest to where the blow came from
 	if worth <= 0.0 or by in [Kind.PEASANT, Kind.GENERAL]: return
@@ -443,6 +448,7 @@ func _credit(by: int, s: int, p: Vector2, worth: float) -> void: ## to the squad
 	for j in n: if alive[j] and kind[j] == by and int(foe[j]) == s and squad[j] >= 0: var v := Vector2(x[j], d[j]).distance_to(p); if v < bv: bv = v; best = squad[j]
 	if best < 0: return
 	var q: Dictionary = squads[best]; var was := grade(q); q["won"] = float(q.get("won", 0.0)) + worth
+	if grade(q) > was and grade(q) == 2 and s == 0: elites += 1
 	if grade(q) > was: var c := centre(best); notes.append({"type": "raised", "side": s, "id": best, "what": kind_name(q.kind), "grade": grade(q), "x": c.x, "d": c.y})
 func worn_out(q: Dictionary) -> bool: ## has it anything to gain by going home
 	var c := 0; var h := 0.0
