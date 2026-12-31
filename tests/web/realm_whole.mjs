@@ -7,6 +7,8 @@ const ok = (id, c, note = '') => { fails += !c; console.log((c ? 'PASS ' : 'FAIL
 const st = () => p.evaluate(() => window.PG.state ? JSON.parse(window.PG.state) : {}), shot = t => p.screenshot({ path: `${out}/whole_${t}.png` });
 const tap = async q => { await p.touchscreen.touchStart(q[0] * W, q[1] * H); await wait(60); await p.touchscreen.touchEnd(); await wait(250); };
 const drag = async (a, c) => { await p.touchscreen.touchStart(a[0] * W, a[1] * H); await wait(60); for (let i = 1; i <= 6; i++) { await p.touchscreen.touchMove((a[0] + (c[0] - a[0]) * i / 6) * W, (a[1] + (c[1] - a[1]) * i / 6) * H + 20 * i / 6); await wait(20); } await p.touchscreen.touchEnd(); await wait(150); };
+const seen_ = q => q && q[0] > .05 && q[0] < .82 && q[1] > .24 && q[1] < .78; // on the field, clear of the store, the small map and the cards
+const send = async (a, c) => { await p.touchscreen.touchStart(a[0] * W, a[1] * H); await wait(60); for (let i = 1; i <= 6; i++) { await p.touchscreen.touchMove((a[0] + (c[0] - a[0]) * i / 6) * W, (a[1] + (c[1] - a[1]) * i / 6) * H); await wait(20); } await p.touchscreen.touchEnd(); await wait(150); }; // an order given on the small map
 const press = async k => { for (let i = 0; i < 40; i++) { const q = ((await st()).buttons || {})[k]; if (q) return tap(q); await wait(150); } ok('button ' + k, false); };
 try {
   await p.goto(url + '?probe=1', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await press('爭霸'); await wait(500); await shot('map'); await press('麥野'); await wait(500); await shot('page'); await press('迎戰'); await wait(1500);
@@ -20,11 +22,11 @@ try {
     else if (men < 5 && s.stock[0] >= 60 && !s.waiting) await tap(s.cards[0]);
     else { const k = n % 3; if (k === 0) await tap(s.cards[3]); else if (k === 1) await tap(s.cards[1]); else await tap(s.cards[2]); }
     if (s.stock[2] >= 200 && s.stock[0] < 90) { const g = s.stock[2]; await tap([.10, .035]); const q = await st(); if (q.stock[2] < g - 60) traded++; }
-    { const names = Object.keys(s.arts), i = names.findIndex(m => s.arts[m] === 0); if (i >= 0 && s.clock > 100) { await drag(s.art_at[i], names[i] === "market" ? [.5, .4] : [.5, .27]); if ((await st()).arts[names[i]] > 30 && !arts++) { await wait(450); await shot("art"); } } }
-    const own = s.sites.findIndex((x, i) => x === 0 && s.forts[i] === 0); if (own >= 0 && s.stock[1] >= 90) { await tap(s.plans[own]); if ((await st()).forts[own] > 0 && !forts++) { await wait(1500); await shot('fort'); } }
+    { const names = Object.keys(s.arts), i = names.findIndex(m => s.arts[m] === 0); if (i >= 0 && s.clock > 100) { if (s.on_map.length && names[i] !== "market") { await tap(s.on_map.at(-2)); await wait(700); } await drag(s.art_at[i], names[i] === "market" ? [.5, .4] : [.5, .27]); if ((await st()).arts[names[i]] > 30 && !arts++) { await wait(450); await shot("art"); } } }
+    const own = s.sites.findIndex((x, i) => x === 0 && s.forts[i] === 0); if (own >= 0 && s.stock[1] >= 90) { if (s.on_map.length) { await tap(s.on_map[own]); await wait(700); s = await st(); } if (seen_(s.plans[own])) await tap(s.plans[own]); if ((await st()).forts[own] > 0 && !forts++) { await wait(1500); await shot('fort'); } }
     if (!lord && Object.values(s.men).some(m => m[0] === 'general')) { lord = s.clock; await wait(1500); await shot('lord'); }
-    if (n % 6 === 0) { const mine = s.sites.filter(x => x === 0).length, to = s.sites.findIndex(x => x !== 0); storm = to < 0 || s.army >= 9; if (!lord && s.clock < 400 && (mine > 1 || storm)) await drag(s.horn, s.rings[0]); /* no siege before the commander has come */ else await drag(s.horn, storm ? [.5, .2] : s.rings[to]); }
-    if (s.cart && s.cart.own !== 0 && n % 2 === 0 && s.cart.at[0] > .05 && s.cart.at[0] < .95) { if (!seen++) await shot('cart'); await drag(s.horn, s.cart.at); } if (s.cart && s.cart.own === 0 && !won++) { await wait(800); await shot('cart_ours'); }
+    if (n % 6 === 0) { const mine = s.sites.filter(x => x === 0).length, to = s.sites.findIndex(x => x !== 0); storm = to < 0 || s.army >= 9; if (!lord && s.clock < 400 && (mine > 1 || storm)) await (s.on_map.length ? send(s.horn, s.on_map[0]) : drag(s.horn, s.rings[0])); /* no siege before the commander has come */ else if (s.on_map.length) await send(s.horn, storm ? s.on_map.at(-2) : s.on_map[to]); else await drag(s.horn, storm ? [.5, .2] : s.rings[to]); }
+    if (s.cart && s.cart.own !== 0 && n % 2 === 0 && (s.on_map.length ? seen_(s.cart.at) : s.cart.at[0] > .05 && s.cart.at[0] < .95)) { if (!seen++) await shot('cart'); await drag(s.horn, s.cart.at); } if (s.cart && s.cart.own === 0 && !won++) { await wait(800); await shot('cart_ours'); }
     if (s.clock - last > 60) { last = s.clock; console.log(`${s.clock.toFixed(0)} s: squads ${s.army} age ${s.age} sites ${s.sites} stock ${s.stock}`); await shot('t' + Math.round(s.clock / 60)); }
     await wait(250);
   }
