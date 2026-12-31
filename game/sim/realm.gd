@@ -241,7 +241,7 @@ func _init(conf: Dictionary, seed_ := 1, foe_ := "boom", land_ := "vale", level_
 	bush = M.get("bush", R.bush); ran.resize(MAXU)
 	aim_x.resize(MAXU); aim_d.resize(MAXU); via_x.resize(MAXU); via_d.resize(MAXU); via_t.resize(MAXU)
 	for s in 2:
-		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (R.nodes as Array).size() + i)
+		for i in int(R.start.peasant): var id := muster(s, Kind.PEASANT); _gather(id, s * (nodes.size() / 2) + i)
 		for i in int(R.start.light): muster(s, Kind.LIGHT)
 	if lie and not lie.camps.is_empty() and R.has("hire"): for p: Array in lie.camps: var at_ := lie.open(Vector2(p[0], p[1])); tents.append({"x": at_.x, "d": at_.y, "t": float(R.hire.first), "take": 0.0, "n": 0})
 	cart_t = float(R.caravan.first); brain = RealmBrain.new(1, foe_, level_); events.clear(); notes.clear()
