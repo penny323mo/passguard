@@ -405,6 +405,17 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	w5.duty = {"k": "take", "at": 1, "t": 50.0, "got": 0, "need": 1}; w5.sites[1].own = 0; var s5: Array = w5.side[0].stock.duplicate(); w5._duty(); ok("REQ-338-done-pays", w5.duty.is_empty() and w5.duty_won == 1 and is_equal_approx(w5.side[0].stock[0], s5[0] + 80.0) and is_equal_approx(w5.side[0].stock[1], s5[1] + 80.0))
 	w5.duty = {"k": "raid", "at": 0, "t": 0.005, "got": 1, "need": 4}; s5 = w5.side[0].stock.duplicate(); w5._duty(); ok("REQ-338-let-go-costs-nothing", w5.duty.is_empty() and w5.side[0].stock == s5 and w5.duty_won == 1)
 	w5.duty = {"k": "raid", "at": 0, "t": 50.0, "got": 0, "need": 4}; var h5 := range(w5.n).filter(func(i: int) -> bool: return w5.alive[i] and w5.foe[i] == 1 and w5.kind[i] == Sim.Kind.PEASANT); w5.hurt(h5[0], 9999.0, 0.0, 0.0, Sim.Kind.LIGHT); ok("REQ-338-counts-the-hands", w5.duty.got == 1); ok("REQ-338-kept", Realm.thaw(w5.freeze(), conf).duty.got == 1)
+	for wl: String in ["F1", "V1"]:
+		var l9 := Wars.raise(conf, wl, "", 5); l9.brain.next = 1e9
+		for q9: Dictionary in l9.squads: if q9.kind != Sim.Kind.PEASANT: for i9: int in (q9.m as Array).duplicate(): l9._release(i9)
+		var z9: Dictionary = l9.nodes.filter(func(z: Dictionary) -> bool: return z.side == 1 and z.what == 0)[0]; var u9 := l9.muster(0, Sim.Kind.LANCER)
+		for i9: int in l9.squads[u9].m: l9.x[i9] = z9.x; l9.d[i9] = z9.d
+		l9.side[1].stock[0] = 100.0; var mine9: float = l9.side[0].stock[0]; for k9 in 60: l9._loot()
+		var got9: float = l9.side[0].stock[0] - mine9
+		if wl == "V1": ok("REQ-342-not-in-the-lesson", got9 == 0.0); continue
+		ok("REQ-342-carries-off", is_equal_approx(snappedf(got9, 0.01), 3.0) and is_equal_approx(l9.side[1].stock[0] + got9, 100.0), str(got9)); ok("REQ-342-told-once", l9.notes.filter(func(o: Dictionary) -> bool: return o.type == "loot").size() == 1)
+		var g9 := l9.muster(1, Sim.Kind.LIGHT); for i9: int in l9.squads[g9].m: l9.x[i9] = z9.x; l9.d[i9] = z9.d + 1.0
+		mine9 = l9.side[0].stock[0]; l9._loot(); ok("REQ-342-not-while-guarded", l9.side[0].stock[0] == mine9 and not z9.has("rob"))
 	var p8 := Wars.raise(conf, "F1", "", 5); p8.brain.next = 1e9; p8.brain.stake_t = 1e9; var at8 := Vector2.INF
 	for zz in 400: var c8 := Vector2(fmod(zz * 0.77, p8.HALF * 2.0 - 2.0) - p8.HALF + 1.0, 9.0 + fmod(zz * 0.31, 7.0)); if p8.node_near(c8, 0) < 0 and p8.can_fence(0, c8) and p8.lie.open(c8 + Vector2(0, 5.0)).distance_to(c8 + Vector2(0, 5.0)) < 0.05: at8 = c8; break
 	ok("REQ-340-open-ground", at8 != Vector2.INF); ok("REQ-340-not-at-the-gate", not p8.can_fence(0, p8.keep_at(0) + Vector2(0, 1.5)))

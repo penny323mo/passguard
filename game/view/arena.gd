@@ -259,6 +259,7 @@ const TOIL := ["reap", "chop", "mine"]
 func _toil() -> void:
 	var hit: float = r.K[Sim.Kind.PEASANT].contact; var more: float = float(r.R.marks.market) if r.has(0, "market") else 1.0
 	for z: Dictionary in r.sites: if z.own == 0: _earn(Vector2(z.x, z.d), Realm.Res.GOLD, float(z.pay) * (1.0 + r.gift(0, "road")) * Sim.DT)
+	for z: Dictionary in r.nodes: if z.get("rob", -1) == 0: _earn(Vector2(z.x, z.d), z.what, float(r.R.loot.rate) * Sim.DT)
 	for q: Dictionary in r.squads:
 		if not q.dead and q.has("mend"): _hammer(q, hit)
 		if q.dead or q.node < 0: continue
@@ -318,6 +319,7 @@ func _note(e: Dictionary) -> void:
 		"mended": if us: var kp := r.keep_at(0); app.fx.ring(Vector3(kp.x, 0.0, -kp.y), Color(1.0, 0.86, 0.50, 0.8), 3.2, 0.7); s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
+		"loot": app.fx.dust(Vector3(e.x, 0.0, -e.d), 8, 1.0); s.play("horn" if not us else "merge", -7.0, 1.2); hud.say(Tx.t("r_loot_us" if us else "r_loot_foe", Tx.t("r_loot_%d" % int(e.what))), 2.2, false, true)
 		"pale": app.fx.dust(Vector3(e.x, 0.0, -e.d), 6, 0.9); if us: s.play("merge", -6.0, 0.9); hud.say(Tx.t("r_fenced"), 1.8)
 		"pale_hit": app.fx.splinters(Vector3(e.x, 0.4, -e.d), Vector3(0, 0.4, 0.4), 5); s.play("breach", -10.0, 1.4); if r.clock() > hush2: hush2 = r.clock() + 25.0; hud.say(Tx.t("r_fence_hit" if us else "r_fence_us"), 1.8)
 		"pale_down": app.fx.dust(Vector3(e.x, 0.0, -e.d), 8, 1.0); app.fx.splinters(Vector3(e.x, 0.4, -e.d), Vector3(0, 0.5, 0.3), 9); s.play("breach", -8.0, 1.2)
@@ -587,6 +589,7 @@ func aim(g: Vector2) -> String: ## what the order under the finger would mean
 	if held >= 0 and r.squads[held].kind == Sim.Kind.PEASANT: var nd := r.node_near(g, 0); return "r_" + Realm.STOCK[r.nodes[nd].what] if nd >= 0 else "r_mend" if r.can_mend(0, g) else "r_fence" if r.can_fence(0, g) else "r_go"
 	if held >= 0 and r.proven() and g.distance_to(r.keep_at(0)) < 3.0 and r.worn_out(r.squads[held]): return "r_rest"
 	if g.distance_to(r.keep_at(1)) < 3.0: return "r_storm"
+	if r.proven() and r.node_near(g, 1) >= 0 and not String(r.war) in (r.R.loot.never as Array): return "r_loot"
 	if not r.cart.is_empty() and g.distance_to(Vector2(r.cart.x, r.cart.d)) < 1.2: return "r_cart"
 	for z: Dictionary in r.sites: if g.distance_to(Vector2(z.x, z.d)) < 1.0 and not z.has("ash"): return "r_burn" if z.has("post") and r.goal.type == "raze" else "r_take"
 	for z: Dictionary in r.tents: if g.distance_to(Vector2(z.x, z.d)) < 1.5 and r.hiring(z): return "r_hire"

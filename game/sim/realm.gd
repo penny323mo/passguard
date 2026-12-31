@@ -539,7 +539,7 @@ func step() -> void:
 	for i in n: px[i] = x[i]; pd[i] = d[i]; pyaw[i] = yaw[i]
 	for s in 2: chiefs[s] = chief(s)
 	for s in 2: haste_[s] = 1.0 + gift(s, "pace")
-	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _duty(); _pales(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
+	_grid(); _sides_(); _sites_(); _caravan(); _boats(); _forts(); _arts(); _airs(); _tents(); _messenger(); _duty(); _pales(); _loot(); _blaze(); lay_wait(); _lurk(); _men(); _separate(); _shore(); _projectiles(); _stones(); _ends()
 	if tick % 60 == 15: _back()
 	if tick % 30 == 0: _recover()
 	_chronicle()
@@ -738,6 +738,21 @@ func _patch(i: int, q: Dictionary, r: int) -> void:
 	if clock() - float(S.struck) < float(R.mend.still): return
 	if st[i] != St.ATTACK or st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.ATTACK)
 	var g := minf(float(R.mend.hp) * DT / worn(), float(S.full) - float(S.hp)); S.hp += g; S.stock[Res.WOOD] -= minf(S.stock[Res.WOOD], g * worn() * float(R.mend.wood))
+## Soldiers who stand on the other side's field, wood or mine with none of his soldiers near carry off what he has in store (PG-REQ-342).
+var looted := [0.0, 0.0] ## how much each side has carried off
+func _loot() -> void:
+	if not R.has("loot") or String(war) in (R.loot.never as Array): return
+	var L: Dictionary = R.loot
+	for z: Dictionary in nodes:
+		var own: int = z.side; var in_ := 0; var held_ := 0; var was_ := z.has("rob"); z.erase("rob"); z["rob_t"] = maxf(0.0, float(z.get("rob_t", 0.0)) - DT)
+		for i in n:
+			if not alive[i] or kind[i] == Kind.PEASANT: continue
+			var l := Vector2(x[i] - z.x, d[i] - z.d).length(); if int(foe[i]) != own: in_ += int(l < float(L.reach)) 
+			else: held_ += int(l < float(L.guard))
+		if in_ < int(L.men) or held_ > 0: continue
+		var much := minf(float(L.rate) * DT, float(side[own].stock[z.what])); if much <= 0.0: continue
+		side[own].stock[z.what] -= much; side[1 - own].stock[z.what] += much; looted[1 - own] += much; z["rob"] = 1 - own
+		if not was_ and z.rob_t <= 0.0: z.rob_t = 25.0; notes.append({"type": "loot", "side": 1 - own, "x": z.x, "d": z.d, "what": z.what})
 ## Hands put on open ground drive sharpened stakes into it for wood (PG-REQ-340): a gallop ends there and costs the horse dearly, men on foot get through slowly, and all of it wears the stakes down.
 var pales := [] ## {x, d, s, hp, t (0 to 1: how far it is built)}
 func can_fence(s: int, to: Vector2) -> bool:
