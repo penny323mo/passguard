@@ -106,7 +106,7 @@ func _process(dt: float) -> void:
 	if tip_t <= 0.0 and tips < 3 and taught > 2 and line_t <= 0.0 and r.side[0].stock[2] >= 200.0 and (cheap(0) or cheap(1)): tips += 1; tip_t = 60.0; say(Tx.t("r_trade", r.fair(0)), 4.0)
 	if wise_t <= 0.0: wise_t = 1.0; wise = r.answer(0) if taught > 2 else ""
 	t += dt; line_t -= dt; _teach(); line.visible = line_t > 0.0 and not choosing; line.modulate.a = clampf(line_t * 4.0, 0.0, 1.0); line.size = Vector2.ZERO; line.position = Vector2((size.x - line.get_minimum_size().x) * 0.5, _said()); quick.t = "×%d" % w.speed
-	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.0, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5, woe, int(t * 8.0) if not woe.is_empty() else 0, w.app.cam.position if not woe.is_empty() else Vector3.ZERO]
+	var S: Dictionary = r.side[0]; var now := [_aim_line() if r.told() else "", size, choosing, down, w.speed, int(S.stock[0]), int(S.stock[1]), int(S.stock[2]), S.age, r.count(0), r.waiting(0), int(S.hp / 13.0), int(r.side[1].hp / 13.0), r.side[1].age, int(r.hold[0]), int(r.hold[1]), r.side[0].shut, r.side[1].shut, snappedf(_part(S.line.peasant), 0.02), snappedf(_part(S.line.army), 0.02), snappedf(float(S.rise.get("t", 0.0)), 0.4), line_t > 0.2, line.get_minimum_size(), int(t * 20.0) if taught < 3 else 0, wise, S.arts.values().map(func(v: float) -> int: return ceili(v)), r.sites.map(func(z: Dictionary) -> Array: return [z.own, snappedf(z.fort, 0.03)]), _idle() >= 0 and fmod(t, 1.0) < 0.5, woe, int(t * 8.0) if not woe.is_empty() else 0, w.app.cam.position if not woe.is_empty() else Vector3.ZERO]
 	if now != key: key = now; queue_redraw(); quick.queue_redraw()
 	aim.visible = w.held >= 0 or w.horn or w.skill != ""; if aim.visible: aim.queue_redraw()
 func _part(l: Array) -> float: return float(l[0].t) / float(r.R.train[l[0].what].time) if not l.is_empty() else 0.0
@@ -138,7 +138,7 @@ func _draw() -> void:
 	for i in A.size(): var m: String = A.keys()[i]; var wait := float(A[m]); _medal(art(i), ART_PICS[m], Tx.t("r_art_" + m), wait <= 0.0, 1.0 - wait / float(r.R.arts.wait) if wait > 0.0 else 0.0, wait > 0.0); if wait > 0.0: Ui.text(self, Ui.sans, str(ceili(wait)), art(i).get_center(), int(54 * k), Ui.PAPER, 12)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()
 	if idle >= 0 and not key.is_empty() and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
-	if line_t > 0.0 and not choosing: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
+	if line_t > 0.2 and not choosing: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	_show_lesson()
 	if choosing: _choose(S)
 func _medal(q: Rect2, pic: String, name_: String, glow: bool, part: float, gone: bool) -> void:

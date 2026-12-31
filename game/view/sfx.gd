@@ -4,6 +4,7 @@ const GAP := {"splash": 0.08, "bow": 0.05, "hit": 0.06, "clang": 0.07, "fall": 0
 const VOL := {"bow": -13.0, "hit": -13.0, "clang": -15.0, "fall": -12.0, "slam": -4.0, "ice": -12.0, "zap": -7.0, "fire": -8.0, "arcane": -12.0, "boom": -5.0, "hoof": -6.5, "throw": -7.0, "wind": -3.0, "splash": -5.0, "gate": -3.0, "ram": -4.0, "breach": -3.0, "sweep": -5.0, "tap": -8.0, "pick": -8.0, "place": -4.0, "card": -8.0, "deny": -6.0, "merge": -3.0, "enchant": -5.0, "count": -4.0, "start": -3.0, "win": -3.0, "lose": -3.0, "horn": -7.0, "mend": -4.0, "dread": -3.0, "drum": -7.0, "volley": -4.0, "cheer": -3.0, "roar": -2.0, "thunder": -9.0, "chop": -21.0, "mine": -23.0, "reap": -24.0}
 var bank := {}; var before := {}; var pool: Array[AudioStreamPlayer] = []; var last := {}; var turn := 0; var music := AudioStreamPlayer.new(); var tune := ""; var sound_on := true; var music_on := true; var muted := false; var din := AudioStreamPlayer.new(); var swell := 0.0; var attack := false ## the gate on the field is the enemy's
 func _init() -> void:
+	if AudioServer.get_bus_effect_count(0) == 0: var top := AudioEffectHardLimiter.new(); top.ceiling_db = -1.0; AudioServer.add_bus_effect(0, top) # rain, music and a great blow together went over the top
 	for n: String in VOL:
 		var v := []
 		if ResourceLoader.exists("res://assets/audio/%s.wav" % n): v.append(load("res://assets/audio/%s.wav" % n))
