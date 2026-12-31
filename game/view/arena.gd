@@ -459,9 +459,9 @@ func _wreck(s: int) -> void:
 	var k := r.keep_at(s); var o := Vector3(k.x, 0.0, -k.y); var left: float = clampf(float(r.side[s].hp) / float(r.side[s].full), 0.0, 1.0); var many := int(ceilf((0.92 - left) / 0.92 * HEAP)) if left < 0.92 else 0
 	if not wrecks.has(s):
 		if many == 0: return
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = app.fx.rubble.mesh; mm.instance_count = HEAP; mm.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = _crag(); add_child(n)
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = app.fx.rubble.mesh; mm.instance_count = HEAP; mm.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = _debris(); add_child(n)
 		for i in HEAP: # the same stones in the same places every time
-			var a := PI * 0.5 + (fposmod(i * 0.618, 1.0) - 0.5) * TAU * 0.80; var far := 1.0 + 0.16 * sin(i * 7.3); var z := lerpf(0.30, 0.13, fposmod(i * 0.382, 1.0)); # most of them on the side one looks from
+			var a := PI * 0.5 + (fposmod(i * 0.618, 1.0) - 0.5) * TAU * 0.66; var far := 1.0 + 0.16 * sin(i * 7.3); var z := lerpf(0.21, 0.09, fposmod(i * 0.382, 1.0)); # most of them on the side one looks from
 			var p := Land.on(o + Vector3(cos(a) * 1.78 * far, 0.0, sin(a) * 1.30 * far)); mm.set_instance_transform(i, Transform3D(Basis(Vector3(sin(i), 1.0, cos(i)).normalized(), i * 1.7).scaled(Vector3(z, z * 0.75, z * 1.1)), p + Vector3(0, z * 0.3, 0)))
 		wrecks[s] = [n, many, null]; mm.visible_instance_count = many
 	var w: Array = wrecks[s]; var mm: MultiMesh = (w[0] as MultiMeshInstance3D).multimesh
@@ -471,6 +471,9 @@ func _wreck(s: int) -> void:
 	var busy := r.menders(s) > 0
 	if busy and w[2] == null: w[2] = _scaffold(o)
 	if w[2] != null: (w[2] as Node3D).visible = busy
+func _debris() -> Material: ## broken stone, dull and dusty: never brighter than the wall it came from
+	if not stuffs.has("debris"): var m := StandardMaterial3D.new(); m.albedo_color = Color(0.25, 0.23, 0.21); m.roughness = 0.95; m.cull_mode = BaseMaterial3D.CULL_DISABLED; stuffs["debris"] = m
+	return stuffs["debris"]
 func _scaffold(o: Vector3) -> Node3D: ## poles, two decks and a ladder on each side of the walls
 	var all := Node3D.new(); add_child(all)
 	for side: float in [-1.0, 1.0]:
