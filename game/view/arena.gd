@@ -259,6 +259,8 @@ func _note(e: Dictionary) -> void:
 		"creep": hud.say(Tx.t("r_creep"), 2.0, true)
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
+		"in_fog": if not us: s.play("horn", -2.0, 0.8); hud.say(Tx.t("r_in_fog"), 3.0, true)
+		"spent": if us: hud.say(Tx.t("r_spent"), 2.6)
 		"air_off": hud.say(Tx.t("r_air_wet" if r.wet0 else "r_air_off"), 2.4)
 		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)

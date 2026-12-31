@@ -14,7 +14,7 @@ func duel(a: int, b: int) -> int: ## what is left when two squads meet: above ze
 	for i: int in r.squads[q].m: r.d[i] = 12.0
 	r.send(p, Vector2(0, 7.0)); r.send(q, Vector2(0, 7.0)); run(r, 45.0); return r.live_friend - r.live_foe
 func _init() -> void:
-	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _skies(); _reeds_(); _smithy(); _pincer(); _bell(); _steely(); _gallop(); _storm(); _match()
+	conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); _economy(); _war(); _ground(); _lord(); _caravan(); _grass(); _fire(); _skies(); _weatherwise(); _reeds_(); _smithy(); _pincer(); _bell(); _steely(); _gallop(); _storm(); _match()
 	print("REALM %d failed" % bad); quit(int(bad > 0))
 func _economy() -> void:
 	var r := mk(); var f: float = r.side[0].stock[0]; run(r, 20.0); ok("REQ-172-peasants-fill-the-store", r.side[0].stock[0] > f + 15.0 and r.side[0].stock[1] > 140 and absf(r.side[0].mined - r.side[1].mined) < 3.0, "%.0f %.0f" % [r.side[0].mined, r.side[1].mined])
@@ -257,6 +257,23 @@ func _skies() -> void: ## the sky turns (PG-REQ-311)
 		return -1.0
 	var near_f: float = shot.call("fog"); var near_g: float = shot.call("gale"); ok("REQ-311-fog-shortens-the-bow", near_f > 0.0 and near_f < near_g * 0.85, "%.2f %.2f" % [near_f, near_g])
 	ok("REQ-311-some-skies-are-fixed", not Realm.turning(conf, "V1") and not Realm.turning(conf, "L3") and not "rain" in Wars.raise(conf, "L1", "", 3).airs() and not "rain" in Wars.raise(conf, "S1", "", 3).airs() and not "rain" in Wars.raise(conf, "K2", "", 3).airs() and "calm" in Wars.raise(conf, "F2", "", 3).airs())
+func _weatherwise() -> void: ## the enemy uses the sky, and fire lost in the rain comes back sooner (PG-REQ-312)
+	var b: Array = conf.bush[0]; var p := Vector2(b[0], b[1])
+	var burn := func(k: String) -> int:
+		var q := mk(); clear(q); q.brain.next = 1e9; q.brain.level = 1; q.air = k; q.air_t = 40.0; var id: int = q.muster(0, Sim.Kind.LIGHT); for i: int in q.squads[id].m: q.x[i] = p.x + float(b[2]) + 0.5; q.d[i] = p.y
+		q.side[1].arts["foundry"] = 0.0; q._grid(); q.brain._cast(q); return q.spells.size()
+	ok("REQ-312-he-lights-grass-in-a-gale", burn.call("gale") == 1 and burn.call("") == 0, "%d %d" % [burn.call("gale"), burn.call("")])
+	var out := func(k: String) -> bool:
+		var q := mk(); clear(q); q.brain.next = 1e9; q.brain.level = 1; q.tick = 60 * 600; q.air = k; q.air_t = 40.0
+		for z in 6: q.muster(1, Sim.Kind.LIGHT)
+		for z in 6: q.muster(0, Sim.Kind.LIGHT)
+		q.brain._march(q, conf.foes[q.brain.who]); return q.brain.attack
+	ok("REQ-312-he-comes-in-the-fog", out.call("fog") and not out.call(""), "%s %s" % [out.call("fog"), out.call("")])
+	var left := func(rain: bool, hit: bool) -> float:
+		var q := mk(); clear(q); q.brain.next = 1e9; q.wet = rain; q.side[0].arts["foundry"] = 0.0
+		if hit: var id: int = q.muster(1, Sim.Kind.LIGHT); for i: int in q.squads[id].m: q.x[i] = p.x; q.d[i] = p.y
+		q.cast(0, "foundry", p); run(q, float(conf.arts.warn) + 0.3); return q.side[0].arts["foundry"]
+	ok("REQ-312-lost-fire-comes-back-sooner", left.call(true, false) <= 12.0 and left.call(false, false) > 30.0 and left.call(true, true) > 30.0, "%s %s %s" % [left.call(true, false), left.call(false, false), left.call(true, true)])
 func _reeds_() -> void: ## the seventh chapter: a marsh to burn (PG-REQ-304, 305)
 	var m := Wars.raise(conf, "L1", "", 3); m.brain.next = 1e9; ok("REQ-304-the-marsh", m.lie != null and m.sites.size() == 5 and m.bush.size() == 16 and m.nodes.all(func(z: Dictionary) -> bool: return not m.lie.closed(z.x, z.d)) and m.bush.all(func(z: Array) -> bool: return not m.lie.closed(z[0], z[1]) and absf(float(z[1]) - m.stream(z[0])) > 1.5 + float(z[2]) * 0.6))
 	var fair_ := m.bush.all(func(z: Array) -> bool: return m.bush.any(func(o: Array) -> bool: return absf(o[0] + z[0]) < 0.01 and absf(o[1] + z[1] - 38.0) < 0.01)); ok("REQ-304-alike-for-both", fair_)

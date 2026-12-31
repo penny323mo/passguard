@@ -34,6 +34,7 @@ func _cast(r: Realm) -> void: ## an art of war goes where most of those it is me
 	for m: String in r.side[s].arts:
 		if r.why_not_cast(s, m) != "": continue
 		var own := m == "market"; var A: Dictionary = r.R.arts[m]; var at := Vector2.INF; var most := 6 if own else 8 - 2 * level
+		if m == "foundry" and level > 0 and r.air_next == "rain": most -= 2 # it will soon be put out: now or not at all (PG-REQ-312)
 		for i in r.n:
 			if not r.alive[i] or (int(r.foe[i]) == s) != own or r.kind[i] == Sim.Kind.PEASANT or not own and r.veil[i]: continue
 			var c := 0; var p := Vector2(r.x[i], r.d[i])
@@ -42,7 +43,14 @@ func _cast(r: Realm) -> void: ## an art of war goes where most of those it is me
 		if at == Vector2.INF and m == "foundry" and level > 0 and not r.wet and r.lairs.has(s): # nobody to aim at: burn the grass he was ambushed from, unless his own men are in it (PG-REQ-302)
 			var t: Array = r.lairs[s]; var b: Array = r.bush[t[0]]; var p := Vector2(b[0], b[1])
 			if not r.ash.has(t[0]) and r.clock() - float(t[1]) > 6.0 and _near(r, p, float(b[2]) + float(A.r), s) == 0: at = p; r.lairs.erase(s)
+		if at == Vector2.INF and m == "foundry" and level > 0 and r.air == "gale": at = _upwind(r)
 		if at != Vector2.INF: r.cast(s, m, at); return # one at a time
+func _upwind(r: Realm) -> Vector2: ## in a gale fire runs from grass to grass: he lights a patch by our men with none of his own about (PG-REQ-312)
+	var best := Vector2.INF; var most := 3
+	for i in r.bush.size():
+		var p := Vector2(r.bush[i][0], r.bush[i][1]); var c := _near(r, p, float(r.bush[i][2]) + 0.9, 1 - s)
+		if not r.ash.has(i) and c > most and _near(r, p, 5.0, s) == 0: most = c; best = p
+	return best
 func _pressed(r: Realm) -> bool: return _near(r, r.keep_at(s), 5.0, 1 - s) > 3
 func _near(r: Realm, p: Vector2, d: float, who_: int) -> int:
 	var c := 0; for i in r.n: if r.alive[i] and int(r.foe[i]) == who_ and r.kind[i] != Sim.Kind.PEASANT and not (who_ != s and r.veil[i]) and Vector2(r.x[i], r.d[i]).distance_to(p) < d: c += 1 # it does not see men in the high grass either
@@ -92,6 +100,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 	var mine := might(r, s); var his := might(r, 1 - s, true); var home := r.keep_at(s); var alarm := Vector2.INF; var bv := 7.5
 	for i in r.n: if r.alive[i] and int(r.foe[i]) != s and r.kind[i] != Sim.Kind.PEASANT and not r.veil[i]: var p := Vector2(r.x[i], r.d[i]); if p.distance_to(home) < bv: bv = p.distance_to(home); alarm = p
 	if attack and (mine < his * 0.55 or army < 2): attack = false
+	elif not attack and level > 0 and r.air == "fog" and r.air_t > 20.0 and r.clock() > _open(P) and army >= maxi(3, int(P.army) - 1) and mine > his * 0.97: attack = true; r.notes.append({"type": "in_fog", "side": s}) # bows see little: he comes under cover of it (PG-REQ-312)
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * 1.05: attack = true # a keep under siege is struck at with less
 	if r.hold[1 - s] > (12.0 - 6.0 * level if r.goal.type == "hold" else [45.0, 20.0][level]) or r.goal.type == "race" and r.tally[1 - s] > r.tally[s] + 40.0 or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
 	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return

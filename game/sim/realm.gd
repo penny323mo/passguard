@@ -302,16 +302,18 @@ func _arts() -> void:
 			if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i], x[i], d[i] - 0.1, -2, 0.0, true)
 	for z: Dictionary in spells:
 		z.t -= DT; if z.t > 0.0: continue
+		var struck := false
 		if z.what == "foundry": set_alight(Vector2(z.x, z.d), float(z.get("P", R.arts[z.what]).r), z.s)
 		z.n -= 1; var P: Dictionary = z.get("P", R.arts[z.what]); z.t += float(P.gap); events.append([Ev.ART, z.x, z.d, z.what, z.n])
 		for i in n:
 			if not alive[i] or (int(foe[i]) == z.s) != (z.what == "market") or Vector2(x[i] - z.x, d[i] - z.d).length() > float(P.r): continue
 			if z.what == "market": hp[i] = minf(max_hp(z.s, kind[i]), hp[i] + max_hp(z.s, kind[i]) * float(P.heal)); events.append([Ev.MEND, x[i], d[i], i]); continue
-			var big := 0.5 if kind[i] in [Kind.GIANT, Kind.CATAPULT, Kind.GENERAL] else 1.0
+			var big := 0.5 if kind[i] in [Kind.GIANT, Kind.CATAPULT, Kind.GENERAL] else 1.0; struck = true
 			if z.what == "tower": slow_t[i] = float(P.slow); slow_k[i] = float(P.k) * big; events.append([Ev.ICE, x[i], d[i], i])
 			elif z.what == "drill": slow_t[i] = float(P.stun) * big; slow_k[i] = 1.0; cd[i] = maxf(cd[i], float(P.stun) * big); events.append([Ev.ZAP, z.x, z.d, x[i], d[i], 0])
 			elif z.what == "foundry": burn_n[i] = int(P.ticks); burn_t[i] = 0.5; burn_d[i] = float(P.burn)
 			hurt(i, float(P.dmg), z.x, z.d, -2, 0.35 if z.what == "foundry" else 0.0, true)
+		if z.what == "foundry" and wet and not struck and not z.has("P"): side[z.s].arts["foundry"] = minf(side[z.s].arts["foundry"], float(R.skies.spent)); notes.append({"type": "spent", "side": z.s}) # it fell on wet grass and nobody (PG-REQ-312)
 	spells = spells.filter(func(z: Dictionary) -> bool: return z.n > 0)
 ## A watchtower on a ring that is held (PG-REQ-201): it shoots at who comes near and the ring is lost half as fast. It falls with the ring.
 func why_not_fort(s: int, i: int) -> String:
