@@ -149,6 +149,7 @@ func _pole(z: Dictionary) -> Node3D: ## the standard of whoever holds the ring
 
 ## The best squads march under colours of their own (PG-REQ-332).
 var colours := {} ## squad -> its standard
+var praised := 0; var hush_ := 0.0 ## the first veterans are announced, the best always; a retreat once a minute at most
 func _colours(v: float) -> void:
 	if not r.proven(): return
 	for id: int in colours.keys():
@@ -295,7 +296,9 @@ func _note(e: Dictionary) -> void:
 		"air_soon": s.play("wind" if e.k != "rain" else "thunder", -4.0, 0.8); hud.say(Tx.t("r_soon_" + e.k), 3.2)
 		"tent": if r.clock() - told > 20.0: told = r.clock(); s.play("horn", -8.0, 1.25); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("r_tent", Tx.t("r_" + e.what)), 3.2)
 		"raised":
-			app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.84, 0.40, 0.85), 2.2, 0.6); if us: s.play("merge", -5.0, 1.15); hud.say(Tx.t("r_raised_%d" % int(e.grade), Tx.t("r_" + e.what)), 2.4)
+			app.fx.ring(Vector3(e.x, 0.0, -e.d), Color(1.0, 0.84, 0.40, 0.85), 2.2, 0.6); if us: s.play("merge", -5.0, 1.15); praised += 1; if praised <= 3 or int(e.grade) == 2: hud.say(Tx.t("r_raised_%d" % int(e.grade), Tx.t("r_" + e.what)), 2.4)
+		"colours": s.play("cheer" if us else "fall", -3.0); jolt = maxf(jolt, 0.4); hud.say(Tx.t("r_colours_us" if us else "r_colours_foe", int(r.R.vets.prize)), 2.8, not us)
+		"spared": if not us and r.clock() > hush_: hush_ = r.clock() + 60.0; hud.say(Tx.t("r_spared", Tx.t("r_" + e.what)), 2.2)
 		"filled": if us: s.play("place", -5.0)
 		"hired": s.play("cheer" if us else "deny", -4.0); hud.say(Tx.t("r_hired_us" if us else "r_hired_foe", Tx.t("r_" + e.what)), 2.4, not us)
 		"mended": if us: var kp := r.keep_at(0); app.fx.ring(Vector3(kp.x, 0.0, -kp.y), Color(1.0, 0.86, 0.50, 0.8), 3.2, 0.7); s.play("merge", -4.0); hud.say(Tx.t("r_mended" if e.whole else "r_mend_out"), 2.4)

@@ -437,6 +437,9 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 ## Men who have fought and lived fight better (PG-REQ-331): what falls to a squad is counted, twice it is raised a grade. Under their own walls, while all is quiet, the hurt recover and the fallen are replaced; the grade stays.
 func proven() -> bool: return true
 var elites := 0 ## how many of our squads came to the highest grade
+func _struck_down(q: Dictionary) -> void: ## the colours of the best are worth gold to whoever takes them (PG-REQ-333)
+	if not proven() or grade(q) < 2: return
+	side[1 - q.side].stock[Res.GOLD] += float(R.vets.prize); notes.append({"type": "colours", "side": 1 - q.side, "what": kind_name(q.kind)})
 func bravest() -> Dictionary: ## our squad that did most, whether it lived or not; nothing if none earned a grade
 	var best := {}
 	for q: Dictionary in squads: if q.side == 0 and grade(q) > 0 and float(q.won) > float(best.get("won", 0.0)): best = q
@@ -655,7 +658,7 @@ func _men() -> void:
 			if q.has("mend"): _patch(i, q, ring); continue
 			if st[i] == St.ATTACK: _strike(i, q); continue
 			_soldier(i, q)
-		if not any: q.dead = true
+		if not any and not q.dead: q.dead = true; _struck_down(q)
 ## Hired men (PG-REQ-328): in the tents that stand on the open lands a squad waits for whoever keeps the enemy away for a few seconds; then the tents are empty for a while.
 var tents := []
 func hiring(z: Dictionary) -> bool: return z.t <= 0.0 and not String(war) in (R.hire.never as Array)

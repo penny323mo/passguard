@@ -23,7 +23,21 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_flank(r); _hire(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+	_flank(r); _hire(r); _spare(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+## A clever commander does not throw away men who have learned their trade: one hurt squad of veterans at a time walks home to be made whole (PG-REQ-333).
+var nursed := -1
+func _spare(r: Realm) -> void:
+	if level < 1 or not r.proven(): return
+	if nursed >= 0:
+		var q: Dictionary = r.squads[nursed]
+		if q.dead or not r.worn_out(q) or _pressed(r): q.erase("sent"); nursed = -1
+		return
+	if _pressed(r): return
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.has("sent") or q.has("stay") or r.grade(q) < 1: continue
+		var left := 0.0; for i: int in q.m: if r.alive[i]: left += r.hp[i]
+		if left > r.max_hp(s, q.kind) * float(q.size) * float(r.R.vets.spare) or r.centre(id).distance_to(r.keep_at(1 - s)) < 6.0: continue
+		nursed = id; q["sent"] = true; r.send(id, r.keep_at(s)); r.notes.append({"type": "spared", "side": s, "what": Realm.kind_name(q.kind)}); return
 var guard_t := 0.0 ## when a squad was last told off to walk beside a boat
 func _convoy(r: Realm) -> void:
 	if r.clock() < guard_t: return
