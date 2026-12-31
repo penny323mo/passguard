@@ -311,9 +311,9 @@
       {"id": "F5", "foe": "wall", "level": 1, "sky": "night", "goal": {"type": "lord"}, "par": 600, "pay": 400, "hard": 4, "creed": "bow", "gifts": ["arrows"], "troops": ["general", "archer"]}
     ],
     "gate": [
-      {"id": "S1", "foe": "rush", "level": 1, "sky": "day", "goal": {"type": "keep"}, "par": 540, "pay": 240, "hard": 3, "creed": "shield"},
+      {"id": "S1", "foe": "rush", "level": 1, "sky": "day", "goal": {"type": "keep"}, "par": 540, "pay": 240, "hard": 3, "our_troops": ["lancer"], "creed": "shield"},
       {"id": "S2", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "carts", "n": 3}, "par": 600, "pay": 260, "hard": 3, "creed": "farm", "carts": [60, 60]},
-      {"id": "S3", "foe": "rush", "level": 1, "sky": "dusk", "goal": {"type": "last", "secs": 420}, "par": 90, "pay": 280, "hard": 4, "creed": "horse", "gifts": ["edge"], "troops": ["lancer", "lancer"], "our_troops": ["guard"]},
+      {"id": "S3", "foe": "rush", "level": 0, "sky": "dusk", "goal": {"type": "last", "secs": 420}, "par": 90, "pay": 280, "hard": 4, "creed": "horse", "gifts": ["edge"], "troops": ["lancer", "lancer", "lancer", "archer", "light"], "our_troops": ["guard"]},
       {"id": "S4", "foe": "wall", "level": 1, "sky": "day", "goal": {"type": "hold", "secs": 45}, "par": 450, "pay": 300, "hard": 4, "creed": "siege", "gifts": ["drill"]},
       {"id": "S5", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "keep"}, "par": 600, "pay": 600, "hard": 5, "creed": "farm", "gifts": ["stone"], "stock": [0, 0, 40], "troops": ["general"], "our_troops": ["guard", "archer", "light"], "foe_hp": 0.75, "late": 40}
     ],
