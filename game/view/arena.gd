@@ -77,6 +77,25 @@ func _turn_sky() -> void:
 	var n := BattleEnv.fit(app.env.scene, sky_of); app.env.weather(sky_of, sky_to, sky_k); var lift: float = BattleEnv.LIFT[n]; if sky_to != "": lift = lerpf(lift, BattleEnv.LIFT[sky_to], BattleEnv.share(n, sky_k))
 	app.crowd.lift(lift); if reed: reed.set_shader_parameter("gale", sky_k if sky_to == "gale" else 0.0)
 	if app.env.mood != air_heard: air_heard = app.env.mood; app.sfx.weather(app.env.mood, app.env.scene)
+func _soaked() -> float: ## how hard it rains just now
+	if sky_to == "rain": return sky_k
+	return 1.0 - (sky_k if sky_to != "" else 0.0) if BattleEnv.fit(app.env.scene, sky_of) == "rain" else 0.0
+func _spot(x0: float, x1: float, y0: float, y1: float) -> Vector3: ## a place on the ground that is seen
+	var at: Vector2 = _vs() * Vector2(randf_range(x0, x1), randf_range(y0, y1)); var o: Vector3 = app.cam.project_ray_origin(at); var n: Vector3 = app.cam.project_ray_normal(at); return o - n * (o.y / n.y)
+func _drops(v: float) -> void: ## rain strikes the ground: small rings, wider upon water, and a drop thrown up
+	var k := _soaked(); app.fx.wind = sky_k if sky_to == "gale" else 0.0
+	if k <= 0.05 or v <= 0.0: return
+	for q in 4:
+		if randf() > v * 26.0 * k: continue
+		var p := _spot(0.0, 1.0, 0.05, 0.95); var w := wet(Vector2(p.x, -p.z)); app.fx.lay(p, 0.6 if w else 0.32, 0.05, 0.50 if w else 0.26, Color(0.80, 0.88, 0.94, 0.42 if w else 0.34), 2.0)
+		if q < 2: app.fx.add(p + Vector3(0, 0.05, 0), Vector3(randf_range(-0.3, 0.3), randf_range(0.7, 1.2), 0), 0.24, 0.09, 0.04, Color(0.86, 0.92, 0.96, 0.85), Fx.MOTE, 0.3, 6.0)
+func _hooves() -> void: ## horses and giants throw up mud from soaked ground
+	if _soaked() < 0.5: return
+	var many := 0; var from := randi() % maxi(1, r.n)
+	for k in r.n:
+		var i := (from + k) % r.n; if not r.alive[i] or r.st[i] != Sim.St.MOVE or not r.kind[i] in [Sim.Kind.LANCER, Sim.Kind.GIANT] or wet(Vector2(r.x[i], r.d[i])): continue
+		many += 1; if many > 6: break
+		for q in 3: app.fx.add(Vector3(r.x[i] + randf_range(-0.2, 0.2), 0.06, -r.d[i]), Vector3(randf_range(-0.8, 0.8), randf_range(0.9, 1.9), randf_range(-0.4, 0.4)), randf_range(0.35, 0.55), 0.10, 0.06, Color(0.24, 0.18, 0.12, 0.9), 0.0, 0.0, 6.0)
 func _over(v: float) -> void:
 	var to: String = AIRS.get(r.air, ""); var k := sky_k
 	if to != "" and sky_to != to: sky_to = to; sky_k = 0.0
@@ -85,7 +104,7 @@ func _over(v: float) -> void:
 	if sky_to != "gale" or v <= 0.0: return
 	for q in 2: # dust and straw flying across what is seen
 		if randf() > v * 26.0 * sky_k: continue
-		var at: Vector2 = _vs() * Vector2(randf_range(-0.35, 0.8), randf_range(0.08, 0.85)); var o: Vector3 = app.cam.project_ray_origin(at); var n: Vector3 = app.cam.project_ray_normal(at); var p := o - n * (o.y / n.y); p.y = randf_range(0.4, 1.6)
+		var p := _spot(-0.35, 0.8, 0.08, 0.85); p.y = randf_range(0.4, 1.6)
 		app.fx.add(p, Vector3(randf_range(6.0, 9.0), randf_range(-0.1, 0.5), 1.3), randf_range(0.7, 1.2), 0.5, 2.1, Color(0.70, 0.60, 0.44, 0.38), Fx.SMOKE)
 		if q == 0: app.fx.chips(p, 1, 0.9)
 func _gleam(s: int) -> void: ## the whole army shines for a moment: it has been bettered
@@ -141,10 +160,10 @@ func _process(dt: float) -> void:
 	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v); _ablaze(v); _living(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
-	_over(v)
+	_over(v); _drops(v)
 	if app.env.sky_tick(v, app.opt.flash) and not app.sfx.muted: app.sfx.play("thunder", randf_range(-3.0, 1.0), randf_range(0.85, 1.1))
 	beat -= dt
-	if beat <= 0.0: beat = 0.2; _noise(); _wade(); _dig()
+	if beat <= 0.0: beat = 0.2; _noise(); _wade(); _hooves(); _dig()
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.055 if app.opt.shake and held < 0 else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
 	if at == At.PLAY:
 		snap += dt; if snap > 8.0: keep()

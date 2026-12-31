@@ -38,6 +38,7 @@ func calm(on: bool) -> void:
 	hush = 0.4 if on else 1.0
 	for m: ShaderMaterial in [mt, mt_add, mt_line]: m.set_shader_parameter("calm", 1.0 if on else 0.0)
 ## Dust is the dearest thing to draw, many soft layers over one another: a phone that has had to give up pixels gets less of it, and there is an end to how much hangs in the air. Men, blows and fire are never thinned.
+var wind := 0.0 ## how hard it blows to the right: flames lean, smoke and embers are carried off (PG-REQ-317)
 var airy := 1.0 ## the part of the dust that is let through
 static func dust_for(share: float, hanging: int) -> float: return (1.0 if share > 0.93 else (0.6 if share > 0.75 else 0.35)) * clampf((280.0 - hanging) / 100.0, 0.0, 1.0)
 func add(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, shape := 0.0, addv := 0.0, grav := 0.0, flat := false) -> void:
@@ -437,6 +438,8 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		elif p[7] > 0.5 and p[7] != SMOKE: ca = sz; sa = 0.0
 		if p[7] == SIGN: ca = cos(p[11] + p[2] * 1.4) * sz; sa = sin(p[11] + p[2] * 1.4) * sz
 		var A: Vector3 = X * ca + Y * sa; var B: Vector3 = Y * ca - X * sa; var q: Vector3 = p[0]
+		if wind > 0.0 and (p[7] == SMOKE or p[7] == MOTE) and not p[10]: p[1].x += wind * 5.0 * dt
+		if wind > 0.0 and p[7] == FLAME: var tilt := X * (wind * sz * (0.62 + 0.14 * sin(clock * 7.0 + p[11]))); B += tilt; q += tilt * 0.54
 		if p[13] > 0.0: A *= p[12]; q += B * (0.46 if p[7] != BOOM else 0.21) + b.z * (0.25 if p[7] != BOOM else 1.9)
 		var sh: float = p[7]; var film := fposmod(p[2] * 1.15 + p[11], 1.0) if sh == FLAME else u; var a1: float = 1.0 if sh == BOOM or sh == SMOKE else (minf(1.0, minf(u, 1.0 - u) * 6.0) if sh == FLAME else (pow(1.0 - u, 1.6) * 0.85 if sh == SHOCK else 1.0 - pow(u, 5.0) if p[10] and p[8] < 0.4 else 1.0 - u * u)); var c: Color = p[6]; var light: bool = p[8] >= 0.4; var o := (nl if light else no) * 20; var B_ := buf_lit if light else buf
 		B_[o] = A.x; B_[o+1] = B.x; B_[o+2] = b.z.x; B_[o+3] = q.x; B_[o+4] = A.y; B_[o+5] = B.y; B_[o+6] = b.z.y; B_[o+7] = q.y; B_[o+8] = A.z; B_[o+9] = B.z; B_[o+10] = b.z.z; B_[o+11] = q.z

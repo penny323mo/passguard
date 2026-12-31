@@ -66,6 +66,7 @@ void fragment() {
 	}
 	 float fine = texture(dusk, uv).r, soft = texture(dusk, uv, 2.5).r; float a = pow(max(mix(soft, fine, smoothstep(0.08, 0.25, abs(fine - soft))), 0.02), 0.62); // smooth on open ground, sharp where painted shade begins
 	a = mix(a, 0.80, veil * smoothstep(0.10, 0.45, a)); float glint = 0.0; float road = 1.0 - smoothstep(2.5, 3.2, abs(wp.x) / broad); if (live < 0.5) road = 0.0;
+	if (soak > 0.0 && broad > 1.5) { vec3 e = textureLod(plate, uv, 3.0).rgb; float red = e.r / (e.g + 0.004); road *= smoothstep(1.07, 1.17, red) * (1.0 - smoothstep(1.55, 1.80, red)) * smoothstep(1.0, 1.15, e.r / (e.b + 0.004)); } // open country: water stands on trodden earth only, never on grass, trees or the river
 	if (soak > 0.0) { // rain darkens all it soaks; hollows of the road fill, show the sky and are ringed by drops
 		float low = texture(noise, wp.xz * vec2(0.16, 0.11) + 0.63).r * 0.7 + texture(noise, wp.zx * 0.47).r * 0.3; float pool = soak * road * smoothstep(0.55, 0.70, low + (y - 0.18) * -0.25); l *= 1.0 - soak * mix(0.16, 0.26, road); l *= 1.0 - 0.45 * pool;
 		vec2 c = wp.xz * 3.1; vec2 id = floor(c); float rnd = fract(sin(dot(id, vec2(12.9, 78.2))) * 437.5); float age = fract(TIME * 1.3 + rnd); vec2 mid2 = fract(c) - 0.5 - 0.22 * vec2(sin(rnd * 40.0), cos(rnd * 57.0)); float ring = 1.0 - smoothstep(0.0, 0.035, abs(length(mid2) - age * 0.26));
