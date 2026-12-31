@@ -6,7 +6,7 @@ const LIST := {
 	"arms": [["kills500", "kills", 500, 80], ["kills3000", "kills", 3000, 200], ["kills10000", "kills", 10000, 500], ["train3", "drill", 3, 80], ["train_top", "top", 1, 300], ["stand10", "stand", 10, 150], ["stand20", "stand", 20, 350]],
 	"run": [["run1", "runs", 1, 200], ["run5", "runs", 5, 500], ["tier3", "tier", 3, 300], ["orders10", "orders", 10, 200], ["orders30", "orders", 30, 500]],
 	"realm": [["realm1", "realms", 1, 100], ["war5", "wars", 5, 250], ["war15", "wars", 15, 800], ["war20", "wars", 20, 1000], ["war25", "wars", 25, 1200], ["war30", "wars", 30, 1500], ["creed3", "creeds", 3, 250], ["creed6", "creeds", 6, 600], ["reign1", "reigns", 1, 600]],
-	"tale": [["tale4", "tales", 4, 150], ["tale12", "tales", 12, 400], ["tale20", "tales", 20, 900], ["tstars40", "tstars", 40, 500], ["trial5", "trials", 5, 300], ["trial20", "trials", 20, 1200], ["trek1", "treks", 1, 700]]}
+	"tale": [["tale4", "tales", 4, 150], ["tale12", "tales", 12, 400], ["tale20", "tales", 20, 900], ["tale24", "tales", 24, 1200], ["tstars40", "tstars", 40, 500], ["trial5", "trials", 5, 300], ["trial20", "trials", 20, 1200], ["trek1", "treks", 1, 700], ["joint50", "joints", 50, 500]]}
 const RANKS := [0, 2, 5, 9, 14, 19, 24] ## merits needed for each rank
 ## The orders of a day are three of these: [what is counted, how many]
 const ORDERS := [["kills", 200], ["guard_won", 1], ["siege_won", 1], ["won", 3], ["run_won", 2], ["realms", 1], ["creed_won", 1], ["tale_won", 1]]
@@ -19,7 +19,7 @@ static func add(b: Dictionary, k: String, v := 1) -> void: var t := tally(b); t[
 static func battle(b: Dictionary, mode: String, won: bool, kills: int, run := false) -> void:
 	add(b, "kills", kills); if not won: return
 	add(b, "won"); add(b, "siege_won" if mode == "C" else "guard_won"); if run: add(b, "run_won")
-static func tale(b: Dictionary, won: bool, kills: int) -> void: add(b, "kills", kills); if won: add(b, "won"); add(b, "tale_won")
+static func tale(b: Dictionary, won: bool, kills: int, joints := 0) -> void: add(b, "kills", kills); add(b, "joints", joints); if won: add(b, "won"); add(b, "tale_won")
 static func realm(b: Dictionary, won: bool, kills: int, creed: String) -> void:
 	add(b, "kills", kills); if not won: return
 	add(b, "won"); add(b, "realms"); if creed == "": return
