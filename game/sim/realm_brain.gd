@@ -122,6 +122,7 @@ func _weakest(r: Realm) -> Vector2: ## the ring with the fewest of the other sid
 	var to := Vector2.INF; var bv := 1e9
 	for z: Dictionary in r.sites.filter(func(q: Dictionary) -> bool: return not q.has("ash")): var p := Vector2(z.x, z.d); var v := _near(r, p, 2.2, 1 - s) + p.distance_to(r.keep_at(s)) * 0.2; if v < bv: bv = v; to = p
 	return to
+var meek := 0.0 ## until then he fights for the rings only and leaves our keep alone: a first war is there to be learned in (PG-REQ-334)
 func _march(r: Realm, P: Dictionary) -> void:
 	if r.clock() < again: return # a new general order every few seconds
 	again = r.clock() + 2.9
@@ -151,7 +152,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 		if r.clock() < _open(P) and Vector2(z.x, z.d).distance_to(home) > r.LONG * 0.5: continue # the ring at the other side's door is left alone until the war has begun in earnest
 		var p := Vector2(z.x, z.d); var v := p.distance_to(home) - (3.0 if z.own == 1 - s else 0.0) # what the other side holds must not stay his
 		if v < near and (attack or _near(r, p, 1.8, 1 - s) * 1.1 < mine): near = v; to = p
-	if attack and (to == Vector2.INF or r.worn() > 1.0 or r.side[s].age == 3 and mine > his * 1.5 or r.side[1 - s].shut and mine > his * 1.2): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
+	if attack and r.clock() >= meek and (to == Vector2.INF or r.worn() > 1.0 or r.side[s].age == 3 and mine > his * 1.5 or r.side[1 - s].shut and mine > his * 1.2): to = r.keep_at(1 - s) + Vector2(0, 1.9 if s == 1 else -1.9)
 	if not attack and army < 3 and r.clock() > 60.0 and _near(r, Vector2(0, r.LONG * 0.5), 4.5, 1 - s) > 0: to = home + Vector2(0, -3.0 if s == 1 else 3.0) # beaten: gather under the walls before going out again
 	if to == Vector2.INF and level > 0 and not attack and _hide(r): return
 	if to == Vector2.INF: to = Vector2(r.sites[r.sites.size() / 2].x, r.sites[r.sites.size() / 2].d) if r.sites[r.sites.size() / 2].own == s and mine > his * 0.8 else home + Vector2(0, -3.4 if s == 1 else 3.4)

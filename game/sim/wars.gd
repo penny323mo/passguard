@@ -51,7 +51,7 @@ static func raise(R: Dictionary, id: String, creed: String, seed_: int, steel :=
 	if r.goal.has("posts"): r.station(1 if r.goal.type == "raze" else 0, r.goal.posts, r.goal.get("men", []))
 	for m: String in w.get("our_arts", []): r.side[0].arts[m] = float(R.arts.first)
 	if steel: _temper(r, R.wars.steel.land[land_of(id)])
-	r.lay_wait(true); r.brain.next = float(w.get("late", 1.0)); r.events.clear(); r.notes.clear(); return r
+	r.lay_wait(true); r.brain.next = float(w.get("late", 1.0)); r.brain.meek = float(w.get("meek", 0.0)); r.events.clear(); r.notes.clear(); return r
 ## The three shields: the war is won; quickly (or, where one has to last, with many foes down); with the keep hardly touched.
 static func shields(r: Realm) -> int:
 	if r.out != Realm.Out.WIN: return 0
