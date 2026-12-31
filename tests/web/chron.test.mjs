@@ -9,7 +9,7 @@ try {
   for (const k of ['lost']) {
   await p.goto(url + '?probe=1&sw=0', { waitUntil: 'load' }); await ready(); await wait(900);
   await p.evaluate(async war => {
-const wars = { V1: 7, V2: 7, V3: 7, L4: 7 }, body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, wars, realm_seen: true, realm: war }); const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
+const wars = Object.fromEntries('VFSMKRL'.split('').flatMap(l => [1, 2, 3, 4, 5].map(i => [l + i, 7]))), body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, wars, realm_seen: true, realm: war }); const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
     await new Promise((y, n) => { const q = indexedDB.open('passguard', 1); q.onupgradeneeded = () => q.result.createObjectStore('save'); q.onsuccess = () => { const t = q.result.transaction('save', 'readwrite'); t.objectStore('save').put(JSON.stringify({ schema: 1, sum, body }), 'main'); t.oncomplete = () => { q.result.close(); y(); }; t.onerror = n; }; });
   }, old[k]); await p.reload({ waitUntil: 'load' }); await ready(); await wait(900);
   await press('爭霸'); await press('繼續上一場'); let s = await st(); for (let i = 0; i < 120 && !(s.buttons || {})['再戰']; i++) { await wait(300); s = await st(); }
