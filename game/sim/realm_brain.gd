@@ -123,6 +123,9 @@ func _march(r: Realm, P: Dictionary) -> void:
 		var worst := -1; var wv := -1.0
 		for z: Dictionary in r.posts(): var v := float(_near(r, Vector2(z.x, z.d), 7.0, 1 - s)) + (2.0 if z.own != s else 0.0) - Vector2(z.x, z.d).distance_to(home) * 0.02; if v > wv: wv = v; worst = r.sites.find(z)
 		if worst >= 0: r.send_all(s, Vector2(r.sites[worst].x, r.sites[worst].d)); return
+	if s == 0 and r.goal.type == "raze" and army >= 7 and mine > his * 0.85: # his camps must burn: with all he has to the nearest that still stands
+		var left := r.posts().filter(func(z: Dictionary) -> bool: return not z.has("ash")); left.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.d).distance_to(r.keep_at(0)) < Vector2(b.x, b.d).distance_to(r.keep_at(0)))
+		if not left.is_empty(): r.send_all(0, Vector2(left[0].x, left[0].d)); return
 	if s == 0 and r.goal.type == "boats" and not r.boats.is_empty(): # his boats must not get through: down to the bank, ahead of the foremost
 		var b: Dictionary = r.boats[0]; var ax := minf(float(b.x) + 3.0, r.HALF - 1.5); r.send_all(s, Vector2(ax, r.stream(ax) - 1.0)); return
 	if not attack and not r.cart.is_empty() and r.cart.own != s and army >= 2: # a merchant is worth the walk, a stolen one even more, if there are men enough to take him
