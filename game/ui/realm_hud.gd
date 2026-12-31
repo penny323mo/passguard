@@ -133,7 +133,7 @@ func _draw() -> void:
 	for i in A.size(): var m: String = A.keys()[i]; var wait := float(A[m]); _medal(art(i), ART_PICS[m], Tx.t("r_art_" + m), wait <= 0.0, 1.0 - wait / float(r.R.arts.wait) if wait > 0.0 else 0.0, wait > 0.0); if wait > 0.0: Ui.text(self, Ui.sans, str(ceili(wait)), art(i).get_center(), int(54 * k), Ui.PAPER, 12)
 	_medal(medal(true), "rally", Tx.t("r_all"), false, 0.0, false); var idle := _idle()
 	if idle >= 0 and not key.is_empty() and key[-1]: var c := r.centre(idle); Ui.text(self, Ui.serif, Tx.t("r_idle"), spot(c.x, c.y, 1.0), int(36 * k), Color("ffe0a0"), 9)
-	if line_t > 0.0: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
+	if line_t > 0.0 and not choosing: var m := line.get_minimum_size(); Ui.frame(self, "fr_panel", Rect2(size.x * 0.5 - m.x * 0.5 - 34.0, _said() - 12.0, m.x + 68.0, m.y + 24.0), Color.WHITE, 30.0)
 	_show_lesson()
 	if choosing: _choose(S)
 func _medal(q: Rect2, pic: String, name_: String, glow: bool, part: float, gone: bool) -> void:
