@@ -1,5 +1,5 @@
 """The valley of the strategy mode as its camera sees it: two keeps, corn, woods, gold and three rings of stones.
-blender -b --factory-startup --python vale.py -- <units dir> <out dir> [scale%] [samples] <vale|ford|snow|rift|mesa|crag|marsh|glen|bank> def <tall|wide> [look]
+blender -b --factory-startup --python vale.py -- <units dir> <out dir> [scale%] [samples] <vale|ford|snow|rift|mesa|crag|marsh|glen|bank|gate> def <tall|wide> [look]
 snow: four rings, pines, and winter over everything.
 rift, mesa, crag: the open country of the hero story, 38 by 38, one picture for every screen, seen through a long lens (relief.py).
 ford: the same two keeps with a river between them that can be waded in two places.
@@ -9,9 +9,9 @@ A_=sys.argv[sys.argv.index('--')+5]; src=open(D_+'/field.py').read(); cut=lambda
 s_=cut('import rt','# ---- the ground'); i=s_.index("TALL=VIEW=='tall'"); j=s_.index('\n',i)
 s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,34.3,15.2]) if TALL else np.array([0,29.75,11.35]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
 s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=18. if TALL else 41.; z0,z1=-42.,7.5")
-if A_ in('rift','mesa','crag','marsh','glen','bank'): # a long lens from far off, so that near and far are drawn nearly alike
+if A_ in('rift','mesa','crag','marsh','glen','bank','gate'): # a long lens from far off, so that near and far are drawn nearly alike
     s_=s_.replace("pos=np.array([0,34.3,15.2]) if TALL else np.array([0,29.75,11.35]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700","pos=np.array([0,72.,37.2]); vf=math.radians(23.6); asp=4096/3328; H=3328").replace("half=18. if TALL else 41.; z0,z1=-42.,7.5","half=28.; z0,z1=-52.,9.")
-exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'; RIFT=KIND in('rift','mesa','crag','marsh','glen','bank'); SNOW=KIND in('snow','crag')
+exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'; RIFT=KIND in('rift','mesa','crag','marsh','glen','bank','gate'); SNOW=KIND in('snow','crag','gate')
 if RIFT: import relief; relief.use(KIND)
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=relief.L if RIFT else 28.; MID=L_/2; HF=relief.HALF if RIFT else 6.5
 SITES=[(-3.9,14.),(3.9,14.)] if FORD else [(-2.4,9.),(-4.2,14.),(4.2,14.),(2.4,19.)] if SNOW else [(-4.3,15.4),(0.,14.),(4.3,12.6)]; KEEP=[(0.,.6),(0.,L_-.6)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-3.7,3.3)]),both([(3.8,3.3)]),both([(4.6,7.6),(-4.9,9.4)])
