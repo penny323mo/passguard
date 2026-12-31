@@ -109,8 +109,8 @@ func _ground() -> void:
 	var cs := Realm.new(conf, 7, "boom"); cs.follow(0, "siege"); cs.follow(1, "trade"); ok("REQ-241-trade", cs.fair(1) == plain.fair(1) + 20 and cs.side[1].stock[2] == plain.side[1].stock[2] + 80.0 and cs.gift(1, "road") > 0.5)
 	var S_ := Reign.begin(conf, 5, "bow"); var rw := Reign.raise(conf, S_, 3); ok("REQ-241-a-reign-has-one-creed", rw.creed[0] == "bow" and rw.creed[1] in conf.foe_creeds.rush and Reign.raise(conf, Reign.begin(conf, 5), 3).creed == ["", ""])
 	# the wars of the three lands
-	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-seven-lands-of-five", wars_.size() == 35 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
-	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "K1" and Wars.next(conf, "K5") == "R1" and Wars.next(conf, "R5") == "L1" and Wars.next(conf, "L5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
+	var wars_ := Wars.all(conf); var body := {}; ok("REQ-243-eight-lands-of-five", wars_.size() == 40 and Wars.LANDS.all(func(l: String) -> bool: return conf.wars.land[l].size() == 5) and wars_.all(func(w: Dictionary) -> bool: return Tx.t("w_" + w.id) != "w_" + w.id and Tx.t("w_%s_d" % w.id) != "w_%s_d" % w.id and Tx.t("w_goal_" + w.goal.type) != "w_goal_" + w.goal.type))
+	ok("REQ-243-one-opens-the-next", Wars.open(conf, body, "V1") and not Wars.open(conf, body, "V2") and not Wars.open(conf, body, "F1") and Wars.front(conf, body) == "V1" and Wars.next(conf, "V5") == "F1" and Wars.next(conf, "S5") == "M1" and Wars.next(conf, "M5") == "K1" and Wars.next(conf, "K5") == "R1" and Wars.next(conf, "R5") == "L1" and Wars.next(conf, "L5") == "G1" and Wars.next(conf, "G5") == "" and not Wars.reign_open(body) and Wars.creed_open(conf, body, "farm") and not Wars.creed_open(conf, body, "horse"))
 	for wd: Dictionary in wars_:
 		var rr := Wars.raise(conf, wd.id, "farm", 3)
 		for q in 120: rr.step()
@@ -375,7 +375,7 @@ func _storm() -> void: ## men sent against the keep strike the keep (PG-REQ-231)
 	r.send_all(0, Vector2(0, 25.0)); for q in 480: if r.out == Realm.Out.RUN: r.step()
 	ok("REQ-231-the-wall-before-villagers", r.side[1].hp < was, "%s of %s" % [r.side[1].hp, was])
 func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
-	for land_: String in ["glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # every man finds his way over the field, and nothing of worth lies where nobody can stand (PG-REQ-323)
+	for land_: String in ["glen", "bank", "gate", "rift", "mesa", "crag", "marsh", "steppe"]: # every man finds his way over the field, and nothing of worth lies where nobody can stand (PG-REQ-323)
 		for k_: int in [Sim.Kind.LANCER, Sim.Kind.LIGHT]:
 			var b_ := Realm.new(conf, 5, "boom", land_, 0); clear(b_); b_.brain.next = 1e9; var id_ := b_.muster(0, k_); var to_: Vector2 = b_.lie.open(Vector2(b_.keep_at(1).x, b_.LONG - 11.0)); b_.send(id_, to_); run(b_, 75.0) # as near as the bowmen of the keep do not reach
 			var far__ := 0.0; for i: int in b_.squads[id_].m: far__ = maxf(far__, Vector2(b_.x[i], b_.d[i]).distance_to(to_))
@@ -409,6 +409,18 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	v3.nodes.filter(func(z: Dictionary) -> bool: return z.side == 1)[0]["rob"] = 0; v3.brain._ward(v3); ok("REQ-343-one-turns-back", v3.brain.wards.size() == 1 and v3.squads[v3.brain.wards[0]].has("sent") and not gen3 in v3.brain.wards and far3 >= 0); ok("REQ-343-kept", Realm.thaw(v3.freeze(), conf).brain.wards == v3.brain.wards)
 	var w3: int = v3.brain.wards[0]; v3.brain._ward(v3); ok("REQ-343-goes-back-when-they-are-gone", v3.brain.wards.is_empty() and not v3.squads[w3].has("sent"))
 	var v4 := Wars.raise(conf, "F4", "", 5); v4.brain.level = 1; v4.muster(1, Sim.Kind.LIGHT); v4.nodes.filter(func(z: Dictionary) -> bool: return z.side == 1)[0]["rob"] = 0; v4.brain._ward(v4); ok("REQ-343-not-in-the-first-chapters", v4.brain.wards.is_empty())
+	var old8 := {"wars": {}}; for w8: Dictionary in Wars.all(conf): if w8.id[0] != "G": old8.wars[w8.id] = 7
+	ok("REQ-344-opens-for-who-had-won-all", Wars.front(conf, old8) == "G1" and Wars.open(conf, old8, "G1") and not Wars.open(conf, old8, "G2"))
+	var e4 := Wars.raise(conf, "G2", "", 5); ok("REQ-344-the-steppe", e4.lie != null and e4.sites.size() == 5 and e4.bush.size() == 14 and e4.nodes.all(func(z: Dictionary) -> bool: return not e4.lie.closed(z.x, z.d)) and e4.bush.all(func(z: Array) -> bool: return not e4.lie.closed(z[0], z[1])))
+	e4.brain.next = 1e9; for q4: Dictionary in e4.squads: if q4.kind != Sim.Kind.PEASANT: for i4: int in (q4.m as Array).duplicate(): e4._release(i4)
+	var u4 := e4.muster(0, Sim.Kind.LANCER); var z4: Dictionary = e4.nodes.filter(func(z: Dictionary) -> bool: return z.side == 1)[0]
+	for i4: int in e4.squads[u4].m: e4.x[i4] = z4.x; e4.d[i4] = z4.d
+	e4.side[1].stock[z4.what] = 0.0; for k4 in 60: e4._loot()
+	ok("REQ-344-an-empty-store-counts-too", is_equal_approx(snappedf(e4.looted[0], 0.01), 3.0), str(e4.looted)); e4.looted[0] = float(e4.goal.n) - 0.01; e4._loot(); ok("REQ-344-won-by-plunder", e4.out == Realm.Out.WIN and e4.why == "plunder" and Wars.shields(e4) & 1 == 1 and Tx.t("r_why_plunder_win") != "r_why_plunder_win")
+	var o4 := Wars.raise(conf, "G4", "", 5); o4.looted = [10.0, float(o4.goal.n)]; for q4: Dictionary in o4.squads: if q4.kind != Sim.Kind.PEASANT: q4.dead = true; for i4: int in (q4.m as Array).duplicate(): o4._release(i4)
+	var y4 := o4.muster(1, Sim.Kind.LANCER); var h4: Dictionary = o4.nodes.filter(func(z: Dictionary) -> bool: return z.side == 0)[0]; o4.brain.reive_t = 0.0; o4.brain._reive(o4); ok("REQ-344-he-rides-out-too", o4.brain.reiver == y4 and o4.squads[y4].has("sent"))
+	for i4: int in o4.squads[y4].m: o4.x[i4] = h4.x; o4.d[i4] = h4.d
+	o4._loot(); ok("REQ-344-he-can-win-by-it", o4.out == Realm.Out.LOSE and o4.why == "plunder")
 	for wl: String in ["F1", "V1"]:
 		var l9 := Wars.raise(conf, wl, "", 5); l9.brain.next = 1e9
 		for q9: Dictionary in l9.squads: if q9.kind != Sim.Kind.PEASANT: for i9: int in (q9.m as Array).duplicate(): l9._release(i9)
@@ -442,7 +454,7 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	for j1: int in w1.squads[e1].m.duplicate(): w1.hurt(j1, 9999.0, 0.0, 0.0, -2)
 	w1.send(g1, w1.keep_at(0)); run(w1, 3.0); var size1 := int(w1.squads[g1].size); w1.hurt(w1.squads[g1].m[-1], 9999.0, 0.0, 0.0, -2); w1.hp[i1] *= 0.5; w1.side[0].stock = [500.0, 500.0, 500.0]; var hp1 := w1.hp[i1]; run(w1, 14.0)
 	var alive1: Array = w1.squads[g1].m.filter(func(q: int) -> bool: return w1.alive[q] == 1); ok("REQ-331-mended-and-filled", w1.hp[i1] > hp1 * 1.4 and alive1.size() == size1 and w1.side[0].stock[0] < 500.0 and w1.grade(w1.squads[g1]) == 1, "%d of %d, %.0f to %.0f" % [alive1.size(), size1, hp1, w1.hp[i1]])
-	for land_: String in ["glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # hired men in the tents (PG-REQ-328)
+	for land_: String in ["glen", "bank", "gate", "rift", "mesa", "crag", "marsh", "steppe"]: # hired men in the tents (PG-REQ-328)
 		var t_ := Realm.new(conf, 5, "boom", land_, 0); clear(t_); t_.brain.next = 1e9; var g_ := t_.muster(0, Sim.Kind.LIGHT); var good_ := t_.tents.size() == 4
 		for z: Dictionary in t_.tents: good_ = good_ and not t_.lie.closed(z.x, z.d)
 		var z_: Dictionary = t_.tents[0]; t_.send(g_, Vector2(z_.x, z_.d)); run(t_, 60.0); var before_ := t_.count(0); run(t_, 25.0)
@@ -450,7 +462,7 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 		if land_ != "bank": continue
 		var y_: Dictionary = t_.tents[1]; ok("REQ-328-mirrored", t_.hireling(t_.tents[1]) == t_.hireling(t_.tents[3])); t_.war = "V1"; ok("REQ-328-not-in-the-first", not t_.hiring(y_)); t_.war = ""
 		var back_ := Realm.thaw(t_.freeze(), conf); ok("REQ-328-kept", back_.tents == t_.tents)
-	for land_: String in ["vale", "glen", "bank", "gate", "rift", "mesa", "crag", "marsh"]: # hands on the keep mend it with wood (PG-REQ-327)
+	for land_: String in ["vale", "glen", "bank", "gate", "rift", "mesa", "crag", "marsh", "steppe"]: # hands on the keep mend it with wood (PG-REQ-327)
 		var m_ := Realm.new(conf, 5, "boom", land_, 0); clear(m_); m_.brain.next = 1e9; var h_ := m_.muster(0, Sim.Kind.PEASANT); m_.side[0].hp = 2000.0; m_.side[0].stock = [0.0, 300.0, 0.0]; var ok_ := m_.send(h_, m_.keep_at(0)); run(m_, 30.0)
 		ok("REQ-327-mends-" + land_, ok_ == "" and m_.side[0].hp > 2300.0 and absf((300.0 - m_.side[0].stock[1]) - (m_.side[0].hp - 2000.0) * 0.1) < 1.0, "%.0f wood %.0f" % [m_.side[0].hp, m_.side[0].stock[1]])
 		if land_ != "bank": continue

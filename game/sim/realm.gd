@@ -750,9 +750,10 @@ func _loot() -> void:
 			var l := Vector2(x[i] - z.x, d[i] - z.d).length(); if int(foe[i]) != own: in_ += int(l < float(L.reach)) 
 			else: held_ += int(l < float(L.guard))
 		if in_ < int(L.men) or held_ > 0: continue
-		var much := minf(float(L.rate) * DT, float(side[own].stock[z.what])); if much <= 0.0: continue
-		side[own].stock[z.what] -= much; side[1 - own].stock[z.what] += much; looted[1 - own] += much; z["rob"] = 1 - own
+		var much := minf(float(L.rate) * DT, float(side[own].stock[z.what])); var tale_ := float(L.rate) * DT if goal.type == "plunder" else much; if tale_ <= 0.0: continue # where it is the aim of the war, what is spoilt counts as well
+		side[own].stock[z.what] -= much; side[1 - own].stock[z.what] += much; looted[1 - own] += tale_; z["rob"] = 1 - own
 		if not was_ and z.rob_t <= 0.0: z.rob_t = 25.0; notes.append({"type": "loot", "side": 1 - own, "x": z.x, "d": z.d, "what": z.what})
+	if goal.type == "plunder" and out == Out.RUN: for s in 2: if looted[s] >= float(goal.n): _end(s, "plunder"); break
 ## Hands put on open ground drive sharpened stakes into it for wood (PG-REQ-340): a gallop ends there and costs the horse dearly, men on foot get through slowly, and all of it wears the stakes down.
 var pales := [] ## {x, d, s, hp, t (0 to 1: how far it is built)}
 func can_fence(s: int, to: Vector2) -> bool:
@@ -998,6 +999,7 @@ func _ends() -> void:
 		if posts().all(func(z: Dictionary) -> bool: return z.own != 0): _end(1, "guard")
 		elif clock() >= float(goal.secs): _end(0, "guard")
 	if goal.type == "last" and clock() >= float(goal.secs): _end(0, "last")
+	if clock() >= float(R.limit) and out == Out.RUN and goal.type == "plunder": _end(0 if looted[0] > looted[1] else 1, "plunder")
 	if clock() >= float(R.limit) and out == Out.RUN and goal.type == "race": _end(0 if tally[0] > tally[1] else 1, "race")
 	if clock() >= float(R.limit) and out == Out.RUN and not goal.type in ["keep", "last"]: _end(1, "late")
 	if clock() >= float(R.limit) and out == Out.RUN: # the sun goes down: ground first, then walls

@@ -294,7 +294,7 @@ func merits(tab: String) -> void:
 	gap(16, true); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
 ## The strategy mode: its pause and its last page
 ## The wars, land by land (PG-REQ-243): a road over the field itself, a mark for each war on it.
-const GOAL_PICS := {"race": "rally", "raze": "el_fire", "scorch": "way_fire", "guard": "spoil_flag", "keep": "city_red_keep", "carts": "card_stores", "boats": "card_stores", "last": "mark_tower", "hold": "spoil_flag", "lord": "foe_general"}
+const GOAL_PICS := {"race": "rally", "raze": "el_fire", "scorch": "way_fire", "plunder": "spoil_grain", "guard": "spoil_flag", "keep": "city_red_keep", "carts": "card_stores", "boats": "card_stores", "last": "mark_tower", "hold": "spoil_flag", "lord": "foe_general"}
 func _tight(n: String) -> Texture2D: ## a picture cut to a square about what is drawn on it
 	if not n in ["spoil_flag", "foe_general"]: return Ui.art(n)
 	var a := Ui.art(n); var im := a.get_image(); if im.is_compressed(): im.decompress()
@@ -326,7 +326,7 @@ class WarRoad extends Control:
 func realms(R: Dictionary, land: String, kept: String) -> void:
 	var B: Dictionary = app.save.body; _new(0.0, 22); _vista({"scene": land, "mode": "B"}, "", 0.34); back = app.go_title; _head(Tx.t("w_land_" + land)); var ch := Wars.LANDS.find(land)
 	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 11); box.add_child(hb)
-	for i in Wars.LANDS.size(): var l: String = Wars.LANDS[i]; var q := _btn(Tx.t("w_chapter_%d" % i), app.go_realms.bind(l), "main" if l == land else "plain", Vector2(146, 116), 40); q.disabled = not Wars.open(R, B, R.wars.land[l][0].id); hb.add_child(q)
+	for i in Wars.LANDS.size(): var l: String = Wars.LANDS[i]; var q := _btn(Tx.t("w_chapter_%d" % i), app.go_realms.bind(l), "main" if l == land else "plain", Vector2(128, 116), 36); q.disabled = not Wars.open(R, B, R.wars.land[l][0].id); hb.add_child(q)
 	box.add_child(Ui.label(Tx.t("w_land_%s_d" % land), 42, Ui.PAPER))
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_realm.bind("", kept), "main", Vector2(1080, 170)))
 	split = box.get_child_count(); var list: Array = R.wars.land[land]; var front := Wars.front(R, B); var road := WarRoad.new(list.filter(func(w: Dictionary) -> bool: return Wars.won(B, w.id)).size()); box.add_child(road)

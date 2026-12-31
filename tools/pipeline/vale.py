@@ -1,5 +1,5 @@
 """The valley of the strategy mode as its camera sees it: two keeps, corn, woods, gold and three rings of stones.
-blender -b --factory-startup --python vale.py -- <units dir> <out dir> [scale%] [samples] <vale|ford|snow|rift|mesa|crag|marsh|glen|bank|gate> def <tall|wide> [look]
+blender -b --factory-startup --python vale.py -- <units dir> <out dir> [scale%] [samples] <vale|ford|snow|rift|mesa|crag|marsh|steppe|glen|bank|gate> def <tall|wide> [look]
 snow: four rings, pines, and winter over everything.
 rift, mesa, crag: the open country of the hero story, 38 by 38, one picture for every screen, seen through a long lens (relief.py).
 ford: the same two keeps with a river between them that can be waded in two places.
@@ -9,9 +9,9 @@ A_=sys.argv[sys.argv.index('--')+5]; src=open(D_+'/field.py').read(); cut=lambda
 s_=cut('import rt','# ---- the ground'); i=s_.index("TALL=VIEW=='tall'"); j=s_.index('\n',i)
 s_=s_[:i]+"TALL=VIEW=='tall'; pos=np.array([0,34.3,15.2]) if TALL else np.array([0,29.75,11.35]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700; Wd=int(H*asp/2)*2"+s_[j:]
 s_=s_.replace('math.radians(41)','math.radians(38)').replace('p=math.radians(49); dep','p=math.radians(52); dep').replace("half=6.6 if TALL else 25.; z0,z1=(-27.,5.5) if not ATT else (-15.5,17.)","half=18. if TALL else 41.; z0,z1=-42.,7.5")
-if A_ in('rift','mesa','crag','marsh','glen','bank','gate'): # a long lens from far off, so that near and far are drawn nearly alike
+if A_ in('rift','mesa','crag','marsh','steppe','glen','bank','gate'): # a long lens from far off, so that near and far are drawn nearly alike
     s_=s_.replace("pos=np.array([0,34.3,15.2]) if TALL else np.array([0,29.75,11.35]); vf=math.radians(38*1.03); asp=.80 if TALL else 2.25; H=2816 if TALL else 1700","pos=np.array([0,72.,37.2]); vf=math.radians(23.6); asp=4096/3328; H=3328").replace("half=18. if TALL else 41.; z0,z1=-42.,7.5","half=28.; z0,z1=-52.,9.")
-exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'; RIFT=KIND in('rift','mesa','crag','marsh','glen','bank','gate'); SNOW=KIND in('snow','crag','gate')
+exec(s_.replace("KIND=='forest'","True")); KIND=A[4]; FORD=KIND=='ford'; RIFT=KIND in('rift','mesa','crag','marsh','steppe','glen','bank','gate'); SNOW=KIND in('snow','crag','gate')
 if RIFT: import relief; relief.use(KIND)
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); L_=relief.L if RIFT else 28.; MID=L_/2; HF=relief.HALF if RIFT else 6.5
 SITES=[(-3.9,14.),(3.9,14.)] if FORD else [(-2.4,9.),(-4.2,14.),(4.2,14.),(2.4,19.)] if SNOW else [(-4.3,15.4),(0.,14.),(4.3,12.6)]; KEEP=[(0.,.6),(0.,L_-.6)]; both=lambda l: [(x,d) for x,d in l]+[(-x,L_-d) for x,d in l]; CORN,WOOD,GOLD=both([(-3.7,3.3)]),both([(3.8,3.3)]),both([(4.6,7.6),(-4.9,9.4)])
@@ -53,6 +53,8 @@ g_=cut('    mt,t,bs=new(\'ground\')','ground()\nH_=').replace("KIND=='forest'","
         n=t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc_; n.inputs['Detail'].default_value=6.; n.inputs['Roughness'].default_value=.62; m=t.nodes.new('ShaderNodeMapping'); m.inputs[1].default_value=at; L(tc.outputs['Object'],m.inputs[0]); L(m.outputs[0],n.inputs['Vector']); q=t.nodes.new('ShaderNodeMapRange'); q.interpolation_type='SMOOTHSTEP'; q.inputs[1].default_value=lo; q.inputs[2].default_value=hi; L(n.outputs[0],q.inputs[0]); return q.outputs[0]
     gg=mx(patch(.34,.44,.66,(3,7,0)),gg,tx_('leafy_grass',.62,(.86,.80,.44),.8)); gg=mx(patch(.52,.50,.66,(13,2,0)),gg,tx_('leafy_grass',.38,(.34,.54,.25),1.9)); gg=mx(patch(1.5,.56,.72,(5,21,0)),gg,tx_('dirt_aerial_03',.30,(.74,.70,.54)))
     c=mx(s.outputs[1],mx(s.outputs[0],p,so_),gg)"""); assert 'patch(' in src_g
+if KIND=='steppe': # sun-bleached: straw where the others are green, paler earth
+    for a_,b_ in(("(.86,.80,.44),.8","(.98,.90,.48),.8"),("(.34,.54,.25),1.9","(.56,.66,.30),1.9"),("(.54,.75,.38)","(.68,.78,.40)")): assert a_ in src_g; src_g=src_g.replace(a_,b_)
 if RIFT: # bare stone where the ground falls away
     a_=src_g.index("c=mx(s.outputs[2],c,"); src_g=src_g[:a_]+"kv=t.nodes.new('ShaderNodeVertexColor'); kv.layer_name='rock'; c=mx(kv.outputs[0],c,tx_('rock_wall_08',.42,(1.10,1.02,.90) if not SNOW else (1.0,1.02,1.08))); "+src_g[a_:]
 exec(src_g); dress(ground())
@@ -85,6 +87,7 @@ for _ in range((230 if SNOW else 120)*(5 if RIFT else 1)): # low plants out on t
     o=fern if g.random()<.7 else bush; put(o[g.integers(len(o))],x,z,g.uniform(.16,.30))
 def tree(x,z,s):
     if wet(x,z,1.25) and (RIFT or abs(x)>6.9): return
+    if KIND=='steppe' and (g.random()<.80 or math.sin(x*.31+z*.17)+math.sin(z*.43-x*.21)<.2): return # copses here and there, open grass between them
     T=[trees,trees2,sears][int(g.choice([0,1,2],p=[.5,.2,.3]))]; put(T[g.integers(len(T))],x,z,s,tilt=.05)
 for z in np.arange(z0-2,z1+1,1.25) if not RIFT else []:
     for sd in(-1,1):
@@ -175,6 +178,12 @@ G=G0
 for x,d,q in BUSH: # high grass, thickest in the middle
     for _ in range(int(210*q*q)):
         a_=g.random()*math.tau; k=q*1.06*g.random()**.55; s_=(.46-.16*(k/q)**2)*g.uniform(.8,1.2); put(tall_[g.integers(len(tall_))],x+math.cos(a_)*k,-(d+math.sin(a_)*k),s_,y=0.,tilt=.10)
+if KIND=='steppe': # dry grass in long drifts that lie the way the wind blows; the ground is asked about all at once, or it takes a quarter of an hour
+    px=g.uniform(-half,half,120000); pd=g.uniform(-z1,-z0,120000); w_=np.sin(px*.55+pd*1.25)+.7*np.sin(px*1.3-pd*2.1+1.)+.4*np.sin(px*3.1+pd*2.7); ok_=w_>.05
+    for l,q in((SITES,1.6),(KEEP,2.4)):
+        for a,b in l: ok_&=np.hypot(px-a,pd-b)>q
+    px,pd=px[ok_],pd[ok_]; ok_=(bare(px,-pd)<.12)&(relief.rock(px,pd)<.1); px,pd=px[ok_],pd[ok_]; big=relief.border(px,pd)>0
+    for x,d,e_ in zip(px.tolist(),pd.tolist(),big.tolist()): put(tall_[g.integers(len(tall_))] if g.random()<.6 else grass[g.integers(len(grass))],x,-d,g.uniform(.10,.24)*(1.35 if e_ else 1.),y=0.,tilt=.16)
 if KIND=='marsh': # reeds along both banks, in beds with gaps between them where one can go down to the water
     for _ in range(38000):
         x=g.uniform(-half,half); v=g.uniform(1.40,3.1); up_=g.choice([-1,1]); d=relief.mid(x)+up_*v; bed=math.sin(x*1.15+up_*1.7)+.7*math.sin(x*2.9+up_*.6)+.35*math.sin(x*6.1)

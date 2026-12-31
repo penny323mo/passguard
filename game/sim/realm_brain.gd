@@ -23,7 +23,7 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level and r.count(s) + r.waiting(s) - men < few: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_flank(r); _hire(r); _spare(r); _foil(r); _ward(r); _stake(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+	_flank(r); _hire(r); _spare(r); _foil(r); _ward(r); _reive(r); _stake(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
 ## A clever commander does not throw away men who have learned their trade: one hurt squad of veterans at a time walks home to be made whole (PG-REQ-333).
 var nursed := -1
 ## He hears of our orders too: from the second on, one squad of his is sent to stand on the ring we are told to take (PG-REQ-339). It pays more to take it from him.
@@ -48,6 +48,24 @@ func _ward(r: Realm) -> void:
 		l.sort_custom(func(a: int, b: int) -> bool: return r.centre(a).distance_to(p) < r.centre(b).distance_to(p)); wards = l.slice(0, 2 if _near(r, p, 4.0, 1 - s) > 4 else 1); ward_at = i; ward_t = r.clock()
 		for id: int in wards: r.squads[id]["sent"] = true; r.send(id, p + (p - r.keep_at(s)).normalized() * 0.6)
 		r.notes.append({"type": "ward", "side": s, "x": z.x, "d": z.d, "what": Realm.kind_name(r.squads[wards[0]].kind)}); return
+## Where the war is won by plunder (PG-REQ-344) one squad, horsemen for choice, is always out among the other side's fields, at the one least guarded.
+var reiver := -1; var reive_t := 75.0
+func _reive(r: Realm) -> void:
+	if r.goal.type != "plunder": return
+	if reiver >= 0:
+		if r.squads[reiver].dead or _pressed(r): r.squads[reiver].erase("sent"); reiver = -1; reive_t = r.clock() + (26.0 if level > 0 else 45.0)
+		return
+	if r.clock() < reive_t or _pressed(r): return
+	var to := Vector2.INF; var bv := 1e9
+	for z: Dictionary in r.nodes:
+		if z.side == s or z.left <= 0.0: continue
+		var p := Vector2(z.x, z.d); var v := _near(r, p, 5.0, 1 - s) * 3.0 - p.distance_to(r.keep_at(1 - s)); if v < bv: bv = v; to = p
+	var best := -1
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.has("sent") or q.has("stay") or not q.kind in [Sim.Kind.LANCER, Sim.Kind.LIGHT, Sim.Kind.GUARD]: continue
+		if best < 0 or q.kind == Sim.Kind.LANCER and r.squads[best].kind != Sim.Kind.LANCER: best = id
+	if best < 0 or to == Vector2.INF: return
+	reiver = best; r.squads[best]["sent"] = true; r.send(best, to)
 ## A ring of his that lies towards us he has staked off when there is wood to spare (PG-REQ-340).
 var stake_t := 110.0
 func _stake(r: Realm) -> void:
@@ -189,6 +207,9 @@ func _march(r: Realm, P: Dictionary) -> void:
 	if s == 0 and r.goal.type == "raze" and army >= 7 and mine > his * 0.85: # his camps must burn: with all he has to the nearest that still stands
 		var left := r.posts().filter(func(z: Dictionary) -> bool: return not z.has("ash")); left.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.d).distance_to(r.keep_at(0)) < Vector2(b.x, b.d).distance_to(r.keep_at(0)))
 		if not left.is_empty(): r.send_all(0, Vector2(left[0].x, left[0].d)); return
+	if s == 0 and r.goal.type == "plunder" and army >= 4 and mine > his * 0.9: # with all he has among his fields
+		var f := r.nodes.filter(func(z: Dictionary) -> bool: return z.side == 1 and z.left > 0.0); f.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.d).distance_to(r.keep_at(1)) > Vector2(b.x, b.d).distance_to(r.keep_at(1)))
+		if not f.is_empty(): r.send_all(0, Vector2(f[0].x, f[0].d)); return
 	if s == 0 and r.goal.type == "boats" and not r.boats.is_empty(): # his boats must not get through: down to the bank, ahead of the foremost
 		var b: Dictionary = r.boats[0]; var ax := minf(float(b.x) + 3.0, r.HALF - 1.5); r.send_all(s, Vector2(ax, r.stream(ax) - 1.0)); return
 	if not attack and not r.cart.is_empty() and r.cart.own != s and army >= 2: # a merchant is worth the walk, a stolen one even more, if there are men enough to take him
