@@ -261,7 +261,7 @@ func _pillage(v: float) -> void:
 	for z: Dictionary in r.nodes:
 		if not z.has("rob"): continue
 		var p := Land.on(Vector3(z.x, 0.0, -z.d)); var o := Vector3(randf_range(-0.6, 0.6), 0.25, randf_range(-0.4, 0.4))
-		if randf() < v * 11.0: var g := randf_range(0.16, 0.30); app.fx.add(p + o, Vector3(randf_range(0.35, 0.75), randf_range(1.5, 2.3), 0.0), randf_range(2.0, 2.9), 0.45, 2.1, Color(g, g * 0.94, g * 0.88, 0.58), Fx.SMOKE)
+		if randf() < v * 13.0: var g := randf_range(0.16, 0.30); app.fx.add(p + o, Vector3(randf_range(0.7, 1.2), randf_range(1.9, 2.8), 0.0), randf_range(2.8, 4.0), 0.5, 2.9, Color(g, g * 0.94, g * 0.88, 0.50), Fx.SMOKE)
 		if randf() < v * 9.0: app.fx.stand(p + o, randf_range(0.35, 0.6), randf_range(0.5, 0.9), randf_range(0.8, 1.3), Color.WHITE, Fx.FLAME, 0.0)
 		if randf() < v * 2.5: app.fx.spark(p + o, Vector3(0.2, 1.0, 0.0), 3, Color(1.0, 0.66, 0.26))
 		if randf() < v * 1.6: app.fx.chips(p + o, 2, 1.0)
