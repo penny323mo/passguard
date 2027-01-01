@@ -27,7 +27,7 @@ try {
   let turn = 0, mid = false;
   for (const end = Date.now() + 500000; Date.now() < end;) {
     s = await st(); if (s.screen !== 'REALM_PLAY') break; const men = s.army - s.hands.length, home = s.on_map.at(-1), rings = s.on_map.slice(0, 5), far = [...s.prey].sort((x, y) => y[2] - x[2])[0]; turn++;
-    const guard = [home[0], home[1] - .012], to = s.robbed[0] || { 奪頂: men >= 3 ? rings[4] : guard, 雪夜劫營: men < 4 ? guard : [rings[2], [home[0], home[1] - .05], rings[1], [home[0], home[1] - .05]][turn % 4], 斜陽拒馬: guard, 五旗逐風: men >= 4 ? [...rings].sort((x, y) => y[1] - x[1])[turn % 4] : guard, 千騎夜襲: men >= 7 ? far : men < 3 ? guard : null, 草原王帳: (s.said || '').includes('出城巡獵') || s.clock > 400 && men >= 8 ? s.lord.slice(0, 2) : men < 8 ? guard : rings[turn % 2 + 2] }[war];
+    const guard = [home[0], home[1] - .012], to = s.robbed[0] || { 奪頂: men >= 5 ? rings[4] : guard, 雪夜劫營: men < 4 ? guard : [rings[2], [home[0], home[1] - .05], rings[1], [home[0], home[1] - .05]][turn % 4], 斜陽拒馬: guard, 五旗逐風: men >= 4 ? [...rings].sort((x, y) => y[1] - x[1])[turn % 4] : guard, 千騎夜襲: men >= 7 ? far : men < 3 ? guard : null, 草原王帳: (s.said || '').includes('出城巡獵') || s.clock > 400 && men >= 8 ? s.lord.slice(0, 2) : men < 8 ? guard : rings[turn % 2 + 2] }[war];
     if (to?.length) await drag(s.horn, to, 0);
     for (let n = 0; n < 9; n++) { s = await st(); if (s.screen !== 'REALM_PLAY') break; if (s.age < 3 && s.army >= 8 && s.stock[0] >= [200, 320][s.age - 1] && s.stock[2] >= [90, 200][s.age - 1]) { await tap(s.rise); if ((await st()).choosing) await tap([.27, .47]); } else if (!s.waiting) await tap(s.cards[s.hands.length < 5 && n % 2 === 0 ? 0 : [1, 3, 2][n % 3]]); await wait(700); }
     if (!mid && s.clock > 150) { mid = true; await shot('mid'); }
