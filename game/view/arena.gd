@@ -354,7 +354,7 @@ func _note(e: Dictionary) -> void:
 		"ride": s.play("horn", 0.0, 0.7); Platform.vibrate(30); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("r_ride"), 4.0, false, true)
 		"ride_home": hud.say(Tx.t("r_ride_hurt" if e.hurt else "r_ride_home"), 2.6, false, true)
 		"ward": if not us: hud.say(Tx.t("r_ward", Tx.t("r_" + e.what)), 2.6, false, true)
-		"pale": app.fx.dust(Vector3(e.x, 0.0, -e.d), 6, 0.9); if us: s.play("merge", -6.0, 0.9); hud.say(Tx.t("r_fenced"), 1.8)
+		"pale": app.fx.dust(Vector3(e.x, 0.0, -e.d), 6, 0.9); if us: s.play("merge", -6.0, 0.9); hud.say(Tx.t("r_fenced_lit" if gloom else "r_fenced"), 2.2)
 		"pale_hit": app.fx.splinters(Vector3(e.x, 0.4, -e.d), Vector3(0, 0.4, 0.4), 5); s.play("breach", -10.0, 1.4); if r.clock() > hush2: hush2 = r.clock() + 25.0; hud.say(Tx.t("r_fence_hit" if us else "r_fence_us"), 1.8)
 		"pale_down": app.fx.dust(Vector3(e.x, 0.0, -e.d), 8, 1.0); app.fx.splinters(Vector3(e.x, 0.4, -e.d), Vector3(0, 0.5, 0.3), 9); s.play("breach", -8.0, 1.2)
 		"duty": s.play("horn", -6.0, 1.1); hud.say(Tx.t("r_duty_in"), 2.4); duty_ring = 0.0
@@ -591,9 +591,9 @@ func _night(v: float) -> void:
 		for b: Array in beacons: app.fx.lamps.erase(b)
 		beacons = []
 		for f: Array in near:
-			var big := float(f[2]) > 6.0; app.fx.lamp(Vector3(f[0], 2.3 if big else 1.2, -float(f[1]) + (1.7 if big else 0.5)), Color(1.0, 0.56, 0.22), float(f[2]) * (0.95 if big else 1.0), 11.0 if big else 6.5, 1e6, 0.10)
+			var big := float(f[2]) > 6.5; app.fx.lamp(Vector3(f[0], 2.3 if big else 1.2, -float(f[1]) + (1.7 if big else 0.5)), Color(1.0, 0.56, 0.22), float(f[2]) * (0.95 if big else 1.0), 11.0 if big else 6.5, 1e6, 0.10)
 			if not app.fx.lamps.is_empty(): app.fx.lamps[-1][4] = 1.0; beacons.append(app.fx.lamps[-1])
-	for f: Array in near: if f[2] < 6.0 and randf() < v * 8.0: for q in 2 if f[2] > 4.0 else 1: app.fx.stand(Land.on(Vector3(float(f[0]) + (0.95 if q == 0 else -0.95) * (1.0 if f[2] > 4.0 else 0.8), 0.25, -float(f[1]) + 0.25)), randf_range(0.3, 0.5), 0.34, randf_range(0.45, 0.65), Color.WHITE, Fx.FLAME, 0.0)
+	for f: Array in near: if f[2] < 6.5 and randf() < v * 8.0: for q in 2 if f[2] > 4.0 else 1: app.fx.stand(Land.on(Vector3(float(f[0]) + (0.95 if q == 0 else -0.95) * (1.0 if f[2] > 4.0 else 0.8), 0.25, -float(f[1]) + 0.25)), randf_range(0.3, 0.5), 0.34, randf_range(0.45, 0.65), Color.WHITE, Fx.FLAME, 0.0)
 func _living(v: float) -> void:
 	if v <= 0.0: return
 	var fx: Fx = app.fx; ember -= v; var lit_ := ember <= 0.0

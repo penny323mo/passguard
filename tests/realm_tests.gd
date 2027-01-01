@@ -420,6 +420,9 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var dark8 := Wars.raise(conf, "G4", "", 5); var thief8 := dark8.muster(1, Sim.Kind.LANCER)
 	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
 	ok("REQ-348-the-dark-hides-him", dark8.unseen().has(thief8)); for i8: int in dark8.squads[thief8].m: dark8.x[i8] = dark8.keep_at(0).x; dark8.d[i8] = dark8.keep_at(0).y + 5.0
+	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
+	dark8.pales.append({"x": -2.0, "d": 12.0, "s": 0, "hp": 60.0, "t": 0.5}); var half8 := dark8.unseen().has(thief8); dark8.pales[0].t = 1.0; ok("REQ-350-stakes-carry-fire", half8 and not dark8.unseen().has(thief8)); dark8.pales.clear()
+	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = dark8.keep_at(0).x; dark8.d[i8] = dark8.keep_at(0).y + 5.0
 	ok("REQ-348-fire-shows-him", not dark8.unseen().has(thief8) and not dark8.unseen().keys().any(func(k8: int) -> bool: return dark8.squads[k8].side == 0))
 	var far4 := Wars.raise(conf, "G2", "", 5); ok("REQ-344-far-fields", far4.nodes.size() == 12 and range(6).all(func(i: int) -> bool: return far4.nodes[i].side == 0 and far4.nodes[i + 6].side == 1) and far4.squads.all(func(q: Dictionary) -> bool: return q.kind != Sim.Kind.PEASANT or far4.nodes[q.node].side == q.side) and far4.nodes.filter(func(z: Dictionary) -> bool: return Vector2(z.x, z.d).distance_to(far4.keep_at(z.side)) > 7.5).size() == 4)
 	var e4 := Wars.raise(conf, "G2", "", 5); ok("REQ-344-the-steppe", e4.lie != null and e4.sites.size() == 5 and e4.bush.size() == 14 and e4.nodes.all(func(z: Dictionary) -> bool: return not e4.lie.closed(z.x, z.d)) and e4.bush.all(func(z: Array) -> bool: return not e4.lie.closed(z[0], z[1])))

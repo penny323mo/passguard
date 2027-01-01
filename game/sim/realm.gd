@@ -79,12 +79,13 @@ var haste_ := [1.0, 1.0] ## how fast each side marches, set anew every step
 var ash := {} ## which patch -> seconds since it caught fire
 var wet := false; var scorched := 0; var lairs := {} ## rain: no grass burns (PG-REQ-301); how many foes have died in burning grass; side -> [patch it was last ambushed from, when] (PG-REQ-302)
 ## By night (PG-REQ-348) a soldier is seen only near a fire or near the other side's men. Fires burn at both keeps, on every ring that is held, at the places of work, and wherever something is alight. This is for the page alone: nobody fights differently.
-const FIRES := [7.0, 4.6, 3.4, 4.8] ## how far a keep, a ring, a place of work and a squad of ours show what comes
+const FIRES := [7.0, 4.6, 3.4, 4.8, 6.0] ## how far a keep, a ring, a place of work, a squad of ours and a row of stakes show what comes
 func fires() -> Array: ## [x, d, how far]
 	var l := []
 	for s in 2: l.append([keeps[s].x, keeps[s].y, FIRES[0]])
 	for z: Dictionary in sites: if z.own >= 0 and not z.has("ash"): l.append([z.x, z.d, FIRES[1]])
 	for z: Dictionary in nodes: if z.left > 0.0: l.append([z.x, z.d, FIRES[2]])
+	for f: Dictionary in pales: if f.t >= 1.0: l.append([f.x, f.d, FIRES[4]]) # stakes driven in have torches tied to them (PG-REQ-350)
 	return l
 func unseen() -> Dictionary: ## the squads of his that the dark hides from us
 	var o := {}; var l := fires(); for id in squads.size(): var q: Dictionary = squads[id]; if q.side == 0 and not q.dead and not (q.m as Array).is_empty(): var c := centre(id); l.append([c.x, c.y, FIRES[3]])
