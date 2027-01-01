@@ -2,7 +2,7 @@ extends SceneTree
 ## Leaner soldier meshes from the finished ones, with the engine's simplifier: it guards normals and texture seams, so helmets and shields stay whole.
 ## lod3: ordinary soldiers near the wall, from lod1.  shadow: outline only, from lod2 with split vertices joined.   godot --headless --path game --script ../tools/pipeline/lean.gd
 func _initialize() -> void:
-	for n: String in Sim.NAMES + ["peasant", "off_yu", "off_fei", "off_bei", "off_bu", "off_xiong"]:
+	for n: String in Sim.NAMES + ["peasant", "off_yu", "off_fei", "off_bei", "off_bu", "off_xiong", "off_cao", "off_liao", "off_chu", "off_he", "off_qiong"]:
 		if not OS.get_cmdline_user_args().is_empty() and not n in OS.get_cmdline_user_args(): continue
 		var b := "res://assets/units/" + n
 		if n in ["light", "axe", "guard", "archer", "peasant"]: _make(b + "_lod1.mesh.bin", b + "_lod3.mesh.bin", false, 1900)

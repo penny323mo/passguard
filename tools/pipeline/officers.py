@@ -80,6 +80,43 @@ def xiong(): # the shape of a tiger, the waist of a wolf, the head of a leopard;
     bl=[(.020,.78),(.100,.86),(.180,1.02),(.190,1.22),(.130,1.44),(.020,1.36),(-.004,1.10),(-.022,.90),(-.022,.78)]
     P+=prop([*pole(-.70,.76,'wood','dsteel'),plate(bl,.028,'steel',.5),*tassel(.78)],'r')
     return P,mats((.150,.085,.050),(.56,.39,.29)),C.general(.8),1.0
+def crown(col='gold',r=1.0): # hair drawn up under a small crown with its pin
+    return [U.helm([(q*.99,z*.112*.90) for q,z in [(1.10,-.10)]+U.DOME[1:]],'hair'),onhead(ell((0,.030,.128),(.040,.040,.036),'hair',9,6)),onhead(rev([(.046,.110),(.052*r,.122),(.050*r,.160),(.028,.180)],col,10)),onhead(tube([(-.090,.030,.144),(.090,.030,.144)],[.006,.006],col,6))]
+def tache(l,out,drop,r=.008): return [onface(tube([(sx*.005,-.122,-.053),(sx*out*.7,-.113,-.060),(sx*out,-.103,-.060-drop)],[r,r,.001],'hair',5)) for sx in(-1,1)]
+def casque(mat,brim,plume=None,n=8): # a bowl with a brim, a spike and, for some, a plume of horsehair
+    o=[dome(mat,-.06,1.07),U.helm([(1.14,-.034),(1.22,-.024),(1.22,.014),(1.13,.028)],brim),onhead(tube([(0,0,.118),(0,0,.195)],[.014,.004],brim,7))]
+    if plume: o+=[onhead(p) for p in tassel(.190,plume,n,.13,.052)]
+    return o
+def nape(mat='plate'): # small plates that hang from the helmet over the neck
+    av=rev([(r,z*.112) for r,z in [(1.14,-.10),(1.20,-.60),(1.34,-1.05),(1.56,-1.30)]],mat,20,.092,.112,60); av.F=[f for f in av.F if not(np.mean([av.V[v][1] for v in f])<-.050 and np.mean([av.V[v][2] for v in f])>-.140)]; av=mod(av,('SOLIDIFY',dict(thickness=.007,offset=1))); av.V+=U.HC; z=np.clip((av.V[:,2]-1.42)/.06,0,1); av.bone('head'); av.W[:,B['head']]=z; av.W[:,B['chest']]=1-z; return [av]
+def cao(): # narrow eyes and a long beard; a red cloak over gilt mail, and the sword of the chancellor
+    bd,P=body('n',.34,.6,coat='gilt'); P+=[*pauldron('r','gilt','gold',.124,2),*pauldron('l','gilt','gold',.124,2),*crown('gold',1.15)]
+    P+=[onface(ell((0,-.092,-.106),(.030,.024,.030),'hair',9,6))]+locks([(x,-.118+abs(x)*.5,-.094,.21-abs(x)*2.0) for x in(-.026,-.013,0,.013,.026)],0,r=.009)+tache(0,.044,.030)
+    P+=prop(sword('steel',.86,.026),'r'); P.append(cloak())
+    return P,mats((.045,.050,.085),(.70,.51,.39),gilt=dict(GOLD,col=(.30,.21,.10),rough=.62,metal=.7,bump=.9,chain=True),cape=dict(cloth((.36,.055,.040)),wearw=.4)),C.axe(.95),1.0
+def liao(): # Zhang Liao: blue-grey mail and a hooked moon blade
+    bd,P=body('s',.42,1.0,coat='silver'); P+=[*pauldron('r','silver','dsteel',.134,3),*pauldron('l','silver','dsteel',.134,3),*casque('dsteel','gold','blue'),*nape('silver')]
+    P+=[onface(ell((0,-.090,-.106),(.034,.028,.030),'hair',9,6))]+locks([(x,-.116+abs(x)*.5,-.094,.11-abs(x)) for x in(-.020,0,.020)],0,r=.010)+tache(0,.040,.012)
+    bl=[(.018,.82),(.070,.90),(.130,1.02),(.145,1.18),(.095,1.36),(-.015,1.52),(.020,1.30),(.016,1.10),(-.020,.94),(-.020,.82)]
+    P+=prop([*pole(-.74,.80,'wood','dsteel'),plate(bl,.024,'steel',.5),plate([(-.020,1.02),(-.085,1.10),(-.120,1.22),(-.060,1.16),(-.014,1.14)],.018,'steel',.45),*tassel(.82,'blue')],'r'); P.append(cloak())
+    return P,mats((.075,.105,.150),(.64,.46,.35),silver=dict(STEEL,col=(.33,.35,.38),rough=.60,metal=.7,bump=.9,chain=True),blue=cloth((.060,.110,.230)),cape=dict(cloth((.050,.085,.160)),wearw=.4)),C.general(.8),1.0
+def chu(): # Xu Chu: eight feet tall, ten spans about the waist; he fights with a blade as broad as a door
+    bd,P=body('k',.54,2.0); P+=[*pauldron('r','plate','leath',.156,3),*pauldron('l','plate','leath',.156,3),*crown('leath',.8),U.helm([(1.08,-.022),(1.13,-.012),(1.13,.016),(1.07,.024)],'tawny')]
+    P+=[onface(ell((0,-.078,-.104),(.060,.046,.038),'hair',11,7))]+[onface(tube([(x,-.118+abs(x)*.5,-.100),(x*1.5,-.140+abs(x)*.4,-.150)],[.014,.002],'hair',5)) for x in np.linspace(-.050,.050,9)]+tache(0,.050,.006,.010)
+    bl=[(.022,.72),(.150,.80),(.215,.98),(.225,1.20),(.180,1.42),(.040,1.34),(-.010,1.12),(-.026,.90),(-.026,.72)]
+    P+=prop([*pole(-.64,.70,'wood','dsteel'),plate(bl,.034,'steel',.5)],'r')
+    return P,mats((.110,.075,.045),(.60,.42,.31),tawny=cloth((.30,.19,.07))),C.general(.8),1.0
+def he(): # Zhang He: a long spear and a crested helmet
+    bd,P=body('r',.42,.9); P+=[*pauldron('r','plate','gold',.130,3),*pauldron('l','plate','gold',.130,3),*casque('plate','gold','red',10),*nape()]
+    P+=[onface(ell((0,-.096,-.108),(.024,.022,.026),'hair',8,6))]+tache(0,.038,.020)
+    P+=prop([*pole(-.86,.96),plate([(-.014,.96),(-.040,1.10),(0,1.40),(.040,1.10),(.014,.96)],.022,'steel',.55),*tassel(.98)],'r'); P.append(cloak())
+    return P,mats((.230,.095,.040),(.66,.48,.37),cape=dict(cloth((.300,.130,.050)),wearw=.4)),C.general(.8),1.0
+def qiong(): # Chunyu Qiong, hard and fond of wine: red in the face, his helmet left in the tent
+    bd,P=body('r',.44,1.9,coat='gilt'); P+=[*pauldron('l','gilt','leath',.140,2),*crown('dsteel',.8)]
+    P+=[onface(ell((0,-.082,-.106),(.050,.040,.034),'hair',10,7))]+tache(0,.046,.018,.010)
+    gd=rev([(.004,-.10),(.050,-.085),(.066,-.045),(.050,-.005),(.026,.020),(.036,.050),(.030,.078),(.014,.096),(.010,.112)],'tawny',12); gd.V+=[-.215,-.110,.930]; P.append(gd.bone('hips'))
+    P+=prop(sword('steel',.82,.032),'r')
+    return P,mats((.260,.060,.040),(.70,.36,.28),gilt=dict(IRON,col=(.20,.17,.14),bump=.9,chain=True),tawny=dict(cloth((.34,.19,.06)),rough=.5)),C.axe(.95),1.0
 def run(name,out,sh=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); P,M,cl,_=globals()[name]()
     for p in P: assert len(p.F),(name,p.mat)

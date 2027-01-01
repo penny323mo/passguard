@@ -4,10 +4,10 @@ var S: Dictionary; var chap := ""; var officers := {} ## who -> {id: his squad, 
 var done := {} ## beat -> the tick it came to pass
 var clocks := {}; var feats := {}; var goal := ""; var goal_at := Vector2.INF; var duel := {}; var daze := {}; var quiet := 0; var _wide := false; var _inside := false
 static func data() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/saga.json"))
-static func begin(balance: Dictionary, conf: Dictionary, id: String, seed_ := 1) -> Saga: return Saga.new(balance, conf, {"saga": id, "size": "saga", "seed": seed_, "players": [{"faction": "han", "team": 0, "level": -1}, {"faction": "liang", "team": 1, "level": -1}]})
+static func begin(balance: Dictionary, conf: Dictionary, id: String, seed_ := 1) -> Saga: return Saga.new(balance, conf, {"saga": id, "size": "saga", "seed": seed_, "players": [{"faction": data().chapters[id].sides[0], "team": 0, "level": -1}, {"faction": data().chapters[id].sides[1], "team": 1, "level": -1}]})
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 	S = data(); chap = how.saga; var T: Dictionary = S.chapters[chap]; conf = conf.duplicate(true); conf.maps["saga"] = T.land.shape; conf["plan"] = T.land; conf.start = {"stock": T.stock, "hands": 0, "men": []}; conf.pop.merge(S.pop, true)
-	for f: String in ["han", "liang"]: conf.factions[f] = {"gift": {}, "cheap": {}, "look": S.look[f], "lines": {"war": [], "folk": [], "own": []}}
+	for f: String in S.look: conf.factions[f] = {"gift": {}, "cheap": {}, "look": S.look[f], "lines": {"war": [], "folk": [], "own": []}}
 	for w: String in S.officers: var o: Dictionary = S.officers[w]; conf.units["o_" + w] = {"kind": o.band, "n": int(o.n) + 1, "cost": [0, 0, 0], "secs": 1, "at": "none", "age": 1, "hp": float(o.get("band_hp", 1.0)), "dmg": float(o.get("band_dmg", 1.0)), "hero": w}
 	super(balance, conf, how); players[0].age = 2; players[1].age = 3
 	for o: Array in T.camp: _stand(0, o)
@@ -164,6 +164,22 @@ func _look_on(i: int, q: Dictionary, k: int) -> void: ## the men of both make a 
 	var side: float = -1.0 if q.own == 0 else 1.0; var u: Vector2 = duel.u * side; var to := Vector2(duel.x, duel.d) + u.rotated((k - q.m.size() * 0.5) * 0.26 + 0.55 * (duel.ids.find(squad[i]) - 1) * float(duel.ids.find(squad[i]) > 1)) * (3.1 + 0.5 * (k % 2)); if map.shut(to): to = Vector2(x[i], d[i])
 	if _step_to(i, q, to, 0.25): _turn(i, atan2(duel.x - x[i], d[i] - duel.d))
 # ---------------------------------------------------------------- the story
+## Stratagems (PG-REQ-376). Under his own colours nobody is stopped: until they strike or the time is out, they pass for the other side's men.
+var plans := {} ## what has been thought of -> the tick from which it may be used again
+func ready(k: String) -> bool: return plans.has(k) and tick >= int(plans[k])
+func guise(ids: Array) -> bool:
+	if not ready("guise"): return false
+	var any := false; for id: int in ids: var q: Dictionary = squads[id]; if not q.dead and q.own == 0 and not q.u in ["hands", "cart"] and not q.kind in [Kind.CATAPULT] and foe_near(0, centre(q), 5.0) < 0: q["guise"] = tick + int(float(S.guise.secs) * 60.0); q.aim = -1; any = true
+	if any: plans.guise = tick + int((float(S.guise.secs) + float(S.guise.again)) * 60.0); notes.append({"type": "guise", "own": 0})
+	return any
+func masked(q: Dictionary) -> bool: return int(q.get("guise", 0)) > tick
+func _eye(q: Dictionary, c: Vector2) -> int: return -1 if masked(q) else super(q, c)
+func _lurk(id: int, q: Dictionary, c: Vector2) -> void:
+	if not masked(q): super(id, q, c); return
+	var o := -1; var fought := false; for i: int in q.m: if alive[i] and (st[i] == St.ATTACK or st[i] == St.HIT): fought = true; o = tgt[i] if tgt[i] >= 0 else o
+	if fought or foe_near(0, c, float(S.guise.eye)) >= 0 and q.road.is_empty(): q.erase("guise"); q.seen_at = tick; q.hid = false; q.amb = tick + int(C.lurk.secs); notes.append({"type": "bared", "own": 0, "x": c.x, "d": c.y})
+	else: q.hid = true
+	for i: int in q.m: veil[i] = int(q.hid)
 func step() -> void:
 	super(); if out == Out.WIN: _beats() # the last blow ends the time: what it earned is counted in the same step
 	if out != Out.RUN: return
@@ -193,6 +209,7 @@ func _came(w: Dictionary) -> bool:
 			"fell": if left_of(v) > 0: return false
 			"broken": if left_of(v[0]) > int(v[1]): return false
 			"clock": if clock_left(v) <= 0.0: return false
+			"guised": if not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.own == 0 and masked(q) and centre(q).distance_to(Vector2(v[0], v[1])) < float(v[2])): return false
 			"flag": if not feats.has(v): return false
 			"before": if clock() > float(v): return false
 			"near": if not here(v[0]) or at_of(v[0]).distance_to(Vector2(v[1], v[2])) > float(v[3]): return false
@@ -208,6 +225,9 @@ func _do(a: Array) -> void:
 		"men": _men_at(a.slice(1))
 		"clock": clocks[a[1]] = tick + int(float(a[2]) * 60.0)
 		"stop": clocks.erase(a[1])
+		"plan": plans[a[1]] = tick; notes.append({"type": "plan", "own": 0, "k": a[1]})
+		"gift": _gift(0, a[1], float(a[2]))
+		"weaken": for h: Dictionary in halls: if h.get("tag", "") == a[1]: h.hp = minf(h.hp, h.full * float(a[2]))
 		"feat": feats[a[1]] = true; notes.append({"type": "earned", "own": 0, "id": a[1]})
 		"give": for i in 3: players[0].stock[i] += float(a[1][i])
 		"go": if here(a[1]): send(officers[a[1]].id, map.near_open(Vector2(a[2], a[3])))

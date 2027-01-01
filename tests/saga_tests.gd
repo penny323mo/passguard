@@ -36,4 +36,24 @@ func _init() -> void:
 	while k < 60 * 200 and e.officers.yu.state == "in": e.step(); k += 1; if not e.duel.is_empty() and e.duel.t == 5: e.choose((int(e.duel.his) + 2) % 3)
 	ok("REQ-373-read-wrongly", e.officers.yu.state == "hurt", str(e.part("xiong"))); run(e, 43.0); ok("REQ-372-comes-back", e.here("yu") and e.at_of("yu").distance_to(e.map.starts[0]) < 8.0)
 	var f := mk(); run(f, 2.0); f._do(["men", 0, "fei", 0, 30]); var foe := f.muster(1, "spear", Vector2(1, 32)); run(f, 0.3); ok("REQ-372-feat", f.feat("fei") and f.daze.size() > 0 and not f.feat("fei")); ok("REQ-372-feat-sweeps", f.feat("yu")); run(f, 8.0); ok("REQ-372-they-fight", f.squads[foe].dead or f.squads[foe].m.size() < 6)
+	# the second chapter: Guandu
+	var g := Saga.begin(bal, conf, "S2"); ok("REQ-376-the-land", g.left_of("mound") == 3 and g.left_of("wuchao") == 4 and not g.map.path(g.map.starts[0], Vector2(24, 74)).is_empty(), str([g.left_of("mound"), g.left_of("wuchao")]))
+	k = 0; while k < 60 * 240 and g.here("he"):
+		g.step(); k += 1
+		if not g.duel.is_empty() and g.duel.t == 5: g.choose((int(g.duel.his) + 1) % 3)
+		elif g.duel.is_empty() and k % 120 == 0 and g.here("liao"): g.send(g.officers.liao.id, g.at_of("he"))
+	run(g, 2.0); ok("REQ-376-he-yields-the-field", g.officers.he.state == "gone" and g.goal == "s2_g2", "%.0f s" % g.clock()); ok("REQ-376-not-yet", not g.guise([g.officers.chu.id]))
+	for h: Dictionary in g.halls.duplicate(): if h.get("tag", "") == "mound": g.strike_hall(h, 1e6, 0)
+	run(g, 33.0); ok("REQ-376-the-plan", g.goal == "s2_g4" and g.ready("guise") and g.clock_left("grain") > 290.0, g.goal)
+	var raid: int = g.officers.chu.id; var horse: Array = g.squads_of(0).filter(func(i: int) -> bool: return g.squads[i].u == "horse"); var who_: Array = [raid, g.officers.liao.id] + horse
+	ok("REQ-376-other-colours", g.guise(who_) and not g.guise(who_)); for i: int in who_: g.send(i, Vector2(24, 74)); var hp0: float = g.whole(g.squads[raid]); k = 0
+	while k < 60 * 60 and not g.feats.has("sly"): g.step(); k += 1
+	ok("REQ-376-past-the-posts", g.feats.has("sly"), "%.0f s, %s" % [k / 60.0, g.centre(g.squads[raid])]); var s2: Saga = Camp.thaw(g.freeze(), bal, conf) as Saga; ok("REQ-376-kept", s2 != null and s2.plans == g.plans and s2.masked(s2.squads[raid]) == g.masked(g.squads[raid]))
+	for h: Dictionary in g.halls: if h.get("tag", "") == "wuchao": for i: int in who_: g.storm(i, h)
+	k = 0; while k < 60 * 240 and g.left_of("wuchao") == 4:
+		g.step(); k += 1; if not g.duel.is_empty() and g.duel.t == 5: g.choose((int(g.duel.his) + 1) % 3)
+	ok("REQ-376-the-stores-burn", g.left_of("wuchao") < 4 and not g.masked(g.squads[raid]), "%.0f s" % (k / 60.0)); for h: Dictionary in g.halls.duplicate(): if h.get("tag", "") == "wuchao": g.strike_hall(h, 1e6, 0)
+	run(g, 17.0); ok("REQ-376-he-comes-over", g.feats.has("grain") and g.here("he") and g.officers.he.own == 0 and g.goal == "s2_g5", g.goal)
+	for h: Dictionary in g.halls.duplicate(): if h.get("tag", "") == "hall": g.strike_hall(h, 1e6, 0)
+	run(g, 0.1); ok("REQ-376-won", g.out == Camp.Out.WIN and g.medals() == 3, str([g.out, g.medals()]))
 	print("SAGA failed ", bad); quit(mini(bad, 1))

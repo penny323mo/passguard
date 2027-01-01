@@ -1,17 +1,22 @@
 {
  "_note": "演義戰役 (PG-REQ-371 to 375, DEC-033). Said lines are quoted from or kept close to the public-domain novel, chapters 5 and 6. Beats: when all of this holds, do that, once.",
- "pop": {"keep": 60, "most": 130}, "look": {"han": "jiang", "liang": "iron"}, "rest": 40,
+ "pop": {"keep": 60, "most": 130}, "look": {"han": "jiang", "liang": "jiang", "wei": "jiang", "yuan": "jiang"}, "guise": {"secs": 75, "again": 60, "eye": 1.3}, "rest": 40,
  "arms": ["spear", "shield", "bow", "horse", "engine"], "builds": ["house", "store", "barracks", "range", "stable", "tower", "wall"],
  "duel": {"call": 8.0, "proud": 4.5, "join": 16.0, "quiet": 9.0, "base": 46, "give": [0.55, 1.3, 0.12]},
  "officers": {
-  "yu": {"pic": "off_yu", "moves": "general", "band": "guard", "n": 7, "band_hp": 1.25, "band_dmg": 1.2, "hp": 620, "dmg": 46, "force": 1.0, "open": 1, "scale": 0.72, "feat": {"kind": "sweep", "r": 2.3, "dmg": 74, "cool": 32}},
-  "fei": {"pic": "off_fei", "moves": "general", "band": "light", "n": 8, "band_hp": 1.3, "band_dmg": 1.25, "hp": 660, "dmg": 44, "force": 1.0, "open": 1, "scale": 0.72, "feat": {"kind": "roar", "r": 4.6, "secs": 3.5, "cool": 36}},
-  "bei": {"pic": "off_bei", "moves": "axe", "band": "archer", "n": 6, "band_hp": 1.3, "band_dmg": 1.15, "hp": 500, "dmg": 34, "force": 0.8, "open": 1, "scale": 0.68, "feat": {"kind": "rally", "r": 7.0, "heal": 0.35, "secs": 12, "cool": 45}},
-  "xiong": {"pic": "off_xiong", "moves": "general", "band": "light", "n": 8, "band_hp": 1.2, "hp": 400, "dmg": 40, "force": 0.85, "open": 0.8, "proud": true, "scale": 0.72, "feat": {"kind": "sweep", "r": 1.9, "dmg": 30, "cool": 16}},
-  "bu": {"pic": "off_bu", "moves": "general", "band": "light", "n": 10, "band_hp": 1.5, "band_dmg": 1.3, "hp": 1800, "dmg": 60, "force": 1.7, "open": 0.66, "proud": true, "flee": 0.28, "home": [-11, 66], "scale": 0.75, "feat": {"kind": "sweep", "r": 2.2, "dmg": 44, "cool": 12}}
+  "yu": {"pic": "off_yu", "moves": "general", "band": "guard", "n": 7, "band_hp": 1.25, "band_dmg": 1.2, "hp": 620, "dmg": 46, "force": 1.0, "open": 1, "scale": 0.85, "feat": {"kind": "sweep", "r": 2.3, "dmg": 74, "cool": 32}},
+  "fei": {"pic": "off_fei", "moves": "general", "band": "light", "n": 8, "band_hp": 1.3, "band_dmg": 1.25, "hp": 660, "dmg": 44, "force": 1.0, "open": 1, "scale": 0.85, "feat": {"kind": "roar", "r": 4.6, "secs": 3.5, "cool": 36}},
+  "bei": {"pic": "off_bei", "moves": "axe", "band": "archer", "n": 6, "band_hp": 1.3, "band_dmg": 1.15, "hp": 500, "dmg": 34, "force": 0.8, "open": 1, "scale": 0.80, "feat": {"kind": "rally", "r": 7.0, "heal": 0.35, "secs": 12, "cool": 45}},
+  "xiong": {"pic": "off_xiong", "moves": "general", "band": "light", "n": 8, "band_hp": 1.2, "hp": 400, "dmg": 40, "force": 0.85, "open": 0.8, "proud": true, "scale": 0.85, "feat": {"kind": "sweep", "r": 1.9, "dmg": 30, "cool": 16}},
+  "bu": {"pic": "off_bu", "moves": "general", "band": "light", "n": 10, "band_hp": 1.5, "band_dmg": 1.3, "hp": 1800, "dmg": 60, "force": 1.7, "open": 0.66, "proud": true, "flee": 0.28, "home": [-11, 66], "scale": 0.89, "feat": {"kind": "sweep", "r": 2.2, "dmg": 44, "cool": 12}},
+  "cao": {"pic": "off_cao", "moves": "axe", "band": "guard", "n": 7, "band_hp": 1.3, "band_dmg": 1.15, "hp": 520, "dmg": 34, "force": 0.8, "open": 1, "scale": 0.80, "feat": {"kind": "rally", "r": 7.5, "heal": 0.35, "secs": 14, "cool": 45}},
+  "liao": {"pic": "off_liao", "moves": "general", "band": "light", "n": 8, "band_hp": 1.3, "band_dmg": 1.25, "hp": 620, "dmg": 45, "force": 1.0, "open": 1, "scale": 0.85, "feat": {"kind": "sweep", "r": 2.3, "dmg": 72, "cool": 32}},
+  "chu": {"pic": "off_chu", "moves": "general", "band": "guard", "n": 7, "band_hp": 1.35, "band_dmg": 1.2, "hp": 720, "dmg": 46, "force": 1.05, "open": 1, "scale": 0.89, "feat": {"kind": "roar", "r": 4.4, "secs": 3.5, "cool": 36}},
+  "he": {"pic": "off_he", "moves": "general", "band": "light", "n": 9, "band_hp": 1.35, "band_dmg": 1.2, "hp": 900, "dmg": 46, "force": 1.15, "open": 0.75, "proud": true, "flee": 0.35, "home": [-8, 78], "scale": 0.85, "feat": {"kind": "sweep", "r": 2.1, "dmg": 40, "cool": 14}},
+  "qiong": {"pic": "off_qiong", "moves": "axe", "band": "guard", "n": 8, "band_hp": 1.1, "hp": 520, "dmg": 40, "force": 0.7, "open": 0.95, "proud": true, "scale": 0.85, "feat": {"kind": "sweep", "r": 1.8, "dmg": 26, "cool": 18}}
  },
  "chapters": {
-  "S1": {
+  "S1": {"sides": ["han", "liang"], "cast": ["bei", "yu", "fei", "bu", "xiong"], "foes": ["bu", "xiong"],
    "land": {"shape": [64, 88], "starts": [[0, 13], [-6, 75]],
     "ranges": [{"d": 56, "thick": 10, "bend": 1.5, "gaps": [[-11, 6], [17, 4.5]]}],
     "crags": [[-29, 40, 4.5], [29, 30, 4], [4, 47, 2.6]], "woods": [[-21, 27, 4.2], [22, 41, 3.6], [-4, 36, 2.4], [24, 8, 4], [-25, 8, 4], [20, 74, 4.5], [-25, 72, 4]], "water": [[-27, 18, 3.2], [13, 26, 2.2]],
@@ -38,6 +43,39 @@
     {"id": "raid2", "when": {"on": "raid1", "after": 120}, "do": [["men", 1, "spear", 17, 49, "hunt"], ["men", 1, "horse", 19, 48, "hunt"], ["men", 1, "bow", 15, 48, "hunt"]]},
     {"id": "gate", "when": {"on": "bu_flees", "broken": ["hulao_gate", 1]}, "do": [["say", "tan", "s1_p"], ["say", "tan", "s1_q"], ["open", "sishui_gate"], ["goal", "s1_g5", -6, 75], ["men", 1, "shield", -6, 72], ["men", 1, "spear", -2, 71]]},
     {"id": "swift", "when": {"fell": "hall", "before": 1080}, "do": [["feat", "swift"]]}
+   ]
+  },
+  "S2": {"sides": ["wei", "yuan"], "cast": ["cao", "liao", "chu", "he", "qiong"], "foes": ["he", "qiong"],
+   "land": {"shape": [72, 96], "starts": [[-8, 13], [-8, 84]],
+    "ranges": [{"d": 62, "thick": 8, "bend": 2, "gaps": [[-10, 9], [24, 4.5]]}],
+    "crags": [[14, 70, 4], [13, 77, 4.5], [13, 85, 4.5], [14, 92, 4], [8, 48, 3], [-31, 40, 4], [31, 30, 4]],
+    "woods": [[18, 26, 4.2], [12, 38, 3], [-27, 24, 4], [32, 46, 3.6], [-28, 52, 4], [17, 52, 3], [-28, 88, 4]], "water": [[-22, 38, 3.4], [26, 14, 3.4], [-26, 66, 3]],
+    "clear": [[-8, 26, 5], [-8, 40, 6], [-10, 54, 5], [-10, 62, 7], [-10, 70, 6], [24, 54, 4], [24, 62, 4.2], [24, 69, 5], [24, 79, 8], [6, 30, 4], [25, 42, 4], [24, 34, 4]],
+    "nodes": [[0, -1, 18, 4200], [0, -16, 17, 4200], [1, -17, 9, 4200], [1, 2, 8, 4200], [2, 4, 14, 3600], [2, -21, 20, 3000], [0, 10, 31, 3600], [2, -16, 32, 3600]],
+    "reeds": [[-17, 47, 3], [21, 46, 3], [29, 56, 3], [1, 53, 3], [30, 72, 3]]},
+   "stock": [380, 420, 300], "hands": 4,
+   "camp": [["keep", -8, 13, "camp"], ["barracks", -12, 21], ["range", -4, 21], ["stable", 2, 19], ["house", -12, 9], ["house", -4, 8], ["house", -15, 12], ["tower", -14, 25], ["tower", -1, 26]],
+   "pass": [["keep", -8, 84, "hall", 2600], ["tower", -14, 42, "mound", 620], ["tower", -8, 44, "mound", 620], ["tower", -2, 42, "mound", 620], ["store", 21, 77, "wuchao", 520], ["store", 27, 77, "wuchao", 520], ["store", 21, 83, "wuchao", 520], ["store", 27, 83, "wuchao", 520], ["tower", 20, 66, "post"], ["tower", 28, 66, "post"], ["tower", -15, 68, "t1"], ["tower", -4, 68, "t2"], ["barracks", 0, 80], ["range", -16, 80], ["house", -14, 88], ["house", -2, 88]],
+   "walls": [],
+   "men": [[0, "spear", -11, 28], [0, "bow", -5, 27], [0, "liao", -8, 24], [0, "chu", -4, 17], [0, "cao", -12, 17],
+    [1, "he", -8, 36], [1, "spear", -12, 37], [1, "bow", -12, 46], [1, "bow", -4, 46], [1, "shield", -8, 48],
+    [1, "spear", 24, 52], [1, "bow", 22, 66], [1, "spear", 26, 69], [1, "qiong", 24, 80], [1, "spear", 21, 80], [1, "spear", 27, 80],
+    [1, "shield", -10, 72], [1, "bow", -8, 76], [1, "spear", -4, 74]],
+   "feats": ["sly", "grain", "swift2"],
+   "beats": [
+    {"id": "open", "when": {"after": 1}, "do": [["say", "tan", "s2_a"], ["say", "yous", "s2_b"], ["say", "cao", "s2_c"], ["goal", "s2_g1", -8, 36]]},
+    {"id": "he_near", "when": {"after": 14}, "do": [["say", "he", "s2_d"]]},
+    {"id": "he_flees", "when": {"fled": "he"}, "do": [["say", "cao", "s2_e"], ["say", "liuye", "s2_f"], ["men", 0, "engine", -10, 24], ["men", 0, "engine", -6, 24], ["give", [200, 200, 100]], ["goal", "s2_g2", -8, 43]]},
+    {"id": "mounds", "when": {"on": "he_flees", "broken": ["mound", 0]}, "do": [["say", "cao", "s2_g"], ["goal", "s2_g3", -8, 16], ["give", [200, 200, 200]]]},
+    {"id": "push", "when": {"on": "mounds", "after": 3}, "do": [["men", 1, "horse", -12, 60, "hunt"], ["men", 1, "spear", -8, 60, "hunt"]]},
+    {"id": "you", "when": {"on": "mounds", "after": 30}, "do": [["say", "xuyou", "s2_h"], ["say", "cao", "s2_i"], ["say", "xuyou", "s2_j"], ["say", "liao", "s2_k"], ["say", "cao", "s2_l"], ["plan", "guise"], ["gift", "torch", 1.0], ["men", 0, "horse", -2, 22], ["clock", "grain", 300], ["goal", "s2_g4", 24, 79], ["look", 24, 79]]},
+    {"id": "sly", "when": {"guised": [24, 76, 10]}, "do": [["feat", "sly"], ["say", "guard", "s2_m"], ["say", "liao", "s2_n"]]},
+    {"id": "drunk", "when": {"on": "you", "broken": ["wuchao", 3]}, "do": [["say", "qiong", "s2_o"]]},
+    {"id": "raid", "when": {"on": "you", "after": 95}, "do": [["say", "tan", "s2_p"], ["men", 1, "horse", -12, 62, "hunt"], ["men", 1, "shield", -8, 62, "hunt"], ["men", 1, "spear", -4, 62, "hunt"]]},
+    {"id": "grain", "when": {"on": "you", "fell": "wuchao", "clock": "grain"}, "do": [["feat", "grain"]]},
+    {"id": "burnt", "when": {"on": "you", "fell": "wuchao"}, "do": [["stop", "grain"], ["say", "tan", "s2_q"], ["retire", -10, 72], ["give", [500, 300, 300]]]},
+    {"id": "turn", "when": {"on": "burnt", "after": 14}, "do": [["say", "he", "s2_r"], ["say", "cao", "s2_s"], ["men", 0, "he", -8, 28], ["men", 0, "engine", -10, 24], ["men", 0, "engine", -6, 24], ["weaken", "hall", 0.6], ["goal", "s2_g5", -8, 84]]},
+    {"id": "swift2", "when": {"fell": "hall", "before": 1200}, "do": [["feat", "swift2"]]}
    ]
   }
  }

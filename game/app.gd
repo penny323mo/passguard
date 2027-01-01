@@ -159,7 +159,9 @@ func free_won(c: Camp, won: bool) -> void: ## what is remembered of it
 	var o: Dictionary = save.body.get("free_won", {}); var k := "%s_%d" % [c.players[0].faction, int(c.setup.players[1].level)] + ("" if c.players.size() == 2 else "_%d" % c.players.size()); o["n"] = int(o.get("n", 0)) + 1; if won: o[k] = minf(float(o.get(k, 99999.0)), c.clock())
 	save.body.free_won = o; _store()
 # ------------------------------------------------------------ the campaign of the Three Kingdoms: sim/saga.gd, view/saga_war.gd (PG-REQ-371 to 375)
-func go_saga() -> void: _menu(); get_viewport().disable_3d = true; menus.saga_page(Saga.data(), String(save.body.get("saga_on", "")))
+func go_saga(id := "") -> void:
+	var D := Saga.data(); if id == "": id = D.chapters.keys().back(); for c: String in D.chapters: if not save.body.get("saga", {}).has(c): id = c; break
+	_menu(); get_viewport().disable_3d = true; menus.saga_page(D, String(save.body.get("saga_on", "")), id)
 func go_saga_war(id: String, from := "") -> void:
 	var c: Saga = Camp.thaw(from, _realm_conf(), _free_conf()) as Saga if from != "" else Saga.begin(_realm_conf(), _free_conf(), id)
 	if c == null: save.body.erase("saga_on"); _store(); go_saga(); return

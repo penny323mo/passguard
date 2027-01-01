@@ -17,21 +17,23 @@ func _process(dt: float) -> void:
 func _hint() -> String:
 	if w.at != CampWar.At.PLAY or not s.duel.is_empty() or turned and not said.is_empty(): return ""
 	if w.laying != "": return super()
-	var left := s.clock_left("wine"); return (Tx.t("sa_wine", Tx.clock(ceili(left))) + "　" if left > 0.0 else "") + (Tx.t(s.goal) if s.goal != "" else "")
+	var left := s.clock_left("wine"); var corn := s.clock_left("grain"); return (Tx.t("sa_wine", Tx.clock(ceili(left))) + "　" if left > 0.0 else Tx.t("sa_grain", Tx.clock(ceili(corn))) + "　" if corn > 0.0 else "") + (Tx.t(s.goal) if s.goal != "" else "")
 func captains() -> Array: return w.sel.map(func(id: int) -> String: return s.led(id)).filter(func(v: String) -> bool: return v != "" and s.here(v))
 func _more(l: Array, now: String) -> String:
 	if not s.duel.is_empty():
 		l.assign([["du_0", "g_blade", "du_0", []], ["du_1", "card_guard", "du_1", []], ["du_2", "way_swift", "du_2", []]]); var out_ := "duel"
-		for v: String in ["yu", "fei", "bei"]: if s.may_join(v): l.append(["join_" + v, "off_" + v, "du_join", []]); out_ += v
+		for v: String in s.officers: if s.may_join(v): l.append(["join_" + v, "off_" + v, "du_join", []]); out_ += v
 		l.append(["leave", "g_boots", "du_leave", []]); return out_
 	if not w.sel.is_empty() and w.laying == "" and not captains().is_empty():
 		var c := captains(); now = "men" + "".join(c); var m := []; for v: String in c: m.append(["feat_" + v, "off_" + v, "feat_" + v, []])
 		m.append(["call", "g_blade", "du_call", []]); l.assign(m + l)
+	if not w.sel.is_empty() and w.laying == "" and s.plans.has("guise") and s.squads[w.sel[0]].u != "hands": now += "g"; l.append(["guise", "g_flag", "pl_guise", []])
 	return now
 func can(id: String) -> bool:
 	if id.begins_with("du_"): return not s.duel.is_empty() and s.duel.t >= 0 and s.duel.t < Saga.CHOOSE
 	if id.begins_with("feat_"): return s.may_feat(id.substr(5))
 	if id.begins_with("join_"): return s.may_join(id.substr(5))
+	if id == "guise": return s.ready("guise")
 	if id == "call": return captains().any(func(v: String) -> bool: return s.rival_of(v) != "")
 	return super(id)
 func act(id: String) -> void:
@@ -42,6 +44,9 @@ func act(id: String) -> void:
 		var v := id.substr(5); if s.feat(v): return
 		sfx.play("deny"); say(Tx.t("feat_%s_d" % v) + "　" + Tx.t("sa_cool", ceili(maxf(0.0, (int(s.officers[v].cool) - s.tick) / 60.0))), 2.2, true)
 	elif id.begins_with("join_"): s.join(id.substr(5))
+	elif id == "guise":
+		if s.guise(w.sel): return
+		sfx.play("deny"); say(Tx.t("pl_guise_d") + ("　" + Tx.t("sa_cool", ceili((int(s.plans.guise) - s.tick) / 60.0)) if not s.ready("guise") else ""), 2.6, true)
 	elif id == "leave": s.leave()
 	elif id == "call":
 		for v: String in captains(): if s.call_out(v): return
@@ -71,17 +76,25 @@ class Talk extends Control: ## the words of the story and the duel, over everyth
 		var s := h.s; var k := h.k; if h.w.at == CampWar.At.PAUSE: return
 		for w: String in s.officers: # whose squad it is
 			if not s.here(w): continue
-			var c := h.w.spot(s.at_of(w), 1.55); if Rect2(Vector2.ZERO, size).has_point(c) and s.duel.is_empty(): Ui.text(self, Ui.serif, Tx.t("who_" + w), c - Vector2(0, 46.0 * k), int(30 * k), Color("ffc9b8") if s.officers[w].own != 0 else Ui.PAPER, 9)
+			if not Rect2(Vector2.ZERO, size).grow(40.0).has_point(h.w.spot(s.at_of(w), 0.0)): continue
+			_flag(w, s.officers[w].own != 0, s.masked(s.squads[s.officers[w].id]), h.w.spot(s.at_of(w), 0.0), h.w.spot(s.at_of(w), 1.9))
 		if not s.duel.is_empty(): _fight(); return
 		if h.said.is_empty(): return
-		var b := book(); var e: Array = h.said[0]; Ui.frame(self, "fr_panel", b); var r := minf(66.0 * k, b.size.y * 0.40); var c := b.position + Vector2(r + 20.0 * k, b.size.y * 0.5); face(c, r, e[0], e[0] in ["xiong", "bu"])
+		var b := book(); var e: Array = h.said[0]; Ui.frame(self, "fr_panel", b); var r := minf(66.0 * k, b.size.y * 0.40); var c := b.position + Vector2(r + 20.0 * k, b.size.y * 0.5); face(c, r, e[0], e[0] in ["xiong", "bu", "qiong"] or e[0] == "he" and s.officers.get("he", {}).get("own", 1) != 0)
 		var x := c.x + r + 18.0 * k; var wide := b.end.x - x - 22.0 * k; var fs := int(38 * k); var l := _lines(e[1], wide, fs)
 		while fs > 20 and l.size() * Ui.sans.get_height(fs) > b.size.y - 74.0 * k: fs -= 2; l = _lines(e[1], wide, fs)
 		draw_string(Ui.serif, Vector2(x, b.position.y + 46.0 * k), Tx.t("who_" + e[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * k), Ui.GOLD); for j in l.size(): draw_string(Ui.sans, Vector2(x, b.position.y + 56.0 * k + Ui.sans.get_ascent(fs) + j * Ui.sans.get_height(fs)), l[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.PAPER)
+	func _flag(w: String, foe: bool, sly: bool, foot: Vector2, top: Vector2) -> void: ## his colours over him, with his name, so that he is found in any press
+		var k := h.k; var tall := maxf(96.0 * k, foot.y - top.y); var a := foot + Vector2(14.0 * k, -tall * 0.35); var b := foot + Vector2(14.0 * k, -tall - 34.0 * k); var wide := 46.0 * k; var high := 62.0 * k; draw_line(a, b, Color(0.10, 0.06, 0.03), 6.0 * k); draw_line(a, b, Color(0.42, 0.27, 0.13), 3.0 * k); draw_circle(b, 5.0 * k, Ui.GOLD)
+		var red := foe or sly; var name_ := "蔣" if sly else Tx.t("who_" + w).left(1) # under false colours it is Jiang Qi's flag they carry
+		var up := PackedVector2Array(); var low_ := PackedVector2Array(); var t := Time.get_ticks_msec() * 0.004 + foot.x * 0.01
+		for i in 7: var u := i / 6.0; var y := sin(t - u * 3.5) * 4.0 * k * u; up.append(b + Vector2(u * wide, 6.0 * k + y)); low_.append(b + Vector2(u * wide, 6.0 * k + high + y - 5.0 * k * u))
+		low_.reverse(); var cloth := up + low_; draw_colored_polygon(cloth, Color(0.46, 0.085, 0.06) if red else Color(0.09, 0.20, 0.42)); cloth.append(cloth[0]); draw_polyline(cloth, Ui.GOLD, 2.5 * k, true); Ui.text(self, Ui.serif, name_, b + Vector2(wide * 0.5, 6.0 * k + high * 0.48 + sin(t - 1.75) * 2.0 * k), int(38 * k), Color("fff0c8"), 6)
+	func card(w: String, b: Rect2, red: bool) -> void: draw_rect(b.grow(5.0 * h.k), Color(0.05, 0.035, 0.02)); draw_texture_rect(Ui.art("card_" + w), b, false); draw_rect(b.grow(1.0), Color("c8583c") if red else Ui.GOLD, false, 4.0 * h.k)
 	func _fight() -> void:
-		var s := h.s; var k := h.k; var D: Dictionary = s.duel; var b := book(); Ui.frame(self, "fr_panel", b); var r := 62.0 * k; var mid := b.position.x + b.size.x * 0.5; var y := b.position.y
+		var s := h.s; var k := h.k; var D: Dictionary = s.duel; var b := book(); Ui.frame(self, "fr_panel", b); var r := 78.0 * k; var mid := b.position.x + b.size.x * 0.5; var y := b.position.y
 		for q in 2:
-			var w: String = D.m if q == 0 else D.h; var g := -1.0 if q == 0 else 1.0; var edge_ := b.position.x + 20.0 * k if q == 0 else b.end.x - 20.0 * k; var c := Vector2(edge_ - g * r, y + 84.0 * k); face(c, r, w, q == 1)
+			var w: String = D.m if q == 0 else D.h; var g := -1.0 if q == 0 else 1.0; var edge_ := b.position.x + 20.0 * k if q == 0 else b.end.x - 20.0 * k; var c := Vector2(edge_ - g * r, y + 118.0 * k); card(w, Rect2(c - Vector2(r, 104.0 * k), Vector2(r * 2.0, 208.0 * k)), q == 1)
 			var wide := mid - b.position.x - r * 2.0 - 110.0 * k; var x := c.x + r + 14.0 * k if q == 0 else c.x - r - 14.0 * k - wide; draw_string(Ui.serif, Vector2(x, y + 64.0 * k), Tx.t("who_" + w), HORIZONTAL_ALIGNMENT_LEFT if q == 0 else HORIZONTAL_ALIGNMENT_RIGHT, wide, int(44 * k), Ui.PAPER); var bar := Rect2(x, y + 82.0 * k, wide, 24.0 * k); draw_rect(bar.grow(4.0), Color(0, 0, 0, 0.6)); var f := s.part(w); draw_rect(Rect2(x if q == 0 else x + wide * (1.0 - f), bar.position.y, wide * f, bar.size.y), Color("5d9fe0") if q == 0 else Color("d2533c"))
 			if q == 0: for j in D.help.size(): face(Vector2(x + (30.0 + j * 62.0) * k, y + 138.0 * k), 26.0 * k, D.help[j], false)
 		Ui.text(self, Ui.serif, Tx.t("du_n", maxi(1, int(D.n) * 5)), Vector2(mid, y + 40.0 * k), int(32 * k), Ui.GOLD, 6); var t: int = D.t; var line := Vector2(mid, y + 176.0 * k)

@@ -38,13 +38,14 @@ func _arms() -> void: ## every arm we have or are training stands beside the sma
 	var n := {}; var due := {}; var part := {}; for id: int in r.squads_of(0): var u: String = r.squads[id].u; n[u] = int(n.get(u, 0)) + 1
 	for h: Dictionary in r.halls_of(0):
 		for i in h.line.size(): var e: Dictionary = h.line[i]; if e.has("u") and e.u != "hands": due[e.u] = int(due.get(e.u, 0)) + 1; if i == 0: part[e.u] = maxf(part.get(e.u, 0.0), 1.0 - float(e.t) * (1.0 + r.gift(0, "drill")) / float(r.C.units[e.u].secs))
-	var i := 0; var c := Vector2(176, 150) * k if turned else Vector2(132, 104) * k
+	var i := 0; var c := Vector2(176, 150) * k if turned else Vector2(132, 104) * k; var x0 := small.position.x + small.size.x + 20.0; var y0 := small.position.y + small.size.y + 20.0
+	var fit := maxi(2, int((panel().position.x - x0 + 8.0) / (c.x + 8.0))) if turned else maxi(2, int((panel().position.y - 200.0 * k - y0) / (c.y + 8.0))) # what does not go beside the others stands in a second row, never under the keys
 	for u: String in r.C.units:
 		if not n.has(u) and not due.has(u):
 			if arms.has(u): arms[u].queue_free(); arms.erase(u)
 			continue
 		if not arms.has(u): arms[u] = Arm.new(self, u); add_child(arms[u])
-		var a: Arm = arms[u]; a.size = c; a.position = Vector2(small.position.x + small.size.x + 20.0 + i * (c.x + 8.0), size.y - low - c.y) if turned else Vector2(small.position.x, small.position.y + small.size.y + 20.0 + i * (c.y + 8.0)); i += 1
+		var a: Arm = arms[u]; a.size = c; a.position = Vector2(x0 + (i % fit) * (c.x + 8.0), size.y - low - c.y - (i / fit) * (c.y + 8.0)) if turned else Vector2(small.position.x + (i / fit) * (c.x + 8.0), y0 + (i % fit) * (c.y + 8.0)); i += 1
 		a.n = n.get(u, 0); a.due = due.get(u, 0); a.part = part.get(u, 0.0); a.on = _meant(u); a.queue_redraw()
 # ---------------------------------------------------------------- the keys at the foot
 func _keys() -> void:

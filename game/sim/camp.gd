@@ -301,10 +301,11 @@ func _men() -> void:
 		if q.u == "cart": _cart(q, c); continue
 		if q.has("slots") and _posted(id, q, c): continue
 		if (tick + id) % 6 == 0: _lurk(id, q, c)
-		if (tick + id) % 12 == 0: q.aim = foe_near(q.own, c, 6.0 if q.road.is_empty() else 4.2, false, q.kind in FAR)
+		if (tick + id) % 12 == 0: q.aim = _eye(q, c)
 		if (tick + id) % 90 == 0 and not q.has("siege") and q.aim < 0 and q.road.is_empty(): # idle men beside an enemy wall do not look on
 			for h: Dictionary in halls: if not ally(h.own, q.own) and Vector2(h.x, h.d).distance_to(c) < 5.0: q.siege = h; break
 		for k in q.m.size(): var i: int = q.m[k]; if alive[i]: high[i] = maxf(0.0, high[i] - DT * 3.0); _soldier(i, q, k)
+func _eye(q: Dictionary, c: Vector2) -> int: return foe_near(q.own, c, 6.0 if q.road.is_empty() else 4.2, false, q.kind in FAR) ## whom this squad turns upon unasked
 const FAR := [Kind.ARCHER, Kind.CATAPULT]
 func man(id: int, h: Dictionary) -> bool: ## archers go up on a wall of their own: two to a cell, on the nearest cells nobody holds (PG-REQ-367)
 	var q: Dictionary = squads[id]; if q.kind != Kind.ARCHER or h.k != "wall" or not ally(h.own, q.own) or h.built < 1.0: return false

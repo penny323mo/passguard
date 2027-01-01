@@ -679,23 +679,34 @@ func free_go(C: Dictionary) -> void:
 	var H := free_how; var n := int(H.many); var l := [{"faction": H.mine, "team": 0, "level": -1}]
 	for p in range(1, n): var near_ := mini(p, n - p) * 4 < n if n == 6 else p == 1; l.append({"faction": H.foe if H.foe != "any" else C.factions.keys().pick_random(), "team": (0 if near_ else 1) if H.pact and n > 2 else p, "level": int(H.level)}) # friends are neighbours
 	app.go_free_war({"size": H.size, "seed": int(H.seed), "players": l})
-func saga_page(D: Dictionary, kept: String) -> void: ## the chapters, each with what may be earned in it
-	_new(0.0, 22); _backdrop(0.66); back = app.go_title; _head(Tx.t("saga")); var done: Dictionary = app.save.body.get("saga", {})
+func saga_page(D: Dictionary, kept: String, id: String) -> void: ## the chapters, each with what may be earned in it
+	_new(0.0, 22); var bd := Dusk.new(id); bd.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(bd); move_child(bd, 0); (get_child(1) as ColorRect).color.a = 0.0; back = app.go_title; _head(Tx.t("saga")); var done: Dictionary = app.save.body.get("saga", {})
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_saga_war.bind("", kept), "main", Vector2(1080, 160)))
-	for id: String in D.chapters:
-		box.add_child(Ui.label(Tx.t("saga_%s_h" % id), 46, Ui.GOLD, true)); box.add_child(Ui.label(Tx.t("saga_" + id), 120, Color("f7dc94"), true)); var r := _row(14)
-		for w: String in ["bei", "yu", "fei", "bu", "xiong"]: var p := Ui.Plate.new(Vector2(196, 196)); r.add_child(p); var t := TextureRect.new(); t.texture = Ui.art("off_" + w); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.size = Vector2(176, 176); _put(t, Vector2(10, 10), p)
-		var d := Ui.label(Tx.t("saga_%s_d" % id), 42, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size.x = 1040; d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(d); split = box.get_child_count(); _feats(D.chapters[id].feats, done.get(id, {}).get("feats", []))
-		if done.has(id): box.add_child(Ui.label(Tx.t("fc_best", Tx.clock(int(done[id].best))), 40, Ui.GOLD))
-		gap(8); box.add_child(_btn(Tx.t("saga_go"), app.go_saga_war.bind(id), "main" if kept == "" else "plain", Vector2(760, 160), 72))
+	var r0 := _row(18); for c: String in D.chapters: r0.add_child(_btn(("★ " if done.has(c) else "") + Tx.t("saga_" + c), app.go_saga.bind(c), "main" if c == id else "plain", Vector2(330, 112), 52))
+	box.add_child(Ui.label(Tx.t("saga_%s_h" % id), 46, Ui.GOLD, true)); box.add_child(Ui.label(Tx.t("saga_" + id), 120, Color("f7dc94"), true)); var r := _row(14)
+	for w: String in D.chapters[id].cast: r.add_child(Who.new(w, w in D.chapters[id].foes))
+	var d := Ui.label(Tx.t("saga_%s_d" % id), 42, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size.x = 1040; d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(d); split = box.get_child_count(); _feats(D.chapters[id].feats, done.get(id, {}).get("feats", []))
+	if done.has(id): box.add_child(Ui.label(Tx.t("fc_best", Tx.clock(int(done[id].best))), 40, Ui.GOLD))
+	gap(8); box.add_child(_btn(Tx.t("saga_go"), app.go_saga_war.bind(id), "main" if kept == "" else "plain", Vector2(760, 160), 72))
 	box.add_child(Ui.label(Tx.t("saga_more"), 34, Ui.MUTED)); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54))
+class Dusk extends Control: ## where the chapter is fought, at dusk; darker below, where the words stand
+	var id: String; var t := 0.0
+	func _init(c: String) -> void: id = c; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true
+	func _process(d: float) -> void: t += d; queue_redraw()
+	func _draw() -> void:
+		var a := Ui.art("saga_%s_%s" % [id, "wide" if size.x > size.y else "tall"]); var r := a.get_size(); var k := maxf(size.x / r.x, size.y / r.y) * (1.03 + 0.02 * sin(t * 0.2)); var z := r * k; draw_texture_rect(a, Rect2((size - z) * 0.5 + Vector2(sin(t * 0.15) * 8.0, 0), z), false); draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.015, 0.02, 0.50)); draw_texture_rect(Backdrop._fade(), Rect2(0, size.y * 0.25, size.x, size.y * 0.75), false)
+class Who extends Control: ## a captain's picture with his name on it
+	var w: String; var foe: bool
+	func _init(a: String, f: bool) -> void: w = a; foe = f; custom_minimum_size = Vector2(212, 283); mouse_filter = Control.MOUSE_FILTER_IGNORE; size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	func _draw() -> void:
+		var b := Rect2(Vector2.ZERO, size); draw_rect(b.grow(5.0), Color(0.05, 0.035, 0.02)); draw_texture_rect(Ui.art("card_" + w), b, false); draw_texture_rect(Backdrop._fade(), Rect2(0, size.y * 0.62, size.x, size.y * 0.38), false); draw_rect(b.grow(1.0), Color("c8583c") if foe else Ui.GOLD, false, 4.0); draw_rect(b.grow(-6.0), Color(1, 0.86, 0.55, 0.30), false, 1.5); Ui.text(self, Ui.serif, Tx.t("who_" + w), Vector2(size.x * 0.5, size.y - 36.0), 46, Color("ffd9c8") if foe else Color("fbe6b0"), 8)
 func _feats(l: Array, have: Array) -> void: for f: String in l: box.add_child(Ui.label(("★　" if f in have else "☆　") + Tx.t("saga_f_" + f), 46, Ui.GOLD if f in have else Ui.PAPER))
 func saga_result(c: Saga) -> void:
-	var win := c.out == Camp.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 26); back = app.go_saga; var l := Ui.label(Tx.t("saga_" + end), 180, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("saga_why_" + end), 46, Ui.PAPER))
+	var win := c.out == Camp.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 26); back = app.go_saga.bind(c.chap); var l := Ui.label(Tx.t("saga_" + end), 180, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("saga_why_%s_%s" % [end, c.chap]), 46, Ui.PAPER))
 	if win: l.add_child(Glory.new())
 	if win: _feats(c.S.chapters[c.chap].feats, c.feats.keys())
-	box.add_child(Ui.label(Tx.t("time") + "　" + Tx.clock(int(c.clock())) + "　　" + Tx.t("kills") + "　" + str(c.kills), 46, Ui.PAPER)); if win: box.add_child(Ui.label(Tx.t("saga_quote"), 34, Ui.MUTED))
-	gap(12); for b: Array in [["again", app.go_saga_war.bind(c.chap), "plain" if win else "main"], ["saga_list", app.go_saga, "main" if win else "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 150), 64))
+	box.add_child(Ui.label(Tx.t("time") + "　" + Tx.clock(int(c.clock())) + "　　" + Tx.t("kills") + "　" + str(c.kills), 46, Ui.PAPER)); if win: box.add_child(Ui.label(Tx.t("saga_quote_" + c.chap), 34, Ui.MUTED))
+	gap(12); for b: Array in [["again", app.go_saga_war.bind(c.chap), "plain" if win else "main"], ["saga_list", app.go_saga.bind(c.chap), "main" if win else "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 150), 64))
 func free_paused() -> void:
 	if app.field is SagaWar: var s: Saga = app.field.s; _new(0.66); back = app.field.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("saga_" + s.chap), 70, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t(s.goal) if s.goal != "" else "", 46, Ui.GOLD)); _feats(s.S.chapters[s.chap].feats, s.feats.keys()); gap(16)
 	if app.field is SagaWar:

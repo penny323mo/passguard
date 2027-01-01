@@ -38,6 +38,9 @@ func _note(e: Dictionary) -> void:
 		"slain": hud.say(Tx.t("sa_slain", name_), 3.5); app.sfx.play("cheer"); jolt = 0.8 * float(app.opt.shake)
 		"wounded": hud.say(Tx.t("sa_wounded", name_), 3.5, true); app.sfx.play("horn", -4.0, 0.75)
 		"risen": hud.say(Tx.t("sa_risen", name_), 2.4); app.sfx.play("merge")
+		"plan": hud.say(Tx.t("sa_plan", Tx.t("pl_" + String(e.k))), 4.0); app.sfx.play("merge")
+		"guise": hud.say(Tx.t("pl_guise_on"), 2.6); app.sfx.play("place")
+		"bared": hud.say(Tx.t("pl_bared"), 2.2); app.sfx.play("horn", -4.0, 1.1)
 		"fled": h.said.clear(); hud.say(Tx.t("sa_fled", name_), 3.5); app.sfx.play("cheer")
 		"feat":
 			var o := Vector3(e.x, 0.3, -float(e.d)); app.fx.billow(o, 10, 1.6, 1.2, Color(0.62, 0.55, 0.44, 0.6), 0.7); app.fx.chips(o + Vector3(0, 0.5, 0), 18, 1.6); app.sfx.play("horn" if e.kind != "sweep" else "breach", -5.0, 0.9); if int(e.own) == 0: hud.say(name_ + "：" + Tx.t("feat_" + String(e.who)), 1.8); Platform.vibrate(30)
