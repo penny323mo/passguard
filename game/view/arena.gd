@@ -320,6 +320,8 @@ func _note(e: Dictionary) -> void:
 		"worn": s.play("horn", 0.0, 0.7); hud.say(Tx.t("r_worn"), 4.0)
 		"air": hud.say(Tx.t("r_air_" + e.k), 3.2)
 		"loot": app.fx.dust(Vector3(e.x, 0.0, -e.d), 8, 1.0); s.play("horn" if not us else "merge", -7.0, 1.2); hud.say(Tx.t("r_loot_us" if us else "r_loot_foe", Tx.t("r_loot_%d" % int(e.what))), 2.2, false, true)
+		"ride": s.play("horn", 0.0, 0.7); Platform.vibrate(30); hud.ping(Vector2(e.x, e.d)); hud.say(Tx.t("r_ride"), 4.0, false, true)
+		"ride_home": hud.say(Tx.t("r_ride_hurt" if e.hurt else "r_ride_home"), 2.6, false, true)
 		"ward": if not us: hud.say(Tx.t("r_ward", Tx.t("r_" + e.what)), 2.6, false, true)
 		"pale": app.fx.dust(Vector3(e.x, 0.0, -e.d), 6, 0.9); if us: s.play("merge", -6.0, 0.9); hud.say(Tx.t("r_fenced"), 1.8)
 		"pale_hit": app.fx.splinters(Vector3(e.x, 0.4, -e.d), Vector3(0, 0.4, 0.4), 5); s.play("breach", -10.0, 1.4); if r.clock() > hush2: hush2 = r.clock() + 25.0; hud.say(Tx.t("r_fence_hit" if us else "r_fence_us"), 1.8)

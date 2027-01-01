@@ -23,7 +23,7 @@ func step(r: Realm) -> void:
 	if men < int(P.peasant[S.age - 1]) and r.waiting(s, "peasant") == 0 and (men < 2 or not _pressed(r)): r.train(s, "peasant")
 	if S.line.army.size() < 1 + level and r.count(s) + r.waiting(s) - men < few: _buy(r, P, saving)
 	if S.age > 1 and S.stock[1] >= float(r.R.site.fort.wood) + (20.0 if who == "wall" else 110.0): for i in r.sites.size(): if r.why_not_fort(s, i) == "": r.fort(s, i); break
-	_flank(r); _hire(r); _spare(r); _foil(r); _ward(r); _reive(r); _stake(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
+	_flank(r); _hire(r); _spare(r); _foil(r); _ward(r); _reive(r); _ride(r); _stake(r); _cast(r); _march(r, P); if level > 0 and s == 1 and not r.boats.is_empty(): _convoy(r)
 ## A clever commander does not throw away men who have learned their trade: one hurt squad of veterans at a time walks home to be made whole (PG-REQ-333).
 var nursed := -1
 ## He hears of our orders too: from the second on, one squad of his is sent to stand on the ring we are told to take (PG-REQ-339). It pays more to take it from him.
@@ -66,6 +66,30 @@ func _reive(r: Realm) -> void:
 		if best < 0 or q.kind == Sim.Kind.LANCER and r.squads[best].kind != Sim.Kind.LANCER: best = id
 	if best < 0 or to == Vector2.INF: return
 	reiver = best; r.squads[best]["sent"] = true; r.send(best, to)
+## Some lords will not sit before the gate (PG-REQ-345): every so often he rides out to a ring with a few squads, stays a while and goes home, sooner if he is hurt. That is the hour to catch him.
+var hunt_t := -1.0; var hunt_n := 0; var hunt_out := false; var hunt_with := []
+func _ride(r: Realm) -> void:
+	if r.goal.type != "lord" or not r.goal.has("ride") or s != 1: return
+	var H: Dictionary = r.goal.ride
+	if hunt_t < 0.0: hunt_t = float(H.first)
+	var me := -1
+	for id in r.squads.size(): if r.squads[id].side == s and not r.squads[id].dead and r.squads[id].kind == Sim.Kind.GENERAL: me = id
+	if me < 0: return
+	var i: int = r.chiefs[s]
+	if hunt_out:
+		var hurt := i >= 0 and r.hp[i] < r.max_hp(s, Sim.Kind.GENERAL) * float(H.flee)
+		if r.clock() < hunt_t and not hurt: return
+		hunt_out = false; hunt_t = r.clock() + float(H.gap); r.send(me, r.keep_at(s) + Vector2(0, -2.85)); r.notes.append({"type": "ride_home", "side": s, "hurt": hurt})
+		for id: int in hunt_with: r.squads[id].erase("sent")
+		hunt_with = []; return
+	if r.clock() < hunt_t or _pressed(r): return
+	var l := r.sites.duplicate(); l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.d).distance_to(r.keep_at(s)) < Vector2(b.x, b.d).distance_to(r.keep_at(s)))
+	var z: Dictionary = l[mini(1 + hunt_n % 2, l.size() - 1)]; var to := Vector2(z.x, z.d); hunt_n += 1; hunt_out = true; hunt_t = r.clock() + float(H.stay); r.send(me, to)
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or q.side != s or q.has("sent") or q.has("stay") or not q.kind in [Sim.Kind.LANCER, Sim.Kind.LIGHT, Sim.Kind.GUARD]: continue
+		hunt_with.append(id); q["sent"] = true; r.send(id, to)
+		if hunt_with.size() >= int(H.men): break
+	r.notes.append({"type": "ride", "side": s, "x": z.x, "d": z.d})
 ## A ring of his that lies towards us he has staked off when there is wood to spare (PG-REQ-340).
 var stake_t := 110.0
 func _stake(r: Realm) -> void:

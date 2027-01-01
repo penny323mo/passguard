@@ -352,7 +352,7 @@
       {"id": "G2", "foe": "boom", "level": 0, "sky": "day", "goal": {"type": "plunder", "n": 450, "his": 0.5}, "par": 300, "pay": 480, "hard": 4, "creed": "trade", "late": 15, "our_troops": ["lancer", "light", "guard"], "troops": ["light", "archer"]},
       {"id": "G3", "foe": "rush", "level": 1, "sky": "mist", "goal": {"type": "race", "n": 700}, "par": 390, "pay": 500, "hard": 4, "creed": "horse", "late": 15, "troops": ["lancer"], "our_troops": ["guard", "lancer", "light"]},
       {"id": "G4", "foe": "rush", "level": 1, "sky": "night", "goal": {"type": "plunder", "n": 850, "his": 0.5}, "par": 330, "pay": 540, "hard": 5, "creed": "farm", "late": 30, "troops": ["lancer"], "our_troops": ["lancer", "light", "light", "archer", "guard"]},
-      {"id": "G5", "foe": "boom", "level": 1, "sky": "dusk", "goal": {"type": "lord"}, "par": 560, "pay": 1600, "hard": 5, "creed": "trade", "late": 70, "troops": ["general", "lancer"], "our_troops": ["light", "light", "guard", "archer", "archer", "lancer"], "foe_hp": 0.7, "our_arts": ["foundry"], "stock": [0, 0, 0]}]
+      {"id": "G5", "foe": "boom", "level": 1, "sky": "dusk", "goal": {"type": "lord", "ride": {"first": 210, "gap": 80, "stay": 50, "flee": 0.3, "men": 2}}, "par": 560, "pay": 1600, "hard": 5, "creed": "trade", "late": 70, "troops": ["general", "lancer"], "our_troops": ["light", "light", "guard", "archer", "archer", "lancer"], "foe_hp": 0.7, "our_arts": ["foundry"], "stock": [0, 0, 0]}]
   }},
   "empire": {
    "road": [["rush", "bank", 0, {"type": "keep"}, "day"], ["boom", "mesa", 0, {"type": "race", "n": 450}, "mist"], ["wall", "glen", 1, {"type": "hold", "secs": 40}, "rain"], ["rush", "crag", 1, {"type": "guard", "posts": [0, 1, 2], "secs": 300}, "day"],
