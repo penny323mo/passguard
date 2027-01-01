@@ -96,6 +96,7 @@ func feat(w: String) -> bool: ## what this captain alone can do
 	return true
 func _soldier(i: int, q: Dictionary, k: int) -> void:
 	if not duel.is_empty() and q.has("ring"): _look_on(i, q, k); return
+	if not duel.is_empty() and kind[i] != Kind.GENERAL and _give_room(i): return
 	if daze.has(i):
 		if daze[i][0] > tick and daze[i][1] == gen[i]: _tend(i); if st[i] == St.MOVE or st[i] == St.ATTACK: _state(i, St.IDLE)
 		if daze[i][0] > tick and daze[i][1] == gen[i]: return
@@ -158,10 +159,18 @@ func _meet(w: String, v: String) -> void: ## a strike goes through a feint, a fe
 	var give: float = base * float(S.officers[w].force) * float(F[k]); var take: float = base * float(S.officers[v].force) * float(F[[0, 2, 1][k]]) / (1.0 + 0.55 * duel.help.size())
 	for o: String in duel.help: if here(o): give += base * float(S.officers[o].force) * (0.55 if k != 2 else 0.25)
 	notes.append({"type": "bout", "own": 0, "k": k, "x": duel.x, "d": duel.d, "a": a, "b": b}); _blow(w, take, v); if here(w): _blow(v, give, w)
+const ROOM := 3.7 ## the ground that is left to those who fight it out
+func _give_room(i: int) -> bool: ## whoever else has strayed into the ring goes out of it before he does anything more
+	var l := Vector2(x[i], d[i]) - Vector2(duel.x, duel.d); var far := l.length()
+	if far >= ROOM: return false
+	var to := Vector2(duel.x, duel.d) + (l / far if far > 0.05 else Vector2(0, -1).rotated(i)) * (ROOM + 0.4)
+	if map.shut(to): return false
+	_tend(i); if st[i] in [St.ATTACK, St.HIT, St.BLOCK]: _state(i, St.IDLE)
+	_step_to(i, squads[squad[i]], to, 0.1); return true
 func _look_on(i: int, q: Dictionary, k: int) -> void: ## the men of both make a ring and shout
 	if kind[i] == Kind.GENERAL: return
 	_tend(i); if st[i] in [St.ATTACK, St.HIT, St.BLOCK]: _state(i, St.IDLE)
-	var side: float = -1.0 if q.own == 0 else 1.0; var u: Vector2 = duel.u * side; var to := Vector2(duel.x, duel.d) + u.rotated((k - q.m.size() * 0.5) * 0.26 + 0.55 * (duel.ids.find(squad[i]) - 1) * float(duel.ids.find(squad[i]) > 1)) * (3.1 + 0.5 * (k % 2)); if map.shut(to): to = Vector2(x[i], d[i])
+	var side: float = -1.0 if q.own == 0 else 1.0; var u: Vector2 = duel.u * side; var to := Vector2(duel.x, duel.d) + u.rotated((k - q.m.size() * 0.5) * 0.26 + 0.55 * (duel.ids.find(squad[i]) - 1) * float(duel.ids.find(squad[i]) > 1)) * (ROOM + 0.5 * (k % 2)); if map.shut(to): to = Vector2(x[i], d[i])
 	if _step_to(i, q, to, 0.25): _turn(i, atan2(duel.x - x[i], d[i] - duel.d))
 # ---------------------------------------------------------------- the story
 ## Stratagems (PG-REQ-376). Under his own colours nobody is stopped: until they strike or the time is out, they pass for the other side's men.

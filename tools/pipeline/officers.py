@@ -1,9 +1,16 @@
 """The captains of the Three Kingdoms campaign, after the words of the novel (chapters 1 and 5). Usage: blender -b --python officers.py -- <name> <outdir> [sheet.png]
-They move as the enemy general does (Liu Bei, with a sword in either hand, as the axeman does), so only mesh and textures are new."""
+They stand upright, as a captain should: one way of moving for those with a long weapon (cap) and one for those with swords (lord), shared by all."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import units as U; from units import *
 def cloth(col,**k): return dict(RED,col=col,wear=tuple(min(1,c*1.9+.08) for c in col),**k)
 IRON=dict(STEEL,col=(.17,.17,.185),rough=.60,metal=.75,wear=(.50,.48,.45),wearw=.8); HAIR=dict(col=(.030,.022,.018),tex='poly_wool_herringbone',scale=8,rough=.72,bump=.6)
+# how a captain stands: straight, the long weapon planted beside him, or the sword held low
+C.GEN=dict(hp=(0,0,-.012),hr=(0,0,0),sr=(-4,-2,0),hd=(4,2,0),fr=(-.17,.06,0),fl=(.17,-.05,0),fpr=(0,-22),fpl=(0,18),ar=(-.43,-.16,-.17),al=(.27,-.13,-.36),pr=(-.04,-.10,1),prx=(0,-1,-.1),er=(-.9,.5,-.3),el=(.95,.45,-.2))
+C.AXE=dict(hp=(0,0,-.012),hr=(0,0,0),sr=(4,-2,0),hd=(-4,2,0),fr=(-.17,.06,0),fl=(.17,-.05,0),fpr=(0,-20),fpl=(0,20),ar=(-.40,-.16,-.32),al=(.40,-.16,-.32),pr=(-.30,-.72,-.42),pl=(.30,-.72,-.42),prx=(0,-.5,1),plx=(0,-.5,1))
+BD=[None]
+def scalp(n=300): # the hair of the head, laid on the skull itself, from the brow round behind the ears
+    bd=BD[0]; ez=np.mean([e[0].mean(0)[2] for e in bd.eyes]); line=lambda V:ez+np.interp(V[:,1]-bd.eyes[0][0].mean(0)[1],[-.02,.03,.075,.11,.16],[.066,.060,.030,-.035,-.075])
+    return [onhead(ell((0,.032,.092),(.056,.058,.050),'hair',10,7)),bd.shell(lambda V,W:headp(V,W)&(V[:,2]>line(V)),lambda V:.007+.007*np.clip((V[:,2]-line(V))/.05,0,1),'hair',n,4)]
 def cloak(mat='cape',lo=1.04):
     V=[];F=[];nu,nv=11,12
     for j in range(nv):
@@ -27,7 +34,7 @@ def tassel(z,mat='red',n=7,l=.17,r=.045):
 def pole(lo,hi,wood='wood',trim='gold'): return [tube([(0,0,lo),(0,0,hi)],[.0165,.0165],wood,8),tube([(0,0,lo-.05),(0,0,lo+.03)],[.010,.024],trim,8),tube([(0,0,hi-.06),(0,0,hi+.03)],[.025,.030],trim,8)]
 def body(robe,skirt_to=.42,bulk=1.0,arms=True,coat='plate'):
     """Robe under lamellar armour: wide sleeves to the elbow, a breast and back of small plates, thigh guards, bound sleeves and boots."""
-    seat(.04,.046); bd=Body(bulk,-.4); feel(bd); P=[bd.fix(bd.shell(headp,0,'skin',460)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.74)),lambda V:.020+.010*(abs(V[:,0])>.30),'robe',950,5,0,.002),bd.shell(leg(.32,.60),.012,'trou',380,4),*boots(bd,'dleath',.38),
+    seat(.04,.046); bd=Body(bulk,-.4); BD[0]=bd; feel(bd); P=[bd.fix(bd.shell(headp,0,'skin',460)),*eyes(bd),bd.shell(either(torso(.82,1.47,0),arm(-.3,.74)),lambda V:.020+.010*(abs(V[:,0])>.30),'robe',950,5,0,.002),bd.shell(leg(.32,.60),.012,'trou',380,4),*boots(bd,'dleath',.38),
       bd.shell(torso(1.00,1.42,.30),.038,coat,780,8),skirt(.99,skirt_to,.232,.345,'robe',8,.022,34,7,split=(0,),sy=.84),*belt(bd,.985,.240,'dleath','gold',.070,.84)]
     tp=skirt(.975,.69,.246,.322,coat,7,.014,30,5,split=(0,15),sy=.84); P.append(tp) # skirts of small plates over the thighs, open before and behind
     for s in 'rl': P+=[band(s,.40,.97,.066,.052,'dleath'),band(s,.84,.93,.062,.060,'gold'),*fist(s,'skin')]
@@ -35,53 +42,53 @@ def body(robe,skirt_to=.42,bulk=1.0,arms=True,coat='plate'):
 def mats(robe,skin=(.68,.48,.36),**k):
     M=dict(skin=dict(SKIN,col=skin),eye=EYE,brow=HAIR,dark=DARK,robe=cloth(robe),trou=TROU,dleath=DLEATH,leath=LEATH,gold=GOLD,plate=dict(IRON,bump=.9,chain=True),steel=STEEL,dsteel=DSTEEL,wood=dict(WOOD,col=(.24,.12,.08)),hair=HAIR,red=RED,cape=cloth(robe,wearw=.4) if 0 else dict(cloth(robe),wearw=.4)); M.update(k); return M
 def yu(): # nine feet tall, a beard of two feet, a face like dark jujubes, the eyes of a phoenix; the green dragon blade
-    bd,P=body('g',.40,1.0); P+=pauldron('l','plate','gold',.132,3)
+    bd,P=body('g',.22,1.0); P+=pauldron('l','plate','gold',.132,3)
     P+=[dome('robe',-.06,1.07),U.helm([(1.15,-.030),(1.20,-.018),(1.20,.022),(1.14,.032)],'gold')]
     k=onhead(ell((0,.052,.120),(.046,.056,.040),'robe',9,6)); P.append(k); P+=[onhead(tube([(x,.120,.015),(x*2.2,.165,-.07),(x*3.2,.150,-.22)],[.020,.020,.006],'robe',6,.35)) for x in(-.016,.016)]
     P+=[onface(ell((0,-.088,-.098),(.046,.034,.032),'hair',9,6))]+locks([(x,-.120+abs(x)*.5,-.086,.34-abs(x)*2.2) for x in(-.046,-.031,-.016,0,.016,.031,.046)],0)+[onface(tube([(sx*.006,-.122,-.052),(sx*.034,-.112,-.064),(sx*.050,-.100,-.14)],[.007,.008,.002],'hair',5)) for sx in(-1,1)]
     bl=[(.020,.80),(.085,.88),(.175,.97),(.222,1.09),(.205,1.25),(.110,1.43),(-.050,1.56),(.010,1.38),(.020,1.24),(-.050,1.18),(-.100,1.23),(-.055,1.06),(-.022,.94),(-.022,.80)]
-    P+=prop([*pole(-.74,.78),plate(bl,.026,'steel',.5),ell((.060,0,.98),(.040,.022,.060),'gold',8,5),*tassel(.80)],'r'); P.append(cloak())
+    P+=prop([*pole(-.98,.78),plate(bl,.026,'steel',.5),ell((.060,0,.98),(.040,.022,.060),'gold',8,5),*tassel(.80)],'r'); P.append(cloak())
     return P,mats((.060,.200,.095),(.50,.215,.150),cape=dict(cloth((.050,.170,.080)),wearw=.4)),C.general(.8),1.0
 def fei(): # the head of a panther, round eyes, a tiger's whiskers; the serpent spear
-    bd,P=body('k',.52,1.35); P+=[*pauldron('r','plate','leath',.140,3),*pauldron('l','plate','leath',.140,3)]
-    P+=[dome('robe',-.05,1.06),U.helm([(1.15,-.034),(1.21,-.020),(1.21,.030),(1.14,.040)],'red'),onhead(ell((0,.085,.112),(.034,.034,.040),'hair',8,6))]+[onhead(tube([(x,.125,.005),(x*2.4,.165,-.05),(x*3.4,.150,-.16)],[.018,.018,.005],'red',6,.35)) for x in(-.016,.016)]
+    bd,P=body('k',.34,1.35); P+=[*pauldron('r','plate','leath',.140,3),*pauldron('l','plate','leath',.140,3)]
+    P+=[*scalp(),U.helm([(1.05,-.030),(1.11,-.018),(1.11,.020),(1.04,.030)],'red'),onhead(ell((0,.045,.114),(.042,.042,.040),'hair',9,6)),onhead(tube([(0,.045,.084),(0,.045,.100)],[.036,.036],'red',9))]+[onhead(tube([(x,.125,.005),(x*2.4,.165,-.05),(x*3.4,.150,-.16)],[.018,.018,.005],'red',6,.35)) for x in(-.016,.016)]
     P+=[onface(ell((0,-.066,-.104),(.066,.056,.042),'hair',12,8))]
     for i in range(17): # whiskers that stand out
         a=-1.45+2.9*i/16; c=np.array([math.sin(a)*.064,-.052-math.cos(a)*.052,-.092-.018*math.cos(a)]); d=np.array([math.sin(a)*.060,-math.cos(a)*.042,-.050-.018*(i%2)]); P.append(onface(tube([c,c+d*.6,c+d],[.014,.010,.001],'hair',5)))
     P+=[onface(tube([(sx*.006,-.124,-.050),(sx*.042,-.112,-.050),(sx*.082,-.085,-.030)],[.009,.010,.001],'hair',5)) for sx in(-1,1)]
     L=[];Rr=[]
     for i in range(13): t=i/12; w=.030*(1-.55*t); x=.034*math.sin(t*math.tau*1.5)*(1-t*.3); L.append((x-w,.86+.54*t)); Rr.append((x+w,.86+.54*t))
-    P+=prop([*pole(-.78,.84,'wood','dsteel'),plate([*Rr,(.004,1.46),*L[::-1]],.022,'steel',.5),*tassel(.86)],'r')
+    P+=prop([*pole(-.98,.84,'wood','dsteel'),plate([*Rr,(.004,1.46),*L[::-1]],.022,'steel',.5),*tassel(.86)],'r')
     return P,mats((.060,.052,.050),(.54,.36,.27)),C.general(.8),1.0
 def bei(): # long ears, a fair face; a pair of swords
-    bd,P=body('w',.34,.5,coat='gilt'); P+=[*pauldron('r','gilt','gold',.116,2),*pauldron('l','gilt','gold',.116,2)]
-    P+=[U.helm([(q*.99,z*.112*.90) for q,z in [(1.10,-.10)]+U.DOME[1:]],'hair'),onhead(ell((0,.030,.128),(.040,.040,.036),'hair',9,6)),onhead(rev([(.046,.112),(.050,.120),(.046,.158),(.030,.172)],'gold',10)),onhead(tube([(-.085,.030,.142),(.085,.030,.142)],[.006,.006],'gold',6)),U.helm([(1.06,-.022),(1.10,-.012),(1.10,.010),(1.05,.018)],'gold')]
+    bd,P=body('w',.20,.5,coat='gilt'); P+=[*pauldron('r','gilt','gold',.116,2),*pauldron('l','gilt','gold',.116,2)]
+    P+=[*scalp(),onhead(ell((0,.030,.108),(.040,.040,.034),'hair',9,6)),onhead(rev([(.046,.090),(.052,.098),(.049,.136),(.030,.152)],'gold',10)),onhead(tube([(-.085,0,.122),(.085,0,.122)],[.006,.006],'gold',6)),U.helm([(1.06,-.022),(1.10,-.012),(1.10,.010),(1.05,.018)],'gold')]
     P+=[onface(ell((0,-.104,-.112),(.020,.018,.024),'hair',8,6))]+[onface(tube([(sx*.005,-.121,-.053),(sx*.028,-.114,-.060),(sx*.036,-.106,-.085)],[.006,.006,.001],'hair',5)) for sx in(-1,1)]
     for s in 'rl': P+=prop(sword('steel',.78,.024),s)
     P.append(cloak()); return P,mats((.50,.42,.27),(.74,.54,.42),gilt=dict(GOLD,col=(.34,.24,.11),rough=.62,metal=.7,bump=.9,chain=True),cape=dict(cloth((.34,.060,.045)),wearw=.4)),C.axe(.95),1.0
 def bu(): # a golden crown that gathers the hair, a robe of red brocade, mail with beasts' heads; the painted halberd
-    bd,P=body('r',.36,.9,coat='silver'); P+=[*pauldron('r','silver','gold',.140,3),*pauldron('l','silver','gold',.140,3)]
+    bd,P=body('r',.24,.9,coat='silver'); P+=[*pauldron('r','silver','gold',.140,3),*pauldron('l','silver','gold',.140,3)]
     for sx in(-1,1): h=ell((sx*.235,-.055,1.395),(.040,.034,.040),'gold',9,6); h.bone('ua_l' if sx>0 else 'ua_r'); P.append(h)
     em=plate([(-.060,-.05),(0,-.080),(.060,-.05),(.066,.03),(0,.070),(-.066,.03)],.030,'gold',.35); em.V+=[0,-.212,1.27]; P.append(bd.fix(em,4))
-    P+=[U.helm([(q*1.0,z*.112*.90) for q,z in [(1.10,-.10)]+U.DOME[1:]],'hair'),U.helm([(1.08,-.022),(1.15,-.010),(1.15,.016),(1.07,.024)],'gold'),onhead(ell((0,.030,.140),(.036,.036,.040),'hair',9,6)),onhead(rev([(.040,.112),(.056,.124),(.060,.150),(.046,.176)],'gold',12))]
+    P+=[*scalp(),U.helm([(1.08,-.022),(1.15,-.010),(1.15,.016),(1.07,.024)],'gold'),onhead(ell((0,.030,.112),(.036,.036,.040),'hair',9,6)),onhead(rev([(.040,.086),(.058,.098),(.062,.124),(.046,.152)],'gold',12))]
     for x in(-.050,0,.050): P.append(onhead(plate([(x-.022,.050),(x+.022,.050),(x+.014,.118),(x,.160-abs(x)*.5),(x-.014,.118)],.012,'gold',.3))); P[-1].V[:,1]+=-.108+abs(x)*.35
     for sx in(-1,1): # two long tail feathers of a pheasant, barred
-        k=np.array([(.030,.010,.150),(.075,.030,.300),(.130,.095,.420),(.190,.200,.480),(.245,.320,.470),(.285,.430,.400),(.305,.510,.290)]); tt=np.linspace(0,6,25); q=np.c_[[np.interp(tt,range(7),k[:,a]) for a in range(3)]].T
+        k=np.array([(.030,.010,.125),(.075,.030,.300),(.130,.095,.420),(.190,.200,.480),(.245,.320,.470),(.285,.430,.400),(.305,.510,.290)]); tt=np.linspace(0,6,25); q=np.c_[[np.interp(tt,range(7),k[:,a]) for a in range(3)]].T
         for _ in range(3): q[1:-1]=(q[:-2]+2*q[1:-1]+q[2:])/4
         q[:,0]*=sx; w=np.interp(tt,[0,1,4,6],[.007,.019,.016,.002])
         for a in range(0,24,3): P.append(onhead(tube([tuple(v) for v in q[a:a+4]],list(w[a:a+4]),'feather' if a%2 else 'feather2',6,.28)))
     cres=[(.060,.90),(.150,.86),(.225,.95),(.250,1.08),(.220,1.23),(.140,1.33),(.175,1.18),(.180,1.07),(.150,.98),(.060,1.00)]
-    P+=prop([*pole(-.76,.84,'wood','gold'),plate([(-.030,.88),(-.040,1.00),(-.030,1.22),(0,1.46),(.030,1.22),(.040,1.00),(.030,.88)],.024,'steel',.55),plate(cres,.018,'steel',.45),tube([(0,0,.96),(.080,0,.955)],[.012,.012],'gold',6),tube([(0,0,1.12),(.190,0,1.12)],[.008,.008],'gold',6),*tassel(.86)],'r'); P.append(cloak())
+    P+=prop([*pole(-.98,.84,'wood','gold'),plate([(-.030,.88),(-.040,1.00),(-.030,1.22),(0,1.46),(.030,1.22),(.040,1.00),(.030,.88)],.024,'steel',.55),plate(cres,.018,'steel',.45),tube([(0,0,.96),(.080,0,.955)],[.012,.012],'gold',6),tube([(0,0,1.12),(.190,0,1.12)],[.008,.008],'gold',6),*tassel(.86)],'r'); P.append(cloak())
     return P,mats((.42,.045,.040),(.72,.53,.42),silver=dict(STEEL,col=(.44,.44,.46),rough=.58,metal=.7,bump=.9,chain=True),cape=dict(cloth((.46,.050,.045)),wearw=.5),feather2=dict(col=(.30,.13,.05),rough=.8),feather=dict(col=(.72,.42,.16),rough=.8,wear=(.9,.7,.4),wearw=.6)),C.general(.8),1.0
 def xiong(): # the shape of a tiger, the waist of a wolf, the head of a leopard; a broad blade
-    bd,P=body('b',.46,1.5); P+=[*pauldron('r','plate','dsteel',.146,3),*pauldron('l','plate','dsteel',.146,3),dome('dsteel',-.06,1.07),U.helm([(1.16,-.036),(1.26,-.026),(1.26,.018),(1.15,.030)],'gold')]
+    bd,P=body('b',.34,1.5); P+=[*pauldron('r','plate','dsteel',.146,3),*pauldron('l','plate','dsteel',.146,3),dome('dsteel',-.06,1.07),U.helm([(1.16,-.036),(1.26,-.026),(1.26,.018),(1.15,.030)],'gold')]
     av=rev([(r,z*.112) for r,z in [(1.14,-.10),(1.20,-.60),(1.34,-1.05),(1.60,-1.34)]],'plate',20,.092,.112,60); av.F=[f for f in av.F if not(np.mean([av.V[v][1] for v in f])<-.050 and np.mean([av.V[v][2] for v in f])>-.140)]; av=mod(av,('SOLIDIFY',dict(thickness=.007,offset=1))); av.V+=U.HC; z=np.clip((av.V[:,2]-1.42)/.06,0,1); av.bone('head'); av.W[:,B['head']]=z; av.W[:,B['chest']]=1-z; P.append(av)
     P+=[onhead(tube([(0,0,.118),(0,0,.215)],[.014,.003],'gold',7))]+[onhead(p) for p in tassel(.205,'red',8,.12,.050)]+[onface(ell((0,-.080,-.104),(.054,.044,.034),'hair',10,7))]
     bl=[(.020,.78),(.100,.86),(.180,1.02),(.190,1.22),(.130,1.44),(.020,1.36),(-.004,1.10),(-.022,.90),(-.022,.78)]
-    P+=prop([*pole(-.70,.76,'wood','dsteel'),plate(bl,.028,'steel',.5),*tassel(.78)],'r')
-    return P,mats((.150,.085,.050),(.56,.39,.29)),C.general(.8),1.0
+    P+=prop([*pole(-.98,.76,'wood','dsteel'),plate(bl,.028,'steel',.5),*tassel(.78)],'r')
+    return P,mats((.240,.100,.040),(.56,.39,.29)),C.general(.8),1.0
 def crown(col='gold',r=1.0): # hair drawn up under a small crown with its pin
-    return [U.helm([(q*.99,z*.112*.90) for q,z in [(1.10,-.10)]+U.DOME[1:]],'hair'),onhead(ell((0,.030,.128),(.040,.040,.036),'hair',9,6)),onhead(rev([(.046,.110),(.052*r,.122),(.050*r,.160),(.028,.180)],col,10)),onhead(tube([(-.090,.030,.144),(.090,.030,.144)],[.006,.006],col,6))]
+    return [*scalp(),onhead(ell((0,.030,.108),(.040,.040,.034),'hair',9,6)),onhead(rev([(.046,.088),(.054*r,.100),(.052*r,.140),(.028,.160)],col,10)),onhead(tube([(-.090,0,.124),(.090,0,.124)],[.006,.006],col,6))]
 def tache(l,out,drop,r=.008): return [onface(tube([(sx*.005,-.122,-.053),(sx*out*.7,-.113,-.060),(sx*out,-.103,-.060-drop)],[r,r,.001],'hair',5)) for sx in(-1,1)]
 def casque(mat,brim,plume=None,n=8): # a bowl with a brim, a spike and, for some, a plume of horsehair
     o=[dome(mat,-.06,1.07),U.helm([(1.14,-.034),(1.22,-.024),(1.22,.014),(1.13,.028)],brim),onhead(tube([(0,0,.118),(0,0,.195)],[.014,.004],brim,7))]
@@ -90,35 +97,40 @@ def casque(mat,brim,plume=None,n=8): # a bowl with a brim, a spike and, for some
 def nape(mat='plate'): # small plates that hang from the helmet over the neck
     av=rev([(r,z*.112) for r,z in [(1.14,-.10),(1.20,-.60),(1.34,-1.05),(1.56,-1.30)]],mat,20,.092,.112,60); av.F=[f for f in av.F if not(np.mean([av.V[v][1] for v in f])<-.050 and np.mean([av.V[v][2] for v in f])>-.140)]; av=mod(av,('SOLIDIFY',dict(thickness=.007,offset=1))); av.V+=U.HC; z=np.clip((av.V[:,2]-1.42)/.06,0,1); av.bone('head'); av.W[:,B['head']]=z; av.W[:,B['chest']]=1-z; return [av]
 def cao(): # narrow eyes and a long beard; a red cloak over gilt mail, and the sword of the chancellor
-    bd,P=body('n',.34,.6,coat='gilt'); P+=[*pauldron('r','gilt','gold',.124,2),*pauldron('l','gilt','gold',.124,2),*crown('gold',1.15)]
+    bd,P=body('n',.20,.6,coat='gilt'); P+=[*pauldron('r','gilt','gold',.124,2),*pauldron('l','gilt','gold',.124,2),*crown('gold',1.15)]
     P+=[onface(ell((0,-.092,-.106),(.030,.024,.030),'hair',9,6))]+locks([(x,-.118+abs(x)*.5,-.094,.21-abs(x)*2.0) for x in(-.026,-.013,0,.013,.026)],0,r=.009)+tache(0,.044,.030)
     P+=prop(sword('steel',.86,.026),'r'); P.append(cloak())
-    return P,mats((.045,.050,.085),(.70,.51,.39),gilt=dict(GOLD,col=(.30,.21,.10),rough=.62,metal=.7,bump=.9,chain=True),cape=dict(cloth((.36,.055,.040)),wearw=.4)),C.axe(.95),1.0
+    return P,mats((.115,.050,.165),(.70,.51,.39),gilt=dict(GOLD,col=(.30,.21,.10),rough=.62,metal=.7,bump=.9,chain=True),cape=dict(cloth((.36,.055,.040)),wearw=.4)),C.axe(.95),1.0
 def liao(): # Zhang Liao: blue-grey mail and a hooked moon blade
-    bd,P=body('s',.42,1.0,coat='silver'); P+=[*pauldron('r','silver','dsteel',.134,3),*pauldron('l','silver','dsteel',.134,3),*casque('dsteel','gold','blue'),*nape('silver')]
+    bd,P=body('s',.28,1.0,coat='silver'); P+=[*pauldron('r','silver','dsteel',.134,3),*pauldron('l','silver','dsteel',.134,3),*casque('dsteel','gold','blue'),*nape('silver')]
     P+=[onface(ell((0,-.090,-.106),(.034,.028,.030),'hair',9,6))]+locks([(x,-.116+abs(x)*.5,-.094,.11-abs(x)) for x in(-.020,0,.020)],0,r=.010)+tache(0,.040,.012)
     bl=[(.018,.82),(.070,.90),(.130,1.02),(.145,1.18),(.095,1.36),(-.015,1.52),(.020,1.30),(.016,1.10),(-.020,.94),(-.020,.82)]
-    P+=prop([*pole(-.74,.80,'wood','dsteel'),plate(bl,.024,'steel',.5),plate([(-.020,1.02),(-.085,1.10),(-.120,1.22),(-.060,1.16),(-.014,1.14)],.018,'steel',.45),*tassel(.82,'blue')],'r'); P.append(cloak())
-    return P,mats((.075,.105,.150),(.64,.46,.35),silver=dict(STEEL,col=(.33,.35,.38),rough=.60,metal=.7,bump=.9,chain=True),blue=cloth((.060,.110,.230)),cape=dict(cloth((.050,.085,.160)),wearw=.4)),C.general(.8),1.0
+    P+=prop([*pole(-.98,.80,'wood','dsteel'),plate(bl,.024,'steel',.5),plate([(-.020,1.02),(-.085,1.10),(-.120,1.22),(-.060,1.16),(-.014,1.14)],.018,'steel',.45),*tassel(.82,'blue')],'r'); P.append(cloak())
+    return P,mats((.060,.130,.270),(.64,.46,.35),silver=dict(STEEL,col=(.33,.35,.38),rough=.60,metal=.7,bump=.9,chain=True),blue=cloth((.060,.110,.230)),cape=dict(cloth((.050,.085,.160)),wearw=.4)),C.general(.8),1.0
 def chu(): # Xu Chu: eight feet tall, ten spans about the waist; he fights with a blade as broad as a door
-    bd,P=body('k',.54,2.0); P+=[*pauldron('r','plate','leath',.156,3),*pauldron('l','plate','leath',.156,3),*crown('leath',.8),U.helm([(1.08,-.022),(1.13,-.012),(1.13,.016),(1.07,.024)],'tawny')]
+    bd,P=body('k',.38,2.0); P+=[*pauldron('r','plate','leath',.156,3),*pauldron('l','plate','leath',.156,3),*crown('leath',.8),U.helm([(1.08,-.022),(1.13,-.012),(1.13,.016),(1.07,.024)],'tawny')]
     P+=[onface(ell((0,-.078,-.104),(.060,.046,.038),'hair',11,7))]+[onface(tube([(x,-.118+abs(x)*.5,-.100),(x*1.5,-.140+abs(x)*.4,-.150)],[.014,.002],'hair',5)) for x in np.linspace(-.050,.050,9)]+tache(0,.050,.006,.010)
     bl=[(.022,.72),(.150,.80),(.215,.98),(.225,1.20),(.180,1.42),(.040,1.34),(-.010,1.12),(-.026,.90),(-.026,.72)]
-    P+=prop([*pole(-.64,.70,'wood','dsteel'),plate(bl,.034,'steel',.5)],'r')
-    return P,mats((.110,.075,.045),(.60,.42,.31),tawny=cloth((.30,.19,.07))),C.general(.8),1.0
+    P+=prop([*pole(-.98,.70,'wood','dsteel'),plate(bl,.034,'steel',.5)],'r')
+    return P,mats((.220,.130,.045),(.60,.42,.31),tawny=cloth((.30,.19,.07))),C.general(.8),1.0
 def he(): # Zhang He: a long spear and a crested helmet
-    bd,P=body('r',.42,.9); P+=[*pauldron('r','plate','gold',.130,3),*pauldron('l','plate','gold',.130,3),*casque('plate','gold','red',10),*nape()]
+    bd,P=body('r',.28,.9); P+=[*pauldron('r','plate','gold',.130,3),*pauldron('l','plate','gold',.130,3),*casque('plate','gold','red',10),*nape()]
     P+=[onface(ell((0,-.096,-.108),(.024,.022,.026),'hair',8,6))]+tache(0,.038,.020)
-    P+=prop([*pole(-.86,.96),plate([(-.014,.96),(-.040,1.10),(0,1.40),(.040,1.10),(.014,.96)],.022,'steel',.55),*tassel(.98)],'r'); P.append(cloak())
-    return P,mats((.230,.095,.040),(.66,.48,.37),cape=dict(cloth((.300,.130,.050)),wearw=.4)),C.general(.8),1.0
+    P+=prop([*pole(-.98,.96),plate([(-.014,.96),(-.040,1.10),(0,1.40),(.040,1.10),(.014,.96)],.022,'steel',.55),*tassel(.98)],'r'); P.append(cloak())
+    return P,mats((.380,.130,.035),(.66,.48,.37),cape=dict(cloth((.400,.150,.045)),wearw=.4)),C.general(.8),1.0
 def qiong(): # Chunyu Qiong, hard and fond of wine: red in the face, his helmet left in the tent
-    bd,P=body('r',.44,1.9,coat='gilt'); P+=[*pauldron('l','gilt','leath',.140,2),*crown('dsteel',.8)]
+    bd,P=body('r',.32,1.9,coat='gilt'); P+=[*pauldron('l','gilt','leath',.140,2),*crown('dsteel',.8)]
     P+=[onface(ell((0,-.082,-.106),(.050,.040,.034),'hair',10,7))]+tache(0,.046,.018,.010)
     gd=rev([(.004,-.10),(.050,-.085),(.066,-.045),(.050,-.005),(.026,.020),(.036,.050),(.030,.078),(.014,.096),(.010,.112)],'tawny',12); gd.V+=[-.215,-.110,.930]; P.append(gd.bone('hips'))
     P+=prop(sword('steel',.82,.032),'r')
     return P,mats((.260,.060,.040),(.70,.36,.28),gilt=dict(IRON,col=(.20,.17,.14),bump=.9,chain=True),tawny=dict(cloth((.34,.19,.06)),rough=.5)),C.axe(.95),1.0
 def run(name,out,sh=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); P,M,cl,_=globals()[name]()
+    for p in P: # the head a little larger than life, so that it can be known from above; so too the weapon
+        h=p.W[:,B['head']][:,None]; p.V=np.array(p.V)+h*(.14*(p.V-np.array([0,.01,1.47]))+[0,-.004,.012])
+        for q in 'rl':
+            k='prop_'+q
+            if k in B: w=p.W[:,B[k]][:,None]; c=J[k] if k in J else None; p.V=p.V if c is None else p.V+w*.16*(p.V-c)*[1,1,(p.V[:,2].max()>c[2]+.5)]
     for p in P: assert len(p.F),(name,p.mat)
     M={k:v for k,v in M.items() if any(p.mat==k for p in P)}; print(name,'parts',sum(tris(p) for p in P),{p.mat for p in P}-set(M)); ob,Wt,st=finish(name,P,M,out,size=512); A,meta=write_anim(name,cl,solve,out,len(BONES))
     if os.environ.get('FACE'): bpy.context.scene.render.film_transparent=True; sheet(ob,Wt,A,meta,[('idle',0)],os.environ['FACE'],cols=1,sz=420,cam=(1.75,-2.3,1.75),scale=.72,look=(.03,-.10,1.50)); return

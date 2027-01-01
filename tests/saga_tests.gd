@@ -36,6 +36,11 @@ func _init() -> void:
 	while k < 60 * 200 and e.officers.yu.state == "in": e.step(); k += 1; if not e.duel.is_empty() and e.duel.t == 5: e.choose((int(e.duel.his) + 2) % 3)
 	ok("REQ-373-read-wrongly", e.officers.yu.state == "hurt", str(e.part("xiong"))); run(e, 43.0); ok("REQ-372-comes-back", e.here("yu") and e.at_of("yu").distance_to(e.map.starts[0]) < 8.0)
 	var f := mk(); run(f, 2.0); f._do(["men", 0, "fei", 0, 30]); var foe := f.muster(1, "spear", Vector2(1, 32)); run(f, 0.3); ok("REQ-372-feat", f.feat("fei") and f.daze.size() > 0 and not f.feat("fei")); ok("REQ-372-feat-sweeps", f.feat("yu")); run(f, 8.0); ok("REQ-372-they-fight", f.squads[foe].dead or f.squads[foe].m.size() < 6)
+	var h_ := mk(); h_._do(["men", 0, "fei", 0, 30]); h_._do(["men", 0, "bei", 2, 30]); run(h_, 2.0); var v_: Dictionary = h_.officers.xiong; h_.send(h_.officers.yu.id, h_.at_of("xiong")); k = 0
+	while k < 60 * 120 and h_.duel.is_empty():
+		h_.step(); k += 1; if k % 60 == 0 and h_.rival_of("yu") != "": h_.call_out("yu")
+	var id_ := h_.muster(0, "spear", Vector2(h_.duel.get("x", 0.0), h_.duel.get("d", 0.0))); run(h_, 2.2)
+	ok("REQ-378-room-to-fight", not h_.duel.is_empty() and h_.squads[id_].m.all(func(i: int) -> bool: return Vector2(h_.x[i], h_.d[i]).distance_to(Vector2(h_.duel.x, h_.duel.d)) > 2.8), str(h_.duel.get("ids", [])))
 	# the second chapter: Guandu
 	var g := Saga.begin(bal, conf, "S2"); ok("REQ-376-the-land", g.left_of("mound") == 3 and g.left_of("wuchao") == 4 and not g.map.path(g.map.starts[0], Vector2(24, 74)).is_empty(), str([g.left_of("mound"), g.left_of("wuchao")]))
 	k = 0; while k < 60 * 240 and g.here("he"):

@@ -295,6 +295,7 @@
 | PG-REQ-375 | saga_tests REQ-374-won；saga.test.mjs | 每章三項功績，跨次累積，記錄最快時間 | DEC-033；Owner 2027-01-01：「加入一個《三國演義》類似咁嘅模式」 | UNVERIFIED |
 | PG-REQ-376 | saga_tests REQ-376；saga.test.mjs（CHAP=官渡） | 第二章官渡可由頭玩到分出勝負；可「詐稱袁軍」混過崗哨，出手即敗露；燒烏巢後張郃來投 | DEC-033；Owner 2027-01-01：「加入一個《三國演義》類似咁嘅模式」 | UNVERIFIED |
 | PG-REQ-377 | saga.test.mjs 截圖（章節頁、對白、單挑） | 武將畫像具備大眾熟悉的三國人物特徵，全部自行製作；戰場上武將有姓氏將旗 | Owner 2027-01-01：「要用返其他三國遊戲類似既樣先似」 | UNVERIFIED |
+| PG-REQ-378 | saga_tests REQ-378；saga.test.mjs 截圖 | 單挑時其他士兵退出圈外，不在兩將之間交戰 | DEC-033；Agent 按「自主決策」指示改善 | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |
