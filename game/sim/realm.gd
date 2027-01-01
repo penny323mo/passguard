@@ -90,7 +90,7 @@ func fires() -> Array: ## [x, d, how far]
 func unseen() -> Dictionary: ## the squads of his that the dark hides from us
 	var o := {}; var l := fires(); for id in squads.size(): var q: Dictionary = squads[id]; if q.side == 0 and not q.dead and not (q.m as Array).is_empty(): var c := centre(id); l.append([c.x, c.y, FIRES[3]])
 	for id in squads.size():
-		var q: Dictionary = squads[id]; if q.side != 1 or q.dead or q.kind in [Kind.PEASANT, Kind.CATAPULT] or (q.m as Array).is_empty(): continue
+		var q: Dictionary = squads[id]; if q.side != 1 or q.dead or q.kind in [Kind.PEASANT, Kind.CATAPULT] or (q.m as Array).is_empty() or q.kind == Kind.GENERAL and brain.hunt_out: continue # a lord who rides out has torches borne before him
 		if not (q.m as Array).any(func(i: int) -> bool: return l.any(func(f: Array) -> bool: return Vector2(x[i], d[i]).distance_squared_to(Vector2(f[0], f[1])) < f[2] * f[2])): o[id] = true
 	return o
 func rained(sky: String) -> void: wet = sky == "rain" and not land in COLD; wet0 = wet; air_on = true; air_seed = rng_state ## it does not rain on snow

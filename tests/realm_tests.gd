@@ -419,6 +419,8 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	ok("REQ-349-night-falls-only-on-evenings", Wars.all(conf).filter(func(w9: Dictionary) -> bool: return w9.has("fall")).size() == 7 and Wars.all(conf).all(func(w9: Dictionary) -> bool: return not w9.has("fall") or w9.sky == "dusk" and float(w9.fall) > 60.0))
 	var dark8 := Wars.raise(conf, "G4", "", 5); var thief8 := dark8.muster(1, Sim.Kind.LANCER)
 	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
+	var lord8 := dark8.muster(1, Sim.Kind.GENERAL); for i8: int in dark8.squads[lord8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
+	var shut8 := dark8.unseen().has(lord8); dark8.brain.hunt_out = true; ok("REQ-350-a-riding-lord-is-seen", shut8 and not dark8.unseen().has(lord8)); dark8.brain.hunt_out = false
 	ok("REQ-348-the-dark-hides-him", dark8.unseen().has(thief8)); for i8: int in dark8.squads[thief8].m: dark8.x[i8] = dark8.keep_at(0).x; dark8.d[i8] = dark8.keep_at(0).y + 5.0
 	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
 	dark8.pales.append({"x": -2.0, "d": 12.0, "s": 0, "hp": 60.0, "t": 0.5}); var half8 := dark8.unseen().has(thief8); dark8.pales[0].t = 1.0; ok("REQ-350-stakes-carry-fire", half8 and not dark8.unseen().has(thief8)); dark8.pales.clear()
