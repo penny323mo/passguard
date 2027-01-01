@@ -183,6 +183,7 @@ const MOODS := {
 const CLOUDS := {"day": 0.52, "dusk": 0.46, "eve": 0.46, "gale": 0.55, "night": 0.34} ## how dark the shade of single clouds is over open country; under a closed sky there is none
 const MUTE := {"dusk": 0.34, "night": 0.50, "mist": 0.15, "rain": 0.18, "fog": 0.25} ## how much colour open country loses
 const OPEN := {"dusk": {"sun": Color(1.14, 0.86, 0.62), "sky": Color(0.70, 0.74, 0.92), "haze": Color(0.36, 0.27, 0.22, 0.22)}, "night": {"sun": Color(0.36, 0.49, 0.76), "sky": Color(0.60, 0.77, 1.16), "veil": 0.2, "men": 1.75, "haze": Color(0.04, 0.06, 0.12, 0.42)}} ## the same hours over open country, where nothing else breaks up the colour
+const SNOW_NIGHT := {"sun": Color(0.21, 0.26, 0.36), "sky": Color(0.44, 0.52, 0.68), "veil": 0.2, "men": 2.0, "haze": Color(0.04, 0.06, 0.10, 0.30)} ## snow gives back so much light that the common night would glow on it
 const LIFT := {"fog": 0.44, "gale": 0.44, "day": 0.46, "mist": 0.40, "dusk": 0.40, "eve": 0.42, "rain": 0.38, "night": 0.24, "blaze": 0.46} ## how much the men are brightened to stand out from the ground
 const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "mist", "C05": "rain", "C06": "night", "E01": "dusk"}
 ## The strategy mode: each foe comes in weather of his own, the same every time, so that a field is known by its look.
@@ -200,7 +201,7 @@ static func share(n: String, k: float) -> float: return k * (0.55 if n in ["nigh
 func weather(n: String, to := "", part := 0.0) -> void:
 	n = fit(scene, n)
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
-	var m: Dictionary = OPEN[n] if scene in WILDS and OPEN.has(n) else MOODS[n]
+	var m: Dictionary = SNOW_NIGHT if n == "night" and scene in WILDS and scene in WINTERS else OPEN[n] if scene in WILDS and OPEN.has(n) else MOODS[n]
 	if to != "":
 		var full := float(m.get("wet", 0.0)); m = between(m, MOODS[to], share(n, part)); var fall := lerpf(full, float(MOODS[to].get("wet", 0.0)), part); if fall > 0.02: m.wet = fall
 		if part >= 0.5: n = to
