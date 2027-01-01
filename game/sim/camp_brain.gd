@@ -72,13 +72,17 @@ func _war(c: Camp) -> void:
 		if level > 0 and turn % 8 == 0 and den.distance_to(home) < 16.0:
 			var k := 0
 			for id: int in l:
-				if k > 1 or not c.squads[id].u in ["bow", "spear", "repeater"]: continue
+				if k > 1 or not c.squads[id].u in ["bow", "spear", "repeater"] or c.squads[id].has("slots"): continue
+				if walled and c.squads[id].kind == Sim.Kind.ARCHER:
+					var tops := c.halls_of(p, "wall").filter(func(h: Dictionary) -> bool: return h.built >= 1.0); if tops.size() > 2 and c.man(id, tops[(id * 3) % tops.size()]): continue
 				k += 1; if c.squads[id].road.is_empty() and c.centre(c.squads[id]).distance_to(den) > 2.0: c.send(id, den + Vector2(0, k * 1.0 - 1.5))
 	if c.clock() < [480.0, 270.0, 120.0][level] + 50.0 * (c.players.size() - 2): return # the first march of a gentle neighbour comes late
 	if not bold and (l.size() >= need or c.heads(p) + 6 > c.cap(p) and l.size() > 5 and c.clock() > 240.0): bold = true; target = -1
 	if not bold: return
 	if target < 0 or c.players[target].out: target = _prey(c, c.centre(c.squads[l[0]]))
 	if target < 0 or c.clock() < told: return
+	if level > 0 and c.gift(p, "torch") > 0.0: # nothing is left standing beside the road that could hide anybody
+		for id: int in l: var g := c.centre(c.squads[id]); var v := c.tinder(g, 6.0); if v != Vector2.INF and v.distance_to(g) > 2.5 and v.distance_to(home) > 16.0: c.torch_grass(id); break
 	told = c.clock() + 4.0; var from: Vector2 = c.centre(c.squads[l[0]]); var best := {}; var bv := 1e9
 	for h: Dictionary in c.halls_of(target): var v := Vector2(h.x, h.d).distance_to(from) - (6.0 if h.k == "keep" else 0.0); if v < bv: bv = v; best = h
 	if not best.is_empty(): for id: int in l: if c.squads[id].get("siege") != best: c.storm(id, best)

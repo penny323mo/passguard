@@ -87,6 +87,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		elif st == Sim.St.DEAD: # hard blows throw the body: a short arc in the direction of the blow
 			if s.st_t[i] < 0.034: thrown[i] = clampf(Vector2(s.kx[i], s.kd[i]).length() * 0.16 - 0.10, 0.0, 0.75)
 			var u := clampf(s.st_t[i] / 0.46, 0.0, 1.0); py = thrown[i] * 4.0 * u * (1.0 - u); pitch = -thrown[i] * 1.1 * sin(u * PI)
+		if camp: py += 0.89 * smoothstep(0.0, 1.0, camp.high[i])
 		if st != Sim.St.DEAD and s.burn_n[i] <= 0 and s.flash[i] > 0.0: pitch -= s.flash[i] * s.flash[i] * (0.30 if kd < Sim.Kind.GIANT else 0.10); y += h2 * s.flash[i] * 0.5 # a blow rocks him back
 		var c := cos(y) * sc; var n := sin(y) * sc; var cp := cos(pitch); var sp := sin(pitch)
 		if an.cheer and an.glad(s, i) and kd < Sim.Kind.GIANT: py = 0.16 * absf(sin(time * (4.2 + h) + h * 9.0))

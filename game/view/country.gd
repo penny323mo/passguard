@@ -67,6 +67,11 @@ func _wild() -> void: ## trees, bushes and stones
 	var q := QuadMesh.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _card(); m.instance_count = l.size(); q = null
 	for i in l.size(): var o: Array = l[i]; var c: int = o[1]; m.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(o[0].x, up(o[0].x, o[0].y) - 0.02, -o[0].y))); m.set_instance_custom_data(i, Color(c, (2.6 if c < 6 else 1.3) * float(o[2]), float(g.randf() < 0.5), float(o[3]) * g.randf_range(0.84, 1.12)))
 	trees = ShaderMaterial.new(); trees.shader = load("res://shaders/copse.gdshader"); trees.set_shader_parameter("gain", 1.55); trees.set_shader_parameter("sheet", load("res://assets/env/copse.png")); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = trees; n.custom_aabb = whole(); add_child(n)
+var blades := {} ## cell -> [the piece it is in, which of its tufts]
+func char_(k: int) -> void: ## burnt down to black stubble
+	if not blades.has(k): return
+	for i: int in blades[k][1]: var t: Transform3D = blades[k][0].get_instance_transform(i); t.basis = t.basis.scaled(Vector3(1.0, 0.24, 1.0)); blades[k][0].set_instance_transform(i, t)
+	blades.erase(k)
 func _reeds() -> void: ## the high grass, in pieces of sixteen cells so that what is out of sight costs nothing
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = 71
 	for b in 9:
@@ -77,9 +82,11 @@ func _reeds() -> void: ## the high grass, in pieces of sixteen cells so that wha
 	for c in r.map.reeds.size():
 		if r.map.reeds[c] == 0: continue
 		var at_ := Vector2i(c % r.map.size, c / r.map.size); var key := at_ / 16; if not lots.has(key): lots[key] = []
+		blades[c] = [key, range(lots[key].size(), lots[key].size() + 12)]
 		for q in 12: var p := Vector2(at_.x - r.map.half + g.randf_range(-0.15, 1.15), at_.y + g.randf_range(-0.15, 1.15)); lots[key].append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.85, 1.25)), Vector3(p.x, up(p.x, p.y), -p.y)))
 	for key: Vector2i in lots:
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = blade; m.instance_count = lots[key].size(); for i in lots[key].size(): m.set_instance_transform(i, lots[key][i])
+		for c: int in blades: if blades[c][0] is Vector2i and blades[c][0] == key: blades[c][0] = m
 		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 func _card() -> Mesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); for u: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: st.set_uv(u); st.add_vertex(Vector3(u.x - 0.5, u.y, 0))

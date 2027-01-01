@@ -6,7 +6,7 @@ var app: Node; var r: Camp; var land: Country; var hud: CampHud; var at := At.PL
 var focus := Vector2.ZERO; var to_ := Vector2.INF; var tall := 22.0; var sel: Array = []; var pick := {}; var laying := ""; var lay_at := Vector2.INF
 func _init(a: Node, c: Camp) -> void: app = a; r = c
 func _ready() -> void:
-	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0] # ?all=1 is for tests
+	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0]; r.muster(0, "bow", r.map.near_open(r.map.starts[0] + Vector2(3.5, -2.5))); if r.players[0].faction == "ember": r.muster(0, "bow", r.map.near_open(r.map.thicket(r.map.starts[0]) + Vector2(0, -5.0))) # ?all=1 is for tests
 	app.get_viewport().disable_3d = false; Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0); land = Country.new(r); add_child(land); app._sides(false)
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(false); app.litter.bend(false); app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
 	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("battle"); app.scrim.visible = false
@@ -62,6 +62,7 @@ func _note(e: Dictionary) -> void:
 	if e.get("k", "") == "wall" or e.get("k", "") == "gate" and e.type == "built": return
 	match e.type:
 		"lurk": if mine: hud.say(Tx.t("fc_lurk"), 2.2); app.sfx.play("place")
+		"kindle": app.sfx.play("fire", -4.0); if mine: hud.say(Tx.t("fc_kindled"), 2.0)
 		"ambush": if mine or int(e.on) == 0: hud.say(Tx.t("fc_sprung" if mine else "r_amb_foe"), 2.4, not mine); app.sfx.play("horn", -4.0, 1.15); app.fx.chips(Vector3(e.x, 0.4, -e.d), 10, 1.0)
 		"built":
 			land.tread(Vector2(e.x, e.d), float(r.C.buildings[e.k].half) + 1.8, 0.85); if mine: hud.say(Tx.t("fc_built", Tx.t("fb_" + name_of(e.k, 0))), 2.0); app.sfx.play("merge")
@@ -84,6 +85,12 @@ func _noise() -> void:
 	app.sfx.rumble(Sfx.heat(men), 0.15); app.sfx.tramp(minf(1.0, sqrt(walk)), 0.15)
 func _alive(v: float) -> void: ## smoke where it burns, chips where they build and fell, and a cry when our own are struck
 	if v <= 0.0: return
+	for k: int in r.fires: # the grass alight
+		var g := r.map.spot(Vector2i(k % r.map.size, k / r.map.size)); var t: float = r.fires[k]; if t > 2.4: land.char_(k)
+		if g.distance_to(focus) > tall * 1.2: continue
+		var o2 := Vector3(g.x + randf_range(-0.5, 0.5), 0.0, -g.y + randf_range(-0.5, 0.5)); if randf() < 0.55: app.fx.stand(o2, 0.55, 0.7, 1.3 * (1.0 if t < 3.0 else 0.6), Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
+		if randf() < 0.10: app.fx.billow(o2 + Vector3(0, 0.8, 0), 1, 0.3, 1.5, Color(0.10, 0.09, 0.08, 0.5), 1.6)
+	for k: int in r.ash: if land.blades.has(k): land.char_(k)
 	for h: Dictionary in r.halls:
 		var p := Vector2(h.x, h.d); var o := Vector3(h.x, 0.0, -float(h.d)); var half := float(r.C.buildings[h.k].half); if h.own == 0 and h.has("hit") and r.tick - int(h.hit) < 20 and r.clock() - alarm > 14.0: alarm = r.clock(); hud.say(Tx.t("fc_attacked"), 2.4, true); app.sfx.play("horn", -5.0, 0.8); hud.ping(p)
 		if p.distance_to(focus) > tall: continue
@@ -184,7 +191,10 @@ func tap(p: Vector2) -> void:
 	var q := near_squad(p, 0, 62.0 * hud.k); var now := Time.get_ticks_msec(); var twice: bool = now - tapped < 380 and p.distance_to(tap_at) < 70.0 * hud.k; tapped = now; tap_at = p
 	if q >= 0 and twice: # touched twice: all of the same arm that are in sight
 		choose(r.squads_of(0, r.squads[q].u != "hands").filter(func(id: int) -> bool: return r.squads[id].u == r.squads[q].u and Rect2(Vector2.ZERO, _vs()).has_point(spot(r.centre(r.squads[id]))))); return
-	var home_ := hall_at(g, p) if q < 0 else {}; if not sel.is_empty() and not home_.is_empty() and home_.own == 0 and home_.built >= 1.0 and home_.hp >= home_.full: sel = []; pick = home_; app.sfx.play("tap"); return
+	var home_ := hall_at(g, p) if q < 0 else {}; if not sel.is_empty() and not home_.is_empty() and home_.own == 0 and home_.built >= 1.0 and home_.hp >= home_.full and not (home_.k == "wall" and sel.any(func(id: int) -> bool: return r.squads[id].kind == Sim.Kind.ARCHER)): sel = []; pick = home_; app.sfx.play("tap"); return
+	if not home_.is_empty() and home_.k == "wall" or not sel.is_empty() and not h_wall(g).is_empty():
+		var top := h_wall(g); var up := sel.filter(func(id: int) -> bool: return not top.is_empty() and r.man(id, top))
+		if not up.is_empty(): _sign(Vector2(top.x, top.d)); app.sfx.play("place"); Platform.vibrate(15); hud.say(Tx.t("fc_manned"), 2.2); return
 	if not sel.is_empty() and not (q >= 0 and not sel.has(q) and r.squads[q].u != "hands" and r.squads[sel[0]].u == "hands"):
 		if q >= 0 and not near_node_(g): choose([q]); return
 		order(g, p); return
@@ -194,6 +204,9 @@ func tap(p: Vector2) -> void:
 		pick.rally = r.map.near_open(g); pick.erase("work"); for k in r.map.nodes.size(): if pick.k == "keep" and Vector2(r.map.nodes[k].x, r.map.nodes[k].d).distance_to(g) < 1.6: pick["work"] = k
 		_sign(g); app.sfx.play("place"); hud.say(Tx.t("fc_rally"), 1.4); return
 	drop()
+func h_wall(g: Vector2) -> Dictionary: ## a standing wall of ours under the finger: its top is seen a little higher than its foot
+	for up_: float in [0.0, -0.45, -0.8]: for h: Dictionary in r.halls: if h.k == "wall" and h.own == 0 and h.built >= 1.0 and maxf(absf(h.x - g.x), absf(h.d - g.y - up_)) < 0.6: return h
+	return {}
 func near_node_(g: Vector2) -> bool: return not sel.is_empty() and r.squads[sel[0]].u == "hands" and r.map.nodes.any(func(z: Dictionary) -> bool: return z.left > 0.0 and Vector2(z.x, z.d).distance_to(g) < 1.5)
 var tapped := 0; var tap_at := Vector2.ZERO
 # ---------------------------------------------------------------- fingers

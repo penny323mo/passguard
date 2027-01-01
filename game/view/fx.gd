@@ -450,7 +450,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	if nl > 0: lit.buffer = buf_lit
 	var k := mini(s.proj.size(), 128)
 	for i in k:
-		var p: Dictionary = s.proj[i]; var u := clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var lo := Land.up(p.x0, -p.d0); var hi := Land.up(p.x1, -p.d1); var f := func(t: float) -> Vector3: var L := Vector2(p.x1 - p.x0, p.d1 - p.d0).length(); return Vector3(lerpf(p.x0, p.x1, t), lerpf(0.78 + lo, p.h1 + hi, t) + 4.0 * t * (1.0 - t) * L * 0.10, -lerpf(p.d0, p.d1, t))
+		var p: Dictionary = s.proj[i]; var u := clampf((p.t + alpha * Sim.DT) / p.dur, 0.0, 1.0); var lo := Land.up(p.x0, -p.d0); var hi := Land.up(p.x1, -p.d1); var f := func(t: float) -> Vector3: var L := Vector2(p.x1 - p.x0, p.d1 - p.d0).length(); return Vector3(lerpf(p.x0, p.x1, t), lerpf(0.78 + lo + p.get("h0", 0.0), p.h1 + hi, t) + 4.0 * t * (1.0 - t) * L * 0.10, -lerpf(p.d0, p.d1, t))
 		var a: Vector3 = f.call(u); var v: Vector3 = (f.call(u + 0.02) - f.call(u - 0.02)).normalized(); var bs := Basis.looking_at(v); ar.set_instance_transform(i, Transform3D(bs, a)); var side := v.cross(cam.global_position - a).normalized(); var ln := minf(1.3, u * p.dur * 13.0)
 		var el: int = p.get("el", -1); tr.set_instance_transform(i, Transform3D(Basis(side * (0.05 if el < 0 else 0.20), v * ln, side.cross(v)), a - v * ln * 0.5)); tr.set_instance_color(i, Color(0.72, 0.86, 1.0, 0.42) if el < 0 else Color(EL[el], 0.9)); tr.set_instance_custom_data(i, Color(3.0, 0.6, 0, 0))
 	var n := k; var na := k

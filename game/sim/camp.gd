@@ -1,10 +1,10 @@
 class_name Camp extends Sim
 ## The free camp (PG-REQ-356 to 358, docs/specs/FREE-CAMP.md): two to six players on a country made from a seed build where they like, gather, learn what their own people know, and take each other's keeps. Holds no nodes.
 enum Out { RUN, WIN, LOSE }
-var C: Dictionary; var map: CampMap; var players: Array = []; var halls: Array = []; var own := PackedByteArray(); var out := Out.RUN; var notes: Array = []; var brains: Array = []; var cells := {}; var setup := {}
+var C: Dictionary; var map: CampMap; var players: Array = []; var halls: Array = []; var own := PackedByteArray(); var out := Out.RUN; var notes: Array = []; var brains: Array = []; var fires := {}; var ash: Array = []; var cells := {}; var high := PackedFloat32Array(); var setup := {}
 ## setup: {size, seed, players: [{faction, team, level}]}; the first is the one at the screen, level -1 means nobody thinks for him
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
-	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)))
+	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); high.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)))
 	for z: Dictionary in map.nodes: map.block(Vector2(z.x, z.d), 0.9)
 	for p in l.size():
 		var P: Dictionary = l[p]; players.append({"faction": P.faction, "team": int(P.team), "stock": (C.start.stock as Array).duplicate(), "age": 1, "up": 0.0, "tech": {}, "gifts": {}, "out": false, "mined": 0.0})
@@ -52,6 +52,8 @@ func build_line(p: int, l: Array, who: Array) -> bool:
 	for id: int in who: help(id, first)
 	return true
 func _set_down(h: Dictionary, on := true) -> void: ## a gate lets its own through: for finding a way it is no wall at all
+	if h.k == "wall": if on: map.tops[map.cell(Vector2(h.x, h.d))] = true
+	if h.k == "wall" and not on: map.tops.erase(map.cell(Vector2(h.x, h.d)))
 	if h.k != "gate": map.block(Vector2(h.x, h.d), float(C.buildings[h.k].half), on)
 	elif on: map.gates[map.cell(Vector2(h.x, h.d))] = h
 	else: map.gates.erase(map.cell(Vector2(h.x, h.d)))
@@ -112,14 +114,18 @@ func muster(p: int, u: String, at_: Vector2) -> int:
 	var U: Dictionary = C.units[u]; var k: int = Kind.PEASANT if U.kind == "peasant" else NAMES.find(U.kind); var id := squads.size(); var q := {"own": p, "u": u, "kind": k, "m": [], "dead": false, "foe": not ally(p, 0), "node": -1, "gx": at_.x, "gd": at_.y, "road": [], "aim": -1}; squads.append(q)
 	for j in int(U.n):
 		var w := map.near_open(at_ + _place(j, int(U.n), Vector2(0, 1))); var i := spawn(k, q.foe, w.x, w.y, id, j); if i < 0: break
-		own[i] = p; veil[i] = 0; hp[i] = life(i); q.m.append(i)
+		own[i] = p; veil[i] = 0; high[i] = 0.0; hp[i] = life(i); q.m.append(i)
 	if q.m.is_empty(): q.dead = true
 	return id
 func life(i: int) -> float: var q: Dictionary = squads[squad[i]]; return float(K[kind[i]].hp) * float(C.units[q.u].get("hp", 1.0)) * (1.0 + gift(q.own, "mail"))
 func _place(j: int, n_: int, to: Vector2) -> Vector2: ## the place of the j-th man of a squad that faces that way
 	var w := 3 if n_ > 2 else n_; var gap := 0.42; var r := Vector2((j % w - (w - 1) * 0.5) * gap, -(j / w) * gap); return to.orthogonal() * r.x + to * r.y
 ## Orders.
-func send(id: int, to: Vector2) -> void: var q: Dictionary = squads[id]; q.node = -1; q.erase("hall"); q.aim = -1; q.erase("siege"); q.erase("breach"); _go(q, to)
+func send(id: int, to: Vector2) -> void:
+	var q: Dictionary = squads[id]; q.node = -1; q.erase("hall"); q.aim = -1; q.erase("siege"); q.erase("breach"); q.erase("slots")
+	if q.get("on", false): q.road = [q.foot] + map.path(q.foot, to); q.gx = q.road[-1].x; q.gd = q.road[-1].y # down by the way they came
+	else: _go(q, to)
+	q.erase("on")
 func storm(id: int, h: Dictionary) -> void: send(id, Vector2(h.x, h.d)); squads[id].siege = h
 func gather(id: int, nd: int) -> void:
 	var q: Dictionary = squads[id]; if nd < 0 or q.u != "hands": return
@@ -155,12 +161,12 @@ func _sort() -> void:
 		var c := Vector2i(floori(x[i] * 0.5), floori(d[i] * 0.5))
 		if cells.has(c): cells[c].append(i)
 		else: cells[c] = [i]
-func foe_near(p: int, at_: Vector2, r: float, soldiers := false) -> int:
+func foe_near(p: int, at_: Vector2, r: float, soldiers := false, reach_up := true) -> int:
 	var best := -1; var bv := r * r; var c := Vector2i(floori(at_.x * 0.5), floori(at_.y * 0.5)); var k := ceili(r * 0.5)
 	for j in range(-k, k + 1):
 		for i in range(-k, k + 1):
 			for o: int in cells.get(c + Vector2i(i, j), []):
-				if not alive[o] or veil[o] or ally(own[o], p) or soldiers and kind[o] == Kind.PEASANT: continue
+				if not alive[o] or veil[o] or not reach_up and high[o] > 0.5 or ally(own[o], p) or soldiers and kind[o] == Kind.PEASANT: continue
 				var v := (x[o] - at_.x) ** 2 + (d[o] - at_.y) ** 2; if kind[o] == Kind.PEASANT: v *= 1.6
 				if v < bv: bv = v; best = o
 	return best
@@ -190,9 +196,35 @@ func _flames() -> void: ## what the people of the kilns have struck burns on for
 		if h.get("fire", 0.0) > 0.0: h.fire -= DT; h.hp -= float(h.full) * float(C.torch[1]) * gift(h.lit, "torch") * DT; if h.hp <= 0.0: _fell(h, h.lit)
 	for p in players.size():
 		if gift(p, "trade") > 0.0 and not players[p].out: players[p].stock[2] += DT * float(C.trade[0]) * gift(p, "trade") * mini(int(C.trade[1]), halls.reduce(func(k: int, h: Dictionary) -> int: return k + int(h.own == p and h.k == "store" and h.built >= 1.0), 0))
+	_blaze()
 	for i in n:
 		if burn_n[i] > 0 and alive[i]:
 			burn_t[i] -= DT; if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i] * 0.5, x[i], d[i] - 0.1, -2, 0.0, true)
+func tinder(c: Vector2, r_: float) -> Vector2: ## the nearest high grass that fire can reach from here (PG-REQ-368)
+	var best := Vector2.INF; var bv := r_; var o := map.cell(c); var k := ceili(r_)
+	for j in range(-k, k + 1): for i in range(-k, k + 1): var v := map.spot(o + Vector2i(i, j)); var l := v.distance_to(c); if l < bv and map.reedy(v): bv = l; best = v
+	return best
+func torch_grass(id: int) -> bool: ## the people of the kilns set the grass alight; it spares nobody, them least of all
+	var q: Dictionary = squads[id]; if q.dead or q.u == "hands" or gift(q.own, "torch") <= 0.0: return false
+	var c := centre(q); var v := tinder(c, float(C.grass.reach)); if v == Vector2.INF: return false
+	_light(map.cell(v)); q.seen_at = tick; notes.append({"type": "kindle", "own": q.own, "x": v.x, "d": v.y}); return true
+func _light(c: Vector2i) -> void: var k := c.y * map.size + c.x; if map.reeds[k] == 1: map.reeds[k] = 2; fires[k] = 0.0
+func _blaze() -> void: ## it runs from cell to cell, burns whoever stands in it and leaves nothing to hide in
+	if fires.is_empty(): return
+	for k: int in fires.keys():
+		var was: float = fires[k]; fires[k] = was + DT; var spread := 0.5 + float(k * 7 % 11) * 0.09
+		if was < spread and fires[k] >= spread:
+			var c := Vector2i(k % map.size, k / map.size); for w: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if map.inside(map.spot(c + w)): _light(c + w)
+		if fires[k] >= float(C.grass.secs): fires.erase(k); ash.append(k); map.reeds[k] = 0
+	if tick % 15 == 0:
+		for i in n: if alive[i]: var c2 := map.cell(Vector2(x[i], d[i])); if fires.has(c2.y * map.size + c2.x): _burn(i, float(C.grass.burn))
+		for q: Dictionary in squads: if not q.dead and q.road.is_empty() and not q.has("slots"): _flee(q)
+func _flee(q: Dictionary) -> void: ## whoever has no orders gets out of the fire unasked
+	var c := centre(q); if c == Vector2.INF: return
+	var o := map.cell(c); if not map.inside(c) or not fires.has(o.y * map.size + o.x): return
+	for l in range(2, 9): for k in 12:
+		var v := c + Vector2.from_angle(k * TAU / 12.0) * l; if not map.inside(v) or map.shut(v): continue
+		var e := map.cell(v); if map.reeds[e.y * map.size + e.x] == 0: _go(q, v); return
 func _mark(p: int) -> void: ## what the way that was chosen brings
 	var m: Dictionary = marks(p)[int(players[p].get("mark", 0))]; for g: String in m.gift: _gift(p, g, float(m.gift[g]))
 	if m.has("stock"): for i in 3: players[p].stock[i] += float(m.stock[i])
@@ -202,7 +234,7 @@ func _call(h: Dictionary) -> void: ## a site that nobody works at any more: the 
 	for id: int in squads_of(h.own, false): var v := centre(squads[id]).distance_to(at_); if v < bv and not squads[id].has("hall"): bv = v; b = id
 	if b >= 0: help(b, h)
 func _loose(from: Vector2, t: int, dmg: float, tier: int, el := El.NONE) -> void:
-	var l := from.distance_to(Vector2(x[t], d[t])); proj.append({"x0": from.x, "d0": from.y, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.7), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45, "el": el, "et": 0}); events.append([Ev.SHOT, from.x, from.y, tier, el])
+	var l := from.distance_to(Vector2(x[t], d[t])); proj.append({"x0": from.x, "d0": from.y, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.7), "tgt": t, "gen": gen[t], "dmg": dmg, "h0": 0.89 if at_wall(from) else 0.0, "h1": 0.45 + 0.89 * high[t], "el": el, "et": 0}); events.append([Ev.SHOT, from.x, from.y, tier, el])
 func _men() -> void:
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead: continue
@@ -215,11 +247,52 @@ func _men() -> void:
 			if not q.road.is_empty() and c.distance_to(q.get("seen", Vector2.INF)) < 0.25: _round(q)
 			q.seen = c
 		if q.u == "hands": _hands(q, c); continue
+		if q.has("slots") and _posted(id, q, c): continue
 		if (tick + id) % 6 == 0: _lurk(id, q, c)
-		if (tick + id) % 12 == 0: q.aim = foe_near(q.own, c, 6.0 if q.road.is_empty() else 4.2)
+		if (tick + id) % 12 == 0: q.aim = foe_near(q.own, c, 6.0 if q.road.is_empty() else 4.2, false, q.kind in FAR)
 		if (tick + id) % 90 == 0 and not q.has("siege") and q.aim < 0 and q.road.is_empty(): # idle men beside an enemy wall do not look on
 			for h: Dictionary in halls: if not ally(h.own, q.own) and Vector2(h.x, h.d).distance_to(c) < 5.0: q.siege = h; break
-		for k in q.m.size(): var i: int = q.m[k]; if alive[i]: _soldier(i, q, k)
+		for k in q.m.size(): var i: int = q.m[k]; if alive[i]: high[i] = maxf(0.0, high[i] - DT * 3.0); _soldier(i, q, k)
+const FAR := [Kind.ARCHER, Kind.CATAPULT]
+func man(id: int, h: Dictionary) -> bool: ## archers go up on a wall of their own: two to a cell, on the nearest cells nobody holds (PG-REQ-367)
+	var q: Dictionary = squads[id]; if q.kind != Kind.ARCHER or h.k != "wall" or not ally(h.own, q.own) or h.built < 1.0: return false
+	var at_ := {}; for o: Dictionary in halls: if o.k == "wall" and o.built >= 1.0 and ally(o.own, q.own): at_[map.cell(Vector2(o.x, o.d))] = true
+	for o: Dictionary in squads: if not o.dead and not is_same(o, q): for v: Vector2 in o.get("slots", []): at_[map.cell(v)] = false
+	var line: Array[Vector2i] = [map.cell(Vector2(h.x, h.d))]; var seen_ := {line[0]: true}; var l: Array = []; var k := 0
+	while k < line.size() and l.size() < q.m.size():
+		var c := line[k]; k += 1
+		if at_[c]: var run: Vector2 = Vector2(0.24, 0) if at_.has(c + Vector2i(1, 0)) or at_.has(c + Vector2i(-1, 0)) else Vector2(0, 0.24); l.append(map.spot(c) - run); l.append(map.spot(c) + run)
+		for w: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if at_.has(c + w) and not seen_.has(c + w): seen_[c + w] = true; line.append(c + w)
+	if l.size() < q.m.size(): return false
+	var home: Vector2 = map.starts[q.own]; var foot := Vector2.INF # they climb it from the side of home
+	for w: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var p := map.spot(line[0] + w); if not map.shut(p) and not map.gates.has(line[0] + w) and (foot == Vector2.INF or p.distance_to(home) < foot.distance_to(home)): foot = p
+	if foot == Vector2.INF: return false
+	send(id, foot); q["foot"] = foot; q["slots"] = l.slice(0, q.m.size()); q["on"] = false; return true
+func _posted(_id: int, q: Dictionary, c: Vector2) -> bool: ## up there they see farther, no blade reaches them, and the stone goes with them when it falls
+	if not q.on: q.on = c.distance_to(q.foot) < 1.5; return false
+	for v: Vector2 in q.slots:
+		if map.shut(v) and at_wall(v): continue
+		for i: int in q.m: if alive[i]: high[i] = 0.0; hurt(i, float(C.wall.fall), x[i], d[i], -2, 0.3)
+		q.erase("slots"); q.erase("on"); q.road = []; q.gx = q.foot.x; q.gd = q.foot.y; return true
+	for k in q.m.size():
+		var i: int = q.m[k]; if not alive[i]: continue
+		var v: Vector2 = q.slots[k % q.slots.size()]; high[i] = clampf(high[i] + DT * (3.0 if at_wall(Vector2(x[i], d[i])) else -3.0), 0.0, 1.0)
+		if Vector2(x[i], d[i]).distance_to(v) > 0.12 and st[i] != St.ATTACK:
+			_tend(i); var w := v - Vector2(x[i], d[i]); var s := minf(_pace(i, q) * DT, w.length()); x[i] += w.normalized().x * s; d[i] += w.normalized().y * s; _turn(i, atan2(w.x, -w.y)); if st[i] == St.IDLE: _state(i, St.MOVE)
+			continue
+		if st[i] != St.ATTACK and ((tick + i) % 20 == 0 or tgt[i] < 0 or not alive[tgt[i]]): tgt[i] = foe_near(q.own, v, float(K[kind[i]].range) + float(C.wall.sight))
+		if st[i] == St.ATTACK or tgt[i] >= 0 and alive[tgt[i]] and Vector2(x[tgt[i]], d[tgt[i]]).distance_to(v) < float(K[kind[i]].range) + float(C.wall.sight): _shoot(i, q)
+		else: _tend(i); if st[i] == St.MOVE: _state(i, St.IDLE)
+	return true
+func _shoot(i: int, q: Dictionary) -> void:
+	_tend(i); var t := tgt[i]
+	if st[i] != St.ATTACK:
+		_swing(i)
+		if t >= 0: _face(i, t, 10.0)
+	elif not fired[i] and st_t[i] >= 0.45:
+		fired[i] = 1; if t >= 0 and alive[t]: _loose(Vector2(x[i], d[i]), t, might(i, q, t) * shelter(t), 1, El.FIRE if C.units[q.u].has("fire") else El.NONE)
+	elif st_t[i] >= float(K[kind[i]].get("total", 1.0)): _state(i, St.IDLE)
+func at_wall(p: Vector2) -> bool: return map.tops.has(map.cell(p))
 func _lurk(id: int, q: Dictionary, c: Vector2) -> void: ## a squad that stands wholly in the high grass is not seen until it strikes or somebody walks upon it; and it strikes the harder for it
 	var was: bool = q.get("hid", false); var hid: bool = not q.kind in [Kind.LANCER, Kind.CATAPULT]; var fought := false; var o := -1
 	for i: int in q.m:
@@ -310,7 +383,7 @@ func _soldier(i: int, q: Dictionary, k: int) -> void:
 			elif h_ != null: strike_hall(h_, might(i, q) * float(C.units[q.u].get("raze", C.raze[C.units[q.u].kind])), q.own, i)
 		if st_t[i] >= float(P.get("total", 1.0)): _state(i, St.IDLE)
 		return
-	if t < 0 or not alive[t] or ally(own[t], q.own) or (tick + i) % 20 == 0: t = foe_near(q.own, Vector2(x[i], d[i]), maxf(3.4, reach + 0.3)) if q.aim >= 0 else -1; if t < 0 and q.aim >= 0 and alive[q.aim]: t = q.aim
+	if t < 0 or not alive[t] or ally(own[t], q.own) or (tick + i) % 20 == 0: t = foe_near(q.own, Vector2(x[i], d[i]), maxf(3.4, reach + 0.3), false, q.kind in FAR) if q.aim >= 0 else -1; if t < 0 and q.aim >= 0 and alive[q.aim]: t = q.aim
 	tgt[i] = t
 	if t >= 0:
 		var l := Vector2(x[t] - x[i], d[t] - d[i]).length() - float(K[kind[t]].radius)
@@ -328,7 +401,8 @@ func _soldier(i: int, q: Dictionary, k: int) -> void:
 func _swing(i: int) -> void:
 	if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(K[kind[i]].period) * float(C.units[squads[squad[i]].u].get("rate", 1.0))
 	elif st[i] == St.MOVE: _state(i, St.IDLE)
-func shelter(t: int) -> float: ## those who know how stand firmer under their own walls
+func shelter(t: int) -> float: return _lee(t) * (float(C.wall.cover) if high[t] > 0.5 else 1.0)
+func _lee(t: int) -> float: ## those who know how stand firmer under their own walls
 	var g := gift(own[t], "lee"); if g <= 0.0: return 1.0
 	for h: Dictionary in halls: if h.own == own[t] and h.built >= 1.0 and C.buildings[h.k].has("shot") and Vector2(h.x - x[t], h.d - d[t]).length() < float(C.lee): return 1.0 - g
 	return 1.0
@@ -344,7 +418,7 @@ func _jostle() -> void: ## nobody stands in another
 		for a in l.size():
 			var i: int = l[a]; if not alive[i]: continue
 			for b in range(a + 1, l.size()):
-				var j: int = l[b]; if not alive[j]: continue
+				var j: int = l[b]; if not alive[j] or high[i] > 0.0 or high[j] > 0.0: continue
 				var v := Vector2(x[j] - x[i], d[j] - d[i]); var r := float(K[kind[i]].radius) + float(K[kind[j]].radius); var s := v.length(); if s >= r or s < 0.0001: continue
 				var w := v / s * (r - s) * 0.35; if not map.shut(Vector2(x[i], d[i]) - w) and _barred(own[i], Vector2(x[i], d[i]), Vector2(x[i], d[i]) - w).is_empty(): x[i] -= w.x; d[i] -= w.y
 				if not map.shut(Vector2(x[j], d[j]) + w) and _barred(own[j], Vector2(x[j], d[j]), Vector2(x[j], d[j]) + w).is_empty(): x[j] += w.x; d[j] += w.y
@@ -378,6 +452,8 @@ static func thaw(text: String, balance: Dictionary, conf: Dictionary) -> Camp:
 			if by.has(q[w]): q[w] = by[q[w]]
 			else: q.erase(w)
 	c.map.clear(); for k in o.left.size(): c.map.nodes[k].left = o.left[k]; if o.left[k] > 0.0: c.map.block(Vector2(c.map.nodes[k].x, c.map.nodes[k].d), 0.9)
-	c.map.gates.clear(); for h: Dictionary in c.halls: c._set_down(h)
+	for k: int in c.ash: c.map.reeds[k] = 0
+	for k: int in c.fires: c.map.reeds[k] = 2
+	c.map.gates.clear(); c.map.tops.clear(); for h: Dictionary in c.halls: c._set_down(h)
 	for k in c.brains.size(): if c.brains[k] and o.brains[k] is Dictionary: Battle._put(c.brains[k], o.brains[k])
 	return c

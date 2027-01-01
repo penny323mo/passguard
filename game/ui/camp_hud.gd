@@ -54,7 +54,7 @@ func _keys() -> void:
 	if w.laying != "": now = "lay" + w.laying; l = [["lay_ok", "ok", "", []], ["lay_no", "no", "", []]]
 	elif rising: now = "rising%d" % me.age; l = [["m_0", "", "fm_" + r.marks(0)[0].id, []], ["m_1", "", "fm_" + r.marks(0)[1].id, []]]
 	elif hands or building: now = "hands%d" % me.age; for b: String in BUILDS: l.append(["b_" + b, pic(b), "fb_" + w.name_of(b, 0), r.price(0, r.C.buildings[b].cost, b) if b != "wall" else []])
-	elif not w.sel.is_empty(): now = "men"; l = [["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]]
+	elif not w.sel.is_empty(): now = "men"; l = [["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]] if r.gift(0, "torch") <= 0.0 else [["burn", "way_fire", "fc_burn", []], ["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]]
 	elif not w.pick.is_empty():
 		var h := w.pick; now = "%s%s%d%d" % [h.k, h.id, me.age, me.tech.size()]
 		for u: String in r.C.units: if r.C.units[u].at == h.k and (not r.C.units[u].has("of") or r.C.units[u].of == me.faction): l.append(["u_" + u, PICS[u], "fu_" + u, r.price(0, r.C.units[u].cost, h.k)])
@@ -84,6 +84,7 @@ func can(id: String) -> bool:
 	if id.begins_with("t_"): var T := r.tech(0, id.substr(2)); return not T.is_empty() and T.age <= r.players[0].age and r.can_pay(0, T.cost) and not w.pick.line.any(func(e: Dictionary) -> bool: return e.get("tech", "") == T.id)
 	if id == "rise" or id.begins_with("m_"): return r.can_rise(0)
 	if id == "idle": return not w.idle().is_empty()
+	if id == "burn": return w.sel.any(func(q: int) -> bool: return not r.squads[q].dead and r.tinder(r.centre(r.squads[q]), float(r.C.grass.reach)) != Vector2.INF)
 	if id == "army": return not r.squads_of(0).is_empty()
 	if id == "lay_ok": return w.lay_ok()
 	return true
@@ -119,7 +120,8 @@ func act(id: String) -> void:
 			var l := w.idle(); if l.is_empty(): l = r.squads_of(0, false)
 			ok = not l.is_empty(); if ok: w.choose([l[0]])
 		"keep": for h: Dictionary in r.halls_of(0, "keep"): w.sel = []; w.pick = h; w.go(Vector2(h.x, h.d)); break
-		"halt": for q: int in w.sel: r.send(q, r.centre(r.squads[q]))
+		"burn": ok = w.sel.any(func(q: int) -> bool: return r.torch_grass(q))
+		"halt": for q: int in w.sel: if not r.squads[q].get("on", false): r.send(q, r.centre(r.squads[q]))
 		"home": for q: int in w.sel: r.send(q, r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 3.5))
 		"none":
 			if rising: rising = false
@@ -241,7 +243,7 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue
-			var c := w.spot(p, 1.55); if not see.has_point(c): continue
+			var c := w.spot(p, 1.55 + 0.9 * r.high[q.m[0]]); if not see.has_point(c): continue
 			var s := clampf(u * 0.62, 20.0 * h.k, 44.0 * h.k); var full := 0.0; var now := 0.0; for i: int in q.m: now += r.hp[i]
 			full = r.life(q.m[0]) * int(r.C.units[q.u].n); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); draw_texture_rect(Ui.art(PICS[q.u]), Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false); bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
 		if w.boxing: draw_rect(w.box, Color(0.45, 0.75, 1.0, 0.16)); draw_rect(w.box, Color(0.75, 0.92, 1.0, 0.95), false, 4.0)

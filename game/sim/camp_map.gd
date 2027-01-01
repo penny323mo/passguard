@@ -3,7 +3,7 @@ class_name CampMap extends RefCounted
 enum G { GRASS, WATER, CLIFF, WOOD }
 var size := 64; var deep := 40; var half := 32.0; ## across, from near to far, and half of what it is across
 var mid := Vector2(0, 24); var ground := PackedByteArray(); var starts: Array[Vector2] = []; var nodes: Array = [] ## {what, x, d, left}: 0 food, 1 wood, 2 gold
-var way := AStarGrid2D.new(); var gates := {}; var reeds := PackedByteArray() ## where the grass stands high enough to hide men (PG-REQ-365)
+var way := AStarGrid2D.new(); var gates := {}; var tops := {}; var reeds := PackedByteArray() ## where the grass stands high enough to hide men (PG-REQ-365)
 func _init(shape: Array, players: int, seed_: int) -> void:
 	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
 	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
