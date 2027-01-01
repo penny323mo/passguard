@@ -52,4 +52,9 @@ func _init() -> void:
 	var c63 := Camp.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")), JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json")), {"size": "small", "seed": 3, "players": [{"faction": "ember", "team": 0, "level": -1}, {"faction": "jiang", "team": 1, "level": 0}]})
 	var w63 := 0; while c63.clock() < 470.0: c63.step(); c63.events.clear(); c63.notes.clear(); w63 = maxi(w63, c63.squads_of(1).size())
 	ok("REQ-363-a-gentle-neighbour-keeps-a-small-army", w63 <= 5, str(w63))
+	var c64 := Camp.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")), JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json")), {"size": "small", "seed": 3, "players": [{"faction": "wolf", "team": 0, "level": -1}, {"faction": "jiang", "team": 1, "level": -1}]})
+	for q64 in 2: c64.players[q64].stock = [900.0, 900.0, 900.0]
+	var n64: int = c64.squads_of(0).size(); var t64: float = c64.gift(1, "trade"); c64.rise(0, 1); c64.rise(1, 0); for k8 in 60 * 41: c64.step()
+	ok("REQ-364-the-chosen-way-brings-its-own", c64.players[0].age == 2 and c64.squads_of(0).size() == n64 + 2 and is_equal_approx(c64.gift(1, "trade"), t64 + 0.8) and c64.gift(0, "till") == 0.0, str([c64.squads_of(0).size(), c64.gift(1, "trade")]))
+	ok("REQ-364-two-ways-for-every-age", c64.C.factions.keys().all(func(f: String) -> bool: return c64.C.marks[f].size() == 3 and c64.C.marks[f].all(func(a: Array) -> bool: return a.size() == 2 and a.all(func(m: Dictionary) -> bool: return Tx.t("fm_" + m.id) != "fm_" + m.id))))
 	print("CAMP failed ", bad); quit(mini(bad, 1))

@@ -2,7 +2,7 @@ class_name CampHud extends Control
 ## What a free camp shows over the land (PG-REQ-360): the store, the small map, what is chosen and everything it can do.
 const PICS := {"hands": "card_peasant", "spear": "card_light", "shield": "card_guard", "bow": "card_archer", "horse": "card_cavalry", "engine": "card_catapult", "ironwall": "card_guard", "wolfrider": "card_cavalry", "repeater": "card_archer", "oiler": "el_fire", "store": "hall_market", "shop": "hall_foundry", "barracks": "hall_drill", "war": "g_blade", "folk": "spoil_grain", "own": "g_flag"}
 const BUILDS := ["house", "store", "barracks", "range", "college", "tower", "stable", "shop", "castle", "keep"]
-var w: CampWar; var r: Camp; var k := 1.0; var turned := false; var top := 30.0; var low := 26.0; var edge := Vector2.ZERO; var end := 0.0; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var keys: Array[Act] = []; var shown := ""; var building := false; var drilling := false; var tick := 0.0; var small: Small; var pings: Array = []; var arms: Dictionary = {}; var hint := ""; var purse: Array[Button] = []; var away: Act ## lets go of what is chosen
+var w: CampWar; var r: Camp; var k := 1.0; var turned := false; var top := 30.0; var low := 26.0; var edge := Vector2.ZERO; var end := 0.0; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var keys: Array[Act] = []; var shown := ""; var building := false; var drilling := false; var rising := false; var tick := 0.0; var small: Small; var pings: Array = []; var arms: Dictionary = {}; var hint := ""; var purse: Array[Button] = []; var away: Act ## lets go of what is chosen
 func _init(a: CampWar) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(Over.new(self)); small = Small.new(self); add_child(small); add_child(btn); add_child(quick); line = Ui.label("", 50, Ui.PAPER, true); add_child(line); resized.connect(_lay)
 	for i in 3:
@@ -50,7 +50,9 @@ func _keys() -> void:
 	var l: Array = []; var now := ""; var me: Dictionary = r.players[0]; var hands: bool = not w.sel.is_empty() and r.squads[w.sel[0]].u == "hands"
 	if w.sel.is_empty() and w.laying == "": building = false
 	if w.laying != "" or not w.sel.is_empty() or not w.pick.is_empty(): drilling = false
+	if w.laying != "" or not w.sel.is_empty() or w.pick.is_empty() or w.pick.k != "keep" or me.up > 0.0: rising = false
 	if w.laying != "": now = "lay" + w.laying; l = [["lay_ok", "ok", "", []], ["lay_no", "no", "", []]]
+	elif rising: now = "rising%d" % me.age; l = [["m_0", "", "fm_" + r.marks(0)[0].id, []], ["m_1", "", "fm_" + r.marks(0)[1].id, []]]
 	elif hands or building: now = "hands%d" % me.age; for b: String in BUILDS: l.append(["b_" + b, pic(b), "fb_" + w.name_of(b, 0), r.price(0, r.C.buildings[b].cost, b)])
 	elif not w.sel.is_empty(): now = "men"; l = [["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]]
 	elif not w.pick.is_empty():
@@ -66,6 +68,9 @@ func _keys() -> void:
 	if away: away.queue_free(); away = null
 	keys.clear(); for o: Array in l: var q := Act.new(self, o[0], o[1], o[2], o[3]); keys.append(q); add_child(q)
 	var c := cell(); var p := panel(); var many := keys.size(); for i in many: var row := i / cols(); var n := mini(cols(), many - row * cols()); var x := (p.position.x + (p.size.x - n * (c.x + 12.0) + 12.0) * 0.5 if not turned else p.position.x + (cols() - n) * (c.x + 10.0)) + (i % cols()) * (c.x + (12.0 if not turned else 10.0)); keys[i].position = Vector2(x, p.position.y + row * (c.y + (12.0 if not turned else 10.0))); keys[i].size = c
+	if rising: # two broad cards, each with what it brings
+		for i in many: if turned: keys[i].size = Vector2((p.size.x - 20.0) * 0.5, c.y * 1.12); keys[i].position = Vector2(p.position.x + i * (keys[i].size.x + 10.0), size.y - low - keys[i].size.y)
+		if not turned: for i in many: keys[i].size = Vector2((size.x - 60.0) * 0.5, c.y * 1.15); keys[i].position = Vector2(24.0 + i * (keys[i].size.x + 12.0), size.y - low - keys[i].size.y)
 	if w.laying == "" and (drilling or not (w.sel.is_empty() and w.pick.is_empty())): away = Act.new(self, "none", "no", "", []); add_child(away); away.size = Vector2(118, 104) * k; away.position = Vector2(size.x - 24.0 - edge.y - away.size.x, p.position.y - away.size.y - (92.0 if not turned else 10.0) * k)
 func pic(b: String) -> String: return PICS.get(b, "hall_%s_%s" % [b, r.players[0].faction] if b in ["house", "keep", "castle"] else "hall_" + b)
 func hall_for(u: String) -> Dictionary: ## where it can be trained soonest: the hall that is chosen, else the one with the shortest line
@@ -76,11 +81,16 @@ func can(id: String) -> bool:
 	if id.begins_with("b_"): var b := id.substr(2); return int(r.C.buildings[b].age) <= r.players[0].age and r.can_pay(0, r.price(0, r.C.buildings[b].cost, b))
 	if id.begins_with("u_"): var at_ := hall_for(id.substr(2)); return not at_.is_empty() and r.why_not(0, at_, id.substr(2)) == ""
 	if id.begins_with("t_"): var T := r.tech(0, id.substr(2)); return not T.is_empty() and T.age <= r.players[0].age and r.can_pay(0, T.cost) and not w.pick.line.any(func(e: Dictionary) -> bool: return e.get("tech", "") == T.id)
-	if id == "rise": return r.can_rise(0)
+	if id == "rise" or id.begins_with("m_"): return r.can_rise(0)
 	if id == "idle": return not w.idle().is_empty()
 	if id == "army": return not r.squads_of(0).is_empty()
 	if id == "lay_ok": return r.can_place(0, w.laying, w.lay_at)
 	return true
+func brings(m: Dictionary) -> Array: ## in words, one line for each thing
+	var l := []; for g: String in m.gift: l.append(Tx.t("fg_" + g, roundi(float(m.gift[g]) * (100.0 if g != "loot" else 50.0))))
+	if m.has("men"): l.append(Tx.t("fg_men", [Tx.t("fu_" + String(m.men[0])), int(m.men[1])]))
+	if m.has("stock"): l.append(Tx.t("fg_gold", int(m.stock[2])))
+	return l
 func act(id: String) -> void:
 	var ok := true; var me: Dictionary = r.players[0]
 	if id.begins_with("b_"):
@@ -89,14 +99,15 @@ func act(id: String) -> void:
 		return
 	if id.begins_with("u_"):
 		var u := id.substr(2); var at_ := hall_for(u); var no := r.why_not(0, at_, u) if not at_.is_empty() else "place"; if no == "": r.train(0, at_, u); w.app.sfx.play("card"); say(Tx.t("fu_" + u) + "：" + Tx.t("fu_%s_d" % u), 2.4)
-		else: w.app.sfx.play("deny"); say(Tx.t("fc_need_age", Tx.t("fc_age%d" % int(r.C.units[u].age))) if no == "age" else Tx.t("fc_no_" + no), 2.0, true)
+		else: w.app.sfx.play("deny"); say(Tx.t("fc_need_age", Tx.t("fc_age%d" % int(r.C.units[u].age))) if no == "age" else Tx.t("fc_full") if no == "room" and r.cap(0) >= mini(int(r.C.pop.most), int(r.C.pop.all) / r.players.size()) else Tx.t("fc_no_" + no), 2.0, true)
 		return
 	if id.begins_with("t_"):
 		var T := r.tech(0, id.substr(2)); if r.learn(0, w.pick, id.substr(2)): w.app.sfx.play("merge"); say(Tx.t("ft_" + T.id) + "：" + Tx.t("ft_%s_d" % T.id), 3.0)
 		else: w.app.sfx.play("deny"); say(Tx.t("ft_" + T.id) + "：" + Tx.t("ft_%s_d" % T.id) if can(id) or T.age <= me.age else Tx.t("fc_need_age", Tx.t("fc_age%d" % T.age)), 2.4, true)
 		return
 	match id:
-		"rise": ok = r.rise(0); if not ok: say(Tx.t("fc_rising" if me.up > 0.0 else "fc_no_stock"), 1.8, true)
+		"m_0", "m_1": ok = r.rise(0, int(id.right(1))); rising = false; if not ok: say(Tx.t("fc_rising" if me.up > 0.0 else "fc_no_stock"), 1.8, true)
+		"rise": ok = r.can_rise(0); rising = ok; if not ok: say(Tx.t("fc_rising" if me.up > 0.0 else "fc_no_stock"), 1.8, true)
 		"idle":
 			var l := w.idle(); ok = not l.is_empty(); if ok: w.choose([l[0]]); w.go(r.centre(r.squads[l[0]]))
 		"army":
@@ -109,13 +120,16 @@ func act(id: String) -> void:
 		"keep": for h: Dictionary in r.halls_of(0, "keep"): w.sel = []; w.pick = h; w.go(Vector2(h.x, h.d)); break
 		"halt": for q: int in w.sel: r.send(q, r.centre(r.squads[q]))
 		"home": for q: int in w.sel: r.send(q, r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 3.5))
-		"none": w.drop()
+		"none":
+			if rising: rising = false
+			else: w.drop()
 		"lay_ok": w.lay_here(); return
 		"lay_no": w.lay("")
 	w.app.sfx.play("tap" if ok else "deny")
 func _hint() -> String: ## the next good thing to do, as long as there is an obvious one
 	if w.at != CampWar.At.PLAY: return ""
 	if w.laying != "": return Tx.t("fc_h_lay")
+	if rising: return Tx.t("fc_h_mark")
 	if not w.pick.is_empty(): return Tx.t("fb_%s_d" % w.pick.k)
 	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men")
 	if drilling: return Tx.t("fc_h_train")
@@ -163,6 +177,12 @@ class Act extends BaseButton: ## one thing that can be done: its picture, its na
 	func fresh() -> void: var o := h.can(id); var m := str(h.w.idle().size()) if id == "idle" else str(h.r.squads_of(0).size()) if id == "army" else ""; if o != ok or m != more: ok = o; more = m; queue_redraw()
 	func _draw() -> void:
 		var k := size.x / 222.0; var o := Vector2(0, 5 if is_pressed() else 0); var tone := Color(0.46, 0.47, 0.52) if not ok else Color(0.74, 0.74, 0.74) if is_pressed() else Color.WHITE; Ui.frame(self, "fr_gold" if id in ["lay_ok", "rise"] and ok else "fr_small", Rect2(o, size), tone, 34.0)
+		if id.begins_with("m_"):
+			k = size.y / 226.0; var b := h.brings(h.r.marks(0)[int(id.right(1))]); Ui.text(self, Ui.serif, Tx.t(t), o + size * Vector2(0.5, 0.25), int(50 * k), Ui.GOLD if ok else Ui.MUTED, 6)
+			for i in b.size():
+				var f := int(36 * k); while f > 18 and Ui.sans.get_string_size(b[i], HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > size.x - 30.0: f -= 2
+				Ui.text(self, Ui.sans, b[i], o + Vector2(size.x * 0.5, size.y * (0.64 if b.size() == 1 else 0.54 + i * 0.24)), f, Ui.PAPER if ok else Ui.MUTED, 5)
+			return
 		if pic == "ok" or pic == "no":
 			var c := o + size * Vector2(0.5, 0.42 if id != "none" else 0.5); var s := size.y * 0.2; if id == "none": k *= 1.3
 			var l := PackedVector2Array([c + Vector2(-s, 0), c + Vector2(-s * 0.25, s * 0.75), c + Vector2(s * 1.1, -s * 0.8)]); if pic == "ok": draw_polyline(l, Color("23420f") if ok else Ui.MUTED, 18.0 * k, true)

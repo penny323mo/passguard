@@ -45,7 +45,7 @@ func _build(c: Camp) -> void:
 func _spend(c: Camp) -> void:
 	var P: Dictionary = c.players[p]; var F: Dictionary = PLAN[P.faction]; var hands: int = c.squads_of(p, false).size(); var army: int = c.squads_of(p).size(); var most: int = [8, 13, 15][level] - c.players.size() / 2
 	for h: Dictionary in c.halls_of(p, "keep"): if hands < most and h.line.size() < 2: c.train(p, h, "hands")
-	if hands >= [7, 8, 8][level] + P.age * 2 - 2 and army >= P.age * 2 - 1 and (level > 0 or c.clock() > 420.0 * P.age) and c.rise(p): return
+	if hands >= [7, 8, 8][level] + P.age * 2 - 2 and army >= P.age * 2 - 1 and (level > 0 or c.clock() > 420.0 * P.age) and c.rise(p, (turn + p) % 2): return
 	var saving: bool = P.age < 3 and P.up <= 0.0 and hands >= 8 + P.age * 2 and army >= 4 + P.age and not c.can_rise(p)
 	if saving and P.stock[0] < 1200.0: return
 	for h: Dictionary in c.halls_of(p, "college"): if h.line.is_empty(): for l: String in F.road: if c.learn(p, h, l): break

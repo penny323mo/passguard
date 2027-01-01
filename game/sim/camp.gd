@@ -75,9 +75,10 @@ func learn(p: int, h: Dictionary, line_: String) -> bool:
 	var T := tech(p, line_); if T.is_empty() or h.k != "college" or h.built < 1.0 or T.age > players[p].age or not can_pay(p, T.cost) or halls_of(p).any(func(o: Dictionary) -> bool: return o.line.any(func(e: Dictionary) -> bool: return e.get("tech", "") == T.id)): return false
 	_pay(p, T.cost); h.line.append({"tech": T.id, "gift": T.gift, "t": T.secs}); return true
 func can_rise(p: int) -> bool: return players[p].age < 4 and players[p].up <= 0.0 and not halls_of(p, "keep").is_empty() and can_pay(p, price(p, C.ages[players[p].age].cost))
-func rise(p: int) -> bool:
+func marks(p: int) -> Array: return C.marks[players[p].faction][players[p].age - 1] if players[p].age < 4 else [] ## the two ways into the next age, of which one is taken (PG-REQ-364)
+func rise(p: int, which := 0) -> bool:
 	if not can_rise(p): return false
-	var A: Dictionary = C.ages[players[p].age]; _pay(p, price(p, A.cost)); players[p].up = float(A.secs); return true
+	var A: Dictionary = C.ages[players[p].age]; _pay(p, price(p, A.cost)); players[p].up = float(A.secs); players[p]["mark"] = which; return true
 func muster(p: int, u: String, at_: Vector2) -> int:
 	var U: Dictionary = C.units[u]; var k: int = Kind.PEASANT if U.kind == "peasant" else NAMES.find(U.kind); var id := squads.size(); var q := {"own": p, "u": u, "kind": k, "m": [], "dead": false, "foe": not ally(p, 0), "node": -1, "gx": at_.x, "gd": at_.y, "road": [], "aim": -1}; squads.append(q)
 	for j in int(U.n):
@@ -137,7 +138,7 @@ func foe_near(p: int, at_: Vector2, r: float, soldiers := false) -> int:
 func _halls() -> void:
 	for p in players.size():
 		var P: Dictionary = players[p]; if P.out or P.up <= 0.0: continue
-		P.up -= DT; if P.up <= 0.0: P.up = 0.0; P.age += 1; notes.append({"type": "age", "own": p, "age": P.age})
+		P.up -= DT; if P.up <= 0.0: P.up = 0.0; _mark(p); P.age += 1; notes.append({"type": "age", "own": p, "age": P.age})
 	for h: Dictionary in halls:
 		if h.built < 1.0:
 			if tick % 300 == 0 and not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.has("hall") and is_same(q.hall, h)): _call(h)
@@ -163,6 +164,10 @@ func _flames() -> void: ## what the people of the kilns have struck burns on for
 	for i in n:
 		if burn_n[i] > 0 and alive[i]:
 			burn_t[i] -= DT; if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i] * 0.5, x[i], d[i] - 0.1, -2, 0.0, true)
+func _mark(p: int) -> void: ## what the way that was chosen brings
+	var m: Dictionary = marks(p)[int(players[p].get("mark", 0))]; for g: String in m.gift: _gift(p, g, float(m.gift[g]))
+	if m.has("stock"): for i in 3: players[p].stock[i] += float(m.stock[i])
+	if m.has("men"): for h: Dictionary in halls_of(p, "keep").slice(0, 1): for i in int(m.men[1]): muster(p, m.men[0], h.rally)
 func _call(h: Dictionary) -> void: ## a site that nobody works at any more: the nearest hands finish it
 	var b := -1; var bv := 1e9; var at_ := Vector2(h.x, h.d)
 	for id: int in squads_of(h.own, false): var v := centre(squads[id]).distance_to(at_); if v < bv and not squads[id].has("hall"): bv = v; b = id

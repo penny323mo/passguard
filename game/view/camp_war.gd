@@ -148,7 +148,9 @@ func hall_at(g: Vector2, p: Vector2) -> Dictionary:
 	return {}
 func order(g: Vector2, p: Vector2) -> void: ## those who are chosen are sent: what it means depends on what is there
 	var foe := near_squad(p, 1, 60.0 * hud.k); var h := hall_at(g, p); var hands := sel.filter(func(id: int) -> bool: return r.squads[id].u == "hands"); var men := sel.filter(func(id: int) -> bool: return r.squads[id].u != "hands")
-	if not h.is_empty() and not r.ally(h.own, 0): for id: int in sel: r.storm(id, h)
+	if not h.is_empty() and not r.ally(h.own, 0):
+		for id: int in sel: r.storm(id, h)
+		if h.k in ["keep", "castle", "tower"] and sel.all(func(id: int) -> bool: return r.squads[id].u in ["bow", "repeater"]): hud.say(Tx.t("fc_h_bows"), 3.0, true)
 	if not h.is_empty() and not r.ally(h.own, 0): _sign(Vector2(h.x, h.d), true); app.sfx.play("horn", -6.0); Platform.vibrate(20); return
 	if foe >= 0: g = r.centre(r.squads[foe]); _sign(g, true)
 	else: _sign(g)
