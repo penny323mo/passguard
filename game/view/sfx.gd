@@ -68,13 +68,14 @@ const NEAR := [Sim.Ev.GATE, Sim.Ev.MERGE, Sim.Ev.DROP, Sim.Ev.LIFT, Sim.Ev.ENCHA
 static func heat(men: int) -> float: return minf(sqrt(men / 30.0), 1.0) if men > 2 else 0.0
 var coming: AudioStream ## the warlord's piece, read before the battle so that his entrance does not stutter
 var leaving := AudioStreamPlayer.new(); var turnover: Tween ## the piece that is dying away under the new one
+const LOUD := {"menu": -2.0, "field": -4.0, "war": -4.5} ## what each piece is turned to; the older ones were recorded louder
 func song(n: String) -> void:
 	if n == tune and music.playing and music_on: return
 	tune = n
 	if not music_on or n == "": music.stop(); leaving.stop(); return
 	var s: AudioStreamWAV = load("res://assets/audio/music_%s.wav" % n)
 	if music.stream == s and music.playing: return
-	var loud := -6.5 if n == "menu" else -9.0; level = loud
+	var loud := float(LOUD.get(n, -9.0)); level = loud
 	if turnover: turnover.kill()
 	if music.playing: # one piece gives way to the other, with no hole between them
 		if leaving.get_parent() == null: add_child(leaving)

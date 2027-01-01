@@ -2,19 +2,21 @@ class_name Saga extends Camp
 ## The campaign after the Romance of the Three Kingdoms (PG-REQ-371 to 375, DEC-033, docs/specs/THREE-KINGDOMS.md): a chapter with a land of its own on the rules of the free camp. Captains lead squads, two of them may fight it out before the ranks, and the story goes on by beats: when this has come to pass, do that. Holds no nodes.
 var S: Dictionary; var chap := ""; var officers := {} ## who -> {id: his squad, i: his body or -1, own, state: in | hurt | gone | dead, back: the tick at which he returns, cool: the tick from which his feat of arms may be done again}
 var done := {} ## beat -> the tick it came to pass
-var clocks := {}; var feats := {}; var goal := ""; var goal_at := Vector2.INF; var duel := {}; var daze := {}; var quiet := 0; var _wide := false; var _inside := false
+var clocks := {}; var feats := {}; var goal := ""; var goal_at := Vector2.INF; var duel := {}; var daze := {}; var quiet := 0; var cries := {}; var _wide := false; var _inside := false
 static func data() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/saga.json"))
 static func begin(balance: Dictionary, conf: Dictionary, id: String, seed_ := 1) -> Saga: return Saga.new(balance, conf, {"saga": id, "size": "saga", "seed": seed_, "players": [{"faction": data().chapters[id].sides[0], "team": 0, "level": -1}, {"faction": data().chapters[id].sides[1], "team": 1, "level": -1}]})
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
-	S = data(); chap = how.saga; var T: Dictionary = S.chapters[chap]; conf = conf.duplicate(true); conf.maps["saga"] = T.land.shape; conf["plan"] = T.land; conf.start = {"stock": T.stock, "hands": 0, "men": []}; conf.pop.merge(S.pop, true)
+	S = data(); chap = how.saga; var T: Dictionary = S.chapters[chap]; for w: String in T.get("officers", {}): (S.officers[w] as Dictionary).merge(T.officers[w], true)
+	conf = conf.duplicate(true); conf.maps["saga"] = T.land.shape; conf["plan"] = T.land; conf.start = {"stock": T.stock, "hands": 0, "men": []}; conf.pop.merge(S.pop, true)
 	for f: String in S.look: conf.factions[f] = {"gift": {}, "cheap": {}, "look": S.look[f], "lines": {"war": [], "folk": [], "own": []}}
-	for w: String in S.officers: var o: Dictionary = S.officers[w]; conf.units["o_" + w] = {"kind": o.band, "n": int(o.n) + 1, "cost": [0, 0, 0], "secs": 1, "at": "none", "age": 1, "speed": float(o.get("pace", 1.0)), "hp": float(o.get("band_hp", 1.0)), "dmg": float(o.get("band_dmg", 1.0)), "hero": w}
-	super(balance, conf, how); players[0].age = 2; players[1].age = 3
+	for w: String in S.officers: var o: Dictionary = S.officers[w]; conf.units["o_" + w] = {"kind": o.band, "n": int(o.n) + 1, "cost": [0, 0, 0], "secs": 1, "at": "none", "age": 1, "speed": float(o.get("pace", 1.0)), "hp": float(o.get("band_hp", 1.0)), "dmg": float(o.get("band_dmg", 1.0)), "rate": float(o.get("rate", 1.0)), "hero": w}
+	super(balance, conf, how); _fixed(); players[0].age = 2; players[1].age = 3
 	for o: Array in T.camp: _stand(0, o)
 	for o: Array in T.pass: _stand(1, o)
 	for o: Array in T.walls: _wall(o)
 	for k in int(T.hands): var q := muster(0, "hands", map.starts[0] + Vector2(k * 1.6 - 1.6, 2.6)); gather(q, near_node(0, k % 3, map.starts[0]))
 	for o: Array in T.men: _men_at(o)
+func _fixed() -> void: for o: Array in S.chapters[chap].land.get("props", []): if float(o[4]) > 0.0: map.block(Vector2(o[1], o[2]), float(o[4]))
 func _stand(p: int, o: Array) -> void:
 	var h: Dictionary = halls_of(p, "keep")[0] if o[0] == "keep" else halls[raise(p, o[0], Vector2(o[1], o[2]), true)]; if o.size() > 3: h["tag"] = o[3]
 	if o.size() > 4: h.full = float(o[4]); h.hp = h.full
@@ -30,6 +32,9 @@ func _men_at(o: Array) -> void: ## [whose, what, x, d, "wall" or "hunt" or nothi
 		for h: Dictionary in halls: if h.k == "wall" and h.own == int(o[0]): var v := Vector2(h.x, h.d).distance_to(Vector2(o[2], o[3])); if v < bv: bv = v; best = h
 		if not best.is_empty(): man(id, best)
 	if how == "hunt": squads[id]["hunt"] = true
+	if how == "round": squads[id]["round"] = [Vector2(o[5], o[6]), Vector2(o[2], o[3])]
+	if how == "stay": squads[id]["stay"] = true
+	if how == "held": squads[id]["held"] = true; for i: int in squads[id].m: veil[i] = 1
 	if o.size() > 6: send(id, map.near_open(Vector2(o[5], o[6])))
 # ---------------------------------------------------------------- captains
 func enlist(w: String, p: int, at_: Vector2) -> int:
@@ -41,17 +46,27 @@ func who(i: int) -> String:
 func led(id: int) -> String: return String(C.units[squads[id].u].get("hero", "")) ## the captain of this squad
 func here(w: String) -> bool: return officers.has(w) and officers[w].i >= 0 and alive[officers[w].i] == 1
 func at_of(w: String) -> Vector2: return Vector2(x[officers[w].i], d[officers[w].i]) if here(w) else Vector2.INF
+func rested() -> void: ## taken up again at a scene already reached: our captains have got their breath back
+	for w: String in officers: if officers[w].own == 0 and here(w): hp[officers[w].i] = maxf(hp[officers[w].i], float(S.officers[w].hp) * 0.75)
 func part(w: String) -> float: return clampf(hp[officers[w].i] / float(S.officers[w].hp), 0.0, 1.0) if here(w) else 0.0
+func calm(w: String) -> bool: return S.officers[w].get("calm", false) ## no fighter: follows, and is kept from harm by others
+func squads_of(p: int, fighting := true) -> Array: return super(p, fighting).filter(func(id: int) -> bool: return not apart_(id)) if p == 0 and fighting else super(p, fighting)
+func apart_(id: int) -> bool: return squads[id].get("stay", false) or squads[id].has("ward") or led(id) != "" and calm(led(id)) ## ours, but not ours to order about
+func _pace(i: int, q: Dictionary) -> float:
+	var w := String(C.units[q.u].get("hero", "")); var v := super(i, q); return v if w == "" or kind[i] == Kind.GENERAL else v * float(S.officers[w].get("band_pace", 1.0))
+func _hides(q: Dictionary) -> bool: return super(q) or q.own == 0 and S.chapters[chap].get("bare", false)
 func life(i: int) -> float: var w := who(i) if kind[i] == Kind.GENERAL else ""; return float(S.officers[w].hp) if w != "" else super(i)
 func might(i: int, q: Dictionary, t := -1) -> float:
 	var v := super(i, q, t) if kind[i] != Kind.GENERAL else float(S.officers[who(i)].dmg) if who(i) != "" else 20.0
-	return v * (1.25 if int(q.get("zeal", 0)) > tick else 1.0)
+	return v * (1.25 if int(q.get("zeal", 0)) > tick else 1.0) * (1.3 if feats.has("sword") and kind[i] == Kind.GENERAL and q.own == 0 and led(squad[i]) == "yun" else 1.0)
 func whole(q: Dictionary) -> float: var w := String(C.units[q.u].get("hero", "")); return super(q) if w == "" else float(S.officers[w].hp) + float(S.officers[w].n) * float(K[q.kind].hp) * float(C.units[q.u].hp)
 func offers(_p: int, u: String) -> bool: return u in S.arms
 func builds() -> Array: return S.builds
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
 	if not alive[i] or not duel.is_empty() and not _inside and apart(i): return
-	super(i, dmg, fx, fd, by, push, elemental)
+	if squads[squad[i]].get("held", false): return
+	if by == Kind.ARCHER and feats.has("_alive") and own[i] == 0: return # he is to be taken alive: no arrows
+	super(i, dmg * (0.5 if kind[i] == Kind.GENERAL and not _inside and own[i] == 0 and (feats.has("_alive") and who(i) == "yun" or who(i) != "" and calm(who(i))) else 1.0), fx, fd, by, push, elemental)
 	if by == Kind.GENERAL and not _wide and not _inside: # a captain's blow goes through more than one man
 		_wide = true; var c := Vector2(x[i], d[i])
 		for o in n: if o != i and alive[o] and own[o] == own[i] and Vector2(x[o], d[o]).distance_to(c) < 0.8: super.hurt(o, dmg * 0.55, fx, fd, by, push, elemental)
@@ -70,8 +85,8 @@ func _captains() -> void:
 			else: var i := spawn(Kind.GENERAL, false, at_.x, at_.y, o.id, 0); if i >= 0: own[i] = o.own; veil[i] = 0; high[i] = 0.0; squads[o.id].m.push_front(i); _seat(w, i); send(o.id, at_)
 			if here(w): hp[officers[w].i] *= 0.6; notes.append({"type": "risen", "own": 0, "who": w})
 		elif o.state == "in" and o.own == 0 and tick % 60 == 0: # wounds close at the tents, and the ranks fill again
-			var home_ := at_of(w).distance_to(map.starts[0]) < 9.0; hp[o.i] = minf(float(D.hp), hp[o.i] + float(D.hp) * (0.03 if home_ else 0.003)); var q: Dictionary = squads[o.id]
-			if home_ and tick % 240 == 0 and q.m.size() < int(D.n) + 1: var p := map.near_open(map.starts[0] + Vector2(0, 2.4)); var k := spawn(q.kind, false, p.x, p.y, o.id, q.m.size()); if k >= 0: own[k] = 0; veil[k] = 0; high[k] = 0.0; hp[k] = life(k); q.m.append(k)
+			var home_ := at_of(w).distance_to(map.starts[0]) < (18.0 if S.chapters[chap].get("bare", false) else 9.0); hp[o.i] = minf(float(D.hp), hp[o.i] + float(D.hp) * (0.03 if home_ else 0.0 if S.chapters[chap].get("bare", false) else 0.003)); var q: Dictionary = squads[o.id]
+			if home_ and tick % 240 == 0 and q.m.size() < int(D.n) + 1 and not D.get("calm", false): var p := map.near_open(map.starts[0] + Vector2(0, 2.4)); var k := spawn(q.kind, false, p.x, p.y, o.id, q.m.size()); if k >= 0: own[k] = 0; veil[k] = 0; high[k] = 0.0; hp[k] = life(k); q.m.append(k)
 		elif o.state == "in" and o.own != 0:
 			if D.has("flee") and part(w) < float(D.flee): _flees(w)
 			elif tick % 720 == 0 and duel.is_empty() and foes_by(w, 1.9).size() > 3: feat(w)
@@ -84,7 +99,7 @@ func foes_by(w: String, rad: float) -> Array: var c := at_of(w); return range(n)
 func may_feat(w: String) -> bool: return here(w) and duel.is_empty() and tick >= officers[w].cool and S.officers[w].has("feat")
 func feat(w: String) -> bool: ## what this captain alone can do
 	if not may_feat(w): return false
-	var F: Dictionary = S.officers[w].feat; var c := at_of(w); var i: int = officers[w].i; officers[w].cool = tick + int(float(F.cool) * 60.0); notes.append({"type": "feat", "own": officers[w].own, "who": w, "x": c.x, "d": c.y, "kind": F.kind})
+	var F: Dictionary = S.officers[w].feat; var c := at_of(w); var i: int = officers[w].i; officers[w].cool = tick + int(float(F.cool) * 60.0); cries[w] = int(cries.get(w, 0)) + 1; notes.append({"type": "feat", "own": officers[w].own, "who": w, "x": c.x, "d": c.y, "kind": F.kind})
 	match String(F.kind):
 		"sweep":
 			_state(i, St.ATTACK); fired[i] = 1; _wide = true; for o: int in foes_by(w, float(F.r)): hurt(o, float(F.dmg), c.x, c.y, Kind.GENERAL, 0.9)
@@ -107,7 +122,8 @@ const MEET := 1.15; const RUN_UP := 3.6; const LANE := 0.46; const CHOOSE := 108
 func rival_of(w: String) -> String: ## whom this captain could call out now
 	if not here(w) or not duel.is_empty(): return ""
 	var best := ""; var bv := float(S.duel.call)
-	for v: String in officers: if here(v) and officers[v].state == "in" and not ally(officers[v].own, officers[w].own) and not squads[officers[v].id].get("on", false): var l := at_of(v).distance_to(at_of(w)); if l < bv: bv = l; best = v
+	if calm(w): return ""
+	for v: String in officers: if here(v) and not calm(v) and officers[v].state == "in" and not ally(officers[v].own, officers[w].own) and not squads[officers[v].id].get("on", false): var l := at_of(v).distance_to(at_of(w)); if l < bv: bv = l; best = v
 	return best
 func call_out(w: String, v := "") -> bool:
 	if v == "": v = rival_of(w)
@@ -195,8 +211,9 @@ func guise(ids: Array) -> bool:
 	if any: plans.guise = tick + int((float(S.guise.secs) + float(S.guise.again)) * 60.0); notes.append({"type": "guise", "own": 0})
 	return any
 func masked(q: Dictionary) -> bool: return int(q.get("guise", 0)) > tick
-func _eye(q: Dictionary, c: Vector2) -> int: return -1 if masked(q) else super(q, c)
+func _eye(q: Dictionary, c: Vector2) -> int: return -1 if masked(q) or String(C.units[q.u].get("hero", "")) != "" and calm(C.units[q.u].hero) else super(q, c)
 func _lurk(id: int, q: Dictionary, c: Vector2) -> void:
+	if q.get("held", false): return
 	if not masked(q): super(id, q, c); return
 	var o := -1; var fought := false; for i: int in q.m: if alive[i] and (st[i] == St.ATTACK or st[i] == St.HIT): fought = true; o = tgt[i] if tgt[i] >= 0 else o
 	if fought or foe_near(0, c, float(S.guise.eye)) >= 0 and q.road.is_empty(): q.erase("guise"); q.seen_at = tick; q.hid = false; q.amb = tick + int(C.lurk.secs); notes.append({"type": "bared", "own": 0, "x": c.x, "d": c.y})
@@ -207,8 +224,9 @@ func step() -> void:
 	if out != Out.RUN: return
 	_captains(); if not duel.is_empty(): _duel()
 	elif tick > quiet and tick % 30 == 0: # a proud man calls out whoever comes near
-		for w: String in officers: if officers[w].own != 0 and officers[w].state == "in" and S.officers[w].get("proud", false) and duel.is_empty(): var v := rival_of(w); if v != "" and at_of(v).distance_to(at_of(w)) < float(S.duel.proud): call_out(v, w)
-	if tick % 90 == 0: _hunt()
+		for w: String in officers: if officers[w].own != 0 and officers[w].state == "in" and S.officers[w].get("proud", false) and duel.is_empty(): var v := rival_of(w); if v != "" and part(v) >= 0.35 and at_of(v).distance_to(at_of(w)) < float(S.duel.proud): call_out(v, w)
+	if tick % 90 == 0: _hunt(); _rounds()
+	if tick % 20 == 0: _wards()
 	if tick % 12 == 0: _beats()
 func _hunt() -> void: ## those who were sent out look for the next to fall upon
 	for id in squads.size():
@@ -218,6 +236,15 @@ func _hunt() -> void: ## those who were sent out look for the next to fall upon
 		var near_ := {}; for h: Dictionary in halls: if h.own == 0: var l := Vector2(h.x, h.d).distance_to(c) + 4.0; if l < bv: bv = l; near_ = h
 		if not near_.is_empty(): storm(id, near_)
 		elif best != Vector2.INF: send(id, map.near_open(best))
+func _rounds() -> void: ## those who go to and fro
+	for id in squads.size():
+		var q: Dictionary = squads[id]; if q.dead or not q.has("round") or q.has("ring") or q.aim >= 0 or not q.road.is_empty(): continue
+		var c := centre(q); if c == Vector2.INF: continue
+		send(id, map.near_open(q.round[0])); q.round = [q.round[1], q.round[0]]
+func _wards() -> void: ## whoever is led to safety keeps close behind him who leads
+	for id in squads.size():
+		var q: Dictionary = squads[id]; if q.dead or not q.has("ward") or not here(q.ward) or q.has("ring"): continue
+		var c := centre(q); var to := at_of(q.ward); var l := c.distance_to(to); if c != Vector2.INF and l > 2.2 and duel.is_empty(): send(id, map.near_open(to + (c - to) / l * 1.3))
 func left_of(tag: String) -> int: return halls.filter(func(h: Dictionary) -> bool: return h.get("tag", "") == tag).size()
 func clock_left(k: String) -> float: return maxf(0.0, (int(clocks[k]) - tick) * DT) if clocks.has(k) else 0.0
 func _came(w: Dictionary) -> bool:
@@ -226,6 +253,8 @@ func _came(w: Dictionary) -> bool:
 		match k:
 			"on": if not done.has(v) or (tick - int(done[v])) * DT < float(w.get("after", 0.0)): return false
 			"after": if not w.has("on") and clock() < float(v): return false
+			"hurt": if not officers.has(v) or not officers[v].state in ["hurt", "dead"]: return false
+			"cried": if int(cries.get(v[0], 0)) < int(v[1]): return false
 			"slain": if not officers.has(v) or officers[v].state != "dead": return false
 			"fled": if not officers.has(v) or officers[v].state != "gone": return false
 			"fell": if left_of(v) > 0: return false
@@ -255,7 +284,17 @@ func _do(a: Array) -> void:
 		"go": if here(a[1]): send(officers[a[1]].id, map.near_open(Vector2(a[2], a[3])))
 		"hunt": if here(a[1]): squads[officers[a[1]].id]["hunt"] = true
 		"open": for h: Dictionary in halls.duplicate(): if h.get("tag", "") == a[1]: _fell(h, -1)
+		"win": out = Out.WIN
+		"lose": out = Out.LOSE
+		"follow": if here(a[1]): var q: Dictionary = squads[officers[a[1]].id]; q["ward"] = a[2]; q.erase("held"); veil[officers[a[1]].i] = 0
+		"stay": if here(a[1]): send(officers[a[1]].id, map.near_open(Vector2(a[2], a[3]))); squads[officers[a[1]].id].erase("ward"); squads[officers[a[1]].id]["stay"] = true
+		"free": if here(a[1]): squads[officers[a[1]].id].erase("stay")
+		"heal": if here(a[1]): var i: int = officers[a[1]].i; hp[i] = minf(float(S.officers[a[1]].hp), hp[i] + float(S.officers[a[1]].hp) * float(a[2]))
+		"hall": _stand(1, a.slice(1))
+		"part": if here(a[1]): _vanish(officers[a[1]].id); officers[a[1]].state = "gone"; officers[a[1]].i = -1
+		"flag": feats[a[1]] = true
 		"look": notes.append({"type": "look", "own": 0, "x": float(a[1]), "d": float(a[2])})
+		"scatter": for id in squads.size(): if squads[id].own == 1 and not squads[id].dead and led(id) == "" and centre(squads[id]).distance_to(at_of(a[1])) < float(a[2]): squads[id].erase("hunt"); squads[id].erase("on"); send(id, map.near_open(at_of(a[1]) + (centre(squads[id]) - at_of(a[1])).normalized() * (float(a[2]) + 10.0)))
 		"retire": for id in squads.size(): if squads[id].own == 1 and not squads[id].dead and squads[id].get("hunt", false): squads[id].erase("hunt"); squads[id].erase("siege"); send(id, map.near_open(Vector2(a[1], a[2])))
 ## What is worn on the breast at the end: one for each thing done well.
 func medals() -> int: return (S.chapters[chap].feats as Array).filter(func(f: String) -> bool: return feats.has(f)).size()

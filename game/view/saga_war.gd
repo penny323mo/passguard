@@ -3,7 +3,7 @@ class_name SagaWar extends CampWar
 var s: Saga; var was := 0.0; var aim := 0.0; var fast := 1 ## how fast the time went before a duel, in which there must be time to read the man
 func _init(a: Node, c: Saga) -> void: super(a, c); s = c
 func _ready() -> void:
-	for w: String in s.S.officers: var D: Dictionary = s.S.officers[w]; app.crowd.guest(D.pic, D.moves)
+	for w: String in s.S.chapters[s.chap].get("on_field", s.S.chapters[s.chap].cast): var D: Dictionary = s.S.officers[w]; app.crowd.guest(D.pic, D.moves)
 	super(); _bodies()
 func _exit_tree() -> void: app.crowd.an.skin.clear(); super()
 func _face() -> CampHud: return SagaHud.new(self)
@@ -17,8 +17,18 @@ func _bodies() -> void:
 		var D: Dictionary = s.S.officers[w]; var k: int = app.crowd.guest(D.pic, D.moves); l[i] = {"kind": k, "scale": float(D.scale), "contact": float(app.crowd.assets[k].clips.attack.events.contact), "own": float(s.K[Sim.Kind.GENERAL].contact), "pace": s._pace(i, s.squads[s.officers[w].id]), "pass": s.passing() and w in [s.duel.m, s.duel.h]}
 func _process(dt: float) -> void:
 	_bodies(); if aim > 0.0: tall = lerpf(tall, aim, minf(1.0, dt * 4.0)); if absf(tall - aim) < 0.2: aim = 0.0
-	super(dt); if not s.duel.is_empty() and at == At.PLAY and down.is_empty(): to_ = Vector2(s.duel.x, s.duel.d + (0.4 if _vs().y > _vs().x else 1.5))
+	super(dt); _mark()
+	if not s.duel.is_empty() and at == At.PLAY and down.is_empty(): to_ = Vector2(s.duel.x, s.duel.d + (0.4 if _vs().y > _vs().x else 1.5))
+var due := false ## a new scene has begun: it is written down, so that a defeat does not send him back to the first
+func _mark() -> void:
+	if not due or at != At.PLAY or s.out != Camp.Out.RUN or not s.duel.is_empty(): return
+	due = false; app.save.body.saga_mark = {"id": s.chap, "goal": s.goal, "text": s.freeze()}; app._store()
 func zoom(k: float, about: Vector2) -> void: aim = 0.0; super(k, about)
+func choose(l: Array) -> void: super(l.filter(func(id: int) -> bool: return _mine(id) or s.squads[id].own != 0))
+func _hand_over() -> void: ## who now keeps his post leaves the hand; when one squad alone is ours it is taken up at once
+	sel = sel.filter(_mine); var l: Array = s.squads_of(0, true).filter(_mine)
+	if sel.is_empty() and l.size() == 1: choose(l)
+func _mine(id: int) -> bool: return not s.apart_(id) ## a finger on a captain who keeps his own post means the ground he stands on
 func tap(p: Vector2) -> void:
 	var h := hud as SagaHud; if h.hush(p): return
 	super(p)
@@ -26,7 +36,7 @@ func _note(e: Dictionary) -> void:
 	var h := hud as SagaHud; var name_ := Tx.t("who_" + String(e.who)) if e.has("who") else ""
 	match String(e.type):
 		"say": h.hear(e.who, e.t)
-		"goal": hud.ping(s.goal_at if s.goal_at != Vector2.INF else s.map.starts[0]); app.sfx.play("place")
+		"goal": hud.ping(s.goal_at if s.goal_at != Vector2.INF else s.map.starts[0]); app.sfx.play("place"); _hand_over(); due = not s.goal.ends_with("_g1")
 		"look": go(Vector2(e.x, e.d)); hud.ping(Vector2(e.x, e.d)); app.sfx.play("horn", -2.0, 0.8)
 		"earned": hud.say(Tx.t("sa_feat", Tx.t("saga_f_" + String(e.id))), 4.0); app.sfx.play("merge")
 		"duel": sel = []; pick = {}; lay(""); was = tall; fast = speed; speed = 1; h.said.clear(); aim = 11.0 if _vs().x > _vs().y else 13.0; go(Vector2(e.x, e.d)); hud.say(Tx.t("du_begins", [Tx.t("who_" + String(e.m)), Tx.t("who_" + String(e.h))]), 2.4); app.sfx.play("horn", -2.0); Platform.vibrate(40)

@@ -346,8 +346,10 @@ func _shoot(i: int, q: Dictionary) -> void:
 		fired[i] = 1; if t >= 0 and alive[t]: _loose(Vector2(x[i], d[i]), t, might(i, q, t) * shelter(t), 1, El.FIRE if C.units[q.u].has("fire") else El.NONE)
 	elif st_t[i] >= float(K[kind[i]].get("total", 1.0)): _state(i, St.IDLE)
 func at_wall(p: Vector2) -> bool: return map.tops.has(map.cell(p))
+func _hides(q: Dictionary) -> bool: return not q.kind in [Kind.LANCER, Kind.CATAPULT]
+func _fixed() -> void: pass ## what else stands on the land and is walked round
 func _lurk(id: int, q: Dictionary, c: Vector2) -> void: ## a squad that stands wholly in the high grass is not seen until it strikes or somebody walks upon it; and it strikes the harder for it
-	var was: bool = q.get("hid", false); var hid: bool = not q.kind in [Kind.LANCER, Kind.CATAPULT]; var fought := false; var o := -1
+	var was: bool = q.get("hid", false); var hid := _hides(q); var fought := false; var o := -1
 	for i: int in q.m:
 		if not alive[i]: continue
 		if st[i] == St.ATTACK or st[i] == St.HIT: fought = true; if tgt[i] >= 0: o = tgt[i]
@@ -508,6 +510,6 @@ static func thaw(text: String, balance: Dictionary, conf: Dictionary) -> Camp:
 	c.map.clear(); for k in o.left.size(): c.map.nodes[k].left = o.left[k]; if o.left[k] > 0.0: c.map.block(Vector2(c.map.nodes[k].x, c.map.nodes[k].d), 0.9)
 	for k: int in c.ash: c.map.reeds[k] = 0
 	for k: int in c.fires: c.map.reeds[k] = 2
-	c.map.gates.clear(); c.map.tops.clear(); for h: Dictionary in c.halls: c._set_down(h)
+	c._fixed(); c.map.gates.clear(); c.map.tops.clear(); for h: Dictionary in c.halls: c._set_down(h)
 	for k in c.brains.size(): if c.brains[k] and o.brains[k] is Dictionary: Battle._put(c.brains[k], o.brains[k])
 	return c

@@ -10,7 +10,7 @@ func _ready() -> void:
 	if app.arg.has("all") and r.clock() < 1.0 and r.players[0].faction == "ember": r.muster(0, "bow", r.map.near_open(r.map.thicket(r.map.starts[0]) + Vector2(0, -5.0))) # ?all=1 is for tests
 	app.get_viewport().disable_3d = false; Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0); land = Country.new(r); add_child(land); app._sides(false)
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(false); app.litter.bend(false); app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
-	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("battle"); app.scrim.visible = false
+	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("field"); app.scrim.visible = false
 	hud = _face(); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
 	for h: Dictionary in r.halls: if h.built >= 1.0: land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
 	for z: Dictionary in r.map.nodes: land.tread(Vector2(z.x, z.d), 2.2, 0.55)
@@ -86,11 +86,12 @@ func _note(e: Dictionary) -> void:
 		"out": if r.out == Camp.Out.RUN and not mine: hud.say(Tx.t("fc_out", hud.who(e.own)), 3.5)
 func _end() -> void:
 	at = At.OVER; over = 0.0; drop(); var won := r.out == Camp.Out.WIN; _told(won); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
+var calm := 99.0 ## how long the field on the screen has been quiet; the war drums do not stop at every pause
 func _noise() -> void:
 	if r.out != Camp.Out.RUN and at == At.PLAY: _end()
 	var men := 0; var walk := 0.0
 	if at == At.PLAY: for i in r.n: if r.alive[i] and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)
-	if at == At.PLAY: app.sfx.song("battle" if men < 8 else "boss" if men > 60 else "battle")
+	if at == At.PLAY: calm = 0.0 if men >= 10 else calm + 0.15; app.sfx.song("war" if calm < 12.0 else "field")
 	app.sfx.rumble(Sfx.heat(men), 0.15); app.sfx.tramp(minf(1.0, sqrt(walk)), 0.15)
 func _alive(v: float) -> void: ## smoke where it burns, chips where they build and fell, and a cry when our own are struck
 	if v <= 0.0: return
@@ -171,10 +172,11 @@ func lay_here() -> void:
 	else: app.sfx.play("deny"); hud.say(Tx.t("fc_no_stock" if not r.can_pay(0, r.price(0, r.C.buildings[laying].cost, laying)) else "fc_no_place"), 1.8, true)
 func idle() -> Array: return r.squads_of(0, false).filter(func(id: int) -> bool: return r.squads[id].node < 0 and not r.squads[id].has("hall"))
 func choose(l: Array) -> void: pick = {}; lay(""); sel = l; if not l.is_empty(): app.sfx.play("pick")
+func _mine(_id: int) -> bool: return true ## whether a squad of our side takes our orders
 func near_squad(p: Vector2, side: int, reach: float) -> int: ## the squad under the finger, measured on the screen; side 0 = ours, 1 = theirs
 	var best := -1; var bv := reach
 	for i in r.n:
-		if not r.alive[i] or side == 0 and r.squads[r.squad[i]].u == "cart" or r.veil[i] and side == 1 or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0): continue
+		if not r.alive[i] or side == 0 and r.squads[r.squad[i]].u == "cart" or r.veil[i] and side == 1 or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0) or side == 0 and not _mine(r.squad[i]): continue
 		var v := spot(Vector2(r.x[i], r.d[i]), 0.4).distance_to(p) * (1.25 if r.kind[i] == Sim.Kind.PEASANT else 1.0); if v < bv: bv = v; best = r.squad[i]
 	return best
 func hall_at(g: Vector2, p: Vector2) -> Dictionary:

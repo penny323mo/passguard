@@ -121,6 +121,26 @@ def yun(): # Zhao Yun of Changshan: young, thick brows and great eyes; white clo
     for sx in(-1,1): P.append(onhead(plate([(sx*.050,-.020),(sx*.120,.030),(sx*.150,.120),(sx*.100,.080),(sx*.055,.050)],.012,'gold',.3)))
     P+=prop([*pole(-.86,.96,'pale','gold'),plate([(-.014,.96),(-.046,1.10),(0,1.46),(.046,1.10),(.014,.96)],.022,'steel',.55),*tassel(.98)],'r'); P.append(cloak())
     return P,mats((.52,.56,.62),(.76,.56,.44),silver=dict(STEEL,col=(.56,.58,.62),rough=.52,metal=.7,bump=.9,chain=True),pale=cloth((.62,.66,.72)),cape=dict(cloth((.66,.68,.72)),wearw=.3)),C.general(.8),1.0
+def dao(): # Chunyu Dao: coarse and heavy, a great blade
+    bd,P=body('b',.34,1.3); P+=[*pauldron('r','plate','dsteel',.140,3),*pauldron('l','plate','dsteel',.140,3),*casque('dsteel','dsteel'),*nape(),onface(ell((0,-.080,-.104),(.052,.042,.032),'hair',10,7)),*tache(0,.044,.010,.010)]
+    bl=[(.020,.78),(.110,.86),(.185,1.02),(.180,1.22),(.110,1.42),(.010,1.34),(-.010,1.10),(-.022,.90),(-.022,.78)]
+    P+=prop([*pole(-.70,.76,'wood','dsteel'),plate(bl,.028,'steel',.5)],'r'); return P,mats((.065,.085,.125),(.58,.40,.30)),C.general(.8),1.0
+def en(): # Xiahou En, with the chancellor's sword upon his back
+    bd,P=body('p',.24,.5,coat='gilt'); P+=[*pauldron('r','gilt','gold',.120,2),*pauldron('l','gilt','gold',.120,2),*crown('gold',1.1),*tache(0,.030,.002,.006)]
+    for p in sword('steel',.80,.026): p.mv(ry(math.radians(150))); p.V+=[.14,.175,1.42]; P.append(p.bone('chest'))
+    P+=prop([*pole(-.80,.90,'wood','gold'),plate([(-.014,.90),(-.040,1.04),(0,1.32),(.040,1.04),(.014,.90)],.022,'steel',.55),*tassel(.92)],'r'); P.append(cloak())
+    return P,mats((.190,.045,.150),(.72,.52,.41),gilt=dict(GOLD,col=(.34,.24,.11),rough=.62,metal=.7,bump=.9,chain=True)),C.general(.8),1.0
+def dame(): # a lady on the road: a long gown, a shawl, her hair in a knot with a pin
+    seat(.04,.046); bd=Body(0,-.4); BD[0]=bd; feel(bd); P=[bd.fix(bd.shell(headp,0,'skin',460)),*eyes(bd),*scalp(),bd.shell(either(torso(.82,1.47,0),arm(-.3,.92)),lambda V:.014+.012*(abs(V[:,0])>.34),'robe',950,5,0,.002),skirt(1.02,.03,.172,.330,'robe',9,.018,34,8,sy=.88),*belt(bd,1.04,.186,'sash','sash',.085,.84)]
+    for s in 'rl': P.append(fist(s,'skin')[0]) if 0 else P.extend(fist(s,'skin'))
+    P+=[onhead(ell((0,.055,.118),(.050,.046,.042),'hair',10,7)),onhead(tube([(-.085,.050,.125),(.085,.050,.125)],[.005,.008],'gold',6))]; V=[];F=[]
+    for j in range(6):
+        for i in range(17): a=math.radians(-150+300*i/16)+math.pi; r=.150+.030*j; V.append((r*1.25*math.sin(a),.02-r*.82*math.cos(a)*-1,1.440-.055*j-.01*math.sin(i*1.3)*j*.3))
+    for j in range(5):
+        for i in range(16): k=j*17+i; F.append((k,k+1,k+18,k+17))
+    sh=mod(Part(V,F,'sash',None,70),('SOLIDIFY',dict(thickness=.010,offset=1))); P.append(sh.bone('chest'))
+    walk=dict(hp=(0,0,-.012),hr=(0,0,0),sr=(0,3,0),hd=(0,6,0),fr=(-.10,.02,0),fl=(.10,.02,0),ar=(-.09,-.24,-.20),al=(.09,-.24,-.20),pr=(0,-.2,1),pl=(0,-.2,1),er=(-.9,.3,-.6),el=(.9,.3,-.6)); c=C.common(walk,1.0,1.0,arm=.01,width=.09); c['attack']=(C.loop_idle(walk),False,{'contact':.5})
+    return P,mats((.50,.25,.27),(.80,.62,.52),sash=cloth((.62,.58,.50))),c,1.0
 def he(): # Zhang He: a long spear and a crested helmet
     bd,P=body('r',.28,.9); P+=[*pauldron('r','plate','gold',.130,3),*pauldron('l','plate','gold',.130,3),*casque('plate','gold','red',10),*nape()]
     P+=[onface(ell((0,-.096,-.108),(.024,.022,.026),'hair',8,6))]+tache(0,.038,.020)

@@ -218,4 +218,36 @@ def college():
     wall(P,-.72,.72,.72,.72,.27,0,.16); [P['wood'].add(*box(.118,1.24,.03,.004),at(-.65+i*.118,.08,.27)) for i in range(12)]
     timber(P,-.54,.54,-.14,.62,.52,.28); [P['wood'].add(*tube([(x,-.44,.28),(x,-.44,.84)],.036,10)) for x in(-.60,-.20,.20,.60)]; P['wood'].add(*box(1.36,.07,.07,.01),at(0,-.44,.84)); gable(P,-.64,.64,-.46,.66,.84,.42,rows=8); door(P,0,-.17,.32,.46)
     P['wood'].add(*box(.7,.05,.16,.01),at(0,-.50,.74)); [P['burlap'].add(*tube([(-.40+.09*i,-.24,.32),(-.40+.09*i,-.24,.52)],.030,7)) for i in range(3)]; P['iron'].add(*tube([(.40,-.56,.30),(.40,-.56,.33),(.40,-.56,.42)],lambda t:.05+.05*t,12)); P['ember'].add(*box(.1,.1,.02,.01),at(.40,-.56,.42)); return P
-tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)
+def prop_bridge(): # planks on trestles over the water, four men broad; y runs along the road
+    P=new(*K); L=8.4; n=44
+    for i in range(n): P['wood'].add(*box(4.0+R.uniform(-.12,.12),L/n*.90,.07,.010,.004),at(R.gauss(0,.02),-L/2+(i+.5)*L/n,-.035,0,0,R.gauss(0,.012)))
+    for x in(-1.94,1.94):
+        for j in range(8): y=-L/2+.2+j*(L-.4)/7; P['wood'].add(*tube([(x,y,-.45),(x,y,.56)],.060,8))
+        for z,r in((.30,.032),(.52,.040)): P['wood'].add(*tube([(x,-L/2+.1,z),(x,L/2-.1,z)],r,7))
+        for s in(-1,1): P['stone'].add(*box(.30,.34,.62,.03,.006),at(x,s*(L/2+.05),.22))
+    for y in(-2.4,0,2.4): P['wood'].add(*tube([(-2.05,y,-.16),(2.05,y,-.16)],.075,8))
+    return P
+def prop_ruin(): # a house the fire has been through: broken walls of earth, charred posts
+    P=new(*K)
+    for x0,y0,x1,y1,hs in((-1.2,1.,1.2,1.,(.9,.7,.3,.5,.95)),(-1.2,-1.,-1.2,1.,(.35,.6,.9)),(1.2,-.2,1.2,1.,(.4,.8))):
+        m=len(hs); [wall(P,x0+(x1-x0)*i/m,y0+(y1-y0)*i/m,x0+(x1-x0)*(i+1)/m,y0+(y1-y0)*(i+1)/m,h,0,.18,.15,.26,'clay') for i,h in enumerate(hs)]
+    for x,y,h,a in((-1.05,.85,1.35,.05),(1.05,.85,.9,-.1),(-1.05,-.85,.7,.12),(0,.9,1.2,0)): P['iron'].add(*tube([(x,y,0),(x+a,y,h)],.055,7))
+    for a,b in(((-1.0,.8,1.25),(.5,-.5,.1)),((.9,.8,.85),(.1,-.7,.06)),((-.2,.9,1.1),(-.7,-.6,.1))): P['iron'].add(*tube([a,b],.045,7))
+    for i in range(26): P['clay'].add(*slab(R.uniform(.10,.24),R.uniform(.08,.16),R.uniform(.06,.14)),at(R.uniform(-1.1,1.1),R.uniform(-.9,1.2),.05,R.gauss(0,.3),R.gauss(0,.3),R.uniform(0,3)))
+    return P
+def prop_well(): # a dry well with a mended post over it
+    P=new(*K)
+    for j in range(4): ring(P['stone'],.46,j*.13,.13,13,.15,.5*(j%2))
+    P['iron'].add(*tube([(0,0,.02),(0,0,.06)],.40,16))
+    for x in(-.58,.58): P['wood'].add(*tube([(x,0,0),(x*.98,0,1.15)],.045,7))
+    P['wood'].add(*tube([(-.70,0,1.10),(.70,0,1.13)],.045,7)); P['rope'].add(*tube([(.06,0,1.10),(.08,.02,.62)],.014,5)); return P
+def prop_wreck(): # a cart of the people who fled, on its side, with what was on it
+    P=new(*K); M=at(0,0,.40,0,1.15,0)
+    for i in range(7): P['wood'].add(*box(.13,1.1,.03,.004),M@at(-.42+i*.14,0,0))
+    for y in(-.55,.55): P['wood'].add(*box(1.0,.05,.16,.006),M@at(0,y,.08))
+    for s in(-1,1):
+        c=(.55 if s>0 else -.75,.9*s*.4-(.5 if s<0 else 0)); T=at(c[0],c[1],.06 if s<0 else .38,0 if s<0 else .9,0,.4); P['wood'].add(*tube([(.36*math.cos(i*math.tau/18),.36*math.sin(i*math.tau/18),0) for i in range(19)],.035,6),T)
+        for i in range(6): a=i*math.tau/6; P['wood'].add(*tube([(0,0,0),(.35*math.cos(a),.35*math.sin(a),0)],.016,5),T)
+    for i in range(6): P['burlap'].add(*box(R.uniform(.22,.34),R.uniform(.18,.26),.17,.05),at(R.uniform(-.2,1.0),R.uniform(-.9,.9),.08,0,0,R.uniform(0,3)))
+    P['cloth'].add(*box(.5,.34,.02,.004),at(.7,-.6,.03,0,0,.5)); P['straw' if 'straw' in P else 'rope'].add(*box(.30,.20,.16,.02),at(-.2,.95,.08,0,0,.3)); return P
+tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet','prop_bridge','prop_ruin','prop_well','prop_wreck') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)

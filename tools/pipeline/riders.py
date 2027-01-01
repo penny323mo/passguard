@@ -7,7 +7,7 @@ HIDE=lambda c,**k:dict(HO.COAT,col=c,**k); HAIRS=lambda c:dict(HO.MANE,col=c)
 # who -> the hide of his horse, its mane, the cloths upon it
 RIDE=dict(yun=((.62,.61,.58),(.66,.65,.62),(.40,.46,.56)),bu=((.34,.050,.026),(.050,.018,.012),(.40,.045,.035)),yu=((.20,.10,.055),(.05,.03,.02),(.050,.190,.085)),fei=((.045,.040,.040),(.02,.018,.016),(.20,.030,.025)),
   liao=((.16,.14,.13),(.04,.035,.03),(.050,.110,.240)),he=((.24,.13,.07),(.06,.04,.025),(.36,.130,.040)),chu=((.12,.075,.045),(.03,.02,.015),(.20,.120,.045)),xiong=((.085,.060,.045),(.02,.016,.014),(.22,.090,.040)),
-  cao=((.60,.52,.38),(.16,.10,.06),(.115,.050,.165)),bei=((.50,.49,.46),(.20,.18,.16),(.36,.065,.045)),qiong=((.22,.12,.07),(.05,.03,.02),(.26,.060,.040)))
+  cao=((.60,.52,.38),(.16,.10,.06),(.115,.050,.165)),bei=((.50,.49,.46),(.20,.18,.16),(.36,.065,.045)),dao=((.13,.10,.08),(.03,.025,.02),(.060,.080,.120)),en=((.30,.16,.08),(.07,.04,.025),(.170,.040,.130)),qiong=((.22,.12,.07),(.05,.03,.02),(.26,.060,.040)))
 def clips():
     G=HO.gait; up=dict(HO.RB,ar=(-.40,-.16,-.06),pr=(-.10,-.16,1),er=(-.9,.5,-.2)); held=dict(HO.RB,sr=(4,10,0),hd=(-2,-8,0),ar=(-.42,-.20,-.08),pr=(-.28,-.62,.74),er=(-.9,.5,-.1)); HO.RB.update(up); d=HO.build_clips()
     d['gallop']=(G(.46,1.0,dict(br=.0,bl=.12,fr=.34,fl=.48),.075,6.5,held,neck=14),True,{'speed':7.})
@@ -20,7 +20,7 @@ def run(name,out,sh=None):
     C.GEN0=dict(C.GEN); O.RIDES[0]=True; H=HO.steed()
     for q in H: q.mat='brow_iron' if q.mat=='steel' else q.mat # a dark iron on the horse's brow: a bright one looks like a skull from above
     R,M,_,_=getattr(O,name)(); O.bigger(R); HO.up_(R)
-    a,b,c=RIDE[name]; P=H+R; M=dict(M,brow_iron=dict(STEEL,col=(.13,.115,.10),rough=.62,metal=.6),coat=HIDE(a),mane=HAIRS(b),blue=dict(cloth(c),wearw=.5)) ; M={k:v for k,v in M.items() if any(p.mat==k for p in P)}
+    a,b,c=RIDE[name]; P=H+R; M=dict(M,brow_iron=dict(DLEATH,col=(.085,.060,.042),rough=.8),coat=HIDE(a),mane=HAIRS(b),blue=dict(cloth(c),wearw=.5)) ; M={k:v for k,v in M.items() if any(p.mat==k for p in P)}
     print(name,'rider parts',sum(tris(p) for p in P),{p.mat for p in P}-set(M)); nb=HO.NB0+len(HO.HB); ob,W,st=finish(name,P,M,out,size=512,lod=(0,7000,2000),nb=nb); A,meta=write_anim(name,clips(),HO.solve_all,out,nb)
     if sh: sheet(ob,W,A,meta,[('idle',0),('gallop',4),('attack',9),('attack',14)],sh,cols=4,sz=520,cam=(2.3,-2.0,1.9),scale=3.3,look=(0,-.1,1.25))
 if __name__=='__main__': a=sys.argv[sys.argv.index('--')+1:]; run(a[0],a[1],a[2] if len(a)>2 else None)

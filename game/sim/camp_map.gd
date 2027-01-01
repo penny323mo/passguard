@@ -3,7 +3,7 @@ class_name CampMap extends RefCounted
 enum G { GRASS, WATER, CLIFF, WOOD }
 var size := 64; var deep := 40; var half := 32.0; ## across, from near to far, and half of what it is across
 var mid := Vector2(0, 24); var ground := PackedByteArray(); var starts: Array[Vector2] = []; var nodes: Array = [] ## {what, x, d, left}: 0 food, 1 wood, 2 gold
-var way := AStarGrid2D.new(); var gates := {}; var tops := {}; var reeds := PackedByteArray() ## where the grass stands high enough to hide men (PG-REQ-365)
+var way := AStarGrid2D.new(); var gates := {}; var tops := {}; var spans := {}; var reeds := PackedByteArray() ## where the grass stands high enough to hide men (PG-REQ-365)
 func _init(shape: Array, players: int, seed_: int, plan := {}) -> void:
 	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
 	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
@@ -20,6 +20,9 @@ func _drawn(P: Dictionary, seed_: int) -> void: ## a land that was thought out a
 		for o: Array in P.get("water", []): if p.distance_to(Vector2(o[0], o[1])) < float(o[2]) * (1.0 + v * 0.9): k = G.WATER
 		for o: Array in P.get("crags", []): if p.distance_to(Vector2(o[0], o[1])) < float(o[2]) * (1.0 + v * 0.9): k = G.CLIFF
 		for o: Dictionary in P.get("ranges", []): if absf(p.y - float(o.d) - f.get_noise_2d(p.x * 0.6, 90.0) * float(o.get("bend", 3.0))) < float(o.thick) * (0.5 + v * 0.35) and not o.gaps.any(func(g: Array) -> bool: return absf(p.x - float(g[0])) < float(g[1]) + v * 0.6): k = G.CLIFF
+		for o: Dictionary in P.get("rivers", []):
+			if absf(p.y - float(o.d) - f.get_noise_2d(p.x * 0.6, 40.0) * float(o.get("bend", 2.0))) >= float(o.thick) * (0.5 + v * 0.2): continue
+			k = G.WATER; if absf(p.x - float(o.bridge)) < 2.0: k = G.GRASS; spans[Vector2i(c % size, c / size)] = true
 		ground[c] = k
 	for o: Array in P.get("clear", []): _clear(Vector2(o[0], o[1]), float(o[2]))
 	for s in starts: _clear(s, 7.0)
@@ -96,8 +99,14 @@ func near_open(p: Vector2) -> Vector2:
 		if best != Vector2.INF: return best
 	return p
 func free_line(a: Vector2, b: Vector2) -> bool:
-	var l := a.distance_to(b); var k := ceili(l / 0.4)
-	for i in k + 1: if way.is_point_solid(cell(a.lerp(b, float(i) / maxi(1, k)))): return false
+	var c := cell(a); var e := cell(b); var u := b - a; var p := a + Vector2(half, 0); var sx := 1 if u.x > 0.0 else -1; var sy := 1 if u.y > 0.0 else -1 # every cell the line goes through, for one corner that is cut is enough to hold a squad up
+	var dx := 1.0 / maxf(absf(u.x), 1e-6); var dy := 1.0 / maxf(absf(u.y), 1e-6); var tx := (c.x + int(sx > 0) - p.x) * sx * dx; var ty := (c.y + int(sy > 0) - p.y) * sy * dy
+	for k in absi(e.x - c.x) + absi(e.y - c.y) + 1:
+		if way.is_point_solid(c): return false
+		if c == e: return true
+		if tx < ty: tx += dx; c.x += sx
+		else: ty += dy; c.y += sy
+		if c.x < 0 or c.y < 0 or c.x >= size or c.y >= deep: return false
 	return true
 func path(a: Vector2, b: Vector2) -> Array: ## the turnings on the way, the goal last
 	var to := near_open(b); var from := near_open(a); if free_line(from, to): return [to]

@@ -166,8 +166,14 @@ func go_saga_war(id: String, from := "") -> void:
 	var c: Saga = Camp.thaw(from, _realm_conf(), _free_conf()) as Saga if from != "" else Saga.begin(_realm_conf(), _free_conf(), id)
 	if c == null: save.body.erase("saga_on"); _store(); go_saga(); return
 	_menu(); show_bot = null; low = 0.0; menus.close(); remove_child(env); field = SagaWar.new(self, c); add_child(field)
+func saga_mark(id: String) -> Dictionary: var m: Dictionary = save.body.get("saga_mark", {}); return m if m.get("id", "") == id else {}
+func go_saga_mark(id: String) -> void: ## from the last scene he reached (PG-REQ-382)
+	var c := Camp.thaw(String(saga_mark(id).get("text", "")), _realm_conf(), _free_conf()) as Saga
+	if c == null: save.body.erase("saga_mark"); go_saga_war(id); return
+	c.rested(); go_saga_war(id, c.freeze())
 func saga_told(c: Saga, won: bool) -> void: ## the best of what was done in each chapter
 	save.body.erase("saga_on"); var o: Dictionary = save.body.get("saga", {})
+	if won: save.body.erase("saga_mark")
 	if won: var was: Dictionary = o.get(c.chap, {}); o[c.chap] = {"feats": _merged(was.get("feats", []), c), "best": minf(float(was.get("best", 99999.0)), c.clock())}
 	save.body.saga = o; _store()
 func _merged(had: Array, c: Saga) -> Array: return (c.S.chapters[c.chap].feats as Array).filter(func(f: String) -> bool: return f in had or c.feats.has(f))

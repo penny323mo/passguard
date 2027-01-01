@@ -297,6 +297,10 @@
 | PG-REQ-377 | saga.test.mjs 截圖（章節頁、對白、單挑） | 武將畫像具備大眾熟悉的三國人物特徵，全部自行製作；戰場上武將有姓氏將旗 | Owner 2027-01-01：「要用返其他三國遊戲類似既樣先似」 | UNVERIFIED |
 | PG-REQ-378 | saga_tests REQ-378；saga.test.mjs 截圖 | 單挑時其他士兵退出圈外，不在兩將之間交戰 | DEC-033；Agent 按「自主決策」指示改善 | UNVERIFIED |
 | PG-REQ-379 | saga_tests REQ-373；saga.test.mjs 截圖 | 武將騎馬上陣；兩將都騎馬時，單挑以策馬對衝、錯身交鋒進行 | Owner 2027-01-01：「要用返其他三國遊戲類似既樣先似」 | UNVERIFIED |
+| PG-REQ-380 | saga_tests REQ-380；`CHAP=長坂坡 saga.test.mjs play` | 第三章「長坂坡」：沒有大寨採集，以趙雲單騎尋訪、救出甘夫人、抱阿斗突圍，再由張飛守橋喝退曹軍；有巡兵、高草藏身、青釭劍及三項功績；換人指揮時操作掣隨即轉到可指揮的武將 | DEC-033；Agent 按「自主決策」指示開發 | UNVERIFIED |
+| PG-REQ-381 | saga_tests REQ-381 | 隊伍直線行進前逐格檢查路面，不會在樹林或石位轉角兜圈；自創戰營同用 | 同上 | UNVERIFIED |
+| PG-REQ-382 | saga_tests REQ-382；saga.test.mjs | 演義戰役每到新目標自動記錄；落敗後可由該幕再戰，武將回復至最少七成半體力 | 同上 | UNVERIFIED |
+| PG-REQ-383 | `tools/pipeline/saga_music.py`；響度、頻譜、起伏量度 | 標題、行軍、交戰各有一首自創配樂：古箏、胡琴、竹笛、大鼓配弦樂及銅管，五聲音階，有留白及起伏；戰場平靜與交戰時自動換曲 | Owner 2027-01-02：參考遊戲的音樂較好；聲音量度，Agent 聽不到，未有人聽過 | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |

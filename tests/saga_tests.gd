@@ -4,13 +4,21 @@ var bal: Dictionary; var conf: Dictionary; var bad := 0
 func ok(id: String, v: bool, note := "") -> void: print(("PASS " if v else "FAIL ") + id + ("  " + note if note != "" else "")); bad += int(not v)
 func mk() -> Saga: return Saga.begin(bal, conf, "S1")
 func run(c: Camp, secs: float) -> void: for k in int(secs * 60): c.step()
+func _ride(c: Saga, goal: String, to: Vector2, secs: float) -> void: ## as a player would: ride there, fight the duels that come, strike with the lance when many are near
+	var k := 0; while k < secs * 60 and c.out == Camp.Out.RUN and c.goal == goal:
+		c.step(); k += 1; if not c.here("yun"): continue
+		if not c.duel.is_empty():
+			if c.duel.t == 5: c.choose((int(c.duel.his) + 1) % 3)
+			continue
+		var q: Dictionary = c.squads[c.officers.yun.id]; if k % 60 == 1 and q.road.is_empty() and q.aim < 0 and c.at_of("yun").distance_to(to) > 2.0: c.send(c.officers.yun.id, to)
+		if k % 30 == 0 and c.foes_by("yun", 2.3).size() > 2: c.feat("yun")
 func _init() -> void:
 	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json")); var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh
 	var c := mk(); ok("REQ-371-the-land", c.map.starts.size() == 2 and c.left_of("hulao_gate") == 2 and c.left_of("sishui_gate") == 2 and c.left_of("hulao_wall") > 12, str([c.left_of("hulao_wall"), c.left_of("sishui_wall")]))
 	var shut := true; for h: Dictionary in c.halls: if h.get("tag", "").ends_with("_gate"): c.map.way.set_point_solid(c.map.cell(Vector2(h.x, h.d)), true)
 	shut = c.map.path(Vector2(-11, 46), Vector2(-11, 64))[-1].distance_to(Vector2(-11, 64)) > 3.0; for h: Dictionary in c.halls: if h.get("tag", "").ends_with("_gate"): c.map.way.set_point_solid(c.map.cell(Vector2(h.x, h.d)), false)
 	ok("REQ-371-only-through-the-gates", shut); for to: Vector2 in [Vector2(-11, 48), Vector2(16, 45), Vector2(-6, 72), Vector2(17, 62)]: var p := c.map.path(c.map.starts[0] + Vector2(0, 4), to); ok("REQ-371-open %s" % to, p[-1].distance_to(to) < 1.5, str(p[-1]))
-	for b: Dictionary in c.S.chapters.S1.beats: for a: Array in b.do: if a[0] in ["say", "goal"]: if not T.has(a[2] if a[0] == "say" else a[1]) or a[0] == "say" and not T.has("who_" + a[1]): ok("REQ-374-words " + str(a), false)
+	for h_0: String in c.S.chapters: for b: Dictionary in c.S.chapters[h_0].beats: for a: Array in b.do: if a[0] in ["say", "goal"]: if not T.has(a[2] if a[0] == "say" else a[1]) or a[0] == "say" and not T.has("who_" + a[1]): ok("REQ-374-words " + str(a), false)
 	ok("REQ-372-manned", c.squads_of(1).filter(func(i: int) -> bool: return c.squads[i].has("slots")).size() == 3); run(c, 3.0); ok("REQ-374-begins", c.goal == "s1_g1" and c.clock_left("wine") > 100.0 and c.here("yu") and not c.officers.has("fei"))
 	ok("REQ-372-a-captain", absf(c.life(c.officers.yu.i) - 620.0) < 1.0 and c.kind[c.officers.yu.i] == Sim.Kind.GENERAL and not c.offers(0, "ironwall") and c.squads[c.officers.yu.id].m.size() == 8)
 	# the duel: read him well and he falls while the wine is warm
@@ -61,4 +69,29 @@ func _init() -> void:
 	run(g, 17.0); ok("REQ-376-he-comes-over", g.feats.has("grain") and g.here("he") and g.officers.he.own == 0 and g.goal == "s2_g5", g.goal)
 	for h: Dictionary in g.halls.duplicate(): if h.get("tag", "") == "hall": g.strike_hall(h, 1e6, 0)
 	run(g, 0.1); ok("REQ-376-won", g.out == Camp.Out.WIN and g.medals() == 3, str([g.out, g.medals()]))
+	var w_ := CampMap.new([20, 20], 2, 1, {"starts": [[0, 2], [0, 18]], "nodes": []}); w_.way.fill_solid_region(Rect2i(0, 0, 20, 20), false); w_.way.set_point_solid(Vector2i(10, 10), true); ok("REQ-381-no-corner-is-cut", not w_.free_line(Vector2(-0.05, 10.1), Vector2(0.9, 11.2)) and w_.free_line(Vector2(-0.5, 9.5), Vector2(3, 9.5)) and w_.free_line(Vector2(2, 3), Vector2(2, 3)))
+	# the third chapter: one rider among a hundred thousand
+	var y := Saga.begin(bal, conf, "S3"); ok("REQ-380-the-land", y.map.spans.size() > 15 and y.map.at(Vector2(10, 22)) == CampMap.G.WATER and y.map.path(Vector2(-6, 46), Vector2(-6, 12))[-1].distance_to(Vector2(-6, 12)) < 1.0, str(y.map.spans.size()))
+	for to: Vector2 in [Vector2(9, 50), Vector2(-20, 55), Vector2(22, 70), Vector2(-4, 70), Vector2(12, 57), Vector2(14, 78)]: var p := y.map.path(Vector2(-6, 46), to); ok("REQ-380-open %s" % to, p[-1].distance_to(to) < 1.5, str(p[-1]))
+	run(y, 2.0); var yn: int = y.officers.yun.id; ok("REQ-380-no-camp", y.goal == "s3_g1" and y.S.chapters.S3.bare and y.squads_of(0).size() == 1)
+	var t_ := y.map.thicket(y.at_of("yun")); var hid := Saga.begin(bal, conf, "S3"); for q_: Dictionary in hid.squads: if q_.own == 1: hid._vanish(hid.squads.find(q_))
+	hid.send(hid.officers.yun.id, t_); run(hid, 14.0); ok("REQ-380-horsemen-hide", hid.squads[hid.officers.yun.id].get("hid", false), str([t_, hid.at_of("yun")]))
+	var pr: int = y.squads_of(1).filter(func(i: int) -> bool: return y.squads[i].has("round"))[0]; var at_ := y.centre(y.squads[pr]); run(y, 4.0); ok("REQ-380-patrols", y.centre(y.squads[pr]).distance_to(at_) > 2.0)
+	_ride(y, "s3_g1", Vector2(9, 50), 60); ok("REQ-380-the-wounded-man", y.goal == "s3_g2" and y.here("gan"), "%s %.0f s %d%%" % [y.goal, y.clock(), roundi(y.part("yun") * 100)])
+	_ride(y, "s3_g2", Vector2(-20, 55), 200); ok("REQ-380-freed", y.goal == "s3_g3" and y.officers.dao.state == "dead" and y.squads[y.officers.gan.id].has("ward"), "%s %.0f s %d%%" % [y.goal, y.clock(), roundi(y.part("yun") * 100)])
+	var l_ := Camp.thaw(y.freeze(), bal, conf) as Saga; ok("REQ-380-kept", l_ != null and l_.goal == y.goal and l_.squads[l_.officers.gan.id].get("ward", "") == "yun" and l_.map.spans.size() == y.map.spans.size())
+	_ride(y, "s3_g3", Vector2(-6, 24), 120); var held_ := Camp.thaw(y.freeze(), bal, conf) as Saga; held_.hp[held_.officers.yun.i] = 1.0; held_.rested(); var hp_ := held_.part("yun"); for z_ in 300: held_.step()
+	ok("REQ-382-from-this-scene", hp_ > 0.7 and held_.goal == y.goal and held_.out == Camp.Out.RUN and held_.clock() > y.clock(), "%s %.0f%%" % [held_.goal, hp_ * 100])
+	ok("REQ-380-over-the-bridge", y.goal == "s3_g8" and y.here("fei") and not y.squads_of(0).has(y.officers.gan.id), "%s %.0f s yun %d%% gan %d%%" % [y.goal, y.clock(), roundi(y.part("yun") * 100), roundi(y.part("gan") * 100)])
+	if y.here("yun"): y.send(yn, Vector2(-6, 11)); run(y, 25.0)
+	_ride(y, "s3_g8", Vector2(-26, 53), 90); ok("REQ-380-the-people", y.goal == "s3_g4", "%s %.0f s yun %d%%" % [y.goal, y.clock(), roundi(y.part("yun") * 100)]); _ride(y, "s3_g4", Vector2(12, 58), 40); if y.part("yun") < 0.8: _ride(y, "s3_g4", Vector2(-6, 12), 75)
+	_ride(y, "s3_g4", Vector2(22, 71), 200); _ride(y, "s3_g5", Vector2(22, 71), 40); ok("REQ-380-the-child", y.goal == "s3_g6" and y.feats.has("_dou"), "%s %.0f s yun %d%% sword %s" % [y.goal, y.clock(), roundi(y.part("yun") * 100), y.feats.has("sword")])
+	var near_ := func() -> int: return range(y.squads.size()).filter(func(id: int) -> bool: return y.squads[id].own == 1 and not y.squads[id].dead and y.led(id) == "" and y.centre(y.squads[id]).distance_to(y.at_of("yun")) < 11.0).size()
+	y.muster(1, "spear", y.at_of("yun") + Vector2(0, -5)); var n0: int = near_.call(); y._do(["scatter", "yun", 11]); run(y, 5.0); ok("REQ-380-they-fall-back", n0 > 0 and near_.call() < n0, "%d to %d" % [n0, near_.call()])
+	y.hp[y.officers.yun.i] = 1150.0; _ride(y, "s3_g6", Vector2(-6, 24), 200); ok("REQ-380-home", y.goal == "s3_g7" and y.squads_of(0) == [y.officers.fei.id], "%s %.0f s yun %d%%" % [y.goal, y.clock(), roundi(y.part("yun") * 100)])
+	k = 0; while k < 60 * 120 and y.out == Camp.Out.RUN:
+		y.step(); k += 1; if k % 60 == 0 and y.may_feat("fei"): y.feat("fei")
+		if not y.duel.is_empty() and y.duel.t == 5: y.choose((int(y.duel.his) + 1) % 3)
+	ok("REQ-380-three-cries", y.out == Camp.Out.WIN, "%.0f s fei %d%% feats %s" % [y.clock(), roundi(y.part("fei") * 100), y.feats.keys()])
+	var x_ := Saga.begin(bal, conf, "S3"); run(x_, 2.0); x_.hurt(x_.officers.yun.i, 1e6, 0, 0, Sim.Kind.LIGHT); run(x_, 1.0); ok("REQ-380-if-he-falls", x_.out == Camp.Out.LOSE)
 	print("SAGA failed ", bad); quit(mini(bad, 1))

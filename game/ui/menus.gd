@@ -706,7 +706,9 @@ func saga_result(c: Saga) -> void:
 	if win: l.add_child(Glory.new())
 	if win: _feats(c.S.chapters[c.chap].feats, c.feats.keys())
 	box.add_child(Ui.label(Tx.t("time") + "　" + Tx.clock(int(c.clock())) + "　　" + Tx.t("kills") + "　" + str(c.kills), 46, Ui.PAPER)); if win: box.add_child(Ui.label(Tx.t("saga_quote_" + c.chap), 34, Ui.MUTED))
-	gap(12); for b: Array in [["again", app.go_saga_war.bind(c.chap), "plain" if win else "main"], ["saga_list", app.go_saga.bind(c.chap), "main" if win else "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 150), 64))
+	var mark: Dictionary = {} if win else app.saga_mark(c.chap)
+	if not mark.is_empty(): gap(8); box.add_child(Ui.label(Tx.t(mark.goal), 46, Ui.GOLD)); box.add_child(_btn(Tx.t("saga_from"), app.go_saga_mark.bind(c.chap), "main", Vector2(760, 150), 64))
+	gap(12); for b: Array in [["again" if mark.is_empty() else "saga_anew", app.go_saga_war.bind(c.chap), "plain" if win or not mark.is_empty() else "main"], ["saga_list", app.go_saga.bind(c.chap), "main" if win else "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 150), 64))
 func free_paused() -> void:
 	if app.field is SagaWar: var s: Saga = app.field.s; _new(0.66); back = app.field.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("saga_" + s.chap), 70, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t(s.goal) if s.goal != "" else "", 46, Ui.GOLD)); _feats(s.S.chapters[s.chap].feats, s.feats.keys()); gap(16)
 	if app.field is SagaWar:

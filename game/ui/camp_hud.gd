@@ -151,12 +151,15 @@ func _hint() -> String: ## the next good thing to do, as long as there is an obv
 	if me.age == 1 and me.up <= 0.0 and r.squads_of(0, false).size() >= 8: return Tx.t("fc_h_rise")
 	if r.halls_of(0, "college").is_empty(): return Tx.t("fc_h_college")
 	return ""
-func _draw() -> void:
-	var me: Dictionary = r.players[0]; var x := 24.0 + edge.x; var wide := minf(end - x, 1010.0 * k); Ui.frame(self, "fr_panel", Rect2(x, top, wide, 112.0 * k)); var part := wide / 5.2
+func _store(x: float, wide: float) -> void: ## what there is, and how many live here
+	var me: Dictionary = r.players[0]; var part := wide / 5.2
 	for i in 3: var c := Vector2(x + part * i + 14.0 * k, top + 56.0 * k); draw_texture_rect(Ui.art(["res_food", "res_wood", "res_gold"][i]), Rect2(c - Vector2(0, 38.0 * k), Vector2(76, 76) * k), false); _num(str(int(me.stock[i])), c + Vector2(80.0 * k, 6.0 * k), 42, Ui.PAPER); _num(Tx.t("fc_squads", w.workers(i)), c + Vector2(82.0 * k, 42.0 * k), 26, Ui.GOLD if w.workers(i) > 0 else Ui.MUTED)
 	var full := r.heads(0) + 3 > r.cap(0); var c3 := Vector2(x + part * 3 + 10.0 * k, top + 56.0 * k); draw_texture_rect(Ui.art("card_peasant"), Rect2(c3 - Vector2(4.0 * k, 36.0 * k), Vector2(70, 70) * k), false); _num("%d/%d" % [r.heads(0), r.cap(0)], c3 + Vector2(66.0 * k, 16.0 * k), 42, Color("ffb09a") if full else Ui.PAPER)
 	Ui.text(self, Ui.serif, Tx.t("fc_age%d" % me.age), Vector2(x + wide - part * 0.48, top + (42.0 if me.up > 0.0 else 56.0) * k), int(44 * k), Ui.GOLD, 6)
 	if me.up > 0.0: var b := Rect2(x + wide - part * 0.88, top + 72.0 * k, part * 0.8, 16.0 * k); draw_rect(b, Color(0, 0, 0, 0.6)); draw_rect(Rect2(b.position, Vector2(b.size.x * (1.0 - float(me.up) / float(r.C.ages[me.age].secs)), b.size.y)), Ui.GOLD)
+func _draw() -> void:
+	var me: Dictionary = r.players[0]; var x := 24.0 + edge.x; var wide := minf(end - x, 1010.0 * k); Ui.frame(self, "fr_panel", Rect2(x, top, wide, 112.0 * k));
+	_store(x, wide)
 	if hint != "" and line_t <= 0.0: # what may be done next, just above the keys
 		var fs := int(36 * minf(k, 1.5)); var l := Ui.sans.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0 * k; var m := size.x * 0.5; var y := panel().position.y - 84.0 * k if not turned else top + 140.0 * k; l = minf(l, size.x - 30.0); draw_style_box(_soft(), Rect2(m - l * 0.5, y, l, 62.0 * k)); Ui.text(self, Ui.sans, hint, Vector2(m, y + 31.0 * k), fs, Ui.PAPER)
 	if r.players.size() > 2: # who is still standing
@@ -251,5 +254,6 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue
 			var c: Vector2 = w.spot(p, 1.55 + 0.9 * r.high[q.m[0]]); if not see.has_point(c): continue
 			var s := clampf(u * 0.62, 20.0 * h.k, 44.0 * h.k); var full := 0.0; var now := 0.0; for i: int in q.m: now += r.hp[i]
-			full = r.whole(q); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); draw_texture_rect(Ui.art(h.pic_of(q.u)), Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false); bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
+			full = r.whole(q); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); var face := Ui.art(h.pic_of(q.u)); if face: draw_texture_rect(face, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+			bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
 		if w.boxing: draw_rect(w.box, Color(0.45, 0.75, 1.0, 0.16)); draw_rect(w.box, Color(0.75, 0.92, 1.0, 0.95), false, 4.0)
