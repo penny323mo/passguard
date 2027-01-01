@@ -85,6 +85,9 @@ func _alive(v: float) -> void: ## smoke where it burns, chips where they build a
 		if p.distance_to(focus) > tall: continue
 		if h.built < 1.0:
 			if randf() < 0.5: app.fx.chips(o + Vector3(randf_range(-half, half), land.tall(h) * float(h.built), randf_range(-half, half)), 2, 0.7)
+		elif h.get("fire", 0.0) > 0.0:
+			for k in 2: app.fx.stand(o + Vector3(randf_range(-half, half) * 0.8, land.tall(h) * randf_range(0.1, 0.75), randf_range(0.0, half)), 0.5, 0.6, 1.0, Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
+			if randf() < 0.5: app.fx.billow(o + Vector3(0, land.tall(h), 0), 1, 0.3, 1.6, Color(0.10, 0.09, 0.08, 0.6), 1.5)
 		elif h.hp < h.full * 0.6:
 			var hurt_ := 1.0 - float(h.hp) / float(h.full); var w := o + Vector3(randf_range(-half, half) * 0.6, land.tall(h) * randf_range(0.35, 0.7), randf_range(-half, half) * 0.5); if randf() < hurt_: app.fx.billow(w, 1, 0.2, 1.1 + hurt_, Color(0.10, 0.09, 0.08, 0.6), 1.5)
 			if h.hp < h.full * 0.4 and randf() < 0.8: app.fx.stand(w, 0.5, 0.7, 1.0, Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
@@ -159,7 +162,7 @@ func order(g: Vector2, p: Vector2) -> void: ## those who are chosen are sent: wh
 	app.sfx.play("place"); Platform.vibrate(15); var c := Vector2.ZERO; for id: int in l: c += r.centre(r.squads[id]) / l.size()
 	var way := (g - c).normalized() if g.distance_to(c) > 0.5 else Vector2(0, 1); var wide := ceili(sqrt(l.size() * 1.8)); l.sort_custom(func(a: int, b: int) -> bool: return RANK.find(r.squads[a].u) < RANK.find(r.squads[b].u)) # those who hold go in front
 	for k in l.size(): var row := k / wide; var n_ := mini(wide, l.size() - row * wide); var to: Vector2 = g + way.orthogonal() * ((k % wide) - (n_ - 1) * 0.5) * 1.5 - way * row * 1.5; r.send(l[k], r.map.near_open(to) if r.map.inside(to, 0.6) else g)
-const RANK := ["ironwall", "shield", "spear", "wolfrider", "horse", "bow", "engine", "hands"]
+const RANK := ["ironwall", "shield", "spear", "wolfrider", "horse", "oiler", "repeater", "bow", "engine", "hands"]
 func tap(p: Vector2) -> void:
 	var g := ground(p); if laying != "": lay_at = g.round(); land.plan(laying, lay_at, r.can_place(0, laying, lay_at)); app.sfx.play("tap"); return
 	var q := near_squad(p, 0, 62.0 * hud.k); var now := Time.get_ticks_msec(); var twice: bool = now - tapped < 380 and p.distance_to(tap_at) < 70.0 * hud.k; tapped = now; tap_at = p

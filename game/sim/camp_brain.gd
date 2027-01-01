@@ -1,6 +1,6 @@
 class_name CampBrain extends RefCounted
 ## Another player of the free camp: it keeps its people at work, builds, learns and goes out to war by the rules everybody has (PG-REQ-357). Level 0 is slow, 1 plays evenly, 2 is quick.
-const PLAN := {"iron": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "range"], "own": "ironwall", "road": ["folk", "own", "war"], "army": 9}, "wolf": {"men": ["horse", "spear", "bow"], "halls": ["barracks", "stable"], "own": "wolfrider", "road": ["war", "folk", "own"], "army": 7}}
+const PLAN := {"iron": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "range"], "own": "ironwall", "road": ["folk", "own", "war"], "army": 9}, "wolf": {"men": ["horse", "spear", "bow"], "halls": ["barracks", "stable"], "own": "wolfrider", "road": ["war", "folk", "own"], "army": 7}, "jiang": {"men": ["bow", "spear", "shield"], "halls": ["barracks", "range"], "own": "repeater", "road": ["own", "folk", "war"], "army": 9}, "ember": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "shop"], "own": "oiler", "road": ["own", "war", "folk"], "army": 8}}
 var p := 0; var level := 1; var wait := 0.0; var bold := false; var turn := 0; var target := -1; var told := 0.0
 func _init(p_: int, l: int) -> void: p = p_; level = l; wait = 0.5 + p_ * 0.13
 func step(c: Camp) -> void:
@@ -36,6 +36,7 @@ func _build(c: Camp) -> void:
 	elif P.age >= int(c.C.buildings[F.halls[1]].age) and has.call(F.halls[1]) < 1: k = F.halls[1]
 	elif P.age >= 2 and has.call("range") < 1: k = "range"
 	elif P.age >= 2 and has.call("tower") < (1 if level == 0 else 3 if P.faction == "iron" else 1): k = "tower"; from = 6.5
+	elif P.faction == "jiang" and has.call("store") < P.age + 1: k = "store"; from = 4.0
 	elif P.age >= 3 and has.call("castle") < 1: k = "castle"; from = 6.0
 	elif P.age >= 3 and has.call("shop") < 1: k = "shop"
 	elif P.age >= 2 and has.call("barracks") < 2 and P.stock[1] > 350.0: k = "barracks"
@@ -49,7 +50,8 @@ func _spend(c: Camp) -> void:
 	if saving and P.stock[0] < 1200.0: return
 	for h: Dictionary in c.halls_of(p, "college"): if h.line.is_empty(): for l: String in F.road: if c.learn(p, h, l): break
 	for h: Dictionary in c.halls_of(p):
-		if h.line.size() > 1 or h.k == "keep" or army >= [4 + int(c.clock() / 420.0), 99, 99][level]: continue # a gentle neighbour keeps a small army
+		var due := 0; if level == 0: for o: Dictionary in c.halls_of(p): due += o.line.filter(func(e: Dictionary) -> bool: return e.get("u", "hands") != "hands").size()
+		if h.line.size() > 1 or h.k == "keep" or army + due >= [4 + int(c.clock() / 420.0), 99, 99][level]: continue # a gentle neighbour keeps a small army
 		if h.k == "castle": c.train(p, h, F.own)
 		elif h.k == "shop" and c.squads_of(p).filter(func(id: int) -> bool: return c.squads[id].u == "engine").size() < 3: c.train(p, h, "engine")
 		else: var l: Array = F.men.filter(func(u: String) -> bool: return c.C.units[u].at == h.k and int(c.C.units[u].age) <= P.age); if not l.is_empty(): c.train(p, h, l[turn % l.size()])

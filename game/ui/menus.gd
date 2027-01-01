@@ -658,12 +658,12 @@ func free_setup(C: Dictionary, kept: String) -> void:
 	_new(0.0, 20); _backdrop(0.66); back = app.go_title; _head(Tx.t("free")); var H := free_how; if int(H.seed) == 0: H.seed = randi() % 999983 + 1
 	var again_ := func() -> void: free_setup(C, kept)
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_free_war.bind({}, kept), "main", Vector2(1080, 160)))
-	box.add_child(Ui.label(Tx.t("fc_mine"), 46, Ui.GOLD, true)); var r1 := _row(18)
-	for f: String in C.factions: r1.add_child(_tile(Tx.t("fc_" + f), "", "hall_keep_" + f, func() -> void: H.mine = f; again_.call(), "main" if H.mine == f else "plain", Vector2(500, 290)))
+	box.add_child(Ui.label(Tx.t("fc_mine"), 46, Ui.GOLD, true)); var r1 := _row(12)
+	for f: String in C.factions: r1.add_child(_tile(Tx.t("fc_" + f), "", "hall_keep_" + f, func() -> void: H.mine = f; again_.call(), "main" if H.mine == f else "plain", Vector2(258, 262)))
 	box.add_child(Ui.label(Tx.t("fc_%s_d" % H.mine), 38, Ui.PAPER))
 	box.add_child(Ui.label(Tx.t("fc_foe"), 46, Ui.GOLD, true)); var r2 := _row(14)
 	if not LANDS[int(H.many)].has(H.size): H.size = LANDS[int(H.many)][0]
-	for f: String in ["any"] + C.factions.keys(): r2.add_child(_btn(Tx.t("fc_" + f), func() -> void: H.foe = f; again_.call(), "main" if H.foe == f else "plain", Vector2(330, 120), 50))
+	for f: String in ["any"] + C.factions.keys(): r2.add_child(_btn(Tx.t("fc_" + f), func() -> void: H.foe = f; again_.call(), "main" if H.foe == f else "plain", Vector2(202, 120), 48))
 	var r3 := _row(14); for l in 3: r3.add_child(_btn(Tx.t("fc_l%d" % l), func() -> void: H.level = l; again_.call(), "main" if int(H.level) == l else "plain", Vector2(330, 120), 50))
 	split = box.get_child_count(); var best: float = app.save.body.get("free_won", {}).get("%s_%d" % [H.mine, int(H.level)] + ("" if int(H.many) == 2 else "_%d" % int(H.many)), 0.0)
 	box.add_child(Ui.label(Tx.t("fc_map"), 46, Ui.GOLD, true)); var r5 := _row(14); var r6 := _row(14)

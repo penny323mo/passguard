@@ -117,7 +117,7 @@ func step() -> void:
 	if out != Out.RUN: _bury(); return
 	if tick % 6 == 1: _sort()
 	for b: CampBrain in brains: if b: b.step(self)
-	_halls(); _men(); _jostle(); _projectiles(); _bury()
+	_halls(); _flames(); _men(); _jostle(); _projectiles(); _bury()
 func _sort() -> void:
 	cells.clear()
 	for i in n:
@@ -155,12 +155,20 @@ func _halls() -> void:
 		h.cd -= DT; if h.cd > 0.0: continue
 		var t := foe_near(h.own, Vector2(h.x, h.d), float(S[0])); h.cd = float(S[2]) if t >= 0 else 0.25
 		if t >= 0: _loose(Vector2(h.x, h.d), t, float(S[1]) * (1.0 + gift(h.own, "watch")), 1)
+func _flames() -> void: ## what the people of the kilns have struck burns on for a while; burning men; and the trade of those who live by it
+	for h: Dictionary in halls.duplicate():
+		if h.get("fire", 0.0) > 0.0: h.fire -= DT; h.hp -= float(h.full) * float(C.torch[1]) * gift(h.lit, "torch") * DT; if h.hp <= 0.0: _fell(h, h.lit)
+	for p in players.size():
+		if gift(p, "trade") > 0.0 and not players[p].out: players[p].stock[2] += DT * float(C.trade[0]) * gift(p, "trade") * mini(int(C.trade[1]), halls.reduce(func(k: int, h: Dictionary) -> int: return k + int(h.own == p and h.k == "store" and h.built >= 1.0), 0))
+	for i in n:
+		if burn_n[i] > 0 and alive[i]:
+			burn_t[i] -= DT; if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i] * 0.5, x[i], d[i] - 0.1, -2, 0.0, true)
 func _call(h: Dictionary) -> void: ## a site that nobody works at any more: the nearest hands finish it
 	var b := -1; var bv := 1e9; var at_ := Vector2(h.x, h.d)
 	for id: int in squads_of(h.own, false): var v := centre(squads[id]).distance_to(at_); if v < bv and not squads[id].has("hall"): bv = v; b = id
 	if b >= 0: help(b, h)
-func _loose(from: Vector2, t: int, dmg: float, tier: int) -> void:
-	var l := from.distance_to(Vector2(x[t], d[t])); proj.append({"x0": from.x, "d0": from.y, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.7), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, from.x, from.y, tier, El.NONE])
+func _loose(from: Vector2, t: int, dmg: float, tier: int, el := El.NONE) -> void:
+	var l := from.distance_to(Vector2(x[t], d[t])); proj.append({"x0": from.x, "d0": from.y, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.7), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45, "el": el, "et": 0}); events.append([Ev.SHOT, from.x, from.y, tier, el])
 func _men() -> void:
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead: continue
@@ -230,7 +238,7 @@ func _march(i: int, q: Dictionary, k: int) -> void:
 	var goal: Vector2 = q.road[0] if not q.road.is_empty() else Vector2(q.gx, q.gd); var look := goal - Vector2(x[i], d[i]); q["face"] = look.normalized() if not q.road.is_empty() and look.length() > 0.5 else q.get("face", Vector2(0, 1))
 	var to := goal + _place(k, q.m.size(), q.face); if map.shut(to) or not q.road.is_empty() and not map.free_line(Vector2(x[i], d[i]), to): to = goal
 	_step_to(i, q, to, 0.12 if q.road.is_empty() else 0.3)
-func might(i: int, q: Dictionary, t := -1) -> float: return float(K[kind[i]].dmg) * float(C.units[q.u].get("dmg", 1.0)) * (1.0 + gift(q.own, "edge") + (gift(q.own, "horse") if kind[i] == Kind.LANCER else 0.0)) * (float(C.beats.get(C.units[q.u].kind, {}).get("peasant" if kind[t] == Kind.PEASANT else NAMES[kind[t]], 1.0)) if t >= 0 else 1.0)
+func might(i: int, q: Dictionary, t := -1) -> float: return float(K[kind[i]].dmg) * float(C.units[q.u].get("dmg", 1.0)) * (1.0 + gift(q.own, "edge") + (gift(q.own, "horse") if kind[i] == Kind.LANCER else gift(q.own, "blast") if kind[i] == Kind.CATAPULT or q.u == "oiler" else gift(q.own, "bow") if kind[i] == Kind.ARCHER else 0.0)) * (float(C.beats.get(C.units[q.u].kind, {}).get("peasant" if kind[t] == Kind.PEASANT else NAMES[kind[t]], 1.0)) if t >= 0 else 1.0)
 func _soldier(i: int, q: Dictionary, k: int) -> void:
 	_tend(i); if st[i] == St.HIT: return
 	var P: Dictionary = K[kind[i]]; var reach := float(P.range); var t := tgt[i]
@@ -240,11 +248,11 @@ func _soldier(i: int, q: Dictionary, k: int) -> void:
 		if not fired[i] and st_t[i] >= hit_at:
 			fired[i] = 1
 			if t >= 0 and alive[t]:
-				if kind[i] == Kind.ARCHER: _loose(Vector2(x[i], d[i]), t, might(i, q, t) * shelter(t), 1)
+				if kind[i] == Kind.ARCHER: _loose(Vector2(x[i], d[i]), t, might(i, q, t) * shelter(t), 1, El.FIRE if C.units[q.u].has("fire") else El.NONE)
 				elif kind[i] == Kind.CATAPULT:
 					for o in n: if alive[o] and not ally(own[o], q.own) and Vector2(x[o] - x[t], d[o] - d[t]).length() < float(P.splash): hurt(o, might(i, q, o) * shelter(o), x[i], d[i], Kind.CATAPULT, 0.3)
 				elif Vector2(x[t] - x[i], d[t] - d[i]).length() < reach + float(K[kind[t]].radius) + 0.35: hurt(t, might(i, q, t) * shelter(t), x[i], d[i], kind[i], 0.14)
-			elif h_ != null: strike_hall(h_, might(i, q) * float(C.raze[C.units[q.u].kind]), q.own, i)
+			elif h_ != null: strike_hall(h_, might(i, q) * float(C.units[q.u].get("raze", C.raze[C.units[q.u].kind])), q.own, i)
 		if st_t[i] >= float(P.get("total", 1.0)): _state(i, St.IDLE)
 		return
 	if t < 0 or not alive[t] or ally(own[t], q.own) or (tick + i) % 20 == 0: t = foe_near(q.own, Vector2(x[i], d[i]), maxf(3.4, reach + 0.3)) if q.aim >= 0 else -1; if t < 0 and q.aim >= 0 and alive[q.aim]: t = q.aim
@@ -262,7 +270,7 @@ func _soldier(i: int, q: Dictionary, k: int) -> void:
 		if gap < 3.0: var side_ := Vector2.from_angle(k * 0.35 + (Vector2(x[i], d[i]) - at_).angle() - 0.7) * (r + 0.7); _step_to(i, q, map.near_open(at_ + side_), 0.1); return
 	_march(i, q, k)
 func _swing(i: int) -> void:
-	if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(K[kind[i]].period)
+	if cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(K[kind[i]].period) * float(C.units[squads[squad[i]].u].get("rate", 1.0))
 	elif st[i] == St.MOVE: _state(i, St.IDLE)
 func shelter(t: int) -> float: ## those who know how stand firmer under their own walls
 	var g := gift(own[t], "lee"); if g <= 0.0: return 1.0
@@ -270,7 +278,8 @@ func shelter(t: int) -> float: ## those who know how stand firmer under their ow
 	return 1.0
 func strike_hall(h: Dictionary, dmg: float, by: int, i := -1) -> void:
 	if not halls.has(h): return
-	h.hp -= dmg * (1.0 if h.built >= 1.0 else 1.6); h.hit = tick; if i >= 0: events.append([Ev.HIT, x[i] + sin(yaw[i]) * 0.5, d[i] - cos(yaw[i]) * 0.5, kind[i], 0.0, 1.0, -1])
+	h.hp -= dmg * (1.0 if h.built >= 1.0 else 1.6); h.hit = tick; if gift(by, "torch") > 0.0: h["fire"] = float(C.torch[0]); h["lit"] = by
+	if i >= 0: events.append([Ev.HIT, x[i] + sin(yaw[i]) * 0.5, d[i] - cos(yaw[i]) * 0.5, kind[i], 0.0, 1.0, -1])
 	if h.hp <= 0.0: _fell(h, by)
 func _jostle() -> void: ## nobody stands in another
 	if tick % 2 == 1: return

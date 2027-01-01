@@ -513,7 +513,10 @@ func _probe() -> Dictionary: # positions are fractions of the screen; tests touc
 	if run: o.run = run.s.duplicate(); o.run.erase("map")
 	o.runs = save.body.runs; o.speed = speed; o.pace = pace_now()
 	if hud: o.faster = f.call(hud.quick.get_global_rect().get_center()); o.shown = hud.cards.size(); o.pause = f.call(hud.btn.get_global_rect().get_center()); o.slots = [f.call(hud.slot(0)), f.call(hud.slot(1)), f.call(hud.slot(2))]
-	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): if not (n is WarUi.Boon and n.disabled): o.buttons[n.t if n.t != "" else String(n.name)] = f.call(n.get_global_rect().get_center())
+	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false):
+		if n is WarUi.Boon and n.disabled: continue
+		var nm: String = n.t if n.t != "" else String(n.name); if o.buttons.has(nm): o.buttons["1 " + nm] = o.buttons[nm] # the first of two that say the same
+		o.buttons[nm] = f.call(n.get_global_rect().get_center())
 	o.cut = menus.find_children("*", "BaseButton", true, false).filter(func(n: Control) -> bool: return n.get_parent().get("room") == null and not Rect2(Vector2.ZERO, vs).grow(1.0).encloses(n.get_global_rect())).map(func(n: Ui.Btn) -> String: return n.t if n.t != "" else String(n.name))
 	return o
 func _probe_free() -> Dictionary: ## for the browser tests: where everything is that a finger may want

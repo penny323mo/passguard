@@ -1,8 +1,8 @@
 class_name Country extends Node3D
 ## The land of a free camp on the screen (PG-REQ-359): ground, water, rock, woods, what can be gathered and every building, all drawn live, for the eye goes where it likes. Everything of one kind is one draw.
 const RIM := 12 ## woods beyond the edge of the map, in cells
-const KINDS := ["stone", "", "wood", "iron", "roof", "burlap", "cloth", "rope", "straw", "ember", "ore", "hide"]
-const COLS := {"stone": Color(0.36, 0.33, 0.28), "wood": Color(0.165, 0.112, 0.070), "iron": Color(0.10, 0.10, 0.105), "roof": Color(0.20, 0.21, 0.24), "burlap": Color(0.50, 0.42, 0.31), "cloth": Color(0.5, 0.5, 0.5), "rope": Color(0.34, 0.25, 0.13), "straw": Color(0.52, 0.34, 0.09), "ember": Color(1, 0.4, 0.1), "ore": Color(0.78, 0.50, 0.12), "hide": Color(0.06, 0.04, 0.025)}
+const KINDS := ["stone", "clay", "wood", "iron", "roof", "burlap", "cloth", "rope", "straw", "ember", "ore", "hide"]
+const COLS := {"stone": Color(0.36, 0.33, 0.28), "wood": Color(0.165, 0.112, 0.070), "iron": Color(0.10, 0.10, 0.105), "roof": Color(0.20, 0.21, 0.24), "burlap": Color(0.50, 0.42, 0.31), "cloth": Color(0.5, 0.5, 0.5), "rope": Color(0.34, 0.25, 0.13), "straw": Color(0.52, 0.34, 0.09), "ember": Color(1, 0.4, 0.1), "ore": Color(0.78, 0.50, 0.12), "clay": Color(0.34, 0.185, 0.115), "hide": Color(0.06, 0.04, 0.025)}
 const DYES: Array[Color] = [Color(0.045, 0.125, 0.36), Color(0.40, 0.045, 0.030), Color(0.42, 0.27, 0.035), Color(0.045, 0.22, 0.075), Color(0.20, 0.055, 0.29), Color(0.05, 0.24, 0.25)]
 const MODEL := {"tower": "mark_tower", "store": "mark_market", "shop": "mark_foundry", "barracks": "mark_drill", "range": "hall_range", "stable": "hall_stable", "college": "hall_college"}
 const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "house": 1.1, "keep": 1.2, "castle": 1.2}

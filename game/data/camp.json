@@ -25,20 +25,30 @@
   "horse": {"kind": "lancer", "n": 4, "cost": [110, 0, 60], "secs": 22, "at": "stable", "age": 2},
   "engine": {"kind": "catapult", "n": 1, "cost": [0, 170, 130], "secs": 32, "at": "shop", "age": 3},
   "ironwall": {"kind": "guard", "n": 5, "cost": [120, 0, 85], "secs": 22, "at": "castle", "age": 3, "of": "iron", "hp": 1.55, "dmg": 1.15, "speed": 0.92},
-  "wolfrider": {"kind": "lancer", "n": 5, "cost": [120, 0, 80], "secs": 20, "at": "castle", "age": 3, "of": "wolf", "hp": 0.95, "dmg": 1.25, "speed": 1.2}
+  "wolfrider": {"kind": "lancer", "n": 5, "cost": [120, 0, 80], "secs": 20, "at": "castle", "age": 3, "of": "wolf", "hp": 0.95, "dmg": 1.25, "speed": 1.2},
+  "repeater": {"kind": "archer", "n": 5, "cost": [95, 75, 60], "secs": 22, "at": "castle", "age": 3, "of": "jiang", "hp": 1.25, "dmg": 0.8, "rate": 0.55},
+  "oiler": {"kind": "archer", "n": 4, "cost": [110, 0, 90], "secs": 22, "at": "castle", "age": 3, "of": "ember", "hp": 1.6, "dmg": 0.9, "rate": 1.25, "raze": 1.5, "fire": true}
  },
  "beats": {"light": {"lancer": 2.0}, "archer": {"light": 1.5, "guard": 0.55}, "lancer": {"archer": 1.9, "catapult": 2.2, "peasant": 1.4}, "guard": {"light": 1.35}, "catapult": {"light": 1.3, "archer": 1.3}},
  "raze": {"light": 0.5, "guard": 0.8, "lancer": 0.5, "archer": 0.12, "catapult": 6.0, "peasant": 0.2},
  "factions": {
-  "iron": {"gift": {"stone": 0.2, "mail": 0.05}, "cheap": {"tower": 0.75}, "lines": {
+  "iron": {"gift": {"stone": 0.15}, "cheap": {"tower": 0.75}, "lines": {
    "war": [{"id": "iron_w1", "gift": {"edge": 0.1}}, {"id": "iron_w2", "gift": {"mail": 0.12}}, {"id": "iron_w3", "gift": {"edge": 0.15}}, {"id": "iron_w4", "gift": {"mail": 0.2}}],
    "folk": [{"id": "iron_f1", "gift": {"till": 0.12}}, {"id": "iron_f2", "gift": {"build": 0.3}}, {"id": "iron_f3", "gift": {"till": 0.18}}, {"id": "iron_f4", "gift": {"cost": 0.1}}],
    "own": [{"id": "iron_o1", "gift": {"lee": 0.15}}, {"id": "iron_o2", "gift": {"watch": 0.2}}, {"id": "iron_o3", "gift": {"stone": 0.3}}, {"id": "iron_o4", "gift": {"lee": 0.2, "watch": 0.25}}]}},
-  "wolf": {"gift": {"haste": 0.06, "stone": -0.15}, "cheap": {"stable": 0.7}, "lines": {
+  "wolf": {"gift": {"haste": 0.08, "horse": 0.1, "drill": 0.08, "stone": -0.06}, "cheap": {"stable": 0.7}, "lines": {
    "war": [{"id": "wolf_w1", "gift": {"edge": 0.1}}, {"id": "wolf_w2", "gift": {"haste": 0.08}}, {"id": "wolf_w3", "gift": {"edge": 0.18}}, {"id": "wolf_w4", "gift": {"drill": 0.25}}],
    "folk": [{"id": "wolf_f1", "gift": {"till": 0.1}}, {"id": "wolf_f2", "gift": {"drill": 0.15}}, {"id": "wolf_f3", "gift": {"till": 0.15}}, {"id": "wolf_f4", "gift": {"cost": 0.1}}],
-   "own": [{"id": "wolf_o1", "gift": {"loot": 0.5}}, {"id": "wolf_o2", "gift": {"horse": 0.15}}, {"id": "wolf_o3", "gift": {"loot": 0.5}}, {"id": "wolf_o4", "gift": {"horse": 0.25}}]}}
+   "own": [{"id": "wolf_o1", "gift": {"loot": 0.5}}, {"id": "wolf_o2", "gift": {"horse": 0.15}}, {"id": "wolf_o3", "gift": {"loot": 0.5}}, {"id": "wolf_o4", "gift": {"horse": 0.25}}]}},
+  "jiang": {"gift": {"trade": 1.0, "bow": 0.08, "mail": -0.06}, "cheap": {"store": 0.6}, "lines": {
+   "war": [{"id": "jiang_w1", "gift": {"edge": 0.1}}, {"id": "jiang_w2", "gift": {"haste": 0.06}}, {"id": "jiang_w3", "gift": {"edge": 0.15}}, {"id": "jiang_w4", "gift": {"mail": 0.18}}],
+   "folk": [{"id": "jiang_f1", "gift": {"till": 0.12}}, {"id": "jiang_f2", "gift": {"cost": 0.06}}, {"id": "jiang_f3", "gift": {"till": 0.15}}, {"id": "jiang_f4", "gift": {"drill": 0.2}}],
+   "own": [{"id": "jiang_o1", "gift": {"trade": 0.6}}, {"id": "jiang_o2", "gift": {"bow": 0.15}}, {"id": "jiang_o3", "gift": {"trade": 0.8}}, {"id": "jiang_o4", "gift": {"bow": 0.25}}]}},
+  "ember": {"gift": {"torch": 1.0, "blast": 0.1, "edge": 0.04}, "cheap": {"shop": 0.7}, "lines": {
+   "war": [{"id": "ember_w1", "gift": {"edge": 0.12}}, {"id": "ember_w2", "gift": {"mail": 0.08}}, {"id": "ember_w3", "gift": {"edge": 0.18}}, {"id": "ember_w4", "gift": {"drill": 0.2}}],
+   "folk": [{"id": "ember_f1", "gift": {"till": 0.1}}, {"id": "ember_f2", "gift": {"build": 0.25}}, {"id": "ember_f3", "gift": {"till": 0.15}}, {"id": "ember_f4", "gift": {"cost": 0.1}}],
+   "own": [{"id": "ember_o1", "gift": {"torch": 0.5}}, {"id": "ember_o2", "gift": {"blast": 0.2}}, {"id": "ember_o3", "gift": {"torch": 0.8}}, {"id": "ember_o4", "gift": {"blast": 0.3}}]}}
  },
  "tech": {"cost": [[100, 0, 50], [180, 0, 110], [300, 0, 200], [460, 0, 340]], "secs": [24, 32, 42, 54]},
- "lee": 6.0
+ "lee": 6.0, "trade": [0.2, 4], "torch": [5.0, 0.0035]
 }

@@ -61,7 +61,7 @@ def pales(P,pts,h=.5,gap=.085):
         L=math.hypot(x1-x0,y1-y0); n=max(1,round(L/gap))
         for i in range(n): t=(i+.5)/n; q=h+R.uniform(-.04,.05); x=x0+(x1-x0)*t; y=y0+(y1-y0)*t; P['wood'].add(*tube([(x,y,0),(x,y,q),(x+R.gauss(0,.005),y,q+.11)],lambda u:.040 if u<.9 else .003,6))
 def torch(P,x,y,z=.0,h=.62): P['wood'].add(*tube([(x,y,z),(x,y,z+h)],.016,6)); P['iron'].add(*tube([(x,y,z+h),(x,y,z+h+.09)],lambda t:.022+.035*t,8)); P['ember'].add(*box(.06,.06,.03,.006),at(x,y,z+h+.10))
-K=('stone','wood','roof','iron','cloth','burlap','rope','ember')
+K=('stone','wood','roof','iron','cloth','burlap','rope','ember','clay')
 def house_iron():
     P=new(*K); wall(P,-.46,-.34,.46,-.34,.28); wall(P,-.46,.34,.46,.34,.28); wall(P,-.46,-.34,-.46,.34,.28); wall(P,.46,-.34,.46,.34,.28); timber(P,-.46,.46,-.34,.34,.30,.28); gable(P,-.46,.46,-.34,.34,.60,.40); door(P,-.14,-.41)
     for j in range(9): [P['stone'].add(*box(.15,.07,.105,.01,.002),at(.30+a,.10+b,.62+j*.11,0,0,r)) for a,b,r in((0,-.07,0),(0,.07,0),(-.07,0,1.571),(.07,0,1.571))]
@@ -102,6 +102,82 @@ def castle_wolf():
         if T[k].F: P[k].add(T[k].V,T[k].F,at(0,0,.35))
     for x in(-1.06,1.06): flag(P,x,-.86,.35,1.15,1.3)
     flag(P,0,.06,1.56,1.4); [P['wood'].add(*box(.34,.16,.04,.006),at(0,-1.06-.12*q,.28-.10*q)) for q in range(3)]; torch(P,-.44,-.92,.35,.5); torch(P,.44,-.92,.35,.5); return P
+def hip(P,cx,cy,hx,hy,z,up,t=1.,rows=6,k='roof'): # a roof of four sides whose eaves turn up; t: how far it closes
+    for sd in range(4):
+        a,b=(hx,hy) if sd%2==0 else (hy,hx); rz=sd*math.pi/2; zz=lambda f:up*(.55*f+.45*f*f)+.10*max(0,.25-f)*up
+        for j in range(rows):
+            f0=j/rows; f1=(j+1)/rows; f=(f0+f1)/2; run=b*t*(f1-f0); dz=zz(f1)-zz(f0); w=2*(a-b*t*f); n=max(1,round(w/.13)); L=math.hypot(run,dz)*1.3
+            for i in range(n):
+                u=(i+.5)/n*2-1; lift=.10*up*abs(u)**4*(1-f)
+                P[k].add(*slab(w/n*.97,L,.022,.004),at(cx,cy,0,0,0,rz)@at(u*w/2,-(b-b*t*f),z+(zz(f0)+zz(f1))/2+lift,math.atan2(dz,run),0,0))
+        for q in range(7): # the ridge down to each corner
+            f0=q/7; f1=(q+1)/7; A=lambda f:(-(a-b*t*f),-(b-b*t*f),z+zz(f)+.10*up*(1-f)+.02); M=at(cx,cy,0,0,0,rz); V,F=tube([A(f0),A(f1)],.026,6); P['wood'].add(V,F,M)
+def storey(P,cx,cy,hx,hy,z,h): # a floor of posts and planks with a rail
+    timber(P,cx-hx,cx+hx,cy-hy,cy+hy,h,z); P['wood'].add(*box(hx*2.5,hy*2.5,.05,.01),at(cx,cy,z))
+    for sx in(-1,1):
+        for y in(-1,0,1): P['wood'].add(*tube([(cx+sx*hx*1.2,cy+y*hy*1.2,z),(cx+sx*hx*1.2,cy+y*hy*1.2,z+h)],.026,7))
+    for y in(-1,1): P['wood'].add(*tube([(cx-hx*1.2,cy+y*hy*1.2,z+.17),(cx+hx*1.2,cy+y*hy*1.2,z+.17)],.016,6))
+    for x in(-.5,0,.5): P['burlap'].add(*box(hx*.34,.02,h*.46,.004),at(cx+x*hx*1.2,cy-hy-.035,z+h*.56))
+def stilts(P,hx,hy,h,nx=4,ny=3): [P['wood'].add(*tube([(-hx+2*hx*i/(nx-1),-hy+2*hy*j/(ny-1),0),(-hx+2*hx*i/(nx-1),-hy+2*hy*j/(ny-1),h)],.05,8)) for i in range(nx) for j in range(ny)]
+def steps(P,y,z,w=.4,n=4): [P['wood'].add(*box(w,.13,.04,.006),at(0,y-.12*q,z*(1-(q+.5)/n))) for q in range(n)]
+def house_jiang():
+    P=new(*K); stilts(P,.44,.34,.20,3,3); storey(P,0,0,.38,.30,.20,.36); hip(P,0,0,.66,.56,.55,.46,.92,5); door(P,0,-.34,.20,.0001+.3); steps(P,-.44,.2,.26,3)
+    [P['burlap'].add(*tube([(.56,-.30+i*.16,.0),(.56,-.30+i*.16,.20)],lambda t:.065-.02*abs(t-.5),10)) for i in range(3)]; return P
+def keep_jiang():
+    P=new(*K)
+    for x0,y0,x1,y1 in((-1.1,1.0,1.1,1.0),(-1.1,-1.0,-1.1,1.0),(1.1,-1.0,1.1,1.0),(-1.1,-1.0,-.28,-1.0),(.28,-1.0,1.1,-1.0)): wall(P,x0,y0,x1,y1,.34,0,.16)
+    for i in range(15): P['wood'].add(*box(.145,1.96,.04,.004),at(-1.03+i*.147,0,.34))
+    steps(P,-1.0,.34,.5,4); storey(P,0,.08,.72,.56,.36,.50); hip(P,0,.08,1.14,.98,.84,.52,.52,6); storey(P,0,.08,.44,.34,1.24,.38); hip(P,0,.08,.78,.66,1.60,.58,.95,6)
+    for x in(-.92,.92):
+        [P['wood'].add(*tube([(x+a,-.78+b,.34),(x+a,-.78+b,.84)],.026,7)) for a in(-.13,.13) for b in(-.13,.13)]; hip(P,x,-.78,.30,.30,.82,.30,1.,4); flag(P,x,-.78,1.10,.8,1.)
+    flag(P,0,.08,2.16,1.15); torch(P,-.36,-1.18); torch(P,.36,-1.18); return P
+def castle_jiang():
+    P=new(*K); stilts(P,1.18,1.05,.46,5,4)
+    for i in range(17): P['wood'].add(*box(.146,2.3,.05,.005),at(-1.17+i*.146,0,.47))
+    for y in(-1.12,1.12): P['wood'].add(*tube([(-1.24,y,.66),(1.24,y,.66)],.02,6)); [P['wood'].add(*tube([(x,y,.47),(x,y,.68)],.022,6)) for x in(-1.24,-.62,.62,1.24)]
+    z=.5
+    for hx,hy,h,rx,ry,up,t in((.80,.64,.46,1.16,1.00,.44,.42),(.60,.48,.40,.94,.82,.40,.44),(.40,.32,.36,.74,.64,.56,.95)):
+        storey(P,0,.08,hx,hy,z,h); hip(P,0,.08,rx,ry,z+h-.03,up,t,5); z+=h+up*.72
+    steps(P,-1.16,.47,.5,4); flag(P,0,.08,z+.10,1.2); flag(P,-1.18,-1.05,.47,1.05,1.2); flag(P,1.18,-1.05,.47,1.05,1.2); torch(P,-.42,-1.1,.47,.45); torch(P,.42,-1.1,.47,.45)
+    for x in(-.85,.85): # bolts on the deck stand ready
+        P['wood'].add(*box(.07,.50,.07,.006),at(x,-.86,.66,.2,0,0)); P['wood'].add(*tube([(x-.24,-.98,.68),(x,-1.10,.69),(x+.24,-.98,.68)],.020,6)); P['iron'].add(*tube([(x,-1.05,.72),(x,-1.28,.77)],lambda t:.018*(1-t)+.002,6))
+    return P
+def kiln(P,x,y,r,h,rz=0.,mouth=True): # rammed earth, fat at the foot, with a mouth of fire and an open top
+    n=30; V=[];F=[]; prof=[(1.0,0),(1.03,.14),(.98,.36),(.84,.60),(.62,.82),(.46,.94),(.44,1.0),(.34,1.0),(.32,.86)]
+    for q,(a,z) in enumerate(prof):
+        for i in range(n): w=i*math.tau/n; f=1+.018*math.sin(w*5+q*1.7)+.010*math.sin(w*11); V.append((x+r*a*f*math.cos(w),y+r*a*f*math.sin(w),h*z))
+    F=[(q*n+i,q*n+(i+1)%n,(q+1)*n+(i+1)%n,(q+1)*n+i) for q in range(len(prof)-1) for i in range(n)]; P['clay'].add(V,F)
+    for z,a in((.30,1.02),(.66,.80)): P['iron'].add(*tube([(x+r*a*1.01*math.cos(i*math.tau/28),y+r*a*1.01*math.sin(i*math.tau/28),h*z) for i in range(29)],.020,6))
+    P['ember'].add(*tube([(x,y,h*.84),(x,y,h*.88)],r*.31,16))
+    if mouth:
+        M=at(x,y,0,0,0,rz); w=r*.46
+        for i in range(9): a=math.pi*i/8; P['stone'].add(*slab(.10,.13,.11,.01),M@at(w*math.cos(a)*1.02,-r*1.0,h*.14+w*math.sin(a)*1.02,0,-a+math.pi/2,0))
+        P['ember'].add(*box(w*1.7,.05,w*.9+h*.10,.01),M@at(0,-r*.97,h*.06+w*.42))
+def house_ember():
+    P=new(*K)
+    for x0,y0,x1,y1 in((-.48,-.36,.48,-.36),(-.48,.36,.48,.36),(-.48,-.36,-.48,.36),(.48,-.36,.48,.36)): wall(P,x0,y0,x1,y1,.46,0,.16,.15,.30,'clay')
+    [P['wood'].add(*tube([(-.60,-.28+i*.14,.47),(.60,-.28+i*.14,.47)],.030,7)) for i in range(5)]; slope(P['roof'],-.56,.56,-.48,.48,.46,.66,8,5); door(P,-.14,-.43,.24,.36); kiln(P,.34,.20,.20,.92,mouth=False)
+    P['clay'].add(*tube([(.62,-.28,0),(.62,-.28,.14),(.62,-.28,.24)],lambda t:.09-.05*t,10)); return P
+def keep_ember():
+    P=new(*K); a=.98
+    for x0,y0,x1,y1 in((-a,a,a,a),(-a,-a,-a,a),(a,-a,a,a),(-a,-a,-.28,-a),(.28,-a,a,-a)): wall(P,x0,y0,x1,y1,.72,0,.26,.18,.36,'clay'); merlons(P,x0,y0,x1,y1,.72,.34)
+    P['wood'].add(*box(.76,.26,.14,.01),at(0,-a,.70)); door(P,0,-a-.10,.50,.60); kiln(P,0,.14,.70,1.62)
+    for x,y,h in((-a,-a,1.02),(a,-a,1.02),(-a,a,1.24),(a,a,1.24)): kiln(P,x,y,.28,h,mouth=False)
+    for s in(-1,1): P['iron'].add(*tube([(s*.60,.14,.55),(s*.86,.30,.70),(s*.96,.80,.72)],.045,8))
+    flag(P,0,.86,.72,1.35,1.35); flag(P,-.52,-1.10,.0,1.1,1.25); flag(P,.52,-1.10,.0,1.1,1.25); return P
+def castle_ember():
+    P=new(*K)
+    for j,(a,h) in enumerate(((1.20,.50),(.92,.46))):
+        z=.0 if j==0 else .50
+        for x0,y0,x1,y1 in((-a,a,a,a),(-a,-a,-a,a),(a,-a,a,a),(-a,-a,a,-a)): wall(P,x0,y0,x1,y1,h,z,.22,.17,.34,'clay' if j else 'stone'); merlons(P,x0,y0,x1,y1,z+h,.32)
+        for i in range(14): P['stone'].add(*slab(a*2/14*.98,a*2,.04,.002),at(-a+(i+.5)*a*2/14,0,z+h-.03))
+    door(P,0,-1.32,.50,.44); M={k:Part() for k in K}; kiln(M,0,.06,.72,1.70)
+    for k in K:
+        if M[k].F: P[k].add(M[k].V,M[k].F,at(0,0,.94))
+    for x in(-1.06,1.06):
+        for y in(-1.06,1.06): kiln(P,x,y,.25,1.15,mouth=False)
+    for s in(-1,1): P['iron'].add(*tube([(s*.50,.06,1.9),(s*.80,.06,1.7),(s*.90,.06,1.1)],.055,8)); flag(P,s*.84,-.84,.96,1.3,1.1)
+    flag(P,0,.84,.96,1.5,1.6); return P
 def range_():
     P=new(*K); timber(P,-.84,.84,.34,.80,.52); gable(P,-.84,.84,.34,.80,.52,.32,rows=5); door(P,0,.32)
     for x in(-.58,0,.58):
@@ -122,4 +198,4 @@ def college():
     wall(P,-.72,.72,.72,.72,.27,0,.16); [P['wood'].add(*box(.118,1.24,.03,.004),at(-.65+i*.118,.08,.27)) for i in range(12)]
     timber(P,-.54,.54,-.14,.62,.52,.28); [P['wood'].add(*tube([(x,-.44,.28),(x,-.44,.84)],.036,10)) for x in(-.60,-.20,.20,.60)]; P['wood'].add(*box(1.36,.07,.07,.01),at(0,-.44,.84)); gable(P,-.64,.64,-.46,.66,.84,.42,rows=8); door(P,0,-.17,.32,.46)
     P['wood'].add(*box(.7,.05,.16,.01),at(0,-.50,.74)); [P['burlap'].add(*tube([(-.40+.09*i,-.24,.32),(-.40+.09*i,-.24,.52)],.030,7)) for i in range(3)]; P['iron'].add(*tube([(.40,-.56,.30),(.40,-.56,.33),(.40,-.56,.42)],lambda t:.05+.05*t,12)); P['ember'].add(*box(.1,.1,.02,.01),at(.40,-.56,.42)); return P
-tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n!='range' else 'range_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','range','stable','college'))").replace('mark_{name}','hall_{name}'); exec(tail)
+tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n!='range' else 'range_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)

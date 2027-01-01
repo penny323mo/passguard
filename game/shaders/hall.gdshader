@@ -7,7 +7,7 @@ void vertex() { own = INSTANCE_CUSTOM; lp = VERTEX; ln = NORMAL; vc = COLOR; if 
 void fragment() {
 	int k = int(vc.a * 10.0 + 0.5); if (ghost < 0.5 && own.y < 0.999 && lp.y > own.y * own.w * 1.04 + 0.05 * sin(lp.x * 17.0 + lp.z * 23.0) - 0.02) discard;
 	vec3 n = abs(ln); vec2 u = n.y > 0.6 ? lp.xz : n.x > 0.6 ? lp.zy : lp.xy; vec3 c = vc.rgb;
-	if (k == 0 || k == 4) { float t = dot(texture(t_stone, u * 0.85).rgb, vec3(0.333)); c *= 0.42 + 2.3 * t; }
+	if (k == 0 || k == 4 || k == 1) { float t = dot(texture(t_stone, u * 0.85).rgb, vec3(0.333)); c *= 0.42 + 2.3 * t; }
 	else if (k == 2) { float t = dot(texture(t_wood, (n.y > 0.6 ? u.yx : u) * vec2(1.6, 0.7)).rgb, vec3(0.333)); c *= 0.45 + 3.0 * t; }
 	vec3 team = dye[int(own.x + 0.5)]; if (k == 6) c = mix(vec3(dot(team, vec3(0.33))), team, 0.80) * (0.85 + 0.3 * sin(lp.x * 9.0)); else if (k == 4) c = mix(c, mix(vec3(dot(team, vec3(0.4))), team, 0.62) * (0.35 + 1.1 * dot(c, vec3(1.0))), 0.55);
 	c *= mix(0.62, 1.0, smoothstep(0.0, 0.34, lp.y)); float soot = own.z * smoothstep(0.15, 0.9, 0.5 + 0.5 * sin(lp.x * 5.0 + lp.z * 7.0 + lp.y * 3.0)); c = mix(c, vec3(0.018, 0.015, 0.013), soot * 0.8);
