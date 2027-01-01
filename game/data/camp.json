@@ -21,6 +21,7 @@
  },
  "units": {
   "hands": {"kind": "peasant", "n": 3, "cost": [75, 0, 0], "secs": 11, "at": "keep", "age": 1},
+  "cart": {"kind": "peasant", "n": 2, "cost": [0, 0, 0], "secs": 1, "at": "road", "age": 1, "hp": 1.6, "speed": 0.9},
   "spear": {"kind": "light", "n": 6, "cost": [60, 30, 0], "secs": 15, "at": "barracks", "age": 1},
   "shield": {"kind": "guard", "n": 5, "cost": [95, 0, 45], "secs": 20, "at": "barracks", "age": 2},
   "bow": {"kind": "archer", "n": 5, "cost": [45, 70, 0], "secs": 17, "at": "range", "age": 1},
@@ -44,7 +45,7 @@
    "war": [{"id": "iron_w1", "gift": {"edge": 0.1}}, {"id": "iron_w2", "gift": {"mail": 0.12}}, {"id": "iron_w3", "gift": {"edge": 0.15}}, {"id": "iron_w4", "gift": {"mail": 0.2}}],
    "folk": [{"id": "iron_f1", "gift": {"till": 0.12}}, {"id": "iron_f2", "gift": {"build": 0.3}}, {"id": "iron_f3", "gift": {"till": 0.18}}, {"id": "iron_f4", "gift": {"cost": 0.1}}],
    "own": [{"id": "iron_o1", "gift": {"lee": 0.15}}, {"id": "iron_o2", "gift": {"watch": 0.2}}, {"id": "iron_o3", "gift": {"stone": 0.3}}, {"id": "iron_o4", "gift": {"lee": 0.2, "watch": 0.25}}]}},
-  "wolf": {"gift": {"haste": 0.06, "drill": 0.04, "stone": -0.1}, "cheap": {"stable": 0.7}, "lines": {
+  "wolf": {"gift": {"haste": 0.06, "drill": 0.04, "stone": -0.1, "pack": 1.0}, "cheap": {"stable": 0.7}, "lines": {
    "war": [{"id": "wolf_w1", "gift": {"edge": 0.1}}, {"id": "wolf_w2", "gift": {"haste": 0.08}}, {"id": "wolf_w3", "gift": {"edge": 0.18}}, {"id": "wolf_w4", "gift": {"drill": 0.25}}],
    "folk": [{"id": "wolf_f1", "gift": {"till": 0.1}}, {"id": "wolf_f2", "gift": {"drill": 0.15}}, {"id": "wolf_f3", "gift": {"till": 0.15}}, {"id": "wolf_f4", "gift": {"cost": 0.1}}],
    "own": [{"id": "wolf_o1", "gift": {"loot": 0.5}}, {"id": "wolf_o2", "gift": {"horse": 0.15}}, {"id": "wolf_o3", "gift": {"loot": 0.5}}, {"id": "wolf_o4", "gift": {"horse": 0.25}}]}},
@@ -58,5 +59,5 @@
    "own": [{"id": "ember_o1", "gift": {"torch": 0.5}}, {"id": "ember_o2", "gift": {"blast": 0.2}}, {"id": "ember_o3", "gift": {"torch": 0.8}}, {"id": "ember_o4", "gift": {"blast": 0.3}}]}}
  },
  "tech": {"cost": [[100, 0, 50], [180, 0, 110], [300, 0, 200], [460, 0, 340]], "secs": [24, 32, 42, 54]},
- "lee": 6.0, "grass": {"reach": 6.0, "secs": 4.5, "burn": 7}, "wall": {"sight": 1.5, "cover": 0.6, "fall": 12}, "lurk": {"eye": 1.8, "wait": 180, "secs": 240, "edge": 1.6}, "trade": [0.2, 4], "torch": [5.0, 0.0035]
+ "lee": 6.0, "grass": {"reach": 6.0, "secs": 4.5, "burn": 7}, "wall": {"sight": 1.5, "cover": 0.6, "fall": 12}, "lurk": {"eye": 1.8, "wait": 180, "secs": 240, "edge": 1.6}, "trade": [0.2, 4], "cart": {"per": 0.25, "far": 0.015, "spoil": 25, "again": 30}, "torch": [5.0, 0.0035]
 }

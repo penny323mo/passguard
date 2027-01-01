@@ -104,4 +104,24 @@ func _init() -> void:
 	var t69 := Camp.thaw(c69.freeze(), b67, d67); ok("REQ-368-kept-with-the-war", t69 != null and t69.fires.size() == c69.fires.size() and t69.map.reeds == c69.map.reeds); for k9 in 60 * 16: c69.step()
 	ok("REQ-368-nothing-left-to-hide-in", c69.fires.is_empty() and c69.ash.size() > 12 and not c69.map.reedy(g69), str(c69.ash.size()))
 	ok("REQ-368-it-burns-them", c69.squads[h69].dead or not c69.squads[h69].get("hid", false) and c69.squads[h69].m.all(func(i: int) -> bool: return not c69.alive[i] or c69.hp[i] < c69.life(i)), str(c69.squads[h69].m.map(func(i: int) -> float: return snappedf(c69.hp[i] / c69.life(i), 0.01))))
+	var c70 := Camp.new(b67, d67, {"size": "small", "seed": 3, "players": [{"faction": "jiang", "team": 0, "level": -1}, {"faction": "iron", "team": 1, "level": -1}]}); var s70: Vector2 = c70.map.starts[0]; var u70 := (c70.map.mid - s70).normalized()
+	for o70: int in c70.squads_of(0, false): c70.send(o70, s70 + Vector2(0, 3)) # nobody digs: what comes in comes by cart
+	c70.raise(0, "store", c70.map.near_open(s70 + u70 * 12.0), true); var g70: float = c70.players[0].stock[2]; var heads70: int = c70.heads(0); for k0 in 90: c70.step()
+	var carts70 := range(c70.squads.size()).filter(func(i: int) -> bool: return c70.squads[i].u == "cart"); ok("REQ-369-a-cart-sets-out", carts70.size() == 1 and c70.heads(0) == heads70 and not carts70[0] in c70.squads_of(0) + c70.squads_of(0, false))
+	for k0 in 60 * 60: c70.step()
+	var rate70: float = (c70.players[0].stock[2] - g70) / 60.0; ok("REQ-369-brings-gold", rate70 > 0.12 and rate70 < 0.5, str(snappedf(rate70, 0.01))); ok("REQ-369-far-pays-better", c70.worth(Vector2.ZERO, Vector2(20, 0)) / 20.0 > c70.worth(Vector2.ZERO, Vector2(6, 0)) / 6.0 * 1.3)
+	var t70 := Camp.thaw(c70.freeze(), b67, d67); ok("REQ-369-kept-with-the-war", t70 != null and t70.squads[carts70[0]].has("hall") and is_same(t70.squads[carts70[0]].hall, t70.halls_of(0, "store")[0]))
+	for k0 in 60 * 60: if c70.centre(c70.squads[carts70[0]]).distance_to(s70) < 9.5 or c70.squads[carts70[0]].load <= 0.0: c70.step()
+	var e70: float = c70.players[1].stock[2]; c70.muster(1, "horse", c70.centre(c70.squads[carts70[0]]) + Vector2(1, 1)); for k0 in 60 * 12: c70.step()
+	ok("REQ-369-may-be-robbed", c70.squads[carts70[0]].dead and c70.players[1].stock[2] >= e70 + 25.0, str([c70.players[1].stock[2] - e70, c70.squads[carts70[0]].dead, c70.centre(c70.squads[carts70[0]]), c70.centre(c70.squads[-1]), c70.squads[-1].aim, c70.squads[-1].u, c70.squads[-1].dead, c70.squads.size()]))
+	var c71 := Camp.new(b67, d67, {"size": "small", "seed": 3, "players": [{"faction": "wolf", "team": 0, "level": -1}, {"faction": "iron", "team": 1, "level": -1}]}); var s71: Vector2 = c71.map.starts[0]; var u71 := (c71.map.mid - s71).normalized(); c71.players[0].age = 3
+	var near71 := Vector2.ZERO; for k1 in range(1, 60): near71 = (s71 + u71 * 6.0 + Vector2.from_angle(k1 * 2.4) * k1 * 0.2).round(); if c71.can_place(0, "castle", near71): break
+	c71.raise(0, "castle", near71, true); var far71 := Vector2.ZERO; for k1 in range(1, 60): far71 = (s71 + u71 * 15.0 + Vector2.from_angle(k1 * 2.4) * k1 * 0.2).round(); if c71.can_place(0, "castle", far71): break
+	c71.halls_of(0, "castle")[0].hp *= 0.6; ok("REQ-370-not-the-keep", not c71.pack(0, c71.halls_of(0, "keep")[0], far71)); ok("REQ-370-struck", c71.pack(0, c71.halls_of(0, "castle")[0], far71) and c71.halls_of(0, "castle").is_empty())
+	c71._fell(c71.halls_of(0, "keep")[0], 1); ok("REQ-370-not-beaten-on-the-road", not c71.players[0].out); var t71 := Camp.thaw(c71.freeze(), b67, d67); ok("REQ-370-kept-with-the-war", t71 != null and t71.squads[-1].has("pack"))
+	for k1 in 60 * 40: c71.step()
+	var l71: Array = c71.halls_of(0, "castle"); ok("REQ-370-stands-again", l71.size() == 1 and Vector2(l71[0].x, l71[0].d).distance_to(far71) < 0.1 and absf(l71[0].hp / l71[0].full - 0.6) < 0.05 and c71.squads[-1].dead)
+	for k1 in 60 * 40: t71.step()
+	var w71 := t71.pack(0, t71.halls_of(0, "castle")[0], near71); for i1: int in t71.squads[-1].m: t71.hurt(i1, 9999.0, 0.0, 0.0, 1)
+	t71.step(); ok("REQ-370-lost-with-its-wagon", w71 and t71.players[0].out)
 	print("CAMP failed ", bad); quit(mini(bad, 1))

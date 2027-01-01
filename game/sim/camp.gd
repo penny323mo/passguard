@@ -25,10 +25,10 @@ func cap(p: int) -> int:
 	var c := 0; for h: Dictionary in halls: if h.own == p and h.built >= 1.0: c += int(C.pop.get(h.k, 0))
 	return mini(c, mini(int(C.pop.most), int(C.pop.all) / players.size()))
 func heads(p: int, waiting := true) -> int:
-	var c := 0; for q: Dictionary in squads: if q.own == p and not q.dead: c += q.m.size()
+	var c := 0; for q: Dictionary in squads: if q.own == p and not q.dead and q.u != "cart": c += q.m.size()
 	if waiting: for h: Dictionary in halls: if h.own == p: for e: Dictionary in h.line: if e.has("u"): c += int(C.units[e.u].n)
 	return c
-func squads_of(p: int, fighting := true) -> Array: return range(squads.size()).filter(func(id: int) -> bool: return squads[id].own == p and not squads[id].dead and (squads[id].u != "hands") == fighting)
+func squads_of(p: int, fighting := true) -> Array: return range(squads.size()).filter(func(id: int) -> bool: return squads[id].own == p and not squads[id].dead and squads[id].u != "cart" and (squads[id].u != "hands") == fighting)
 func halls_of(p: int, k := "") -> Array: return halls.filter(func(h: Dictionary) -> bool: return h.own == p and (k == "" or h.k == k))
 ## Buildings.
 const WALLS := ["wall", "gate"]; const LONGEST := 24
@@ -79,7 +79,26 @@ func _fell(h: Dictionary, by: int) -> void:
 	halls.erase(h); _set_down(h, false); notes.append({"type": "fell", "own": h.own, "k": h.k, "x": h.x, "d": h.d, "by": by})
 	for z: Dictionary in map.nodes: if z.left > 0.0: map.block(Vector2(z.x, z.d), 0.9)
 	if by >= 0 and gift(by, "loot") > 0.0: for i in 3: players[by].stock[i] += float(C.buildings[h.k].cost[i]) * 0.5 * gift(by, "loot")
-	if halls_of(h.own, "keep").is_empty() and halls_of(h.own, "castle").is_empty(): _lost(h.own)
+	_ruined(h.own)
+func _ruined(p: int) -> void: ## a castle on its wagon still counts
+	if halls_of(p, "keep").is_empty() and halls_of(p, "castle").is_empty() and not squads.any(func(q: Dictionary) -> bool: return q.own == p and not q.dead and q.has("pack") and q.pack.k == "castle"): _lost(p)
+func may_pack(p: int, h: Dictionary) -> bool: return gift(p, "pack") > 0.0 and h.own == p and h.built >= 1.0 and h.k != "keep" and not h.k in WALLS and h.line.is_empty() and halls.has(h)
+func pack(p: int, h: Dictionary, to: Vector2) -> bool: ## the people of the steppe strike a building, load it on a wagon and set it up elsewhere (PG-REQ-370)
+	if not may_pack(p, h) or not can_place(p, h.k, to): return false
+	var at_ := Vector2(h.x, h.d); halls.erase(h); _set_down(h, false); for z: Dictionary in map.nodes: if z.left > 0.0: map.block(Vector2(z.x, z.d), 0.9)
+	var id := muster(p, "cart", at_); var q: Dictionary = squads[id]; if q.dead: halls.append(h); _set_down(h); return false
+	q["pack"] = {"k": h.k, "part": h.hp / h.full, "x": to.x, "d": to.y, "t": 0.0}; q["load"] = 0.0; q["last"] = at_; _go(q, to); notes.append({"type": "struck", "own": p, "k": h.k, "x": at_.x, "d": at_.y}); return true
+func _unpack(q: Dictionary, c: Vector2) -> void:
+	var z: Dictionary = q.pack; var to := Vector2(z.x, z.d)
+	if c.distance_to(to) > float(C.buildings[z.k].half) + 1.2:
+		if q.road.is_empty() and tick % 60 == 0: _go(q, to)
+		return
+	q.road = []; z.t += DT; if z.t < 4.0: return
+	if not can_place(q.own, z.k, to): # somebody has built there meanwhile
+		z.t = 3.0; for k in range(1, 60): var v := (to + Vector2.from_angle(k * 2.4) * (k * 0.2 + 1.0)).round(); if can_place(q.own, z.k, v): z.x = v.x; z.d = v.y; break
+		return
+	var h: Dictionary = halls[raise(q.own, z.k, to, true)]; h.hp = h.full * float(z.part); notes.append({"type": "built", "own": q.own, "k": z.k, "x": to.x, "d": to.y})
+	q.erase("pack"); q.dead = true; for i: int in q.m: alive[i] = 0; used[i] = 0; hp[i] = 0.0
 func _lost(p: int) -> void:
 	if players[p].out: return
 	players[p].out = true; notes.append({"type": "out", "own": p})
@@ -194,12 +213,40 @@ func _halls() -> void:
 func _flames() -> void: ## what the people of the kilns have struck burns on for a while; burning men; and the trade of those who live by it
 	for h: Dictionary in halls.duplicate():
 		if h.get("fire", 0.0) > 0.0: h.fire -= DT; h.hp -= float(h.full) * float(C.torch[1]) * gift(h.lit, "torch") * DT; if h.hp <= 0.0: _fell(h, h.lit)
-	for p in players.size():
-		if gift(p, "trade") > 0.0 and not players[p].out: players[p].stock[2] += DT * float(C.trade[0]) * gift(p, "trade") * mini(int(C.trade[1]), halls.reduce(func(k: int, h: Dictionary) -> int: return k + int(h.own == p and h.k == "store" and h.built >= 1.0), 0))
+	if tick % 30 == 0: _traffic()
 	_blaze()
 	for i in n:
 		if burn_n[i] > 0 and alive[i]:
 			burn_t[i] -= DT; if burn_t[i] <= 0.0: burn_n[i] -= 1; burn_t[i] += 0.5; hurt(i, burn_d[i] * 0.5, x[i], d[i] - 0.1, -2, 0.0, true)
+func _traffic() -> void: ## the people of the river live by trade: an ox cart goes between the keep and each of their stores (PG-REQ-369)
+	for p in players.size():
+		if gift(p, "trade") <= 0.0 or players[p].out or halls_of(p, "keep").is_empty(): continue
+		var k := 0
+		for h: Dictionary in halls_of(p, "store"):
+			if h.built < 1.0 or k >= int(C.trade[1]): continue
+			k += 1; h["due"] = maxf(0.0, float(h.get("due", 0.0)) - 0.5)
+			if h.due > 0.0 or squads.any(func(q: Dictionary) -> bool: return q.u == "cart" and not q.dead and q.has("hall") and is_same(q.hall, h)): continue
+			var id := -1; for o in squads.size(): if squads[o].u == "cart" and squads[o].own == p and not squads[o].dead and not squads[o].has("hall") and not squads[o].has("pack"): id = o; break
+			if id < 0: var b: Dictionary = halls_of(p, "keep")[0]; id = muster(p, "cart", map.near_open(Vector2(b.x, b.d) + (Vector2(h.x, h.d) - Vector2(b.x, b.d)).normalized() * 2.2))
+			var q2: Dictionary = squads[id]; q2["hall"] = h; q2["load"] = 0.0; if not q2.dead: _go(q2, Vector2(h.x, h.d))
+func worth(a: Vector2, b: Vector2) -> float: var l := a.distance_to(b); return l * (float(C.cart.per) + float(C.cart.far) * minf(l, 30.0)) ## the longer the road, the better the trade
+func _cart(q: Dictionary, c: Vector2) -> void:
+	q["last"] = c; if q.has("pack"): _unpack(q, c)
+	if q.dead: return
+	var b := halls_of(q.own, "keep"); if q.has("hall") and not halls.has(q.hall): q.erase("hall"); q.load = 0.0; if not b.is_empty(): _go(q, Vector2(b[0].x, b[0].d))
+	if q.has("hall") and not b.is_empty():
+		var to: Dictionary = b[0] if q.load > 0.0 else q.hall; var w := Vector2(to.x, to.d)
+		if c.distance_to(w) < float(C.buildings[to.k].half) + 1.7:
+			if q.load > 0.0: players[q.own].stock[2] += q.load; notes.append({"type": "trade", "own": q.own, "gold": q.load, "x": c.x, "d": c.y}); q.load = 0.0; _go(q, Vector2(q.hall.x, q.hall.d))
+			else: q.load = worth(w, Vector2(b[0].x, b[0].d)) * gift(q.own, "trade"); _go(q, Vector2(b[0].x, b[0].d))
+		elif q.road.is_empty() and tick % 60 == 0: _go(q, w)
+	for k in q.m.size(): var i: int = q.m[k]; if alive[i]: _tend(i); _march(i, q, k)
+func _plunder(q: Dictionary) -> void: ## whoever stops a cart keeps what was on it
+	var at_: Vector2 = q.get("last", Vector2.INF); if at_ == Vector2.INF: return
+	if q.has("hall"): q.hall["due"] = float(C.cart.again)
+	var t := foe_near(q.own, at_, 9.0); var by: int = own[t] if t >= 0 else -1; var g := float(C.cart.spoil) + float(q.get("load", 0.0)); if by >= 0: players[by].stock[2] += g
+	notes.append({"type": "robbed", "own": q.own, "by": by, "gold": g, "x": at_.x, "d": at_.y})
+	if q.has("pack"): q.erase("pack"); _ruined(q.own)
 func tinder(c: Vector2, r_: float) -> Vector2: ## the nearest high grass that fire can reach from here (PG-REQ-368)
 	var best := Vector2.INF; var bv := r_; var o := map.cell(c); var k := ceili(r_)
 	for j in range(-k, k + 1): for i in range(-k, k + 1): var v := map.spot(o + Vector2i(i, j)); var l := v.distance_to(c); if l < bv and map.reedy(v): bv = l; best = v
@@ -238,15 +285,17 @@ func _loose(from: Vector2, t: int, dmg: float, tier: int, el := El.NONE) -> void
 func _men() -> void:
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead: continue
-		var c := centre(q); if c == Vector2.INF: q.dead = true; continue
-		if not q.road.is_empty() and c.distance_to(q.road[0]) < (1.1 if q.road.size() > 1 else 0.5): q.road.pop_front()
+		var c := centre(q); if c == Vector2.INF: q.dead = true; if q.u == "cart": _plunder(q)
+		if q.dead: continue
+		if not q.road.is_empty() and c.distance_to(q.road[0]) < (1.1 if q.road.size() > 1 and map.free_line(c, q.road[1]) else 0.5): q.road.pop_front()
 		if q.has("siege") and not halls.has(q.siege): q.erase("siege"); q.gx = c.x; q.gd = c.y; q.road = []
 		if q.has("breach") and not halls.has(q.breach): q.erase("breach"); q.road = map.path(c, Vector2(q.siege.x, q.siege.d) if q.has("siege") else Vector2(q.gx, q.gd))
-		if (tick + id) % 60 == 0 and q.u != "hands" and not q.has("breach") and (q.has("siege") or not q.road.is_empty()) and c.distance_to(q.get("seen", Vector2.INF)) < 0.25: _pierce(q, c)
+		if (tick + id) % 60 == 0 and not q.u in ["hands", "cart"] and not q.has("breach") and (q.has("siege") or not q.road.is_empty()) and c.distance_to(q.get("seen", Vector2.INF)) < 0.25: _pierce(q, c)
 		if (tick + id) % 60 == 0 and q.get("aim", -1) < 0: # a squad that has stopped on its way: whoever is caught behind a corner leads it round
 			if not q.road.is_empty() and c.distance_to(q.get("seen", Vector2.INF)) < 0.25: _round(q)
 			q.seen = c
 		if q.u == "hands": _hands(q, c); continue
+		if q.u == "cart": _cart(q, c); continue
 		if q.has("slots") and _posted(id, q, c): continue
 		if (tick + id) % 6 == 0: _lurk(id, q, c)
 		if (tick + id) % 12 == 0: q.aim = foe_near(q.own, c, 6.0 if q.road.is_empty() else 4.2, false, q.kind in FAR)
@@ -354,7 +403,7 @@ func _step_to(i: int, q: Dictionary, to: Vector2, near_: float) -> bool:
 	if l <= near_: return true
 	var s := minf(_pace(i, q) * DT, l); v = v / l * s; var a := Vector2(x[i], d[i])
 	var bar := _barred(q.own, a, a + v); if not bar.is_empty():
-		if q.u != "hands": q["breach"] = bar
+		if not q.u in ["hands", "cart"]: q["breach"] = bar
 		if st[i] == St.MOVE: _state(i, St.IDLE)
 		return false
 	if map.shut(a) or not map.shut(a + v): x[i] += v.x; d[i] += v.y

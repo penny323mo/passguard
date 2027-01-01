@@ -6,7 +6,8 @@ var app: Node; var r: Camp; var land: Country; var hud: CampHud; var at := At.PL
 var focus := Vector2.ZERO; var to_ := Vector2.INF; var tall := 22.0; var sel: Array = []; var pick := {}; var laying := ""; var lay_at := Vector2.INF
 func _init(a: Node, c: Camp) -> void: app = a; r = c
 func _ready() -> void:
-	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0]; r.muster(0, "bow", r.map.near_open(r.map.starts[0] + Vector2(3.5, -2.5))); if r.players[0].faction == "ember": r.muster(0, "bow", r.map.near_open(r.map.thicket(r.map.starts[0]) + Vector2(0, -5.0))) # ?all=1 is for tests
+	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0]; r.muster(0, "bow", r.map.near_open(r.map.starts[0] + Vector2(3.5, -2.5))); if r.players[0].faction in ["jiang", "wolf"]: r.raise(0, "store", r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 9.0), true)
+	if app.arg.has("all") and r.clock() < 1.0 and r.players[0].faction == "ember": r.muster(0, "bow", r.map.near_open(r.map.thicket(r.map.starts[0]) + Vector2(0, -5.0))) # ?all=1 is for tests
 	app.get_viewport().disable_3d = false; Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0); land = Country.new(r); add_child(land); app._sides(false)
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(false); app.litter.bend(false); app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
 	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("battle"); app.scrim.visible = false
@@ -39,7 +40,7 @@ func _process(dt: float) -> void:
 		if n >= 4 * speed: acc = 0.0
 	if to_ != Vector2.INF: focus = focus.lerp(to_, minf(1.0, dt * 9.0)); if focus.distance_to(to_) < 0.05: to_ = Vector2.INF
 	_hold(dt); _look(); var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats, app.lamps_for(get_viewport().scaling_3d_scale)); _rings(a)
+	app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats, app.lamps_for(get_viewport().scaling_3d_scale)); _rings(a); land.haul()
 	beat -= dt; if beat <= 0.0: beat = 0.15; land.show_halls(); _noise(); _alive(0.15 * float(run))
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.06 if app.opt.shake else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
 	if at == At.PLAY: snap += dt; if snap > 15.0: keep()
@@ -62,6 +63,11 @@ func _note(e: Dictionary) -> void:
 	if e.get("k", "") == "wall" or e.get("k", "") == "gate" and e.type == "built": return
 	match e.type:
 		"lurk": if mine: hud.say(Tx.t("fc_lurk"), 2.2); app.sfx.play("place")
+		"trade": if mine: _sign(Vector2(e.x, e.d)); app.sfx.play("pick", -8.0)
+		"robbed":
+			if mine: hud.say(Tx.t("fc_robbed"), 2.4, true); hud.ping(Vector2(e.x, e.d)); app.sfx.play("horn", -5.0, 0.8)
+			elif int(e.by) == 0: hud.say(Tx.t("fc_plunder", int(e.gold)), 2.4); app.sfx.play("merge")
+			app.fx.chips(Vector3(e.x, 0.5, -e.d), 12, 1.0)
 		"kindle": app.sfx.play("fire", -4.0); if mine: hud.say(Tx.t("fc_kindled"), 2.0)
 		"ambush": if mine or int(e.on) == 0: hud.say(Tx.t("fc_sprung" if mine else "r_amb_foe"), 2.4, not mine); app.sfx.play("horn", -4.0, 1.15); app.fx.chips(Vector3(e.x, 0.4, -e.d), 10, 1.0)
 		"built":
@@ -133,8 +139,9 @@ func assign(what: int) -> void: ## a touch on the store: those who are chosen, o
 	for id: int in l: var nd := r.near_node(0, what, r.centre(r.squads[id])); if nd >= 0: r.gather(id, nd); _sign(Vector2(r.map.nodes[nd].x, r.map.nodes[nd].d))
 	app.sfx.play("place"); hud.say(Tx.t("fc_sent", [l.size(), Tx.t("fc_gather%d" % what)]), 1.8)
 func drop() -> void: hud.drilling = false; sel = []; pick = {}; lay("")
+var moving := {} ## the building that is to be struck and put up again elsewhere
 func lay(k: String) -> void:
-	laying = k; if k == "": land.plan("", Vector2.ZERO, false); land.plan_line([], false); lay_at = Vector2.INF; return
+	laying = k; if k == "": moving = {}; land.plan("", Vector2.ZERO, false); land.plan_line([], false); lay_at = Vector2.INF; return
 	if k == "wall": # before the home, across the way out
 		var o: Vector2 = r.map.starts[0]; var u := (r.map.mid - o).normalized(); var m := o + u * 8.0; var v := (Vector2(1, 0) if absf(u.y) > absf(u.x) else Vector2(0, 1)) * 5.0; go(m); _draw_wall(m - v, m + v); return
 	var c: Vector2 = r.centre(r.squads[sel[0]]) if not sel.is_empty() else focus; var best: Vector2 = Vector2.INF # beside the builders, toward the middle of what is seen
@@ -150,6 +157,11 @@ func lay_here() -> void:
 		if r.build_line(0, run, sel if not sel.is_empty() else idle() if not idle().is_empty() else r.squads_of(0, false).slice(0, 1)): app.sfx.play("place"); Platform.vibrate(20); _sign((wall_from + lay_at) * 0.5); lay("")
 		else: app.sfx.play("deny"); hud.say(Tx.t("fc_no_place" if run.is_empty() else "fc_no_stock"), 1.8, true)
 		return
+	if not moving.is_empty():
+		var h := moving; if r.pack(0, h, lay_at): app.sfx.play("place"); Platform.vibrate(20); _sign(lay_at); hud.say(Tx.t("fc_struck"), 2.4); pick = {}; lay("")
+		elif not r.may_pack(0, h): lay("")
+		else: app.sfx.play("deny"); hud.say(Tx.t("fc_no_place"), 1.8, true)
+		return
 	if sel.is_empty(): sel = idle() if not idle().is_empty() else r.squads_of(0, false).slice(0, 1)
 	if r.build(0, laying, lay_at, sel):
 		app.sfx.play("place"); Platform.vibrate(20); land.tread(lay_at, float(r.C.buildings[laying].half) + 1.2, 0.7); _sign(lay_at); lay("")
@@ -159,7 +171,7 @@ func choose(l: Array) -> void: pick = {}; lay(""); sel = l; if not l.is_empty():
 func near_squad(p: Vector2, side: int, reach: float) -> int: ## the squad under the finger, measured on the screen; side 0 = ours, 1 = theirs
 	var best := -1; var bv := reach
 	for i in r.n:
-		if not r.alive[i] or r.veil[i] and side == 1 or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0): continue
+		if not r.alive[i] or side == 0 and r.squads[r.squad[i]].u == "cart" or r.veil[i] and side == 1 or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0): continue
 		var v := spot(Vector2(r.x[i], r.d[i]), 0.4).distance_to(p) * (1.25 if r.kind[i] == Sim.Kind.PEASANT else 1.0); if v < bv: bv = v; best = r.squad[i]
 	return best
 func hall_at(g: Vector2, p: Vector2) -> Dictionary:
@@ -240,7 +252,7 @@ func _hold(dt: float) -> void: ## held still for a moment: from here on the fing
 func _take(b: Rect2) -> void:
 	if b.size.length() < 30.0 * hud.k: return
 	var men := []; var hands := []
-	for id in r.squads.size(): var q: Dictionary = r.squads[id]; if q.own == 0 and not q.dead and q.m.any(func(i: int) -> bool: return b.has_point(spot(Vector2(r.x[i], r.d[i]), 0.4))): (hands if q.u == "hands" else men).append(id)
+	for id in r.squads.size(): var q: Dictionary = r.squads[id]; if q.own == 0 and not q.dead and q.u != "cart" and q.m.any(func(i: int) -> bool: return b.has_point(spot(Vector2(r.x[i], r.d[i]), 0.4))): (hands if q.u == "hands" else men).append(id)
 	choose(men if not men.is_empty() else hands)
 # ---------------------------------------------------------------- pause and keeping
 func keep() -> void: snap = 0.0; if r.out == Camp.Out.RUN and not app.arg.has("tour"): app.save.body.free = r.freeze(); app._store()

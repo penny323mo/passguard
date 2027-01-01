@@ -110,7 +110,7 @@ func _lot(n: String) -> MultiMesh:
 		m.visible_instance_count = 0; var o := MultiMeshInstance3D.new(); o.multimesh = m; o.material_override = stuff; o.custom_aabb = whole(); add_child(o); sets[n] = m
 	return sets[n]
 func show_halls() -> void: ## a few times a second is enough
-	var cnt := {}; for n: String in sets: cnt[n] = 0
+	var cnt := {}; for n: String in sets: if not n.begins_with("wagon"): cnt[n] = 0
 	for h: Dictionary in r.halls: _stand(cnt, model(h.k, h.own), Vector2(h.x, h.d), float(SIZE[h.k]), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
 	var line := {}; for h: Dictionary in r.halls: if h.k in Camp.WALLS: line[r.map.cell(Vector2(h.x, h.d))] = true
 	for h: Dictionary in r.halls: # a parapet where the wall has an outside
@@ -121,6 +121,26 @@ func show_halls() -> void: ## a few times a second is enough
 func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color, turn := 0.0, lift := 0.0) -> void:
 	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= _most(n): return
 	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(p.x, lift, -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
+const CART := 0.40; var wagons := {} ## the cart of a squad -> [where it is, how far it has gone]
+static func bake_wagon(k: int) -> String: ## the ox cart at one of the twelve moments of a stride, its wheels turned to suit
+	var n := "wagon%d" % k; if baked.has(n): return n
+	var g: Node = load("res://assets/env/caravan.glb").instantiate(); var v := PackedVector3Array(); var nn := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
+	for m: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+		var w := String(m.name); if w.begins_with("step") and not w.begins_with("step%02d" % k): continue
+		var stuff_ := w.get_slice("_", 1); var col: Color = COLS[stuff_] if stuff_ != "hide" else Color(0.15, 0.085, 0.045); col.a = mini(KINDS.find(stuff_), 8) / 10.0 if stuff_ != "hide" else 0.8
+		var t := m.transform; if w.begins_with("wheel"): t = t * Transform3D(Basis(Vector3.RIGHT, k / 12.0 * TAU * 0.5))
+		for s in m.mesh.get_surface_count(): var A := m.mesh.surface_get_arrays(s); var o := v.size(); var P: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; v.append_array(t * P); nn.append_array(Transform3D(t.basis) * (A[Mesh.ARRAY_NORMAL] as PackedVector3Array)); var cc := PackedColorArray(); cc.resize(P.size()); cc.fill(col); c.append_array(cc); for q: int in A[Mesh.ARRAY_INDEX]: ix.append(o + q)
+	g.free(); var B := []; B.resize(Mesh.ARRAY_MAX); B[Mesh.ARRAY_VERTEX] = v; B[Mesh.ARRAY_NORMAL] = nn; B[Mesh.ARRAY_COLOR] = c; B[Mesh.ARRAY_INDEX] = ix; var r_ := ArrayMesh.new(); r_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, B); baked[n] = [r_, 2.2]; return n
+func haul() -> void: ## every frame: each cart is drawn along behind its two drivers
+	var cnt := {}; for n: String in sets: if n.begins_with("wagon"): cnt[n] = 0
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.u != "cart": continue
+		if q.dead: wagons.erase(id); continue
+		var c := r.centre(q); if c == Vector2.INF: continue
+		if not wagons.has(id): wagons[id] = [c - q.get("face", Vector2(0, 1)) * 1.5, 0.0]
+		var w: Array = wagons[id]; var v: Vector2 = w[0] - c; if v.length() > 1.5: var to := c + v.normalized() * 1.5; w[1] += w[0].distance_to(to); w[0] = to
+		v = c - w[0]; _stand(cnt, bake_wagon(int(w[1] / (CART * 1.35) * 12.0) % 12), w[0], CART, Color(q.own, 1.0, 0.0, 1.0), atan2(v.x, -v.y))
+	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
 var row: Array[MeshInstance3D] = []; var row_mat: ShaderMaterial
 func plan_line(l: Array, good: bool) -> void: ## a wall as it would run
 	if row_mat == null: row_mat = stuff.duplicate(); row_mat.set_shader_parameter("ghost", 1.0)

@@ -1,6 +1,6 @@
 class_name CampHud extends Control
 ## What a free camp shows over the land (PG-REQ-360): the store, the small map, what is chosen and everything it can do.
-const PICS := {"hands": "card_peasant", "spear": "card_light", "shield": "card_guard", "bow": "card_archer", "horse": "card_cavalry", "engine": "card_catapult", "ironwall": "card_guard", "wolfrider": "card_cavalry", "repeater": "card_archer", "oiler": "el_fire", "store": "hall_market", "shop": "hall_foundry", "barracks": "hall_drill", "war": "g_blade", "folk": "spoil_grain", "own": "g_flag"}
+const PICS := {"hands": "card_peasant", "cart": "spoil_grain", "spear": "card_light", "shield": "card_guard", "bow": "card_archer", "horse": "card_cavalry", "engine": "card_catapult", "ironwall": "card_guard", "wolfrider": "card_cavalry", "repeater": "card_archer", "oiler": "el_fire", "store": "hall_market", "shop": "hall_foundry", "barracks": "hall_drill", "war": "g_blade", "folk": "spoil_grain", "own": "g_flag"}
 const BUILDS := ["house", "store", "barracks", "range", "college", "tower", "wall", "stable", "shop", "castle", "keep"]
 var w: CampWar; var r: Camp; var k := 1.0; var turned := false; var top := 30.0; var low := 26.0; var edge := Vector2.ZERO; var end := 0.0; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var keys: Array[Act] = []; var shown := ""; var building := false; var drilling := false; var rising := false; var tick := 0.0; var small: Small; var pings: Array = []; var arms: Dictionary = {}; var hint := ""; var purse: Array[Button] = []; var away: Act ## lets go of what is chosen
 func _init(a: CampWar) -> void:
@@ -59,6 +59,7 @@ func _keys() -> void:
 		var h := w.pick; now = "%s%s%d%d" % [h.k, h.id, me.age, me.tech.size()]
 		for u: String in r.C.units: if r.C.units[u].at == h.k and (not r.C.units[u].has("of") or r.C.units[u].of == me.faction): l.append(["u_" + u, PICS[u], "fu_" + u, r.price(0, r.C.units[u].cost, h.k)])
 		if h.k == "keep" and me.age < 4: l.append(["rise", "card_general", "fc_rise", r.price(0, r.C.ages[me.age].cost)])
+		if r.may_pack(0, h): now += "p"; l.append(["pack", "way_swift", "fc_pack", []])
 		if h.k in Camp.WALLS: l.append(["pull", "no", "fc_pull", []])
 		if h.k == "college": for road: String in ["war", "folk", "own"]: var T := r.tech(0, road); if not T.is_empty(): l.append(["t_" + road, PICS[road], "ft_" + T.id, T.cost])
 	elif drilling:
@@ -127,11 +128,13 @@ func act(id: String) -> void:
 			if rising: rising = false
 			else: w.drop()
 		"lay_ok": w.lay_here(); return
+		"pack": var h: Dictionary = w.pick; w.lay(h.k); w.moving = h
 		"pull": r._fell(w.pick, -1); w.pick = {}
 		"lay_no": w.lay("")
 	w.app.sfx.play("tap" if ok else "deny")
 func _hint() -> String: ## the next good thing to do, as long as there is an obvious one
 	if w.at != CampWar.At.PLAY: return ""
+	if not w.moving.is_empty(): return Tx.t("fc_h_pack")
 	if w.laying != "": return Tx.t("fc_h_lay") if w.laying != "wall" else Tx.t("fc_h_wall", int(r.line_price(0, w.run)[1]))
 	if rising: return Tx.t("fc_h_mark")
 	if not w.pick.is_empty(): return Tx.t("fb_%s_d" % w.pick.k)
@@ -241,7 +244,7 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 			if o.built < 1.0: bar(c, 110.0 * h.k, o.built, Color("f0d080"))
 			elif o.hp < o.full * 0.995 or is_same(o, w.pick): bar(c, 120.0 * h.k, o.hp / o.full, Color(Ink[o.own]))
 		for id in r.squads.size():
-			var q: Dictionary = r.squads[id]; if q.dead or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
+			var q: Dictionary = r.squads[id]; if q.dead or q.u == "cart" and q.own == 0 or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue
 			var c := w.spot(p, 1.55 + 0.9 * r.high[q.m[0]]); if not see.has_point(c): continue
 			var s := clampf(u * 0.62, 20.0 * h.k, 44.0 * h.k); var full := 0.0; var now := 0.0; for i: int in q.m: now += r.hp[i]

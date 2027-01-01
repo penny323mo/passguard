@@ -1,7 +1,7 @@
 class_name CampBrain extends RefCounted
 ## Another player of the free camp: it keeps its people at work, builds, learns and goes out to war by the rules everybody has (PG-REQ-357). Level 0 is slow, 1 plays evenly, 2 is quick.
 const PLAN := {"iron": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "range"], "own": "ironwall", "road": ["folk", "own", "war"], "army": 9}, "wolf": {"men": ["horse", "spear", "bow"], "halls": ["barracks", "stable"], "own": "wolfrider", "road": ["war", "folk", "own"], "army": 7}, "jiang": {"men": ["bow", "spear", "shield"], "halls": ["barracks", "range"], "own": "repeater", "road": ["own", "folk", "war"], "army": 9}, "ember": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "shop"], "own": "oiler", "road": ["own", "war", "folk"], "army": 8}}
-var p := 0; var level := 1; var wait := 0.0; var bold := false; var turn := 0; var target := -1; var told := 0.0; var walled := false; var den := Vector2.ZERO ## the high grass before its own door, where two squads lie in wait
+var p := 0; var level := 1; var wait := 0.0; var bold := false; var turn := 0; var target := -1; var told := 0.0; var walled := false; var gone := false; var den := Vector2.ZERO ## the high grass before its own door, where two squads lie in wait
 func _init(p_: int, l: int) -> void: p = p_; level = l; wait = 0.5 + p_ * 0.13
 func step(c: Camp) -> void:
 	if c.players[p].out or c.clock() < wait: return
@@ -81,6 +81,9 @@ func _war(c: Camp) -> void:
 	if not bold: return
 	if target < 0 or c.players[target].out: target = _prey(c, c.centre(c.squads[l[0]]))
 	if target < 0 or c.clock() < told: return
+	if level > 0 and not gone and c.gift(p, "pack") > 0.0 and not c.halls_of(p, "castle").is_empty() and c.may_pack(p, c.halls_of(p, "castle")[0]) and not c.halls_of(target, "keep").is_empty(): # the royal tent goes to war with them
+		var e: Dictionary = c.halls_of(target, "keep")[0]; var way := home.lerp(Vector2(e.x, e.d), 0.45)
+		for k in range(1, 40): var v := (way + Vector2.from_angle(k * 2.4) * (k * 0.25)).round(); if c.pack(p, c.halls_of(p, "castle")[0], v): gone = true; break
 	if level > 0 and c.gift(p, "torch") > 0.0: # nothing is left standing beside the road that could hide anybody
 		for id: int in l: var g := c.centre(c.squads[id]); var v := c.tinder(g, 6.0); if v != Vector2.INF and v.distance_to(g) > 2.5 and v.distance_to(home) > 16.0: c.torch_grass(id); break
 	told = c.clock() + 4.0; var from: Vector2 = c.centre(c.squads[l[0]]); var best := {}; var bv := 1e9

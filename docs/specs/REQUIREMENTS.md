@@ -286,6 +286,8 @@
 | PG-REQ-366 | camp_tests REQ-366；free.test.mjs wall | 自創戰營可劃線起城牆，長牆自動有城門；自己人過得，敵人要先攻破；相鄰牆格連成一道有行道及垛口的牆 | FREE-CAMP 設計決定 5；Owner：「正常人哋城牆有兩行，中間有條路先係城牆」 | UNVERIFIED |
 | PG-REQ-367 | camp_tests REQ-367；free.test.mjs wall | 弓手可上己方城牆駐守：射得更遠、近戰打不到，牆塌則跌落受傷；可再落牆，存檔保留 | FREE-CAMP 城牆的延伸 | UNVERIFIED |
 | PG-REQ-368 | camp_tests REQ-368；free.test.mjs burn | 赤燎可燒高草：火勢蔓延、不分敵我，燒完不能再藏人，存檔保留 | FREE-CAMP 陣營表「燒建築及草林」 | UNVERIFIED |
+| PG-REQ-369 | camp_tests REQ-369；free.test.mjs cart | 江澤的商隊在主城與貨棧之間來回運金，遠路收入較高，可被截劫，存檔保留 | FREE-CAMP 陣營表「市集之間有商隊收入」 | UNVERIFIED |
+| PG-REQ-370 | camp_tests REQ-370；free.test.mjs pack | 蒼狼可拆營搬走建築（主城及牆除外），途中可被截毀；王帳在途中不算敗，存檔保留 | FREE-CAMP 陣營表「建築可拆營搬走」「可移動的王帳」 | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |
