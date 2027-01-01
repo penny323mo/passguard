@@ -32,6 +32,7 @@ func _who(x: float, wide: float) -> void: ## a chapter without a camp: who is ou
 		var c := Vector2(x + part * i + 56.0 * k, top + 56.0 * k); talk.face_on(self, c, 42.0 * k, l[i]); var b := Rect2(c.x + 54.0 * k, top + 66.0 * k, part - 130.0 * k, 16.0 * k); draw_string(Ui.serif, Vector2(b.position.x, top + 50.0 * k), Tx.t("who_" + l[i]) + ("・" + Tx.t("who_dou") if l[i] == "yun" and s.feats.has("_dou") else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * k), Ui.PAPER); draw_rect(b.grow(3.0), Color(0, 0, 0, 0.6)); var f := s.part(l[i]); draw_rect(Rect2(b.position, Vector2(b.size.x * f, b.size.y)), Color("5d9fe0") if f > 0.35 else Color("ff8a70"))
 func _hint() -> String:
 	if w.at != CampWar.At.PLAY or not s.duel.is_empty() or turned and not said.is_empty(): return ""
+	if w.laying == "" and w.sel.is_empty() and w.pick.is_empty() and s.setup.has("hold"): return Tx.t("gm_hold", Tx.clock(maxi(0, int(s.setup.hold) - int(s.clock()))))
 	if w.laying != "" or s.chap == Saga.FREE: return super()
 	for c: String in ["mist", "wind", "blaze", "noon", "red"]: if s.clock_left(c) > 0.0: return Tx.t("bo_" + c, Tx.clock(ceili(s.clock_left(c)))) + "　" + Tx.t(s.goal)
 	var left := s.clock_left("wine"); var corn := s.clock_left("grain"); return (Tx.t("sa_wine", Tx.clock(ceili(left))) + "　" if left > 0.0 else Tx.t("sa_grain", Tx.clock(ceili(corn))) + "　" if corn > 0.0 else "") + (Tx.t(s.goal) if s.goal != "" else "")

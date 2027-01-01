@@ -1,0 +1,35 @@
+extends SceneTree
+## The grand map (PG-REQ-399 to 401).
+var bad := 0
+func ok(id: String, v: bool, note := "") -> void: print(("PASS " if v else "FAIL ") + id + ("  " + note if note != "" else "")); bad += int(not v)
+func _init() -> void:
+	var bal: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var conf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json")); var D := Grand.data()
+	var seen := ["changan"]; for c: String in seen: for o: String in Grand.beside(D, c): if not o in seen: seen.append(o)
+	ok("REQ-399-all-roads-meet", seen.size() == D.cities.size() and D.roads.all(func(r: Array) -> bool: return D.cities.has(r[0]) and D.cities.has(r[1])), str(seen.size()))
+	for me: String in D.powers: # a lord who wins every battle, and always takes what is nearest to a seat
+		var st := Grand.begin(D, me, 77); var fights := 0; var guards := 0
+		while Grand.end(st) == "" and st.season < 80:
+			if not st.threat.is_empty(): guards += 1; fights += 1; Grand.settle(D, st, st.threat.city, true); continue
+			var l: Array = D.cities.keys().filter(func(c: String) -> bool: return Grand.may_march(D, st, c)); var w: Array = l.filter(func(c: String) -> bool: return st.seat.get(st.own[c], "") == c)
+			if w.is_empty(): w = l
+			fights += 1; Grand.settle(D, st, w[int(st.season) % w.size()], true); st = JSON.parse_string(JSON.stringify(st)) # as it comes back from the store
+		ok("REQ-399-united-" + me, Grand.end(st) == "win" and fights >= 4 and fights <= 26, "%d battles, %d of them on our own walls, season %d" % [fights, guards, st.season])
+	var z := Grand.begin(D, "jiang", 5); var n := 0; var lost := 0
+	while Grand.end(z) == "" and n < 400:
+		n += 1
+		if z.threat.is_empty(): Grand.rest(D, z)
+		else: Grand.settle(D, z, z.threat.city, false); lost += 1
+	ok("REQ-399-idle-is-no-way", Grand.end(z) != "" or n == 400, "%s after %d, lost %d" % [Grand.end(z), n, lost])
+	var s := Grand.begin(D, "ember", 9); ok("REQ-399-only-next-door", Grand.may_march(D, s, "changan") and not Grand.may_march(D, s, "jianye") and not Grand.may_march(D, s, "chengdu"))
+	Grand._take(D, s, "xuchang", "ember"); ok("REQ-399-a-seat-falls", not s.seat.has("iron") and s.own.luoyang == "" and s.own.xuchang == "ember"); Grand._take(D, s, "chengdu", "wolf"); ok("REQ-399-we-move-on", s.seat.ember in ["hanzhong", "yongan", "xuchang"] and s.seat.ember != "chengdu")
+	var t0 := Grand.begin(D, "iron", 3); var fine := true; var why := ""
+	for c: String in D.cities: # every ground can be fought on, both ways
+		for guard in 2:
+			t0.threat = {"city": c, "by": "wolf"} if guard else {}; var b := Grand.battle(D, t0, c); var g := Saga.new(bal, conf.duplicate(true), b); for i in 180: g.step()
+			var far: Array = g.map.path(g.map.starts[0], g.map.starts[1])
+			if g.out != Camp.Out.RUN or g.halls_of(0, "keep").is_empty() or g.halls_of(1, "keep").is_empty() or g.squads_of(0).is_empty() or far.is_empty() or guard and g.halls_of(0, "tower").size() != 2: fine = false; why += c + str(guard) + " "
+	ok("REQ-400-every-ground", fine, why)
+	t0.threat = {"city": "luoyang", "by": "wolf"}; var h := Saga.new(bal, conf.duplicate(true), Grand.battle(D, t0, "luoyang")); h.brains[1] = null; for i in 60 * 200: h.step()
+	var k := Camp.thaw(h.freeze(), bal, conf.duplicate(true)) as Saga; ok("REQ-400-kept", k != null and k.setup.grand == "luoyang" and k.out == Camp.Out.RUN); k.brains[1] = null; for i in 60 * 221: k.step()
+	ok("REQ-400-held-long-enough", k.out == Camp.Out.WIN and k.clock() < 422.0, str(k.clock()))
+	print("GRAND failed ", bad); quit(int(bad > 0))

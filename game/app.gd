@@ -158,6 +158,18 @@ func go_free_war(setup: Dictionary, from := "") -> void:
 func free_won(c: Camp, won: bool) -> void: ## what is remembered of it
 	var o: Dictionary = save.body.get("free_won", {}); var k := "%s_%d" % [c.players[0].faction, int(c.setup.players[1].level)] + ("" if c.players.size() == 2 else "_%d" % c.players.size()); o["n"] = int(o.get("n", 0)) + 1; if won: o[k] = minf(float(o.get(k, 99999.0)), c.clock())
 	save.body.free_won = o; _store()
+# ------------------------------------------------------------ the grand map: sim/grand.gd, view/grand_war.gd (PG-REQ-399 to 401)
+func go_grand(pick := "") -> void: _menu(); get_viewport().disable_3d = true; menus.grand_page(Grand.data(), save.body.get("grand", {}), String(save.body.get("grand_on", "")), pick)
+func grand_begin(me: String) -> void: save.body.erase("grand_on"); save.body.grand = Grand.begin(Grand.data(), me, randi()); _store(); go_grand()
+func grand_rest() -> void: Grand.rest(Grand.data(), save.body.grand); _store(); go_grand()
+func grand_drop() -> void: save.body.erase("grand"); save.body.erase("grand_on"); _store(); go_grand()
+func go_grand_war(city: String, from := "") -> void:
+	var c: Saga = Camp.thaw(from, _realm_conf(), _free_conf()) as Saga if from != "" else Saga.new(_realm_conf(), _free_conf(), Grand.battle(Grand.data(), save.body.grand, city))
+	if c == null: save.body.erase("grand_on"); _store(); go_grand(); return
+	_menu(); show_bot = null; low = 0.0; menus.close(); remove_child(env); field = GrandWar.new(self, c); add_child(field)
+func grand_told(c: Camp, won: bool) -> void: ## written down at once, so that closing the page does not undo a defeat
+	save.body.erase("grand_on"); var st: Dictionary = save.body.grand; Grand.settle(Grand.data(), st, c.setup.grand, won); if Grand.end(st) == "win": save.body.grand_won = mini(int(save.body.get("grand_won", 9999)), int(st.season))
+	_store()
 # ------------------------------------------------------------ the campaign of the Three Kingdoms: sim/saga.gd, view/saga_war.gd (PG-REQ-371 to 375)
 func go_saga(id := "") -> void:
 	var D := Saga.data(); if id == "": id = D.chapters.keys().back(); for c: String in D.chapters: if not save.body.get("saga", {}).has(c): id = c; break
@@ -536,6 +548,7 @@ func _probe() -> Dictionary: # positions are fractions of the screen; tests touc
 		if n is WarUi.Boon and n.disabled: continue
 		var nm: String = n.t if n.t != "" else String(n.name); if o.buttons.has(nm): o.buttons["1 " + nm] = o.buttons[nm] # the first of two that say the same
 		o.buttons[nm] = f.call(n.get_global_rect().get_center())
+	for m: Menus.GrandMap in menus.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Menus.GrandMap): o.cities = {}; for c: String in m.D.cities: o.cities[c] = f.call(m.get_global_rect().position + m.at(c) * m.get_global_rect().size / m.size) + [m.st.own[c], int(m.fn.is_valid() and Grand.may_march(m.D, m.st, c))]
 	o.cut = menus.find_children("*", "BaseButton", true, false).filter(func(n: Control) -> bool: return n.get_parent().get("room") == null and not Rect2(Vector2.ZERO, vs).grow(1.0).encloses(n.get_global_rect())).map(func(n: Ui.Btn) -> String: return n.t if n.t != "" else String(n.name))
 	return o
 func _probe_free() -> Dictionary: ## for the browser tests: where everything is that a finger may want

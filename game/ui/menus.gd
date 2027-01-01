@@ -6,7 +6,7 @@ func close() -> void:
 	back = Callable(); again = Callable()
 	for c in get_children(): remove_child(c); c.queue_free()
 func _new(shade: float, sep := 34, align := BoxContainer.ALIGNMENT_CENTER) -> VBoxContainer:
-	close(); var s := ColorRect.new(); s.color = Color(0.03, 0.04, 0.06, shade); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(s)
+	uneven = false; close(); var s := ColorRect.new(); s.color = Color(0.03, 0.04, 0.06, shade); s.set_anchors_preset(Control.PRESET_FULL_RECT); s.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(s)
 	page = MarginContainer.new(); page.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(page)
 	box = VBoxContainer.new(); box.alignment = align; box.add_theme_constant_override("separation", sep); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; cols = HBoxContainer.new(); cols.alignment = BoxContainer.ALIGNMENT_CENTER; cols.mouse_filter = Control.MOUSE_FILTER_IGNORE; page.add_child(cols); cols.add_child(box)
 	side = VBoxContainer.new(); side.alignment = BoxContainer.ALIGNMENT_CENTER; side.add_theme_constant_override("separation", sep); side.mouse_filter = Control.MOUSE_FILTER_IGNORE; side.visible = false; cols.add_child(side); one = align; between = 60; split = 0; for c: VBoxContainer in [box, side]: c.minimum_size_changed.connect(_later)
@@ -35,13 +35,15 @@ func _fit() -> void:
 		for i in kids.size(): (box if i < cut else side).add_child(kids[i])
 	side.visible = cut < kids.size(); cols.size_flags_vertical = Control.SIZE_SHRINK_CENTER if side.visible and split > 0 else Control.SIZE_FILL; box.alignment = BoxContainer.ALIGNMENT_CENTER if side.visible else one; cols.add_theme_constant_override("separation", between); page.add_theme_constant_override("margin_left", int(edge.x / k)); page.add_theme_constant_override("margin_right", int(edge.y / k))
 	page.add_theme_constant_override("margin_top", int(top / k)); page.add_theme_constant_override("margin_bottom", int(low / k)); page.scale = Vector2.ONE * k; page.position = Vector2.ZERO; page.size = vs / k
+var uneven := false ## a page whose first column is a picture much broader than what stands beside it
+func _broad(l: Array) -> float: return l.reduce(func(a: float, c: Control) -> float: return maxf(a, c.get_combined_minimum_size().x if c.visible else 0.0), 1.0)
 ## How large a page can be drawn in the given room, and after which piece it parts. On a screen turned on its side a page may stand in two columns: it does when that lets everything be drawn larger.
 func _size_up(vs: Vector2, top: float, low: float, edge: Vector2, kids: Array, hs: Array[float], wide: float, sum: float, sep: float, most: float) -> Array:
 	var room := Vector2(vs.x - edge.x - edge.y, vs.y - top - low); var k := minf(most, minf(room.y / maxf(sum, 1.0), room.x / wide)); var cut := kids.size(); var gap_ := float(self.between if self.between < 900 else int(clampf(vs.x * 0.94 / 1.5 - 2160.0, 90.0, 900.0)))
 	if vs.x <= vs.y or again.is_valid(): return [k, cut]
 	var best := k * 1.1 if split == 0 else 0.0; var first := -sep; var real := k
 	for n in range(1, kids.size()):
-		first += hs[n - 1] + sep; var k1 := minf(most, minf(room.y / maxf(maxf(first, sum - first - sep), 1.0), room.x / (wide * 2.0 + gap_))); var k2 := k1; if kids[n - 1] is Label or kids[n - 1] is Ui.Rule: k2 *= 0.85 # a heading stays with what it heads
+		first += hs[n - 1] + sep; var k1 := minf(most, minf(room.y / maxf(maxf(first, sum - first - sep), 1.0), room.x / ((wide * 2.0 if not uneven else _broad(kids.slice(0, n)) + _broad(kids.slice(n))) + gap_))); var k2 := k1; if kids[n - 1] is Label or kids[n - 1] is Ui.Rule: k2 *= 0.85 # a heading stays with what it heads
 		if k2 > best and (split == 0 or n == split): best = k2; cut = n; real = k1
 	return [real, cut]
 func gap(h: float, grow := false) -> void:
@@ -104,6 +106,7 @@ func title(can_resume: bool) -> void:
 	box.add_child(_tile(Tx.t("run"), Tx.t("run_sub", int(R.tier)) if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_run))
 	var rl := _tile(Tx.t("realm"), Tx.t("realm_sub" if app.save.body.get("realm", "") == "" else "resume_sub"), "ic_realm", app.go_realms); rl.mark = Tx.t("r_new") if not app.save.body.get("realm_seen", false) else ""; box.add_child(rl)
 	var fl := _tile(Tx.t("free"), Tx.t("free_sub" if app.save.body.get("free", "") == "" else "resume_sub"), "hall_keep_iron", app.go_free); fl.mark = Tx.t("fc_new") if app.save.body.get("free_won", {}).is_empty() else ""; box.add_child(fl)
+	var gr := _tile(Tx.t("grand"), Tx.t("grand_sub") if not app.save.body.has("grand") else Tx.t("gm_season", int(app.save.body.grand.season)), "g_flag", app.go_grand); gr.mark = Tx.t("fc_new") if not app.save.body.has("grand") and not app.save.body.has("grand_won") else ""; box.add_child(gr)
 	var gl := _tile(Tx.t("saga"), Tx.t("saga_sub" if app.save.body.get("saga_on", "") == "" else "resume_sub"), "off_yu", app.go_saga); gl.mark = Tx.t("saga_new") if app.save.body.get("saga", {}).is_empty() else ""; box.add_child(gl)
 	var tl := _tile(Tx.t("tale"), Tx.t("tale_sub"), "lead_su", app.go_tales); tl.mark = Tx.t("t_new") if app.save.body.get("tales", {}).is_empty() else ""; box.add_child(tl)
 	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 18); box.add_child(r); var sz := Vector2(258, 300); var d := _tile(Tx.t("daily"), Tx.t("daily_done" if R.daily == app.today() else "daily_sub"), "ic_event", app.daily_run, "plain", sz); d.disabled = R.daily == app.today() or app.run != null and app.run.s.daily == ""; r.add_child(d)
@@ -717,8 +720,65 @@ func free_paused() -> void:
 	if app.field is SagaWar and not app.field is FreeWar:
 		for b: Array in [["resume", app.field.resume, "main"], ["restart", app.go_saga_war.bind(app.field.s.chap), "plain"], ["quit", app.go_saga, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 		return
+	if app.field is GrandWar:
+		_new(0.66); back = app.field.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("gc_" + String(app.field.r.setup.grand)), 70, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("gm_to_hold" if app.field.r.setup.has("hold") else "gm_to_take"), 46, Ui.GOLD)); gap(20)
+		for b: Array in [["resume", app.field.resume, "main"], ["gm_leave", app.go_grand, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+		return
 	_new(0.66); back = app.field.resume; _head(Tx.t("paused")); var c: Camp = app.field.r; var n := c.players.size(); box.add_child(Ui.label("%s　對　%s" % [Tx.t("fc_" + c.players[0].faction), Tx.t("fc_" + c.players[1].faction)] if n == 2 else Tx.t("fc_" + c.players[0].faction) + "　" + Tx.t("fc_n%d" % n) + "　" + Tx.t("fc_pact" if c.players[-1].team == 0 or c.players[1].team == 0 else "fc_alone"), 60, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("fc_l%d" % int(c.setup.players[1].level)) + "　" + Tx.clock(int(c.clock())), 46, Ui.GOLD)); gap(20)
 	for b: Array in [["resume", app.field.resume, "main"], ["restart", app.go_free_war.bind(c.setup), "plain"], ["quit", app.go_free, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+# ---------------------------------------------------------------- the grand map (PG-REQ-399 to 401)
+func grand_page(D: Dictionary, st: Dictionary, kept: String, pick: String) -> void:
+	_new(0.0, 18); _backdrop(0.78); back = app.go_title; if st.is_empty(): _grand_lords(D); return
+	var over := Grand.end(st); if kept != "": pick = ""
+	if pick == "": pick = st.threat.city if not st.threat.is_empty() else ""
+	var m := GrandMap.new(D, st, pick, func(c: String) -> void: app.sfx.play("tap"); grand_page(D, st, kept, c), 420.0 if get_viewport_rect().size.x > get_viewport_rect().size.y else 290.0); box.add_child(m); split = 1; uneven = true
+	box.add_child(Ui.label(Tx.t("gm_season", int(st.season)) + "　" + Tx.t("gm_have", Grand.held(st, st.me).size()), 46, Ui.GOLD, true))
+	if over != "":
+		box.add_child(Ui.label(Tx.t("gm_" + over), 110, Color("f7dc94") if over == "win" else Color("e08a78"), true)); _said(Tx.t("gm_%s_d" % over)); box.add_child(_btn(Tx.t("gm_anew"), app.grand_drop, "main", Vector2(700, 150), 60)); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 120), 52)); return
+	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_grand_war.bind("", kept), "main", Vector2(900, 160)))
+	elif pick == "":
+		for e: Array in (st.news as Array).slice(-4): box.add_child(Ui.label(Tx.t("gn_" + String(e[0]), [Tx.t("gp_" + String(e[1])), Tx.t("gc_" + String(e[2]))] if e[0] in ["took", "fell"] else Tx.t("gc_" + String(e[2]))), 38, Ui.PAPER))
+		_said(Tx.t("gm_choose")); box.add_child(_btn(Tx.t("gm_rest"), app.grand_rest, "plain", Vector2(700, 130), 52))
+	else:
+		var his: String = st.own[pick]; var guard: bool = st.threat.get("city", "") == pick; box.add_child(Ui.label(Tx.t("gc_" + pick), 96, Color("f7dc94"), true))
+		box.add_child(Ui.label((Tx.t("gp_" + his) if his != "" else Tx.t("gm_free")) + ("　" + Tx.t("gm_seat") if st.seat.get(his, "") == pick else "") + "　" + Tx.t("fc_lie_" + String(D.cities[pick].lie)) + "　" + Tx.t("gg_" + String(D.cities[pick].goods)), 42, Ui.PAPER))
+		if guard: _said(Tx.t("gm_threat", Tx.t("gp_" + String(st.threat.by)))); box.add_child(_btn(Tx.t("gm_guard"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
+		elif Grand.may_march(D, st, pick): box.add_child(Ui.label(Tx.t("fc_" + Grand.people(D, st, pick)) + "　" + Tx.t("fc_l%d" % Grand.level(D, st, pick)), 42, Ui.MUTED)); box.add_child(_btn(Tx.t("gm_march"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
+		else: _said(Tx.t("gm_ours" if his == st.me else "gm_first" if not st.threat.is_empty() else "gm_far"))
+	var r := _row(16); r.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 116), 50)); r.add_child(_btn(Tx.t("gm_anew"), _grand_sure, "plain", Vector2(380, 116), 46))
+func _said(t: String) -> void: var l := Ui.label(t, 40, Ui.PAPER); l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; l.custom_minimum_size.x = 860; l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(l)
+func _grand_sure() -> void: _new(0.0, 30); _backdrop(0.72); back = app.go_grand; _head(Tx.t("gm_anew")); _said(Tx.t("gm_sure")); box.add_child(_btn(Tx.t("gm_anew"), app.grand_drop, "plain", Vector2(700, 140), 56)); box.add_child(_btn(Tx.t("back"), app.go_grand, "main", Vector2(700, 150), 60))
+func _grand_lords(D: Dictionary) -> void: ## whose cause it is to be
+	_head(Tx.t("grand")); _said(Tx.t("gm_intro")); var st := Grand.begin(D, "", 1); box.add_child(GrandMap.new(D, st, "", Callable(), 300.0 if get_viewport_rect().size.x > get_viewport_rect().size.y else 225.0)); split = box.get_child_count(); box.add_child(Ui.label(Tx.t("gm_whose"), 50, Ui.GOLD, true))
+	for p: String in D.powers: box.add_child(_tile(Tx.t("gp_" + p), Tx.t("gp_%s_d" % p), "off_" + String(D.powers[p].lord), app.grand_begin.bind(p), "plain", Vector2(900, 168)))
+	if app.save.body.has("grand_won"): box.add_child(Ui.label(Tx.t("gm_best", int(app.save.body.grand_won)), 40, Ui.GOLD))
+	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 120), 52))
+func grand_result(c: Camp) -> void:
+	var win := c.out == Camp.Out.WIN; var hold := c.setup.has("hold"); var town: String = Tx.t("gc_" + String(c.setup.grand)); _new(0.70, 30); back = app.go_grand
+	var l := Ui.label(Tx.t("gr_%s_%s" % ["hold" if hold else "take", "win" if win else "lose"], town), 150, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700))
+	if win: l.add_child(Glory.new())
+	box.add_child(Ui.label(Tx.t("time") + "　" + Tx.clock(int(c.clock())) + "　　" + Tx.t("kills") + "　" + str(c.kills), 46, Ui.PAPER)); gap(20); box.add_child(_btn(Tx.t("gm_map"), app.go_grand, "main", Vector2(760, 160), 64))
+class GrandMap extends Control: ## the land from above, its roads and its cities, each under the colours of whoever holds it
+	const INK := {"iron": Color("3f78c9"), "ember": Color("c0392b"), "jiang": Color("2f8f6b"), "wolf": Color("8a5bb5"), "": Color("77736a")}
+	var D: Dictionary; var st: Dictionary; var pick: String; var fn: Callable; var t := 0.0
+	func _init(d: Dictionary, s: Dictionary, p: String, f: Callable, broad: float) -> void: D = d; st = s; pick = p; fn = f; custom_minimum_size = Vector2(4, 3) * broad; size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	func _process(dt: float) -> void: t += dt; queue_redraw()
+	func at(c: String) -> Vector2: return Vector2(D.cities[c].x, D.cities[c].y) * size
+	func _gui_input(e: InputEvent) -> void:
+		if not fn.is_valid() or not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
+		var best := ""; var bv := 110.0; for c: String in D.cities: var v := at(c).distance_to(e.position); if v < bv: bv = v; best = c
+		if best != "": accept_event(); fn.call(best)
+	func _draw() -> void:
+		var k := size.x / 1240.0; draw_rect(Rect2(Vector2.ZERO, size).grow(8.0), Color(0.05, 0.035, 0.02)); draw_texture_rect(Ui.art("grand_map"), Rect2(Vector2.ZERO, size), false); draw_rect(Rect2(Vector2.ZERO, size).grow(3.0), Color(Ui.GOLD, 0.8), false, 4.0)
+		for r: Array in D.roads: var a := at(r[0]); var b := at(r[1]); var hot: bool = not st.threat.is_empty() and st.threat.city in r and st.threat.by in [st.own[r[0]], st.own[r[1]]] or pick != "" and st.threat.is_empty() and pick in r and st.me != "" and (st.own[r[0]] == st.me) != (st.own[r[1]] == st.me); draw_dashed_line(a, b, Color(0.05, 0.03, 0.02, 0.65), 9.0 * k, 20.0 * k); draw_dashed_line(a, b, Color("ffd27a") if hot else Color(0.93, 0.85, 0.66, 0.85), 5.0 * k, 20.0 * k)
+		for c: String in D.cities: _town(c, k)
+		for c: String in D.cities: var o: String = st.own[c]; Ui.text(self, Ui.serif, Tx.t("gc_" + c), at(c) + Vector2(0, (74.0 if st.seat.get(o, "") == c else 62.0) * k), int(34 * k), Color("fff0c8") if o == st.me and st.me != "" else Ui.PAPER, 10) # the names over every flag
+	func _town(c: String, k: float) -> void:
+		var p := at(c); var o: String = st.own[c]; var seat: bool = st.seat.get(o, "") == c; var r := (50.0 if seat else 38.0) * k; var ink: Color = INK[o]
+		if c == pick or st.threat.get("city", "") == c: draw_arc(p, r + (10.0 + 4.0 * sin(t * 5.0)) * k, 0.0, TAU, 48, Color("ffe08a") if c == pick else Color("ff6a4a"), 6.0 * k, true)
+		elif fn.is_valid() and Grand.may_march(D, st, c): draw_arc(p, r + 7.0 * k, 0.0, TAU, 48, Color(1, 0.94, 0.75, 0.35 + 0.25 * sin(t * 2.5)), 4.0 * k, true)
+		draw_circle(p + Vector2(0, 4) * k, r + 4.0 * k, Color(0, 0, 0, 0.45)); Ui.disc(self, p, r, ink.darkened(0.45)); var a := Ui.art("hall_keep_" + (o if o != "" else Grand.people(D, st, c))); draw_texture_rect(a, Rect2(p - Vector2(r, r) * 0.95, Vector2(r, r) * 1.9), false, Color.WHITE if o != "" else Color(0.72, 0.70, 0.66))
+		if o != "": var f := p + Vector2(r * 0.72, -r * 0.5); var tall := 44.0 * k; draw_line(f + Vector2(0, 14.0 * k), f - Vector2(0, tall), Color(0.10, 0.06, 0.03), 5.0 * k); var w := Rect2(f - Vector2(0, tall), Vector2(50, 46) * k); draw_rect(w.grow(2.0 * k), Ui.GOLD if o == st.me else Color(0.08, 0.05, 0.03)); draw_rect(w, ink.darkened(0.15)); Ui.text(self, Ui.serif, Tx.t("gf_" + o), w.get_center(), int(36 * k), Ui.PAPER, 2)
 func free_result(c: Camp) -> void:
 	var win := c.out == Camp.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 30); back = app.go_free; var l := Ui.label(Tx.t("fc_" + end), 190, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("fc_why_" + end), 56, Ui.PAPER))
 	if win: l.add_child(Glory.new())

@@ -13,6 +13,9 @@ func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 		for k in int(C.start.hands): var q := muster(p, "hands", map.starts[p] + ahead.rotated((k - 1) * 0.9) * 2.6); gather(q, near_node(p, [0, 1, 0][k % 3], map.starts[p]))
 		for u: String in C.start.men: muster(p, u, map.starts[p] + ahead * 4.0)
 		brains.append(CampBrain.new(p, int(P.level)) if int(P.get("level", -1)) >= 0 else null)
+		for k in (P.get("add", []) as Array).size(): players[p].stock[k] += float(P.add[k]) # what the other cities send, who is there already, and the towers of a town that was fortified (the grand map)
+		for u: String in P.get("men", []): muster(p, u, map.starts[p] + ahead * 5.0)
+		for k in int(P.get("towers", 0)): raise(p, "tower", map.near_open(map.starts[p] + ahead.rotated(0.7 - 1.4 * k) * 6.5), true)
 func clock() -> float: return tick * DT
 var tented := false ## the campaign: people live in tents
 func offers(p: int, u: String) -> bool: return u != "cart" and (not C.units[u].has("of") or C.units[u].of == players[p].faction) ## whether these people know this arm at all

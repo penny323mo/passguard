@@ -88,7 +88,7 @@ func might(i: int, q: Dictionary, t := -1) -> float:
 func whole(q: Dictionary) -> float: var w := String(C.units[q.u].get("hero", "")); return super(q) if w == "" else float(S.officers[w].hp) + float(S.officers[w].n) * float(K[q.kind].hp) * float(C.units[q.u].hp)
 func offers(p: int, u: String) -> bool:
 	if chap != FREE: return u in S.arms
-	return super(p, u) and (not u.begins_with("o_") or chief(p) == "" and not _taken(u.substr(2)))
+	return super(p, u) and (not u.begins_with("o_") or not setup.players[p].get("bare", false) and chief(p) == "" and not _taken(u.substr(2)))
 func why_not(p: int, h: Dictionary, u: String) -> String: ## there is always room for a captain: full barracks must not shut him out
 	var no := super(p, h, u); return no if no != "room" or not u.begins_with("o_") or n + 40 > MAXU and free.size() < 40 else "" if can_pay(p, price(p, C.units[u].cost, h.k)) else "stock"
 func builds() -> Array: return S.builds if chap != FREE else super()
@@ -262,6 +262,7 @@ func _lurk(id: int, q: Dictionary, c: Vector2) -> void:
 func step() -> void:
 	super(); if out == Out.WIN: _beats() # the last blow ends the time: what it earned is counted in the same step
 	if out != Out.RUN: return
+	if setup.has("hold") and tick >= int(setup.hold) * 60: out = Out.WIN; return # the city was to be held so long
 	if not fleet.is_empty(): Fleet.step(self)
 	_captains(); if not duel.is_empty(): _duel()
 	elif tick > quiet and tick % 30 == 0: # a proud man calls out whoever comes near
