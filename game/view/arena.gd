@@ -75,7 +75,8 @@ const AIRS := {"rain": "rain", "fog": "fog", "gale": "gale", "calm": "day"}
 var sky_of := "day"; var sky_to := ""; var sky_k := 0.0; var air_heard := ""
 func _turn_sky() -> void:
 	var n := BattleEnv.fit(app.env.scene, sky_of); app.env.weather(sky_of, sky_to, sky_k); var lift: float = BattleEnv.LIFT[n]; if sky_to != "": lift = lerpf(lift, BattleEnv.LIFT[sky_to], BattleEnv.share(n, sky_k))
-	app.crowd.lift(lift); if reed: reed.set_shader_parameter("gale", sky_k if sky_to == "gale" else 0.0)
+	app.crowd.lift(lift)
+	if reed: reed.set_shader_parameter("gale", sky_k if sky_to == "gale" else 0.0); var mood_: String = app.env.mood; reed.set_shader_parameter("hour", {"night": Vector3(0.42, 0.52, 0.72), "dusk": Vector3(0.84, 0.76, 0.70)}.get(mood_, Vector3.ONE) if r.lie else Vector3.ONE); reed.set_shader_parameter("pale", float(BattleEnv.MUTE.get(mood_, 0.0)) if r.lie else 0.0)
 	if app.env.mood != air_heard: air_heard = app.env.mood; app.sfx.weather(app.env.mood, app.env.scene)
 func _soaked() -> float: ## how hard it rains just now
 	if sky_to == "rain": return sky_k
