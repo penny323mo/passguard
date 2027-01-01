@@ -69,6 +69,7 @@ func keep_war() -> void: if not arg.has("tour"): _store()
 func may_enter(id: String) -> bool: return (war.s.held.size() >= Campaign.STAND_NEEDS if id[0] == "E" else war.open(id)) or arg.has("all") # ?all=1 is for tests
 func _menu() -> void:
 	if arena: arena.queue_free(); arena = null; crowd.mixed = false
+	if field: remove_child(field); field.queue_free(); field = null; add_child(env); env.lie_down(null)
 	get_viewport().disable_3d = false; at = At.MENU; held = -1; casting = false; laying = false; machines.aim(-1); _lit(-1)
 	if hud: hud.queue_free(); hud = null
 	_sides(false); _frame()
@@ -146,6 +147,17 @@ func go_realm(foe := "boom", from := "", land := "vale", level := 1) -> void:
 	if from == "": r.follow(0, realm_creed()); r.follow(1, Realm.foe_creed(r.R, foe, randi() & 0xffff))
 	if from == "" and not save.body.get("realm_seen", false): r.brain.next = 25.0 # in the first war of all the other side starts late, so that there is time to look round
 	_enter(r)
+# ------------------------------------------------------------ the free camp: sim/camp.gd, view/camp_war.gd (PG-REQ-356 to 360)
+var field: CampWar
+static func _free_conf() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json"))
+func go_free() -> void: _menu(); get_viewport().disable_3d = true; menus.free_setup(_free_conf(), String(save.body.get("free", "")))
+func go_free_war(setup: Dictionary, from := "") -> void:
+	var c: Camp = Camp.thaw(from, _realm_conf(), _free_conf()) if from != "" else Camp.new(_realm_conf(), _free_conf(), setup)
+	if c == null: save.body.erase("free"); _store(); go_free(); return # begun under older rules
+	_menu(); show_bot = null; low = 0.0; menus.close(); remove_child(env); field = CampWar.new(self, c); add_child(field)
+func free_won(c: Camp, won: bool) -> void: ## what is remembered of it
+	var o: Dictionary = save.body.get("free_won", {}); var k := "%s_%d" % [c.players[0].faction, int(c.setup.players[1].level)]; o["n"] = int(o.get("n", 0)) + 1; if won: o[k] = minf(float(o.get(k, 99999.0)), c.clock())
+	save.body.free_won = o; _store()
 func _enter(r: Realm) -> void: _menu(); show_bot = null; low = 0.0; menus.close(); arena = TaleField.new(self, r) if r is Tale else Arena.new(self, r); add_child(arena)
 # ------------------------------------------------------------ the hero story: sim/tale.gd, view/tale_field.gd
 func go_tales(hero := "") -> void: _menu(); get_viewport().disable_3d = true; var T := Tale.conf(); var f := Tale.front(T, save.body); menus.tales(T, hero if hero != "" else String(Tale.war_of(T, f if f != "" else "P4").hero))
@@ -242,6 +254,7 @@ func _exit_tree() -> void:
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_WINDOW_FOCUS_OUT or w == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if arena: arena.pause()
+		if field: field.pause()
 		if hud and not arg.has("tour"): pause_battle()
 	elif w == NOTIFICATION_WM_GO_BACK_REQUEST and menus and menus.back.is_valid(): menus.back.call()
 
@@ -250,6 +263,9 @@ func _process(dt: float) -> void:
 	_pace(dt)
 	if arena:
 		if arg.has("probe"): Platform.probe(JSON.stringify(_probe_realm()))
+		return
+	if field:
+		if arg.has("probe"): Platform.probe(JSON.stringify(_probe_free()))
 		return
 	if arg.has("probe"): Platform.probe(JSON.stringify(_probe()))
 	var hd := Platform.hides()
@@ -302,6 +318,8 @@ func _pace(dt: float) -> void:
 	awake = maxf(0.0, awake - dt); var cap := 62 if fast else 0
 	if arena:
 		if arena.at == Arena.At.PAUSE and awake <= 0.0: cap = 15
+	elif field:
+		if field.at == CampWar.At.PAUSE and awake <= 0.0: cap = 15
 	elif awake <= 0.0 and not arg.has("tour"):
 		if at == At.PAUSE: cap = 15
 		elif at == At.MENU or at == At.OVER and over_t <= 0.0: cap = 30
@@ -498,3 +516,9 @@ func _probe() -> Dictionary: # positions are fractions of the screen; tests touc
 	for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): if not (n is WarUi.Boon and n.disabled): o.buttons[n.t if n.t != "" else String(n.name)] = f.call(n.get_global_rect().get_center())
 	o.cut = menus.find_children("*", "BaseButton", true, false).filter(func(n: Control) -> bool: return n.get_parent().get("room") == null and not Rect2(Vector2.ZERO, vs).grow(1.0).encloses(n.get_global_rect())).map(func(n: Ui.Btn) -> String: return n.t if n.t != "" else String(n.name))
 	return o
+func _probe_free() -> Dictionary: ## for the browser tests: where everything is that a finger may want
+	var c := field.r; var h := field.hud; var vs := get_viewport().get_visible_rect().size; var f := func(p: Vector2) -> Array: return [snappedf(p.x / vs.x, 0.001), snappedf(p.y / vs.y, 0.001)]
+	var bt := {}; for n: Ui.Btn in menus.find_children("*", "BaseButton", true, false): bt[n.t] = f.call(n.get_global_rect().get_center())
+	return {"buttons": bt, "screen": "FREE_" + CampWar.At.keys()[field.at], "clock": snappedf(c.clock(), 0.1), "out": c.out, "stock": c.players[0].stock.map(func(v: float) -> int: return int(v)), "age": c.players[0].age, "up": c.players[0].up, "heads": c.heads(0), "cap": c.cap(0), "foe": [c.players[1].age, c.squads_of(1).size(), c.squads_of(1, false).size(), c.halls_of(1).size()], "idle": field.idle().size(), "sel": field.sel.size(), "laying": field.laying, "fits": field.laying != "" and c.can_place(0, field.laying, field.lay_at), "tall": field.tall, "fps": Engine.get_frames_per_second(), "scale": get_viewport().scaling_3d_scale, "hint": h.hint,
+		"keys": h.keys.map(func(k: CampHud.Act) -> Array: return [k.id, k.ok] + f.call(k.position + k.size * 0.5)), "pause": f.call(h.btn.position + h.btn.size * h.btn.scale * 0.5), "arms": h.arms.values().map(func(q: CampHud.Arm) -> Array: return [q.u, q.n, q.due] + f.call(q.position + q.size * 0.5)), "foe_at": f.call(h.small.position + h.small.at(field.r.map.starts[1])), "pace": f.call(h.quick.position + h.quick.size * h.quick.scale * 0.5), "purse": h.purse.map(func(q: Button) -> Array: return f.call(q.position + q.size * 0.5)), "work": range(3).map(func(i: int) -> int: return field.workers(i)), "away": f.call(h.away.position + h.away.size * 0.5) if h.away else null, "panel": f.call(h.panel().position), "small": f.call(h.small.position) + f.call(h.small.size), "halls": c.halls.map(func(o: Dictionary) -> Array: return [o.k, o.own, snappedf(o.built, 0.01), snappedf(o.hp / o.full, 0.01)] + f.call(field.spot(Vector2(o.x, o.d), 0.3)) + [o.line.size()]),
+		"squads": range(c.squads.size()).filter(func(i: int) -> bool: return not c.squads[i].dead and c.centre(c.squads[i]) != Vector2.INF).map(func(i: int) -> Array: return [i, c.squads[i].u, c.squads[i].own, c.squads[i].node, c.squads[i].m.size()] + f.call(field.spot(c.centre(c.squads[i]), 0.4))), "nodes": c.map.nodes.map(func(z: Dictionary) -> Array: return [z.what, int(z.left)] + f.call(field.spot(Vector2(z.x, z.d))))}

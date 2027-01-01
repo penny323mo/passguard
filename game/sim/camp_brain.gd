@@ -35,21 +35,21 @@ func _build(c: Camp) -> void:
 	elif has.call("college") < 1 and c.clock() > 90.0: k = "college"
 	elif P.age >= int(c.C.buildings[F.halls[1]].age) and has.call(F.halls[1]) < 1: k = F.halls[1]
 	elif P.age >= 2 and has.call("range") < 1: k = "range"
-	elif P.age >= 2 and has.call("tower") < (3 if P.faction == "iron" else 1): k = "tower"; from = 6.5
+	elif P.age >= 2 and has.call("tower") < (1 if level == 0 else 3 if P.faction == "iron" else 1): k = "tower"; from = 6.5
 	elif P.age >= 3 and has.call("castle") < 1: k = "castle"; from = 6.0
 	elif P.age >= 3 and has.call("shop") < 1: k = "shop"
 	elif P.age >= 2 and has.call("barracks") < 2 and P.stock[1] > 350.0: k = "barracks"
 	if k == "" or not c.can_pay(p, c.price(p, c.C.buildings[k].cost, k)): return
 	var at_ := _place(c, k, near_, from); if at_ != Vector2.INF: c.build(p, k, at_, _builders(c, at_, 1 if k in ["house", "store"] else 2))
 func _spend(c: Camp) -> void:
-	var P: Dictionary = c.players[p]; var F: Dictionary = PLAN[P.faction]; var hands: int = c.squads_of(p, false).size(); var army: int = c.squads_of(p).size(); var most: int = [9, 13, 15][level] - c.players.size() / 2
+	var P: Dictionary = c.players[p]; var F: Dictionary = PLAN[P.faction]; var hands: int = c.squads_of(p, false).size(); var army: int = c.squads_of(p).size(); var most: int = [8, 13, 15][level] - c.players.size() / 2
 	for h: Dictionary in c.halls_of(p, "keep"): if hands < most and h.line.size() < 2: c.train(p, h, "hands")
-	if hands >= [7, 8, 8][level] + P.age * 2 - 2 and army >= P.age * 2 - 1 and c.rise(p): return
+	if hands >= [7, 8, 8][level] + P.age * 2 - 2 and army >= P.age * 2 - 1 and (level > 0 or c.clock() > 420.0 * P.age) and c.rise(p): return
 	var saving: bool = P.age < 3 and P.up <= 0.0 and hands >= 8 + P.age * 2 and army >= 4 + P.age and not c.can_rise(p)
 	if saving and P.stock[0] < 1200.0: return
 	for h: Dictionary in c.halls_of(p, "college"): if h.line.is_empty(): for l: String in F.road: if c.learn(p, h, l): break
 	for h: Dictionary in c.halls_of(p):
-		if h.line.size() > 1 or h.k == "keep": continue
+		if h.line.size() > 1 or h.k == "keep" or army >= [4 + int(c.clock() / 420.0), 99, 99][level]: continue # a gentle neighbour keeps a small army
 		if h.k == "castle": c.train(p, h, F.own)
 		elif h.k == "shop" and c.squads_of(p).filter(func(id: int) -> bool: return c.squads[id].u == "engine").size() < 3: c.train(p, h, "engine")
 		else: var l: Array = F.men.filter(func(u: String) -> bool: return c.C.units[u].at == h.k and int(c.C.units[u].age) <= P.age); if not l.is_empty(): c.train(p, h, l[turn % l.size()])
@@ -60,7 +60,8 @@ func _war(c: Camp) -> void:
 	if thief >= 0 and not (bold and l.size() > 4 and home.distance_to(c.centre(c.squads[l[0]])) > 20.0):
 		if c.clock() > told: told = c.clock() + 3.0; for id: int in l: c.send(id, Vector2(c.x[thief], c.d[thief]))
 		return
-	var need: int = int(PLAN[c.players[p].faction].army) + [2, 0, -1][level] + c.players[p].age - 1; if bold and l.size() < 3: bold = false; for id: int in l: c.send(id, home + (c.map.mid - home).normalized() * 5.0)
+	var need: int = 4 if level == 0 else int(PLAN[c.players[p].faction].army) + [0, 0, -1][level] + c.players[p].age - 1; if bold and l.size() < 3: bold = false; for id: int in l: c.send(id, home + (c.map.mid - home).normalized() * 5.0)
+	if c.clock() < [480.0, 270.0, 0.0][level]: return # the first march of a gentle neighbour comes late
 	if not bold and (l.size() >= need or c.heads(p) + 6 > c.cap(p) and l.size() > 5 and c.clock() > 240.0): bold = true; target = -1
 	if not bold: return
 	if target < 0 or c.players[target].out: target = _prey(c, c.centre(c.squads[l[0]]))

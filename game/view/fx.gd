@@ -123,7 +123,7 @@ func _rock() -> void: # a block with its corners knocked off
 		for q: Vector3 in [a, m, b, b, m, c, c, m, a]: st.add_vertex(q)
 	st.generate_normals(); rubble.transform_format = MultiMesh.TRANSFORM_3D; rubble.mesh = st.commit(); rubble.instance_count = 96; rubble.visible_instance_count = 0; rubble.custom_aabb = AABB(Vector3(-24, -2, -44), Vector3(48, 12, 56))
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.23, 0.19, 0.165); mat.roughness = 0.95; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; var n := MultiMeshInstance3D.new(); n.multimesh = rubble; n.material_override = mat; add_child(n)
-	var board := BoxMesh.new(); board.size = Vector3.ONE; planks.transform_format = MultiMesh.TRANSFORM_3D; planks.mesh = board; planks.instance_count = 32; planks.visible_instance_count = 0; planks.custom_aabb = rubble.custom_aabb
+	var board := BoxMesh.new(); board.size = Vector3.ONE; planks.transform_format = MultiMesh.TRANSFORM_3D; planks.mesh = board; planks.instance_count = 96; planks.visible_instance_count = 0; planks.custom_aabb = rubble.custom_aabb
 	var bark := StandardMaterial3D.new(); bark.albedo_texture = load("res://assets/env/dead_tree_trunk_diff.jpg"); bark.albedo_color = Color(0.58, 0.36, 0.21); bark.roughness = 0.95; var bn := MultiMeshInstance3D.new(); bn.multimesh = planks; bn.material_override = bark; add_child(bn)
 ## A ring of smoke thrown outwards along the ground: what every heavy magic leaves where it strikes.
 func billow(p: Vector3, n: int, out: float, s: float, c: Color, rise := 0.35) -> void:

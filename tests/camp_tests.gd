@@ -24,4 +24,19 @@ func _init() -> void:
 	ok("REQ-357-gathers", c.players[1].mined > 30.0, str(c.players[1].mined)); ok("REQ-357-ages", c.rise(0)); for k in 60 * 41: c.step()
 	ok("REQ-357-a-new-age", c.players[0].age == 2)
 	var keep: Dictionary = c.halls_of(1, "keep")[0]; c.strike_hall(keep, 1e6, 0); ok("REQ-357-taking-the-keep-wins", c.out == Camp.Out.WIN and c.players[1].out)
+	# kept and taken up again, it goes on exactly as it would have (PG-REQ-360)
+	var bal9: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var conf9: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json")); var w9 := Camp.new(bal9, conf9, {"size": "small", "seed": 5, "players": [{"faction": "iron", "team": 0, "level": 2}, {"faction": "wolf", "team": 1, "level": 2}]})
+	for k9 in 60 * 200: w9.step()
+	var z9 := Camp.thaw(w9.freeze(), bal9, conf9); ok("REQ-360-thaws", z9 != null and z9.tick == w9.tick and z9.halls.size() == w9.halls.size() and z9.heads(0) == w9.heads(0) and z9.map.nodes[0].left == w9.map.nodes[0].left)
+	if z9:
+		for k9 in 60 * 60: z9.step()
+		ok("REQ-360-goes-on", z9.players[0].mined > w9.players[0].mined + 50.0 and z9.players[1].mined > w9.players[1].mined + 50.0)
+	var c8 := mk(2); var s8: Vector2 = c8.map.starts[0]; c8.players[0].stock = [2000.0, 2000.0, 2000.0]; var one8 := c8.squads_of(0, false).slice(0, 1)
+	for a8 in 40: var q8 := (s8 + Vector2.from_angle(a8 * 0.5) * (5.0 + a8 * 0.05)).round(); if c8.build(0, "house", q8, one8): break
+	c8.gather(one8[0], c8.near_node(0, 0, s8)); for k8 in 60 * 45: c8.step()
+	ok("REQ-360-a-site-is-not-forgotten", c8.halls_of(0, "house").size() == 1 and c8.halls_of(0, "house")[0].built >= 1.0)
+	var c7 := mk(2); var k7: int = -1; for k in c7.map.nodes.size(): if c7.map.nodes[k].what == 0 and k7 < 0: k7 = k
+	c7.map.nodes[k7].left = 1.0; for id7: int in c7.squads_of(0, false): c7.gather(id7, k7)
+	for k8 in 60 * 30: c7.step()
+	ok("REQ-360-a-field-is-sown-again", c7.players[0].mined > 20.0 and c7.map.nodes[k7].left >= 1.0, str(c7.players[0].mined))
 	print("CAMP failed ", bad); quit(mini(bad, 1))

@@ -1,10 +1,10 @@
 class_name Camp extends Sim
 ## The free camp (PG-REQ-356 to 358, docs/specs/FREE-CAMP.md): two to six players on a country made from a seed build where they like, gather, learn what their own people know, and take each other's keeps. Holds no nodes.
 enum Out { RUN, WIN, LOSE }
-var C: Dictionary; var map: CampMap; var players: Array = []; var halls: Array = []; var own := PackedByteArray(); var out := Out.RUN; var notes: Array = []; var brains: Array = []; var cells := {}
+var C: Dictionary; var map: CampMap; var players: Array = []; var halls: Array = []; var own := PackedByteArray(); var out := Out.RUN; var notes: Array = []; var brains: Array = []; var cells := {}; var setup := {}
 ## setup: {size, seed, players: [{faction, team, level}]}; the first is the one at the screen, level -1 means nobody thinks for him
-func _init(balance: Dictionary, conf: Dictionary, setup: Dictionary) -> void:
-	super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); var l: Array = setup.players; map = CampMap.new(int(C.maps[setup.size]), l.size(), int(setup.get("seed", 1)))
+func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
+	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)))
 	for z: Dictionary in map.nodes: map.block(Vector2(z.x, z.d), 0.9)
 	for p in l.size():
 		var P: Dictionary = l[p]; players.append({"faction": P.faction, "team": int(P.team), "stock": (C.start.stock as Array).duplicate(), "age": 1, "up": 0.0, "tech": {}, "gifts": {}, "out": false, "mined": 0.0})
@@ -139,7 +139,9 @@ func _halls() -> void:
 		var P: Dictionary = players[p]; if P.out or P.up <= 0.0: continue
 		P.up -= DT; if P.up <= 0.0: P.up = 0.0; P.age += 1; notes.append({"type": "age", "own": p, "age": P.age})
 	for h: Dictionary in halls:
-		if h.built < 1.0: continue
+		if h.built < 1.0:
+			if tick % 300 == 0 and not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.has("hall") and is_same(q.hall, h)): _call(h)
+			continue
 		if not h.line.is_empty():
 			var e: Dictionary = h.line[0]; e.t -= DT
 			if e.t <= 0.0:
@@ -153,6 +155,10 @@ func _halls() -> void:
 		h.cd -= DT; if h.cd > 0.0: continue
 		var t := foe_near(h.own, Vector2(h.x, h.d), float(S[0])); h.cd = float(S[2]) if t >= 0 else 0.25
 		if t >= 0: _loose(Vector2(h.x, h.d), t, float(S[1]) * (1.0 + gift(h.own, "watch")), 1)
+func _call(h: Dictionary) -> void: ## a site that nobody works at any more: the nearest hands finish it
+	var b := -1; var bv := 1e9; var at_ := Vector2(h.x, h.d)
+	for id: int in squads_of(h.own, false): var v := centre(squads[id]).distance_to(at_); if v < bv and not squads[id].has("hall"): bv = v; b = id
+	if b >= 0: help(b, h)
 func _loose(from: Vector2, t: int, dmg: float, tier: int) -> void:
 	var l := from.distance_to(Vector2(x[t], d[t])); proj.append({"x0": from.x, "d0": from.y, "x1": x[t], "d1": d[t], "t": 0.0, "dur": clampf(l / 9.0, 0.18, 0.7), "tgt": t, "gen": gen[t], "dmg": dmg, "h1": 0.45, "el": El.NONE, "et": 0}); events.append([Ev.SHOT, from.x, from.y, tier, El.NONE])
 func _men() -> void:
@@ -189,7 +195,10 @@ func _hands(q: Dictionary, c: Vector2) -> void:
 			if map.nodes[q.node].left <= 0.0: q.node = -1
 		elif c.distance_to(Vector2(z.x, z.d)) < 2.3:
 			q.road = []
-			if tick % 15 == 0: var got: float = minf(z.left, yield_of(q.own, q.node) * q.m.size() * 0.25); z.left -= got; players[q.own].stock[z.what] += got; players[q.own].mined += got
+			if tick % 15 == 0: # a field is sown again: it gives less in the end, but never nothing
+				var got: float = yield_of(q.own, q.node) * q.m.size() * 0.25; if z.what == 0 and z.left <= 1.0: got *= 0.6
+				if z.what != 0: got = minf(z.left, got)
+				z.left = maxf(1.0 if z.what == 0 else 0.0, z.left - got); players[q.own].stock[z.what] += got; players[q.own].mined += got
 			_toil(q, Vector2(z.x, z.d)); return
 	for k in q.m.size(): var i: int = q.m[k]; if alive[i]: _tend(i); _march(i, q, k)
 func _tend(i: int) -> void: st_t[i] += DT; cd[i] -= DT; if st[i] == St.HIT and st_t[i] > 0.3 or st[i] == St.BLOCK and st_t[i] > 0.34: _state(i, St.IDLE)
@@ -279,3 +288,25 @@ func _bury() -> void:
 		else:
 			st_t[i] += DT; if squad[i] >= 0: squads[squad[i]].m.erase(i)
 			if st_t[i] > CORPSE: used[i] = 0; free.append(i)
+# ---------------------------------------------------------------- kept between visits
+const SKIP := ["cfg", "K", "C", "events", "notes", "map", "brains", "cells", "squads"]
+func freeze() -> String: ## a hall that a squad works at or storms is written down by its number
+	var l := squads.map(_plain)
+	return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "sim": Battle._vars(self, SKIP), "squads": l, "left": map.nodes.map(func(z: Dictionary) -> float: return z.left), "brains": brains.map(func(b: CampBrain) -> Variant: return Battle._vars(b, []) if b else null)}).compress(FileAccess.COMPRESSION_DEFLATE))
+func _plain(q: Dictionary) -> Dictionary:
+	var o := q.duplicate(); for w: String in ["hall", "siege"]: if o.has(w): o[w] = o[w].id
+	return o
+static func thaw(text: String, balance: Dictionary, conf: Dictionary) -> Camp:
+	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
+	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or not o.get("sim") is Dictionary or not o.sim.get("setup") is Dictionary: return null
+	var c := Camp.new(balance, conf, o.sim.setup); if o.left.size() != c.map.nodes.size(): return null
+	Battle._put(c, o.sim); c.squads = o.squads; var by := {}; for h: Dictionary in c.halls: by[h.id] = h
+	for q: Dictionary in c.squads:
+		for w: String in ["hall", "siege"]:
+			if not q.has(w): continue
+			if by.has(q[w]): q[w] = by[q[w]]
+			else: q.erase(w)
+	c.map.clear(); for k in o.left.size(): c.map.nodes[k].left = o.left[k]; if o.left[k] > 0.0: c.map.block(Vector2(c.map.nodes[k].x, c.map.nodes[k].d), 0.9)
+	for h: Dictionary in c.halls: c.map.block(Vector2(h.x, h.d), float(conf.buildings[h.k].half))
+	for k in c.brains.size(): if c.brains[k] and o.brains[k] is Dictionary: Battle._put(c.brains[k], o.brains[k])
+	return c

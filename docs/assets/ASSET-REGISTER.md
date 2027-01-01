@@ -60,3 +60,6 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 | 敵將、投石砲 | `tools/pipeline/units.py`、`env.py` | 自製；人物底模同上 |
 | `title.ttf` | Noto Serif TC（google/fonts），SHA-256 `0077e18f…3d1b09c6`，取 wght 900 子集 | SIL OFL 1.1 |
 - 石堡城牆、房屋、木桶、旗幟、火把（`fort.glb`）：自製，`tools/pipeline/env.py fort`；材質沿用上述 Poly Haven 石材及泥地。
+| 自創戰營建築 `hall_*.glb`、圖示 `hall_*.png`（v1.81.0 起） | `tools/pipeline/halls.py`、`hallicons.py`（Blender） | 自製 |
+| 自創戰營樹石圖 `copse.png`（v1.81.0 起） | `tools/pipeline/copse.py`（Blender Cycles） | 渲染自製；植物及石為 Poly Haven（CC0）：island_tree_02、tree_small_02、pine_sapling_small、searsia_lucida、shrub_04、boulder_01 |
+| 自創戰營地面 `leafy_grass.jpg`、`park_dirt.jpg`、`forest_leaves_03.jpg`（v1.81.0 起） | Poly Haven，縮至 512 px | CC0 |

@@ -1,0 +1,216 @@
+class_name CampWar extends Node3D
+## One free camp on the screen (PG-REQ-359, 360): steps a Camp, shows it, and turns fingers into orders. One finger moves the land or touches what is meant; held still and then drawn it takes in many; two fingers bring the land nearer or farther.
+enum At { PLAY, PAUSE, OVER }
+const PITCH := 50.0; const FOV := 30.0
+var app: Node; var r: Camp; var land: Country; var hud: CampHud; var at := At.PLAY; var acc := 0.0; var speed := 1; var over := 0.0; var beat := 0.0; var snap := 0.0; var jolt := 0.0
+var focus := Vector2.ZERO; var to_ := Vector2.INF; var tall := 22.0; var sel: Array = []; var pick := {}; var laying := ""; var lay_at := Vector2.INF
+func _init(a: Node, c: Camp) -> void: app = a; r = c
+func _ready() -> void:
+	app.get_viewport().disable_3d = false; Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0); land = Country.new(r); add_child(land); app._sides(false)
+	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(false); app.litter.bend(false); app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
+	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("battle"); app.scrim.visible = false
+	hud = CampHud.new(self); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
+	for h: Dictionary in r.halls: if h.built >= 1.0: land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
+	for z: Dictionary in r.map.nodes: land.tread(Vector2(z.x, z.d), 2.2, 0.55)
+	focus = r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * (5.0 if _vs().x > _vs().y else 1.0); tall = 25.0 if _vs().y > _vs().x else 21.0; _look(); app.sfx.play("start"); if r.clock() < 1.0: hud.say(Tx.t("fc_start" if _vs().x > _vs().y else "fc_turn"), 5.0)
+func _exit_tree() -> void:
+	_reach(AABB()); app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.crowd.mixed = false; app.crowd.an.cheer = false; app.cam.h_offset = 0.0; app.cam.v_offset = 0.0; if is_instance_valid(hud): hud.queue_free()
+func _reach(b: AABB) -> void: ## what is drawn in one piece must not be left out because its box lies elsewhere
+	for o: Node in [app.crowd, app.fx, app.litter]: for g: GeometryInstance3D in o.find_children("*", "GeometryInstance3D", true, false): g.custom_aabb = b
+func _vs() -> Vector2: return get_viewport().get_visible_rect().size
+# ---------------------------------------------------------------- the eye
+func _look() -> void:
+	var cam: Camera3D = app.cam; var a := deg_to_rad(PITCH); var m: CampMap = r.map; focus = Vector2(clampf(focus.x, -m.half + 2.0, m.half - 2.0), clampf(focus.y, 1.0, m.deep - 2.0)); var far_ := tall * sin(a) / (2.0 * tan(deg_to_rad(FOV * 0.5))); var low: float = hud.shade() if hud else 0.0
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.frustum_offset = Vector2.ZERO; cam.fov = FOV; cam.rotation = Vector3(-a, 0, 0); cam.position = Vector3(focus.x, 0, -focus.y) + Vector3(0, sin(a), cos(a)) * far_ + Vector3(0, 0, low * tall * 0.5); cam.near = far_ * 0.35; cam.far = far_ * 2.2 + 20.0
+	land.sun.directional_shadow_max_distance = far_ + tall * 0.8; app.crowd.far_from = -99.0 if tall > 27.0 else 999.0
+func spot(p: Vector2, h := 0.0) -> Vector2: return app.cam.unproject_position(Vector3(p.x, h, -p.y))
+func ground(p: Vector2) -> Vector2: return app.ground(p)
+func zoom(k: float, about: Vector2) -> void:
+	var was := ground(about); var vs := _vs(); tall = clampf(tall * k, 10.0, minf(36.0 if vs.y > vs.x else 32.0, r.map.deep * 0.9)); _look(); focus += was - ground(about); to_ = Vector2.INF; _look()
+func go(p: Vector2) -> void: to_ = p
+# ---------------------------------------------------------------- the clock
+var hides := Platform.hides(); var ages := PackedFloat32Array(); var span := 0.0
+func _process(dt: float) -> void:
+	var hd := Platform.hides(); if (dt > 1.0 or hd != hides) and at == At.PLAY: pause()
+	hides = hd; _pace(dt); dt = minf(dt, 0.1); var run := at != At.PAUSE; var n := 0; var rate := float(speed) * (0.35 if at == At.OVER and over < 1.2 else 1.0)
+	if run:
+		acc += dt * rate; while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
+		if n >= 4 * speed: acc = 0.0
+	if to_ != Vector2.INF: focus = focus.lerp(to_, minf(1.0, dt * 9.0)); if focus.distance_to(to_) < 0.05: to_ = Vector2.INF
+	_hold(dt); _look(); var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
+	app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats, app.lamps_for(get_viewport().scaling_3d_scale)); _rings(a)
+	beat -= dt; if beat <= 0.0: beat = 0.15; land.show_halls(); _noise(); _alive(0.15 * float(run))
+	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.06 if app.opt.shake else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
+	if at == At.PLAY: snap += dt; if snap > 15.0: keep()
+	if at == At.OVER: over += dt; if over > 3.2 and over - dt <= 3.2: hud.visible = false; app.menus.free_result(r)
+func _pace(dt: float) -> void:
+	if at != At.PLAY: ages.clear(); span = 0.0; return
+	ages.append(dt * 1000.0); span += dt; if span < 1.0: return
+	ages.sort(); var mid := ages[ages.size() / 2]; app._adapt(1000.0 / maxf(1.0, mid) if ages.size() > 5 else 60.0, absf(mid - 33.3) < 0.9 and ages[int(ages.size() * 0.95)] < 37.0); ages.clear(); span = 0.0
+func _step() -> void:
+	r.step(); var near_ := tall * 1.1
+	for e: Array in r.events:
+		if e.size() > 2 and (e[1] is float or e[1] is int) and (e[2] is float or e[2] is int) and Vector2(e[1], e[2]).distance_to(focus) > near_ and e[0] in [Sim.Ev.HIT, Sim.Ev.SHOT, Sim.Ev.DEATH, Sim.Ev.STEEL]: continue
+		app.fx.event(e); app.litter.event(e); app.machines.event(e); if e[0] != Sim.Ev.DROP: app.sfx.event(e)
+	r.events.clear()
+	for e: Dictionary in r.notes: _note(e)
+	r.notes.clear(); sel = sel.filter(func(id: int) -> bool: return not r.squads[id].dead); if not pick.is_empty() and not r.halls.has(pick): pick = {}
+var alarm := -99.0
+func _note(e: Dictionary) -> void:
+	var mine: bool = int(e.own) == 0
+	match e.type:
+		"built":
+			land.tread(Vector2(e.x, e.d), float(r.C.buildings[e.k].half) + 1.8, 0.85); if mine: hud.say(Tx.t("fc_built", Tx.t("fb_" + name_of(e.k, 0))), 2.0); app.sfx.play("merge")
+		"ready":
+			if mine: app.sfx.play("card", -4.0)
+			if mine and e.u == "hands": _first_work(int(e.id))
+		"learnt": if mine: hud.say(Tx.t("fc_learnt", Tx.t("ft_" + e.k)), 2.6); app.sfx.play("merge")
+		"age": hud.say(Tx.t("fc_age_us" if mine else "fc_age_foe", Tx.t("fc_age%d" % int(e.age))), 3.0, not mine); app.sfx.play("horn", -3.0 if mine else -9.0)
+		"fell":
+			app.fx.breach(Vector3(e.x, 0.4, -float(e.d))); app.fx.billow(Vector3(e.x, 0.2, -float(e.d)), 12, 2.2, 1.6, Color(0.55, 0.49, 0.41, 0.7), 0.8); jolt = 1.0 if Vector2(e.x, e.d).distance_to(focus) < tall else 0.2; app.sfx.play("breach", 0.0 if jolt > 0.5 else -14.0)
+			hud.say(Tx.t("fc_lost" if mine else "fc_took", Tx.t("fb_" + name_of(e.k, e.own))), 2.6, mine)
+		"out": if r.out == Camp.Out.RUN and not mine: hud.say(Tx.t("fc_out", hud.who(e.own)), 3.5)
+func _end() -> void:
+	at = At.OVER; over = 0.0; drop(); var won := r.out == Camp.Out.WIN; app.save.body.erase("free"); app.free_won(r, won); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
+func _noise() -> void:
+	if r.out != Camp.Out.RUN and at == At.PLAY: _end()
+	var men := 0; var walk := 0.0
+	if at == At.PLAY: for i in r.n: if r.alive[i] and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)
+	if at == At.PLAY: app.sfx.song("battle" if men < 8 else "boss" if men > 60 else "battle")
+	app.sfx.rumble(Sfx.heat(men), 0.15); app.sfx.tramp(minf(1.0, sqrt(walk)), 0.15)
+func _alive(v: float) -> void: ## smoke where it burns, chips where they build and fell, and a cry when our own are struck
+	if v <= 0.0: return
+	for h: Dictionary in r.halls:
+		var p := Vector2(h.x, h.d); var o := Vector3(h.x, 0.0, -float(h.d)); var half := float(r.C.buildings[h.k].half); if h.own == 0 and h.has("hit") and r.tick - int(h.hit) < 20 and r.clock() - alarm > 14.0: alarm = r.clock(); hud.say(Tx.t("fc_attacked"), 2.4, true); app.sfx.play("horn", -5.0, 0.8); hud.ping(p)
+		if p.distance_to(focus) > tall: continue
+		if h.built < 1.0:
+			if randf() < 0.5: app.fx.chips(o + Vector3(randf_range(-half, half), land.tall(h) * float(h.built), randf_range(-half, half)), 2, 0.7)
+		elif h.hp < h.full * 0.6:
+			var hurt_ := 1.0 - float(h.hp) / float(h.full); var w := o + Vector3(randf_range(-half, half) * 0.6, land.tall(h) * randf_range(0.35, 0.7), randf_range(-half, half) * 0.5); if randf() < hurt_: app.fx.billow(w, 1, 0.2, 1.1 + hurt_, Color(0.10, 0.09, 0.08, 0.6), 1.5)
+			if h.hp < h.full * 0.4 and randf() < 0.8: app.fx.stand(w, 0.5, 0.7, 1.0, Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
+	for id in r.squads.size():
+		var q: Dictionary = r.squads[id]; if q.dead or q.u != "hands" or q.node < 0 or randf() > 0.3: continue
+		var c: Vector2 = r.centre(q); if c.distance_to(focus) > tall: continue
+		for i: int in q.m: if r.alive[i] and r.st[i] == Sim.St.ATTACK and randf() < 0.4: app.fx.chips(Vector3(r.x[i] + sin(r.yaw[i]) * 0.4, 0.25, -r.d[i] + cos(r.yaw[i]) * 0.4), 1, 0.5)
+func _rings(a: float) -> void:
+	var m := land.ring; var n := 0
+	for id: int in sel: for i: int in r.squads[id].m: if r.alive[i] and n < 500: var s := 0.62 if r.kind[i] != Sim.Kind.LANCER else 1.0; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(lerpf(r.px[i], r.x[i], a), 0.03, -lerpf(r.pd[i], r.d[i], a)))); m.set_instance_color(n, Color(0.55, 0.85, 1.0, 0.95)); n += 1
+	if not pick.is_empty():
+		var s := float(r.C.buildings[pick.k].half) * 3.1; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(pick.x, 0.03, -pick.d))); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
+		if not pick.k in ["house", "store", "tower", "college"]: m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(0.9, 1, 0.9)), Vector3(pick.rally.x, 0.03, -pick.rally.y))); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
+	for g: Array in signs: # where the order was given
+		g[1] -= 1.0 / 60.0; if g[1] > 0.0 and n < 511: var s: float = 0.5 + 1.1 * g[1] / 0.6; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(g[0].x, 0.035, -g[0].y))); m.set_instance_color(n, g[2]); n += 1
+	signs = signs.filter(func(g: Array) -> bool: return g[1] > 0.0); m.visible_instance_count = n
+var signs: Array = []
+func _sign(p: Vector2, bad := false) -> void: signs.append([p, 0.6, Color(1.0, 0.35, 0.2) if bad else Color(0.5, 1.0, 0.6)])
+func name_of(k: String, p: int) -> String: return k + "_" + String(r.players[p].faction) if k == "castle" or k == "keep" else k
+# ---------------------------------------------------------------- orders
+func workers(what: int) -> int: return r.squads_of(0, false).filter(func(id: int) -> bool: var k: int = r.squads[id].node; return k >= 0 and int(r.map.nodes[k].what) == what).size()
+func _first_work(id: int) -> void: ## new villagers go where the hall sends them, or where hands are fewest
+	var c: Vector2 = r.centre(r.squads[id]); var w := 0; var bv := 99.0; for k in 3: var v: float = workers(k) / float([0.45, 0.32, 0.23][k]); if v < bv: bv = v; w = k
+	for h: Dictionary in r.halls_of(0, "keep"): if h.has("work") and h.rally.distance_to(c) < 4.0 and float(r.map.nodes[h.work].left) > 0.0: r.gather(id, h.work); return
+	r.gather(id, r.near_node(0, w, c))
+func assign(what: int) -> void: ## a touch on the store: those who are chosen, or an idle squad, or one of the fullest trade goes to fetch more of it
+	var l := sel.filter(func(id: int) -> bool: return r.squads[id].u == "hands"); if l.is_empty(): l = idle().slice(0, 1)
+	if l.is_empty():
+		var most := -1; for k in 3: if k != what and (most < 0 or workers(k) > workers(most)): most = k
+		l = r.squads_of(0, false).filter(func(id: int) -> bool: var k: int = r.squads[id].node; return k >= 0 and int(r.map.nodes[k].what) == most).slice(0, 1)
+	if l.is_empty(): app.sfx.play("deny"); return
+	for id: int in l: var nd := r.near_node(0, what, r.centre(r.squads[id])); if nd >= 0: r.gather(id, nd); _sign(Vector2(r.map.nodes[nd].x, r.map.nodes[nd].d))
+	app.sfx.play("place"); hud.say(Tx.t("fc_sent", [l.size(), Tx.t("fc_gather%d" % what)]), 1.8)
+func drop() -> void: hud.drilling = false; sel = []; pick = {}; lay("")
+func lay(k: String) -> void:
+	laying = k; if k == "": land.plan("", Vector2.ZERO, false); lay_at = Vector2.INF; return
+	var c: Vector2 = r.centre(r.squads[sel[0]]) if not sel.is_empty() else focus; var best: Vector2 = Vector2.INF # beside the builders, toward the middle of what is seen
+	for q in range(3, 40): var p: Vector2 = (c + Vector2.from_angle(q * 2.4) * (1.5 + q * 0.28)).round(); if r.can_place(0, k, p): best = p; break
+	lay_at = best if best != Vector2.INF else c.round(); if lay_at.distance_to(focus) > tall * 0.3: go(lay_at)
+	land.plan(k, lay_at, r.can_place(0, k, lay_at))
+func lay_here() -> void:
+	if laying == "" or lay_at == Vector2.INF: return
+	if sel.is_empty(): sel = idle() if not idle().is_empty() else r.squads_of(0, false).slice(0, 1)
+	if r.build(0, laying, lay_at, sel):
+		app.sfx.play("place"); Platform.vibrate(20); land.tread(lay_at, float(r.C.buildings[laying].half) + 1.2, 0.7); _sign(lay_at); lay("")
+	else: app.sfx.play("deny"); hud.say(Tx.t("fc_no_stock" if not r.can_pay(0, r.price(0, r.C.buildings[laying].cost, laying)) else "fc_no_place"), 1.8, true)
+func idle() -> Array: return r.squads_of(0, false).filter(func(id: int) -> bool: return r.squads[id].node < 0 and not r.squads[id].has("hall"))
+func choose(l: Array) -> void: pick = {}; lay(""); sel = l; if not l.is_empty(): app.sfx.play("pick")
+func near_squad(p: Vector2, side: int, reach: float) -> int: ## the squad under the finger, measured on the screen; side 0 = ours, 1 = theirs
+	var best := -1; var bv := reach
+	for i in r.n:
+		if not r.alive[i] or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0): continue
+		var v := spot(Vector2(r.x[i], r.d[i]), 0.4).distance_to(p) * (1.25 if r.kind[i] == Sim.Kind.PEASANT else 1.0); if v < bv: bv = v; best = r.squad[i]
+	return best
+func hall_at(g: Vector2, p: Vector2) -> Dictionary:
+	for h: Dictionary in r.halls: if maxf(absf(h.x - g.x), absf(h.d - g.y)) < float(r.C.buildings[h.k].half) + 0.2: return h
+	for h: Dictionary in r.halls: if spot(Vector2(h.x, h.d), land.tall(h) * 0.5).distance_to(p) < 70.0 * hud.k: return h
+	return {}
+func order(g: Vector2, p: Vector2) -> void: ## those who are chosen are sent: what it means depends on what is there
+	var foe := near_squad(p, 1, 60.0 * hud.k); var h := hall_at(g, p); var hands := sel.filter(func(id: int) -> bool: return r.squads[id].u == "hands"); var men := sel.filter(func(id: int) -> bool: return r.squads[id].u != "hands")
+	if not h.is_empty() and not r.ally(h.own, 0): for id: int in sel: r.storm(id, h)
+	if not h.is_empty() and not r.ally(h.own, 0): _sign(Vector2(h.x, h.d), true); app.sfx.play("horn", -6.0); Platform.vibrate(20); return
+	if foe >= 0: g = r.centre(r.squads[foe]); _sign(g, true)
+	else: _sign(g)
+	if not hands.is_empty() and foe < 0:
+		for k in r.map.nodes.size():
+			var z: Dictionary = r.map.nodes[k]; if z.left > 0.0 and Vector2(z.x, z.d).distance_to(g) < 1.5: for id: int in hands: r.gather(id, k)
+			if z.left > 0.0 and Vector2(z.x, z.d).distance_to(g) < 1.5: hands = []; app.sfx.play("place"); hud.say(Tx.t("fc_gather%d" % int(z.what)), 1.4); break
+		if not hands.is_empty() and not h.is_empty() and h.own == 0 and (h.built < 1.0 or h.hp < h.full): for id: int in hands: r.help(id, h)
+		if not hands.is_empty() and not h.is_empty() and h.own == 0 and (h.built < 1.0 or h.hp < h.full): hands = []; app.sfx.play("place")
+	var l: Array = men + hands; if l.is_empty(): return
+	app.sfx.play("place"); Platform.vibrate(15); var c := Vector2.ZERO; for id: int in l: c += r.centre(r.squads[id]) / l.size()
+	var way := (g - c).normalized() if g.distance_to(c) > 0.5 else Vector2(0, 1); var wide := ceili(sqrt(l.size() * 1.8)); l.sort_custom(func(a: int, b: int) -> bool: return RANK.find(r.squads[a].u) < RANK.find(r.squads[b].u)) # those who hold go in front
+	for k in l.size(): var row := k / wide; var n_ := mini(wide, l.size() - row * wide); var to: Vector2 = g + way.orthogonal() * ((k % wide) - (n_ - 1) * 0.5) * 1.5 - way * row * 1.5; r.send(l[k], r.map.near_open(to) if r.map.inside(to, 0.6) else g)
+const RANK := ["ironwall", "shield", "spear", "wolfrider", "horse", "bow", "engine", "hands"]
+func tap(p: Vector2) -> void:
+	var g := ground(p); if laying != "": lay_at = g.round(); land.plan(laying, lay_at, r.can_place(0, laying, lay_at)); app.sfx.play("tap"); return
+	var q := near_squad(p, 0, 62.0 * hud.k); var now := Time.get_ticks_msec(); var twice: bool = now - tapped < 380 and p.distance_to(tap_at) < 70.0 * hud.k; tapped = now; tap_at = p
+	if q >= 0 and twice: # touched twice: all of the same arm that are in sight
+		choose(r.squads_of(0, r.squads[q].u != "hands").filter(func(id: int) -> bool: return r.squads[id].u == r.squads[q].u and Rect2(Vector2.ZERO, _vs()).has_point(spot(r.centre(r.squads[id]))))); return
+	var home_ := hall_at(g, p) if q < 0 else {}; if not sel.is_empty() and not home_.is_empty() and home_.own == 0 and home_.built >= 1.0 and home_.hp >= home_.full: sel = []; pick = home_; app.sfx.play("tap"); return
+	if not sel.is_empty() and not (q >= 0 and not sel.has(q) and r.squads[q].u != "hands" and r.squads[sel[0]].u == "hands"):
+		if q >= 0 and not near_node_(g): choose([q]); return
+		order(g, p); return
+	if q >= 0: choose([q]); return
+	var h := hall_at(g, p); if not h.is_empty() and h.own == 0: sel = []; pick = h; app.sfx.play("tap"); return
+	if not pick.is_empty() and h.is_empty() and r.map.inside(g, 0.5) and not pick.k in ["house", "store", "tower", "college"]: 
+		pick.rally = r.map.near_open(g); pick.erase("work"); for k in r.map.nodes.size(): if pick.k == "keep" and Vector2(r.map.nodes[k].x, r.map.nodes[k].d).distance_to(g) < 1.6: pick["work"] = k
+		_sign(g); app.sfx.play("place"); hud.say(Tx.t("fc_rally"), 1.4); return
+	drop()
+func near_node_(g: Vector2) -> bool: return not sel.is_empty() and r.squads[sel[0]].u == "hands" and r.map.nodes.any(func(z: Dictionary) -> bool: return z.left > 0.0 and Vector2(z.x, z.d).distance_to(g) < 1.5)
+var tapped := 0; var tap_at := Vector2.ZERO
+# ---------------------------------------------------------------- fingers
+var down := {}; var began := Vector2.ZERO; var moved := false; var held := 0.0; var box := Rect2(); var boxing := false; var apart := 0.0
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and at == At.PLAY: zoom(0.92 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.087, e.position); return
+	if not e is InputEventScreenTouch or not e.pressed: return
+	if at == At.OVER and over > 1.0 and over < 3.2: over = 3.19; return
+	if at != At.PLAY: return
+	down[e.index] = e.position
+	if down.size() == 1: began = e.position; moved = false; held = 0.0; boxing = false
+	elif down.size() == 2: var l: Array = down.values(); apart = (l[0] as Vector2).distance_to(l[1]); moved = true; boxing = false
+func _input(e: InputEvent) -> void: ## a finger that began on the land is ours until it is lifted, wherever it goes
+	if at != At.PLAY: down.clear(); boxing = false; return
+	if e is InputEventScreenDrag and down.has(e.index):
+		var was: Vector2 = down[e.index]; down[e.index] = e.position
+		if down.size() == 2:
+			var l: Array = down.values(); var now: float = (l[0] as Vector2).distance_to(l[1]); var mid: Vector2 = (l[0] + l[1]) * 0.5; focus += (ground(was) - ground(e.position)) * 0.5; _look(); if apart > 10.0 and now > 10.0: zoom(apart / now, mid)
+			apart = now; to_ = Vector2.INF
+		elif boxing: box = Rect2(began, Vector2.ZERO).expand(e.position)
+		elif laying != "" and (moved or e.position.distance_to(began) > 16.0 * hud.k): moved = true; lay_at = ground(e.position).round(); land.plan(laying, lay_at, r.can_place(0, laying, lay_at))
+		elif moved or e.position.distance_to(began) > 18.0 * hud.k: moved = true; focus += ground(was) - ground(e.position); to_ = Vector2.INF; _look()
+	elif e is InputEventScreenTouch and not e.pressed and down.has(e.index):
+		down.erase(e.index); if not down.is_empty(): return
+		if boxing: boxing = false; _take(box)
+		elif not moved: tap(e.position)
+func _hold(dt: float) -> void: ## held still for a moment: from here on the finger draws a frame round those who are meant
+	if down.size() != 1 or moved or boxing or laying != "": return
+	held += dt; if held > 0.32: boxing = true; box = Rect2(began, Vector2.ZERO); Platform.vibrate(25); app.sfx.play("pick")
+func _take(b: Rect2) -> void:
+	if b.size.length() < 30.0 * hud.k: return
+	var men := []; var hands := []
+	for id in r.squads.size(): var q: Dictionary = r.squads[id]; if q.own == 0 and not q.dead and q.m.any(func(i: int) -> bool: return b.has_point(spot(Vector2(r.x[i], r.d[i]), 0.4))): (hands if q.u == "hands" else men).append(id)
+	choose(men if not men.is_empty() else hands)
+# ---------------------------------------------------------------- pause and keeping
+func keep() -> void: snap = 0.0; if r.out == Camp.Out.RUN and not app.arg.has("tour"): app.save.body.free = r.freeze(); app._store()
+func pause() -> void: if at == At.PLAY: down.clear(); boxing = false; lay(""); at = At.PAUSE; keep(); app.menus.free_paused()
+func resume() -> void: app.menus.close(); at = At.PLAY
+func faster() -> void: speed = speed % 3 + 1; app.opt.speed = speed; app.save.body.settings = app.opt.duplicate(); app._store(); app.sfx.play("tap")

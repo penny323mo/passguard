@@ -1,0 +1,105 @@
+class_name Country extends Node3D
+## The land of a free camp on the screen (PG-REQ-359): ground, water, rock, woods, what can be gathered and every building, all drawn live, for the eye goes where it likes. Everything of one kind is one draw.
+const RIM := 12 ## woods beyond the edge of the map, in cells
+const KINDS := ["stone", "", "wood", "iron", "roof", "burlap", "cloth", "rope", "straw", "ember", "ore", "hide"]
+const COLS := {"stone": Color(0.36, 0.33, 0.28), "wood": Color(0.165, 0.112, 0.070), "iron": Color(0.10, 0.10, 0.105), "roof": Color(0.20, 0.21, 0.24), "burlap": Color(0.50, 0.42, 0.31), "cloth": Color(0.5, 0.5, 0.5), "rope": Color(0.34, 0.25, 0.13), "straw": Color(0.52, 0.34, 0.09), "ember": Color(1, 0.4, 0.1), "ore": Color(0.78, 0.50, 0.12), "hide": Color(0.06, 0.04, 0.025)}
+const DYES: Array[Color] = [Color(0.045, 0.125, 0.36), Color(0.40, 0.045, 0.030), Color(0.42, 0.27, 0.035), Color(0.045, 0.22, 0.075), Color(0.20, 0.055, 0.29), Color(0.05, 0.24, 0.25)]
+const MODEL := {"tower": "mark_tower", "store": "mark_market", "shop": "mark_foundry", "barracks": "mark_drill", "range": "hall_range", "stable": "hall_stable", "college": "hall_college"}
+const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "house": 1.1, "keep": 1.2, "castle": 1.2}
+var r: Camp; var sun: DirectionalLight3D; var air: Environment; var ground: ShaderMaterial; var trees: ShaderMaterial; var stuff: ShaderMaterial; var noise: ImageTexture; var mask: Image; var tex: ImageTexture; var sets := {}; var ring := MultiMesh.new(); var ghost: MeshInstance3D; var N := 0; var D := 0 ## across and deep, the rim with it
+static var baked := {} ## name -> [mesh, how tall]
+func _init(c: Camp) -> void:
+	r = c; N = r.map.size + RIM * 2; D = r.map.deep + RIM * 2; var we := WorldEnvironment.new(); var e := Environment.new(); air = e; e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.05, 0.07, 0.05); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.66, 0.74, 0.88); e.ambient_light_energy = 0.46; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.22; e.tonemap_white = 6.0; e.adjustment_enabled = true; e.adjustment_contrast = 1.08; we.environment = e; add_child(we)
+	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.4; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 0.9; sun.shadow_blur = 1.4; sun.shadow_opacity = 0.82; sun.directional_shadow_fade_start = 0.97; add_child(sun)
+	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); noise = ImageTexture.create_from_image(im)
+	_ground(); _wild()
+	stuff = ShaderMaterial.new(); stuff.shader = load("res://shaders/hall.gdshader"); stuff.set_shader_parameter("t_stone", load("res://assets/env/rock_wall_08_diff_1k.jpg")); stuff.set_shader_parameter("t_wood", load("res://assets/env/dead_tree_trunk_diff.jpg")); stuff.set_shader_parameter("dye", DYES.map(func(v: Color) -> Vector3: return Vector3(v.r, v.g, v.b)))
+	var q := PlaneMesh.new(); q.size = Vector2.ONE; ring.transform_format = MultiMesh.TRANSFORM_3D; ring.use_colors = true; ring.mesh = q; ring.instance_count = 512; ring.visible_instance_count = 0; var rn := MultiMeshInstance3D.new(); rn.multimesh = ring; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/foot.gdshader"); rm.render_priority = -1; rn.material_override = rm; rn.custom_aabb = whole(); rn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rn)
+	show_halls()
+func whole() -> AABB: return AABB(Vector3(-N * 0.5, -2, -r.map.deep - RIM), Vector3(N, 12, D))
+# ---------------------------------------------------------------- the ground
+var high := PackedFloat32Array()
+func _cell(i: int, j: int) -> int: ## the map with its rim, d grows with j
+	var a := i - RIM; var b := j - RIM; var s := r.map.size
+	if a >= 0 and b >= 0 and a < s and b < r.map.deep: return r.map.ground[b * s + a]
+	return CampMap.G.WOOD
+func _ground() -> void:
+	mask = Image.create_empty(N, D, false, Image.FORMAT_RGBA8)
+	for j in D: for i in N: var g := _cell(i, j); mask.set_pixel(i, j, Color(float(g == CampMap.G.WOOD), float(g == CampMap.G.CLIFF), float(g == CampMap.G.WATER), 0.0))
+	var big := mask.duplicate() as Image; big.resize(N * 2, D * 2, Image.INTERPOLATE_CUBIC); tex = ImageTexture.create_from_image(mask)
+	var K := N * 2 + 1; var L := D * 2 + 1; high.resize(K * L); var v := PackedVector3Array(); var nn := PackedVector3Array(); var ix := PackedInt32Array(); v.resize(K * L); nn.resize(K * L); var f := FastNoiseLite.new(); f.seed = 12; f.frequency = 0.16
+	for j in L:
+		for i in K:
+			var c := Color(0, 0, 0, 0); for o: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]: c += big.get_pixel(clampi(i + o.x, 0, N * 2 - 1), clampi(j + o.y, 0, D * 2 - 1)) * 0.25
+			var w := f.get_noise_2d(i, j); high[j * K + i] = smoothstep(0.44, 0.80, c.g) * (1.25 + w * 0.7) - smoothstep(0.45, 0.95, c.b) * 0.30
+	for j in L:
+		for i in K:
+			var o := j * K + i; v[o] = Vector3(i * 0.5 - N * 0.5, high[o], -(j * 0.5 - RIM)); var a := high[j * K + mini(i + 1, K - 1)] - high[j * K + maxi(i - 1, 0)]; var b := high[mini(j + 1, L - 1) * K + i] - high[maxi(j - 1, 0) * K + i]; nn[o] = Vector3(-a, 1.0, b).normalized()
+			if i < K - 1 and j < L - 1: ix.append_array([o, o + K, o + 1, o + 1, o + K, o + K + 1])
+	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_NORMAL] = nn; A[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	ground = ShaderMaterial.new(); ground.shader = load("res://shaders/country.gdshader"); for k: Array in [["map", tex], ["noise", noise], ["grass", load("res://assets/env/leafy_grass.jpg")], ["earth", load("res://assets/env/park_dirt.jpg")], ["leaves", load("res://assets/env/forest_leaves_03.jpg")], ["rock", load("res://assets/env/rock_wall_08_diff_1k.jpg")], ["box", Vector4(-N * 0.5, RIM, 1.0 / N, -1.0 / D)]]: ground.set_shader_parameter(k[0], k[1])
+	var g := MeshInstance3D.new(); g.mesh = m; g.material_override = ground; add_child(g)
+func up(x: float, d: float) -> float:
+	var K := N * 2 + 1; var u := clampf((x + N * 0.5) * 2.0, 0.0, K - 1.001); var w := clampf((d + RIM) * 2.0, 0.0, D * 2 - 0.001); var i := int(u); var j := int(w); return lerpf(lerpf(high[j * K + i], high[j * K + i + 1], u - i), lerpf(high[(j + 1) * K + i], high[(j + 1) * K + i + 1], u - i), w - j)
+func tread(p: Vector2, rad: float, much: float) -> void: ## grass does not grow where people live and work
+	var c := p + Vector2(N * 0.5, RIM)
+	for j in range(floori(c.y - rad), ceili(c.y + rad) + 1):
+		for i in range(floori(c.x - rad), ceili(c.x + rad) + 1):
+			if i < 0 or j < 0 or i >= N or j >= D: continue
+			var l := Vector2(i + 0.5, j + 0.5).distance_to(c); if l > rad: continue
+			var w := mask.get_pixel(i, j); w.a = maxf(w.a, much * smoothstep(rad, rad * 0.45, l)); mask.set_pixel(i, j, w)
+	worn = true
+var worn := false
+func _wild() -> void: ## trees, bushes and stones
+	var g := RandomNumberGenerator.new(); g.seed = r.map.size * 31 + int(r.map.ground[0]); var l: Array = []
+	for j in D:
+		for i in N:
+			var k := _cell(i, j); var p := Vector2(i - N * 0.5, j - RIM); var out := i < RIM or j < RIM or i >= N - RIM or j >= D - RIM
+			if k == CampMap.G.WOOD:
+				for q in (1 if out and g.randf() < 0.55 else 2 if g.randf() < 0.35 else 1): l.append([p + Vector2(g.randf(), g.randf()), [0, 1, 2, 2, 3, 3, 4, 4, 5][g.randi() % 9], g.randf_range(0.82, 1.2), 1.0])
+				if g.randf() < 0.3: l.append([p + Vector2(g.randf(), g.randf()), 6, g.randf_range(0.5, 0.85), 0.9])
+			elif k == CampMap.G.CLIFF:
+				if g.randf() < 0.42: l.append([p + Vector2(g.randf(), g.randf()), 8 + g.randi() % 4, g.randf_range(0.7, 1.35), 1.0])
+				if g.randf() < 0.18: l.append([p + Vector2(g.randf(), g.randf()), [4, 5, 6][g.randi() % 3], g.randf_range(0.55, 0.9), 1.0])
+			elif k == CampMap.G.GRASS and g.randf() < 0.03: l.append([p + Vector2(g.randf(), g.randf()), [6, 6, 11][g.randi() % 3], g.randf_range(0.28, 0.5), 1.0])
+			elif k == CampMap.G.WATER and g.randf() < 0.05: l.append([p + Vector2(g.randf(), g.randf()), 11, g.randf_range(0.35, 0.7), 0.8])
+	l = l.filter(func(o: Array) -> bool: return not (int(o[1]) == 11 and r.map.nodes.any(func(z: Dictionary) -> bool: return Vector2(z.x, z.d).distance_to(o[0]) < 1.6)))
+	var q := QuadMesh.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _card(); m.instance_count = l.size(); q = null
+	for i in l.size(): var o: Array = l[i]; var c: int = o[1]; m.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(o[0].x, up(o[0].x, o[0].y) - 0.02, -o[0].y))); m.set_instance_custom_data(i, Color(c, (2.6 if c < 6 else 1.3) * float(o[2]), float(g.randf() < 0.5), float(o[3]) * g.randf_range(0.84, 1.12)))
+	trees = ShaderMaterial.new(); trees.shader = load("res://shaders/copse.gdshader"); trees.set_shader_parameter("gain", 1.55); trees.set_shader_parameter("sheet", load("res://assets/env/copse.png")); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = trees; n.custom_aabb = whole(); add_child(n)
+func _card() -> Mesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); for u: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: st.set_uv(u); st.add_vertex(Vector3(u.x - 0.5, u.y, 0))
+	return st.commit()
+# ---------------------------------------------------------------- buildings and what is gathered
+static func bake(n: String) -> Array: ## a model of many stuffs made into one piece
+	if baked.has(n): return baked[n]
+	var g: Node = load("res://assets/env/%s.glb" % n).instantiate(); var v := PackedVector3Array(); var nn := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); var tall := 0.0
+	for m: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+		var w := String(m.name).split("_"); var k := "stone"; for i in range(w.size() - 1, -1, -1): if COLS.has(w[i]): k = w[i]; break
+		var col: Color = COLS[k]; col.a = mini(KINDS.find(k), 9 if k == "ember" else 8) / 10.0 if k != "ore" and k != "hide" else 0.3 if k == "ore" else 0.8
+		for s in m.mesh.get_surface_count(): var A := m.mesh.surface_get_arrays(s); var o := v.size(); var P: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; v.append_array(m.transform * P); nn.append_array(A[Mesh.ARRAY_NORMAL]); var cc := PackedColorArray(); cc.resize(P.size()); cc.fill(col); c.append_array(cc); for q: int in A[Mesh.ARRAY_INDEX]: ix.append(o + q)
+	g.free(); for p in v: tall = maxf(tall, p.y)
+	var B := []; B.resize(Mesh.ARRAY_MAX); B[Mesh.ARRAY_VERTEX] = v; B[Mesh.ARRAY_NORMAL] = nn; B[Mesh.ARRAY_COLOR] = c; B[Mesh.ARRAY_INDEX] = ix; var r_ := ArrayMesh.new(); r_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, B); baked[n] = [r_, tall]; return baked[n]
+func model(k: String, p: int) -> String: return MODEL[k] if MODEL.has(k) else "hall_%s_%s" % [k, r.players[p].faction]
+func tall(h: Dictionary) -> float: return float(bake(model(h.k, h.own))[1]) * float(SIZE[h.k])
+func _lot(n: String) -> MultiMesh:
+	if not sets.has(n):
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = bake(n)[0]; m.instance_count = 128; for i in 128: m.set_instance_color(i, Color.WHITE)
+		m.visible_instance_count = 0; var o := MultiMeshInstance3D.new(); o.multimesh = m; o.material_override = stuff; o.custom_aabb = whole(); add_child(o); sets[n] = m
+	return sets[n]
+func show_halls() -> void: ## a few times a second is enough
+	var cnt := {}; for n: String in sets: cnt[n] = 0
+	for h: Dictionary in r.halls: _stand(cnt, model(h.k, h.own), Vector2(h.x, h.d), float(SIZE[h.k]), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
+	for z: Dictionary in r.map.nodes: if z.left > 0.0: _stand(cnt, "node_" + String(["food", "wood", "gold"][z.what]), Vector2(z.x, z.d), 0.72 + 0.36 * minf(1.0, float(z.left) / 2200.0), Color(0, 1, 0, 1))
+	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
+	if worn: worn = false; tex.update(mask)
+func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color) -> void:
+	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= 128: return
+	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), Vector3(p.x, 0, -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
+func plan(k: String, p: Vector2, good: bool) -> void: ## where it would stand
+	if k == "": if ghost: ghost.queue_free(); ghost = null
+	if k == "": return
+	var n := model(k, 0); if ghost == null or ghost.get_meta("n") != n:
+		if ghost: ghost.queue_free()
+		ghost = MeshInstance3D.new(); ghost.mesh = bake(n)[0]; ghost.set_meta("n", n); var m: ShaderMaterial = stuff.duplicate(); m.set_shader_parameter("ghost", 1.0); ghost.material_override = m; ghost.scale = Vector3.ONE * float(SIZE[k]); add_child(ghost)
+	ghost.position = Vector3(p.x, 0.02, -p.y); ghost.material_override.set_shader_parameter("ghostly", Color(0.25, 0.70, 1.0) if good else Color(1.0, 0.16, 0.06))

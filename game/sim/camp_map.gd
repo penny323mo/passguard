@@ -1,22 +1,24 @@
 class_name CampMap extends RefCounted
 ## The country of a free camp (PG-REQ-356): made from a seed, the same for every player when it is turned about its middle. Holds no nodes.
 enum G { GRASS, WATER, CLIFF, WOOD }
-var size := 48; var half := 24.0; var mid := Vector2(0, 24); var ground := PackedByteArray(); var starts: Array[Vector2] = []; var nodes: Array = [] ## {what, x, d, left}: 0 food, 1 wood, 2 gold
+var size := 64; var deep := 40; var half := 32.0; ## across, from near to far, and half of what it is across
+var mid := Vector2(0, 24); var ground := PackedByteArray(); var starts: Array[Vector2] = []; var nodes: Array = [] ## {what, x, d, left}: 0 food, 1 wood, 2 gold
 var way := AStarGrid2D.new()
-func _init(n: int, players: int, seed_: int) -> void:
-	size = n; half = n * 0.5; mid = Vector2(0, half); ground.resize(n * n)
-	way.region = Rect2i(0, 0, n, n); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
-	for p in players: var a := PI * 0.5 + TAU * p / players; starts.append(mid + Vector2(cos(a), -sin(a)) * half * (0.66 if players < 5 else 0.74))
+func _init(shape: Array, players: int, seed_: int) -> void:
+	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
+	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
+	var turn: float = [PI, PI - 0.5, PI + 0.5, 0.0, 0.5, -0.5][absi(seed_ * 7 + seed_ / 6) % 6] if players == 2 else PI * 0.5 # two players: on any side of the land, never both near the same rim
+	for p in players: var a: float = turn + TAU * p / players; starts.append(mid + Vector2(cos(a), -sin(a)) * half * (0.60 if players == 2 else 0.66 if players < 5 else 0.74))
 	_paint(players, seed_); _sow(players); _open()
-	for c in n * n: if ground[c] != G.GRASS: way.set_point_solid(Vector2i(c % n, c / n))
-func cell(p: Vector2) -> Vector2i: return Vector2i(clampi(floori(p.x + half), 0, size - 1), clampi(floori(p.y), 0, size - 1))
+	clear()
+func cell(p: Vector2) -> Vector2i: return Vector2i(clampi(floori(p.x + half), 0, size - 1), clampi(floori(p.y), 0, deep - 1))
 func spot(c: Vector2i) -> Vector2: return Vector2(c.x + 0.5 - half, c.y + 0.5)
 func at(p: Vector2) -> int: return ground[cell(p).y * size + cell(p).x] if inside(p) else G.CLIFF
-func inside(p: Vector2, rim := 0.0) -> bool: return absf(p.x) < half - rim and p.y > rim and p.y < size - rim
+func inside(p: Vector2, rim := 0.0) -> bool: return absf(p.x) < half - rim and p.y > rim and p.y < deep - rim
 func shut(p: Vector2) -> bool: return not inside(p, 0.3) or way.is_point_solid(cell(p))
 func _layer(players: int, seed_: int, freq: float) -> PackedFloat32Array: ## noise averaged over the turns of the map, so that every player has the same
-	var f := FastNoiseLite.new(); f.seed = seed_; f.frequency = freq; f.fractal_octaves = 3; var o := PackedFloat32Array(); o.resize(size * size)
-	for c in size * size:
+	var f := FastNoiseLite.new(); f.seed = seed_; f.frequency = freq; f.fractal_octaves = 3; var o := PackedFloat32Array(); o.resize(size * deep)
+	for c in size * deep:
 		var v := spot(Vector2i(c % size, c / size)) - mid; var t := 0.0
 		for p in players: var w := v.rotated(TAU * p / players); t += f.get_noise_2d(w.x + 300.0, w.y + 300.0)
 		o[c] = t
@@ -31,17 +33,18 @@ func _clear(p: Vector2, r: float) -> void:
 func _sow(players: int) -> void:
 	for p in players:
 		var s := starts[p]; var u := (mid - s).normalized(); var v := u.orthogonal(); _clear(s, 9.0)
-		for l: Array in [[0, 0.5, 5.4, 1600], [0, 0.5, -5.4, 1600], [1, -4.6, 2.8, 1600], [1, -4.6, -2.8, 1600], [2, 6.0, 3.2, 1300]]: _put(l[0], s + u * l[1] + v * l[2], l[3])
-		var far_ := half * 0.42; var out := (s - mid).rotated(PI / players).normalized() # between two neighbours lies what they will quarrel about
-		for l: Array in [[2, far_, 0.0, 2600], [0, far_ + 4.0, 2.4, 2400], [1, far_ + 4.0, -2.4, 2400]]: var q: Vector2 = mid + out * l[1] + out.orthogonal() * l[2]; _clear(q, 3.0); _put(l[0], q, l[3])
+		for l: Array in [[0, 0.5, 5.4, 3200], [0, 0.5, -5.4, 3200], [1, -4.6, 2.8, 2400], [1, -4.6, -2.8, 2400], [2, 6.0, 3.2, 2200]]: _put(l[0], s + u * l[1] + v * l[2], l[3])
+		var far_ := minf(half, deep * 0.5) * 0.42; var out := (s - mid).rotated(PI / players).normalized() # between two neighbours lies what they will quarrel about
+		for l: Array in [[2, far_, 0.0, 3600], [0, far_ + 4.0, 2.4, 4200], [1, far_ + 4.0, -2.4, 3000]]: var q: Vector2 = mid + out * l[1] + out.orthogonal() * l[2]; _clear(q, 3.0); _put(l[0], q, l[3])
 func _put(what: int, p: Vector2, left: int) -> void: var c := cell(p); nodes.append({"what": what, "x": spot(c).x, "d": spot(c).y, "left": float(left)})
 func _open() -> void: ## nobody is walled in: where a start cannot be reached a pass is cut to the middle
 	_clear(mid, 4.0); var seen := {}; var line: Array[Vector2i] = [cell(mid)]; seen[cell(mid)] = true; var k := 0
 	while k < line.size():
 		var c := line[k]; k += 1
-		for w: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var e := c + w; if e.x >= 0 and e.y >= 0 and e.x < size and e.y < size and not seen.has(e) and ground[e.y * size + e.x] == G.GRASS: seen[e] = true; line.append(e)
+		for w: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var e := c + w; if e.x >= 0 and e.y >= 0 and e.x < size and e.y < deep and not seen.has(e) and ground[e.y * size + e.x] == G.GRASS: seen[e] = true; line.append(e)
 	if starts.all(func(s: Vector2) -> bool: return seen.has(cell(s))): return
 	for s in starts: for i in int(s.distance_to(mid)): _clear(s.move_toward(mid, i), 2.2)
+func clear() -> void: for c in size * deep: way.set_point_solid(Vector2i(c % size, c / size), ground[c] != G.GRASS)
 func block(p: Vector2, r: float, on := true) -> void: ## what stands on the ground is walked round
 	for j in range(floori(p.y - r), ceili(p.y + r)):
 		for i in range(floori(p.x - r), ceili(p.x + r)): var q := Vector2(i, j) + Vector2(0.5, 0.5); if inside(q) and absf(q.x - p.x) < r and absf(q.y - p.y) < r: way.set_point_solid(cell(q), on or at(q) != G.GRASS)
@@ -53,7 +56,7 @@ func near_open(p: Vector2) -> Vector2:
 		for j in range(-r, r + 1):
 			for i in range(-r, r + 1):
 				if maxi(absi(i), absi(j)) != r: continue
-				var e := c + Vector2i(i, j); if e.x < 1 or e.y < 1 or e.x >= size - 1 or e.y >= size - 1 or way.is_point_solid(e): continue
+				var e := c + Vector2i(i, j); if e.x < 1 or e.y < 1 or e.x >= size - 1 or e.y >= deep - 1 or way.is_point_solid(e): continue
 				var v := spot(e).distance_to(p); if v < bv: bv = v; best = spot(e)
 		if best != Vector2.INF: return best
 	return p
