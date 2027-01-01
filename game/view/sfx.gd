@@ -37,6 +37,19 @@ func rumble(want: float, dt: float) -> void:
 	if swell < 0.01: din.stop(); return
 	din.volume_db = -11.0 + linear_to_db(swell)
 	if not din.playing: din.play(randf() * 11.0)
+## Under the single blows lie whole layers, each with its own loudness: the drums behind the lines, horses at the gallop, banners in the wind (PG-REQ-384).
+const BEDS := {"drums": -9.0, "hooves": -6.0, "flags": -10.0}
+var beds := {}; var risen := {}
+func layer(n: String, want: float, dt: float) -> void:
+	if muted or not sound_on: want = 0.0; risen[n] = 0.0
+	var v := move_toward(float(risen.get(n, 0.0)), want, dt * (0.7 if want > float(risen.get(n, 0.0)) else 0.3)); risen[n] = v
+	if v < 0.02:
+		if beds.has(n): beds[n].stop()
+		return
+	if not beds.has(n): var p := AudioStreamPlayer.new(); p.stream = load("res://assets/audio/bed_%s.wav" % n); add_child(p); beds[n] = p
+	beds[n].volume_db = float(BEDS[n]) + linear_to_db(v)
+	if not beds[n].playing: beds[n].play(randf() * 6.0)
+func still() -> void: for n: String in beds: beds[n].stop(); risen[n] = 0.0
 var shower := AudioStreamPlayer.new(); var raining := false
 var breeze := AudioStreamPlayer.new(); var airs := {"day": load("res://assets/audio/air.wav"), "night": load("res://assets/audio/night.wav"), "river": load("res://assets/audio/river.wav"), "gale": load("res://assets/audio/gale.wav"), "blaze": load("res://assets/audio/blaze.wav")}
 ## The hour gives the field its own air: rain, crickets by night, or wind in the leaves; a river and snow have a voice of their own.

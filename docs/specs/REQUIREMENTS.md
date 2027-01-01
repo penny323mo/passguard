@@ -301,6 +301,8 @@
 | PG-REQ-381 | saga_tests REQ-381 | 隊伍直線行進前逐格檢查路面，不會在樹林或石位轉角兜圈；自創戰營同用 | 同上 | UNVERIFIED |
 | PG-REQ-382 | saga_tests REQ-382；saga.test.mjs | 演義戰役每到新目標自動記錄；落敗後可由該幕再戰，武將回復至最少七成半體力 | 同上 | UNVERIFIED |
 | PG-REQ-383 | `tools/pipeline/saga_music.py`；響度、頻譜、起伏量度 | 標題、行軍、交戰各有一首自創配樂：古箏、胡琴、竹笛、大鼓配弦樂及銅管，五聲音階，有留白及起伏；戰場平靜與交戰時自動換曲 | Owner 2027-01-02：參考遊戲的音樂較好；聲音量度，Agent 聽不到，未有人聽過 | UNVERIFIED |
+| PG-REQ-384 | `tools/pipeline/saga_music.py drums,hooves,flags`；響度量度 | 自創戰營及演義戰役的戰場聲分層：交戰人多時有後陣大鼓，騎兵奔馳有馬蹄聲，平靜時營寨有旗幡聲；各層按畫面所見加減 | Owner 2027-01-02 的參考；Agent 聽不到，未有人聽過 | UNVERIFIED |
+| PG-REQ-385 | saga.test.mjs 截圖對照 | 大地圖遠處有薄霧，近處清楚，遠近分明 | 同上 | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |

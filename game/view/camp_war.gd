@@ -19,7 +19,7 @@ func _face() -> CampHud: return CampHud.new(self)
 func _result() -> void: app.menus.free_result(r)
 func _told(won: bool) -> void: app.save.body.erase("free"); app.free_won(r, won) ## what is remembered when it is over
 func _exit_tree() -> void:
-	_reach(AABB()); app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.crowd.mixed = false; app.crowd.an.cheer = false; app.cam.h_offset = 0.0; app.cam.v_offset = 0.0; if is_instance_valid(hud): hud.queue_free()
+	app.sfx.still(); _reach(AABB()); app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.crowd.mixed = false; app.crowd.an.cheer = false; app.cam.h_offset = 0.0; app.cam.v_offset = 0.0; if is_instance_valid(hud): hud.queue_free()
 func _reach(b: AABB) -> void: ## what is drawn in one piece must not be left out because its box lies elsewhere
 	for o: Node in [app.crowd, app.fx, app.litter]: for g: GeometryInstance3D in o.find_children("*", "GeometryInstance3D", true, false): g.custom_aabb = b
 func _vs() -> Vector2: return get_viewport().get_visible_rect().size
@@ -27,6 +27,7 @@ func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _look() -> void:
 	var cam: Camera3D = app.cam; var a := deg_to_rad(PITCH); var m: CampMap = r.map; focus = Vector2(clampf(focus.x, -m.half + 2.0, m.half - 2.0), clampf(focus.y, 1.0, m.deep - 2.0)); var far_ := tall * sin(a) / (2.0 * tan(deg_to_rad(FOV * 0.5))); var low: float = hud.shade() if hud else 0.0
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.frustum_offset = Vector2.ZERO; cam.fov = FOV; cam.rotation = Vector3(-a, 0, 0); cam.position = Vector3(focus.x, 0, -focus.y) + Vector3(0, sin(a), cos(a)) * far_ + Vector3(0, 0, low * tall * 0.5); cam.near = far_ * 0.35; cam.far = far_ * 2.2 + 20.0
+	land.air.fog_depth_begin = far_ * 1.02; land.air.fog_depth_end = far_ * 1.55
 	land.sun.directional_shadow_max_distance = far_ + tall * 0.8; app.crowd.far_from = -99.0 if tall > 27.0 else 999.0
 func spot(p: Vector2, h := 0.0) -> Vector2: return app.cam.unproject_position(Vector3(p.x, h, -p.y))
 func ground(p: Vector2) -> Vector2: return app.ground(p)
@@ -92,6 +93,11 @@ func _noise() -> void:
 	var men := 0; var walk := 0.0
 	if at == At.PLAY: for i in r.n: if r.alive[i] and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)
 	if at == At.PLAY: calm = 0.0 if men >= 10 else calm + 0.15; app.sfx.song("war" if calm < 12.0 else "field")
+	var ride := 0; var poles := 0
+	if at == At.PLAY:
+		for i in r.n: ride += int(r.alive[i] and r.kind[i] in [Sim.Kind.LANCER, Sim.Kind.GENERAL] and r.st[i] == Sim.St.MOVE and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall)
+		for h: Dictionary in r.halls: poles += int(Vector2(h.x, h.d).distance_to(focus) < tall * 0.7)
+	app.sfx.layer("hooves", clampf(ride / 14.0, 0.0, 1.0), 0.15); app.sfx.layer("drums", clampf((men - 14) / 40.0, 0.0, 1.0), 0.15); app.sfx.layer("flags", 0.8 * float(poles > 0) * (1.0 - Sfx.heat(men)), 0.15)
 	app.sfx.rumble(Sfx.heat(men), 0.15); app.sfx.tramp(minf(1.0, sqrt(walk)), 0.15)
 func _alive(v: float) -> void: ## smoke where it burns, chips where they build and fell, and a cry when our own are struck
 	if v <= 0.0: return

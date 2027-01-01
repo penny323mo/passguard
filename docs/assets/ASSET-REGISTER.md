@@ -36,6 +36,7 @@ StreetKings 自製模型、CMU 動作資料（條款只有二手引述）、參�
 | 音樂及全部音效（v1.4.0 起） | `tools/pipeline/orchestra.py` 用真實錄音編曲及混音；樂曲自行創作 | 樂器取樣：VSCO 2 Community Edition（github.com/sgossner/VSCO-2-CE，CC0 1.0） |
 | 馬蹄、火、風、碎石、木裂錄音 | Wikimedia Commons：Six Horses Galloping By（CC0）、Fire Crackle（CC0）、Howling wind（CC0）、Assorted gravel rock and stones、Bones breaking wood fire ice crackling、Dry grass burning in open fireplace（後三項 Public domain） | 見左欄 |
 | 標題、行軍、交戰配樂（`music_menu.wav`、`music_field.wav`、`music_war.wav`，v1.93.0 起） | `tools/pipeline/saga_music.py`；樂曲自行創作；古箏、胡琴、竹笛由程式合成 | 其餘樂器取樣：VSCO 2 CE（CC0 1.0） |
+| 戰場分層聲（`bed_drums.wav`、`bed_hooves.wav`、`bed_flags.wav`） | `tools/pipeline/saga_music.py drums,hooves,flags`；旗聲由程式合成 | 鼓：VSCO 2 CE（CC0）；馬蹄：與原有 `hoof.wav` 相同的 Wikimedia Commons 錄音 |
 | 行軍腳步聲（`march.wav`） | 由上列碎石錄音及 VSCO 2 CE 手鼓、剎車鼓合成（`orchestra.py march`） | 見左欄 |
 | 雨聲及遠雷（`rain.wav`、`thunder.wav`） | 程式合成，沒有使用錄音（`orchestra.py rain`、`thunder`） | 自製 |
 | 風聲及夜蟲（`air.wav`、`night.wav`） | 程式合成，沒有使用錄音（`orchestra.py air`） | 自製 |

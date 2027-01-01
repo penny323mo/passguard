@@ -254,6 +254,8 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue
 			var c: Vector2 = w.spot(p, 1.55 + 0.9 * r.high[q.m[0]]); if not see.has_point(c): continue
 			var s := clampf(u * 0.62, 20.0 * h.k, 44.0 * h.k); var full := 0.0; var now := 0.0; for i: int in q.m: now += r.hp[i]
-			full = r.whole(q); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); var face := Ui.art(h.pic_of(q.u)); if face: draw_texture_rect(face, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+			full = r.whole(q); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); var face := Ui.art(h.pic_of(q.u))
+			if face: draw_texture_rect(face, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+			else: Ui.text(self, Ui.serif, Tx.t("who_" + String(q.u).substr(2)).left(1), c + Vector2(0, s * 0.27), int(s * 0.8), Ui.GOLD, 4)
 			bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
 		if w.boxing: draw_rect(w.box, Color(0.45, 0.75, 1.0, 0.16)); draw_rect(w.box, Color(0.75, 0.92, 1.0, 0.95), false, 4.0)

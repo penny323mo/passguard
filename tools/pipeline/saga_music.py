@@ -100,4 +100,23 @@ def title(): # the same tune as a procession: 80 to the minute, 32 bars
     tune(t,bamboo,notes(A,12),0,b,.38,.2,.9); tune(t,bamboo,notes(B,12,16),16*b,b,.40,.2,.9); tune(t,fiddle,notes(A),32*b,b,.68,-.15,.6); tune(t,fiddle,notes(B,0,16),48*b,b,.68,-.15,.6)
     for s in(64,96): [t.put(hn(deg(k)-(0 if k<9 else 12),d*b,.75,.25,.04),(s+q)*b,.44,-.3,.7) for q,k,d,v in A+B]; tune(t,fiddle,notes(A+B,12 if s==96 else 0),s*b,b,.40,.15,.6)
     finish(t,'music_title',.9,((0,-5),(.24,-2),(.25,-1),(.49,-1),(.5,0),(.97,1),(1,-5)),-16.)
+# ---- what lies under a battle, each layer by itself so that the game can raise and lower it
+def bed(name,x,n,lufs): a=len(x)-n; r=np.linspace(0,1,a)[:,None]; x=x.copy(); x[:a]=x[:a]*np.sqrt(r)+x[n:n+a]*np.sqrt(1-r); save_ogg(name,x[:n],lufs)
+def drums(): # great drums behind the lines: 88 to the minute, eight bars, never twice the same
+    b=60/88; t=Track(32*b)
+    for bar in range(8):
+        for q,v in (((0,1.),(1.5,.45),(2,.8),(3,.5),(3.5,.65)),((0,1.),(.5,.4),(2,.8),(2.75,.4),(3.25,.6)))[bar%2]: t.put(dagu(v*rng.uniform(.85,1.),.76,2.4),(bar*4+q)*b,.8,-.2 if q%1 else .15,.8)
+    for i in range(10): t.put(dagu(.25+.05*i,.9,1.2),(30+i/5)*b,.7,(-1)**i*.3,.8)
+    finish(t,'bed_drums',.9,((0,0),(1,0)),-20.)
+def hooves(): # many horses: one recorded gallop laid over itself at other speeds and distances
+    h=band(load(C+'Six_Horses_Galloping_By.ogg'),60,6000); e=np.convolve((h**2).mean(1),np.ones(SR*3)/SR/3,'same'); c=int(np.argmax(e)); k=int(2.6*SR); src=h[max(0,c-k):c+k]; n=int(9*SR); N=n+int(1.2*SR); o=np.zeros((N+8*SR,2)); g=np.random.default_rng(6)
+    for q in range(16): x=rate(src,g.uniform(.82,1.18)); x=x*np.hanning(len(x))[:,None]; p=g.uniform(-.7,.7); a=int(q/16*N); x=x*np.array([1-p*.5,1+p*.5])*g.uniform(.5,1.); o[a:a+len(x)]+=x
+    o[:8*SR]+=o[N:]; bed('bed_hooves',o[:N],n,-20.)
+def flags(): # heavy silk on poles: gusts that fill it, and the edge that cracks
+    n=int(11*SR); N=n+int(1.5*SR); g=np.random.default_rng(9); o=np.zeros((N+2*SR,2))
+    for f in range(6):
+        pan=g.uniform(-.8,.8); far=g.uniform(.35,1.); at=g.uniform(0,.5)
+        while at<N/SR:
+            d=g.uniform(.05,.16); m=int(d*SR); x=band(stereo(g.normal(size=m+800)),140,g.uniform(900,3200))[:m]*(np.linspace(0,1,m)**g.uniform(.3,1.5)*np.linspace(1,0,m)**1.2)[:,None]; i=int(at*SR); gust=.35+.65*(.5+.5*np.sin(at*.9+f))**2; x=x*far*gust*g.uniform(.4,1.)*np.array([1-pan*.5,1+pan*.5]); o[i:i+m]+=x[:len(o)-i]; at+=g.uniform(.07,.22)/(.5+gust)
+    bed('bed_flags',o[:N],n,-24.)
 if __name__=='__main__': [globals()[n]() for n in (sys.argv[3].split(',') if len(sys.argv)>3 else ('field','war','title'))]
