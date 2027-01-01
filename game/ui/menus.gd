@@ -647,7 +647,7 @@ class Lanes extends Control: ## the five columns seen from above, brighter where
 			var r := Rect2(i * 152 + 6, 6, 140, 178); var k := clampf(float(v[i]) / 5.0, 0.0, 1.0); Ui.plate(self, r, Color("38404c").lerp(Color("2f6f86") if ours else Color("c23a2a"), k), Color("191d24").lerp(Color("123a4a") if ours else Color("5a1512"), k), Color(Ui.GOLD, 0.45), 16.0, 3.0, false); Ui.text(self, Ui.sans, str(v[i]), r.get_center() + Vector2(0, -22), 66, Ui.PAPER if v[i] > 0 else Color(Ui.MUTED, 0.5))
 			if v[i] > 0: var c := r.get_center() + Vector2(0, 50); var up := -1.0 if ours else 1.0; draw_colored_polygon(PackedVector2Array([c + Vector2(-24, -14 * up), c + Vector2(24, -14 * up), c + Vector2(0, 18 * up)]), Color("ffe3a0") if ours else Color("ffb09a"))
 # ---------------------------------------------------------------- the free camp (PG-REQ-360): the one mode the player puts together himself
-var free_how := {"mine": "iron", "foe": "any", "level": 0, "seed": 0, "many": 2, "size": "small", "pact": false}
+var free_how := {"mine": "iron", "foe": "any", "level": 0, "seed": 0, "many": 2, "size": "small", "pact": false, "lie": "hills"}
 const LANDS := {2: ["small", "middle"], 4: ["middle", "large"], 6: ["large"]} ## how much land so many players need
 class MapPic extends Control: ## the land as it will be, with the places of the players
 	var m: CampMap; var pic: ImageTexture
@@ -671,14 +671,15 @@ func free_setup(C: Dictionary, kept: String) -> void:
 	for n: int in LANDS: r5.add_child(_btn(Tx.t("fc_n%d" % n), func() -> void: H.many = n; again_.call(), "main" if int(H.many) == n else "plain", Vector2(330, 110), 48))
 	for z: String in LANDS[int(H.many)]: r6.add_child(_btn(Tx.t("fc_" + z), func() -> void: H.size = z; again_.call(), "main" if H.size == z else "plain", Vector2(244, 110), 46))
 	if int(H.many) > 2: for z: bool in [false, true]: r6.add_child(_btn(Tx.t("fc_pact" if z else "fc_alone"), func() -> void: H.pact = z; again_.call(), "main" if H.pact == z else "plain", Vector2(244, 110), 46))
-	var m := CampMap.new(C.maps[H.size], int(H.many), int(H.seed)); box.add_child(MapPic.new(m, 640.0 if m.size > m.deep else 430.0)); box.add_child(Ui.label(Tx.t("fc_wide"), 36, Ui.MUTED))
+	for z: String in ["plain", "hills"]: r6.add_child(_btn(Tx.t("fc_lie_" + z), func() -> void: H.lie = z; again_.call(), "main" if H.lie == z else "plain", Vector2(200, 110), 46))
+	var m := CampMap.new(C.maps[H.size], int(H.many), int(H.seed), {}, H.lie == "hills"); box.add_child(MapPic.new(m, 640.0 if m.size > m.deep else 430.0)); box.add_child(Ui.label(Tx.t("fc_lie_d" if H.lie == "hills" else "fc_wide"), 36, Ui.MUTED))
 	if best > 0.0: box.add_child(Ui.label(Tx.t("fc_best", Tx.clock(int(best))), 40, Ui.GOLD))
 	var r4 := _row(18); r4.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(240, 140), 52)); r4.add_child(_btn(Tx.t("fc_other"), func() -> void: H.seed = randi() % 999983 + 1; again_.call(), "plain", Vector2(300, 140), 52)); r4.add_child(_btn(Tx.t("fc_go"), free_go.bind(C), "main", Vector2(460, 140), 64))
 func _row(sep: int) -> HBoxContainer: var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", sep); box.add_child(h); return h
 func free_go(C: Dictionary) -> void:
 	var H := free_how; var n := int(H.many); var l := [{"faction": H.mine, "team": 0, "level": -1}]
 	for p in range(1, n): var near_ := mini(p, n - p) * 4 < n if n == 6 else p == 1; l.append({"faction": H.foe if H.foe != "any" else C.factions.keys().pick_random(), "team": (0 if near_ else 1) if H.pact and n > 2 else p, "level": int(H.level)}) # friends are neighbours
-	app.go_free_war({"size": H.size, "seed": int(H.seed), "players": l})
+	app.go_free_war({"size": H.size, "seed": int(H.seed), "lie": H.lie, "players": l})
 func saga_page(D: Dictionary, kept: String, id: String) -> void: ## the chapters, each with what may be earned in it
 	_new(0.0, 22); var bd := Dusk.new(id); bd.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(bd); move_child(bd, 0); (get_child(1) as ColorRect).color.a = 0.0; back = app.go_title; _head(Tx.t("saga")); var done: Dictionary = app.save.body.get("saga", {})
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_saga_war.bind("", kept), "main", Vector2(1080, 160)))

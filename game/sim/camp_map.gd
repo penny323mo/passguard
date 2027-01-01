@@ -8,26 +8,38 @@ var rise := PackedFloat32Array(); var peak := 0.0 ## how high the ground lies, e
 func up(x: float, d: float) -> float:
 	if rise.is_empty(): return 0.0
 	var k := size * 2 + 1; var u := clampf((x + half) * 2.0, 0.0, k - 1.001); var v := clampf(d * 2.0, 0.0, deep * 2 - 0.001); var i := int(u); var j := int(v); var o := j * k + i; return lerpf(lerpf(rise[o], rise[o + 1], u - i), lerpf(rise[o + k], rise[o + k + 1], u - i), v - j)
+var ramps := [] ## the ways up, each from its head to its foot
 func _heave(l: Array, f: FastNoiseLite) -> void: ## [x, d, how broad the top, how broad the foot, how high, [[which way, half its breadth in degrees], ...] the ways up; all else of the flank is rock]
 	var k := size * 2 + 1; rise.resize(k * (deep * 2 + 1))
 	for o: Array in l:
-		peak = maxf(peak, float(o[4]))
+		peak = maxf(peak, float(o[4])); for w: Array in o[5]: var u := Vector2.from_angle(deg_to_rad(float(w[0]))); ramps.append([Vector2(o[0], o[1]) + u * float(o[2]) * 0.8, Vector2(o[0], o[1]) + u * (float(o[3]) + 1.5)])
 		for c in rise.size():
 			var p := Vector2(c % k * 0.5 - half, c / k * 0.5); var t := _flank(p, o, f); if t < 1.0: rise[c] = maxf(rise[c], float(o[4]) * (1.0 - smoothstep(0.0, 1.0, t)))
 		for c in size * deep:
 			var p := spot(Vector2i(c % size, c / size)); var t := _flank(p, o, f); if t <= -0.15 or t >= 1.0: continue
-			var open := (o[5] as Array).any(func(w: Array) -> bool: return absf(angle_difference(deg_to_rad(float(w[0])), (p - Vector2(o[0], o[1])).angle())) < deg_to_rad(float(w[1]) + f.get_noise_2d(p.x * 2.0, p.y * 2.0) * 8.0))
+			var open := (o[5] as Array).any(func(w: Array) -> bool: return absf(angle_difference(deg_to_rad(float(w[0])), (p - Vector2(o[0], o[1])).angle())) < deg_to_rad(float(w[1]) + (f.get_noise_2d(p.x * 2.0, p.y * 2.0) * 8.0 if o.size() < 7 else 0.0)))
 			if open or t < 0.22: ground[c] = G.GRASS
 			elif t < 0.80: ground[c] = G.CLIFF
-func _flank(p: Vector2, o: Array, f: FastNoiseLite) -> float: return (p.distance_to(Vector2(o[0], o[1])) * (1.0 + f.get_noise_2d(p.x * 0.5 + 70.0, p.y * 0.5) * 0.35) - float(o[2])) / (float(o[3]) - float(o[2])) ## below 0 on the top, 1 at the foot
-func _init(shape: Array, players: int, seed_: int, plan := {}) -> void:
+func _mounds(players: int, turn: float) -> Array: ## the same for every player when the land is turned: one in the middle with a way up for each, and on wide land one behind what two neighbours quarrel about
+	var w := minf(half, deep * 0.5); var foot := minf(14.0, w * 0.42 - 1.0); var l := []; var ways := []
+	for p in players: ways.append([rad_to_deg(-(turn + TAU * p / players)), 26.0 if players == 2 else 20.0 if players < 5 else 13.0])
+	l.append([mid.x, mid.y, foot * 0.52, foot, 1.3 + foot * 0.15, ways, -turn, players * ceili(4.0 / players)])
+	if w > 34.0: for p in players:
+		var a := -(turn + TAU * p / players) + PI / players; var c := mid + Vector2.from_angle(a) * w * 0.78; var r := 6.5 if w < 40.0 else 8.0; l.append([c.x, c.y, r * 0.5, r, 2.3, [[rad_to_deg(a) + 180.0, 34.0]], a, 4])
+	return l
+func _flank(p: Vector2, o: Array, f: FastNoiseLite) -> float:
+	if o.size() > 6: var v := p - Vector2(o[0], o[1]); return (v.length() * (1.0 + 0.05 * cos((v.angle() - float(o[6])) * int(o[7]))) - float(o[2])) / (float(o[3]) - float(o[2]))
+	return (p.distance_to(Vector2(o[0], o[1])) * (1.0 + f.get_noise_2d(p.x * 0.5 + 70.0, p.y * 0.5) * 0.35) - float(o[2])) / (float(o[3]) - float(o[2])) ## below 0 on the top, 1 at the foot
+func _init(shape: Array, players: int, seed_: int, plan := {}, hilly := false) -> void:
 	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
 	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
 	if not plan.is_empty(): _drawn(plan, seed_); return
 	var turn: float = [PI, PI - 0.5, PI + 0.5, 0.0, 0.5, -0.5][absi(seed_ * 7 + seed_ / 6) % 6] if players == 2 else PI * 0.5 # two players: on any side of the land, never both near the same rim
 	for p in players: var a: float = turn + TAU * p / players; starts.append(mid + Vector2(cos(a), -sin(a)) * half * (0.60 if players == 2 else 0.66 if players < 5 else 0.74))
-	_paint(players, seed_); _sow(players); _open()
+	_paint(players, seed_); if hilly: _heave(_mounds(players, turn), null)
+	_sow(players); _open()
 	clear(); _reed(players, seed_)
+	for c in reeds.size(): if reeds[c] == 1 and ramps.any(func(w: Array) -> bool: return Geometry2D.get_closest_point_to_segment(spot(Vector2i(c % size, c / size)), w[0], w[1]).distance_to(spot(Vector2i(c % size, c / size))) < 2.2): reeds[c] = 0 # the way up is seen from afar
 func _drawn(P: Dictionary, seed_: int) -> void: ## a land that was thought out and not grown (PG-REQ-371): ranges with gaps in them, woods, water and high grass where the story wants them
 	var f := FastNoiseLite.new(); f.seed = seed_; f.frequency = 0.13; f.fractal_octaves = 3; for o: Array in P.starts: starts.append(Vector2(o[0], o[1]))
 	for c in size * deep:

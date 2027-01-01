@@ -223,7 +223,7 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 	func _init(a: CampHud) -> void:
 		h = a; mouse_filter = Control.MOUSE_FILTER_STOP; pic = ImageTexture.create_from_image(picture(a.r.map))
 	static func picture(m: CampMap) -> Image:
-		var im := Image.create_empty(m.size, m.deep, false, Image.FORMAT_RGB8); for c in m.size * m.deep: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, [Color("59663a"), Color("2c5a6e"), Color("8a7f6c"), Color("2f3f24")][m.ground[c]])
+		var im := Image.create_empty(m.size, m.deep, false, Image.FORMAT_RGB8); for c in m.size * m.deep: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, ([Color("59663a"), Color("2c5a6e"), Color("8a7f6c"), Color("2f3f24")][m.ground[c]] as Color).lerp(Color("c9b878"), 0.13 * m.up(c % m.size + 0.5 - m.half, c / m.size + 0.5)))
 		for c in m.size * m.deep: if m.reeds[c]: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, Color("93a04c"))
 		for z: Dictionary in m.nodes: if z.left > 0.0: im.set_pixelv(Vector2i(m.cell(Vector2(z.x, z.d)).x, m.deep - 1 - m.cell(Vector2(z.x, z.d)).y), [Color("e0b64c"), Color("7a5230"), Color("ffe27a")][z.what])
 		return im

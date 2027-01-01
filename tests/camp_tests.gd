@@ -124,4 +124,16 @@ func _init() -> void:
 	for k1 in 60 * 40: t71.step()
 	var w71 := t71.pack(0, t71.halls_of(0, "castle")[0], near71); for i1: int in t71.squads[-1].m: t71.hurt(i1, 9999.0, 0.0, 0.0, 1)
 	t71.step(); ok("REQ-370-lost-with-its-wagon", w71 and t71.players[0].out)
+	for w93: Array in [[2, "small"], [4, "middle"], [6, "large"]]: # hills in the free camp (PG-REQ-393)
+		var l93 := []; for p93 in int(w93[0]): l93.append({"faction": ["iron", "wolf"][p93 % 2], "team": p93, "level": 1})
+		var c93 := Camp.new(bal, conf, {"size": w93[1], "seed": 5, "lie": "hills", "players": l93}); var m93 := c93.map; var even93 := true; var way93 := true
+		for s93: Vector2 in m93.starts: even93 = even93 and m93.up(s93.x, s93.y) < 0.01; way93 = way93 and m93.path(s93 + Vector2(0, 3), m93.mid)[-1].distance_to(m93.mid) < 1.5
+		ok("REQ-393-%d-start-level-and-may-climb" % w93[0], even93 and way93 and m93.up(m93.mid.x, m93.mid.y) > 1.0, str(m93.up(m93.mid.x, m93.mid.y)))
+		if int(w93[0]) == 2:
+			var top93 := 0; var t93 := 0
+			while c93.out == Camp.Out.RUN and t93 < 60 * 1500:
+				c93.step(); t93 += 1
+				if t93 % 60 == 0: for q93: int in c93.squads_of(1): var z93: Vector2 = c93.centre(c93.squads[q93]); top93 += int(m93.up(z93.x, z93.y) > 0.5)
+				if t93 == 60 * 200: var k93 := Camp.thaw(c93.freeze(), bal, conf); ok("REQ-393-kept-with-its-hills", k93 != null and k93.map.rise == m93.rise and k93.map.ground == m93.ground)
+			ok("REQ-393-a-war-is-decided", c93.out != Camp.Out.RUN, "%d s, seconds of foes on the slopes %d" % [t93 / 60, top93])
 	print("CAMP failed ", bad); quit(mini(bad, 1))

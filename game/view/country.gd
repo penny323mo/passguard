@@ -32,7 +32,7 @@ func _ground() -> void:
 	for j in L:
 		for i in K:
 			var c := Color(0, 0, 0, 0); for o: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]: c += big.get_pixel(clampi(i + o.x, 0, N * 2 - 1), clampi(j + o.y, 0, D * 2 - 1)) * 0.25
-			var w := f.get_noise_2d(i, j); high[j * K + i] = smoothstep(0.44, 0.80, c.g) * (1.25 + w * 0.7) - smoothstep(0.45, 0.95, c.b) * 0.30 + r.map.up(i * 0.5 - N * 0.5, j * 0.5 - RIM)
+			var w := f.get_noise_2d(i, j); var hill := r.map.up(i * 0.5 - N * 0.5, j * 0.5 - RIM); high[j * K + i] = smoothstep(0.44, 0.80, c.g) * (1.25 + w * 0.7) * (1.0 - 0.86 * smoothstep(0.0, 0.5, hill)) - smoothstep(0.45, 0.95, c.b) * 0.30 + hill # the side of a hill is rock already, no wall stands on it
 	for j in L:
 		for i in K:
 			var o := j * K + i; v[o] = Vector3(i * 0.5 - N * 0.5, high[o], -(j * 0.5 - RIM)); var a := high[j * K + mini(i + 1, K - 1)] - high[j * K + maxi(i - 1, 0)]; var b := high[mini(j + 1, L - 1) * K + i] - high[maxi(j - 1, 0) * K + i]; nn[o] = Vector3(-a, 1.0, b).normalized()
@@ -40,6 +40,7 @@ func _ground() -> void:
 	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_NORMAL] = nn; A[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 	ground = ShaderMaterial.new(); ground.shader = load("res://shaders/country.gdshader"); for k: Array in [["map", tex], ["noise", noise], ["grass", load("res://assets/env/leafy_grass.jpg")], ["earth", load("res://assets/env/park_dirt.jpg")], ["leaves", load("res://assets/env/forest_leaves_03.jpg")], ["rock", load("res://assets/env/rock_wall_08_diff_1k.jpg")], ["box", Vector4(-N * 0.5, RIM, 1.0 / N, -1.0 / D)]]: ground.set_shader_parameter(k[0], k[1])
 	var g := MeshInstance3D.new(); g.mesh = m; g.material_override = ground; add_child(g)
+	for a: Array in r.map.ramps: for i in 13: tread((a[0] as Vector2).lerp(a[1], i / 12.0) + Vector2(sin(i * 0.9), cos(i * 0.7)) * 0.3, 1.9, 0.62)
 func up(x: float, d: float) -> float:
 	var K := N * 2 + 1; var u := clampf((x + N * 0.5) * 2.0, 0.0, K - 1.001); var w := clampf((d + RIM) * 2.0, 0.0, D * 2 - 0.001); var i := int(u); var j := int(w); return lerpf(lerpf(high[j * K + i], high[j * K + i + 1], u - i), lerpf(high[(j + 1) * K + i], high[(j + 1) * K + i + 1], u - i), w - j)
 func tread(p: Vector2, rad: float, much: float) -> void: ## grass does not grow where people live and work
@@ -60,7 +61,8 @@ func _wild() -> void: ## trees, bushes and stones
 				for q in (1 if out and g.randf() < 0.55 else 2 if g.randf() < 0.35 else 1): l.append([p + Vector2(g.randf(), g.randf()), [0, 1, 2, 2, 3, 3, 4, 4, 5][g.randi() % 9], g.randf_range(0.82, 1.2), 1.0])
 				if g.randf() < 0.3: l.append([p + Vector2(g.randf(), g.randf()), 6, g.randf_range(0.5, 0.85), 0.9])
 			elif k == CampMap.G.CLIFF:
-				if g.randf() < 0.42: l.append([p + Vector2(g.randf(), g.randf()), 8 + g.randi() % 4, g.randf_range(0.7, 1.35), 1.0])
+				var on := r.map.up(p.x + 0.5, p.y + 0.5) > 0.3 # on the side of a hill fewer and smaller stones
+				if g.randf() < (0.2 if on else 0.42): l.append([p + Vector2(g.randf(), g.randf()), 8 + g.randi() % 4, g.randf_range(0.7, 1.35) * (0.7 if on else 1.0), 1.0])
 				if g.randf() < 0.18: l.append([p + Vector2(g.randf(), g.randf()), [4, 5, 6][g.randi() % 3], g.randf_range(0.55, 0.9), 1.0])
 			elif k == CampMap.G.GRASS and g.randf() < 0.03: l.append([p + Vector2(g.randf(), g.randf()), [6, 6, 11][g.randi() % 3], g.randf_range(0.28, 0.5), 1.0])
 			elif k == CampMap.G.WATER and g.randf() < 0.05: l.append([p + Vector2(g.randf(), g.randf()), 11, g.randf_range(0.35, 0.7), 0.8])
