@@ -368,7 +368,7 @@ func _note(e: Dictionary) -> void:
 		"spent": if us: hud.say(Tx.t("r_spent"), 2.6)
 		"air_off": hud.say(Tx.t("r_air_wet" if r.wet0 else "r_air_off"), 2.4)
 		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
-		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_amb_us" if us else "r_amb_foe"), 2.2, not us)
+		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_raid_us" if e.get("dim", false) else "r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
 		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)
 		"cart_home":
@@ -576,7 +576,7 @@ func _bowls(at_: Vector3) -> void: ## iron fire bowls on three legs
 		var c := CylinderMesh.new(); c.top_radius = 0.15; c.bottom_radius = 0.07; c.height = 0.11; c.radial_segments = 10; c.rings = 1; var b := MeshInstance3D.new(); b.mesh = c; b.material_override = app.machines.mats.iron; add_child(b); b.position = Land.on(at_) + Vector3(x, 0.27, 0)
 		for i in 3: var l := CylinderMesh.new(); l.top_radius = 0.014; l.bottom_radius = 0.014; l.height = 0.30; l.radial_segments = 4; l.rings = 1; var g := MeshInstance3D.new(); g.mesh = l; g.material_override = app.machines.mats.iron; b.add_child(g); var a := i * TAU / 3.0; g.position = Vector3(cos(a) * 0.12, -0.13, sin(a) * 0.12); g.rotation = Vector3(-sin(a) * 0.25, 0, cos(a) * 0.25)
 ## The night (PG-REQ-348): torches where we or he hold something, and nothing to be seen of him between them.
-var murk := {}; var murk_t := 0.0; var beacons: Array = []; var stolen := -99.0; var gloom := false; var warned := false
+var murk := {}; var murk_t := 0.0; var beacons: Array = []; var stolen := -99.0; var gloom := false; var warned := false; var crept := false
 func _night(v: float) -> void:
 	gloom = (sky_of == "night" or sky_to == "night" and sky_k > 0.6) and r.lie != null and r.proven() and at != At.OVER
 	if not gloom:
@@ -584,6 +584,8 @@ func _night(v: float) -> void:
 		for b: Array in beacons: app.fx.lamps.erase(b)
 		beacons = []; return
 	if not warned and r.clock() > 5.5: warned = true; hud.say(Tx.t("r_dark"), 5.0)
+	if r.reign >= 0 and sky_of == "night": r.dark_from = 0.0
+	if not crept and r.clock() > 20.0 and hud.line_t <= 0.0 and r.squads.any(func(q: Dictionary) -> bool: return q.side == 0 and not q.dead and q.get("dim", false) and q.get("hid", false)): crept = true; hud.say(Tx.t("r_creep"), 4.0)
 	murk_t -= v; var near := r.fires().filter(func(f: Array) -> bool: return Rect2(-120, -120, hud.size.x + 240, hud.size.y + 240).has_point(hud.spot(f[0], f[1])))
 	if murk_t <= 0.0:
 		murk_t = 0.25; var was := murk; murk = r.unseen(); app.crowd.murk = murk

@@ -420,6 +420,18 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var dark8 := Wars.raise(conf, "G4", "", 5); var thief8 := dark8.muster(1, Sim.Kind.LANCER)
 	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
 	var lord8 := dark8.muster(1, Sim.Kind.GENERAL); for i8: int in dark8.squads[lord8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
+	var creep8 := Wars.raise(conf, "G4", "", 5); creep8.brain.next = 1e9; var rider8 := creep8.muster(0, Sim.Kind.LANCER); var spot8 := creep8.lie.open(Vector2(0.0, 19.0))
+	var put8 := func(p8: Vector2) -> void:
+		for i8: int in creep8.squads[rider8].m: creep8.x[i8] = p8.x; creep8.d[i8] = p8.y
+		creep8.squads[rider8].gx = p8.x; creep8.squads[rider8].gd = p8.y
+	for q8: Dictionary in creep8.squads: if q8.side == 1: for i8: int in (q8.m as Array).duplicate(): creep8._release(i8)
+	creep8.pales.append({"x": spot8.x, "d": spot8.y, "s": 1, "hp": 60.0, "t": 1.0}); put8.call(spot8); for t8 in 12: creep8._lurk(); creep8.tick += 1
+	var lit8: bool = creep8.squads[rider8].get("hid", false); creep8.pales.clear(); for t8 in 12: creep8._lurk(); creep8.tick += 1
+	ok("REQ-351-the-dark-hides-ours", not lit8 and creep8.squads[rider8].hid and creep8.veil[creep8.squads[rider8].m[0]] == 2, "%s %s" % [lit8, creep8.squads[rider8].get("hid")])
+	var prey8 := creep8.muster(1, Sim.Kind.ARCHER); for i8: int in creep8.squads[prey8].m: creep8.x[i8] = spot8.x + 1.6; creep8.d[i8] = spot8.y
+	creep8.notes.clear(); for t8 in 12: creep8._lurk(); creep8.tick += 1
+	ok("REQ-351-and-falls-on-him", float(creep8.squads[rider8].amb) > 2.0 and creep8.notes.any(func(n8: Dictionary) -> bool: return n8.type == "ambush" and n8.dim))
+	var noon8 := Wars.raise(conf, "G2", "", 5); ok("REQ-351-only-by-night", not noon8.night() and creep8.night() and not Wars.raise(conf, "S3", "", 5).night())
 	var shut8 := dark8.unseen().has(lord8); dark8.brain.hunt_out = true; ok("REQ-350-a-riding-lord-is-seen", shut8 and not dark8.unseen().has(lord8)); dark8.brain.hunt_out = false
 	ok("REQ-348-the-dark-hides-him", dark8.unseen().has(thief8)); for i8: int in dark8.squads[thief8].m: dark8.x[i8] = dark8.keep_at(0).x; dark8.d[i8] = dark8.keep_at(0).y + 5.0
 	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0

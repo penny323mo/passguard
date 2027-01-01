@@ -214,11 +214,26 @@ func _blaze() -> void:
 		if ash[i] > float(B.secs) or tick % 30 != 0: continue
 		for j in n: if alive[j] and Vector2(x[j], d[j]).distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]): hurt(j, float(B.dmg), x[j], d[j] - 0.1, -2, 0.0, true); scorched += int(foe[j] and not alive[j])
 	if goal.type == "scorch" and scorched >= int(goal.n): _end(0, "scorch")
+## The night raid (PG-REQ-351): after dark our foot and horse go unseen where no fire shines, and fall upon him as they would out of the high grass. Engines, giants and commanders are too easily heard. He has his own advantage: the page does not show him to us.
+var dark_from := -1.0 ## when it is dark enough, -1 not yet asked, 1e9 never
+func night() -> bool:
+	if dark_from < 0.0:
+		dark_from = 1e9
+		if war != "" and lie and proven():
+			var w_: Dictionary = Wars.war(R, war); if w_.get("sky", "") == "night": dark_from = 0.0
+			elif float(w_.get("fall", 0.0)) > 0.0: dark_from = float(w_.fall) + 16.0
+	return clock() >= dark_from
+func _shaded(q: Dictionary, l: Array) -> bool: ## none of them in the light; to slip away again there must be nobody near
+	for i: int in q.m:
+		if alive[i] and l.any(func(f: Array) -> bool: return Vector2(x[i], d[i]).distance_to(Vector2(f[0], f[1])) < float(f[2]) * float(R.lurk.glow)): return false
+	if q.get("hid", false): return true
+	var c := centre(squads.find(q)); for j in n: if alive[j] and int(foe[j]) != q.side and Vector2(x[j], d[j]).distance_to(c) < float(R.lurk.slip): return false
+	return true
 func _lurk() -> void:
-	var W: Dictionary = R.lurk
+	var W: Dictionary = R.lurk; var late_ := night(); var glow: Array = fires() if late_ else []
 	for id in squads.size():
-		var q: Dictionary = squads[id]; if q.dead or not q.kind in LOW: continue
-		var was: bool = q.get("hid", false); var seen := maxf(0.0, float(q.get("seen", 0.0)) - DT); q.amb = maxf(0.0, float(q.get("amb", 0.0)) - DT); var fought := false
+		var q: Dictionary = squads[id]; if q.dead or not q.kind in LOW and not (late_ and q.side == 0 and q.kind == Kind.LANCER): continue
+		var was: bool = q.get("hid", false); var dimmed: bool = q.get("dim", false); var seen := maxf(0.0, float(q.get("seen", 0.0)) - DT); q.amb = maxf(0.0, float(q.get("amb", 0.0)) - DT); var fought := false
 		for i: int in q.m: if alive[i]: fought = fought or st[i] == St.ATTACK or st[i] == St.HIT
 		if fought: seen = float(W.shown)
 		q.seen = seen
@@ -227,12 +242,18 @@ func _lurk() -> void:
 			hid = seen <= 0.0 and not (q.m as Array).is_empty()
 			for i: int in q.m:
 				if not hid: break
-				if alive[i] and bush_at(Vector2(x[i], d[i]), 0.25) < 0: hid = false
+				if alive[i] and bush_at(Vector2(x[i], d[i]), 0.25) < 0 or q.kind == Kind.LANCER: hid = false
+			q.dim = not hid and late_ and q.side == 0 and seen <= 0.0 and not (q.m as Array).is_empty() and _shaded(q, glow); hid = hid or q.dim
 			if hid: for j in n: if alive[j] and int(foe[j]) != q.side and Vector2(x[j], d[j]).distance_to(centre(id)) < float(W.eye): hid = false; break
 		if was and not hid: # out of the grass and upon them
-			var c := centre(id); for j in n: if alive[j] and int(foe[j]) != q.side and kind[j] != Kind.PEASANT and Vector2(x[j], d[j]).distance_to(c) < float(W.spring) + 0.8: q.amb = float(W.window); notes.append({"type": "ambush", "side": q.side, "id": id}); _recall(1 - q.side, c); break
+			var c := centre(id)
+			for j in n:
+				if not alive[j] or int(foe[j]) == q.side or kind[j] == Kind.PEASANT or Vector2(x[j], d[j]).distance_to(c) >= float(W.spring) + 0.8: continue
+				q.amb = float(W.window); notes.append({"type": "ambush", "side": q.side, "id": id, "dim": dimmed})
+				if not dimmed: _recall(1 - q.side, c)
+				break
 		q.hid = hid
-		for i: int in q.m: veil[i] = int(hid)
+		for i: int in q.m: veil[i] = int(hid) + int(hid and q.get("dim", false))
 func _might(i: int) -> float: return float(K[kind[i]].dmg) * (float(R.vets.edge[grade(squads[squad[i]])]) if squad[i] >= 0 else 1.0) * (float(R.lurk.edge) if squad[i] >= 0 and float(squads[squad[i]].get("amb", 0.0)) > 0.0 else 1.0)
 var cart := {}; var cart_t := 0.0; var carts := 0
 var lie: Land; const RISE := 0.5 ## the heights of the hero story, or null; from this much higher on a place commands another

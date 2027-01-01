@@ -71,6 +71,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.14, 1.05, 0.84) # the war drum
 		elif s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
 		elif s.burn_n[i] > 0: tc = Color(1.30, 0.80, 0.55)
+		elif s.veil[i] == 2: tc = Color(tc.r * 0.80, tc.g * 0.88, tc.b * 1.0) # stealing through the dark
 		elif s.veil[i]: tc = Color(tc.r * 0.62, tc.g * 0.78, tc.b * 0.50) # ours lie low in the shade of it
 		var away := s.d[i] > far_from and s.kind[i] < Sim.Kind.GIANT; var b: PackedFloat32Array = far[k] if away else buf[k]; var o: int = (fcnt[k] if away else cnt[k]) * 20
 		if away: fcnt[k] += 1

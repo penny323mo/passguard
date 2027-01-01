@@ -269,7 +269,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 			if tail.length() > z: var n := tail.orthogonal().normalized() * z * 0.42; var col := Color("7fd0ff") if s == 0 else Color("ff8a6a"); draw_colored_polygon(PackedVector2Array([c + tail * 0.45 - n, c + tail * 0.45 + n, c + tail]), Color(col.darkened(0.25), 0.95))
 			Ui.disc(self, c + Vector2(0, 2.0), z + 6.0 * h.k, Color(0, 0, 0, 0.45)); Ui.disc(self, c, z + 3.5 * h.k, Color(0.05, 0.06, 0.09))
 			draw_arc(c, z + 0.5 * h.k, -PI * 0.5, -PI * 0.5 + TAU * f, 20, Color("7fd0ff") if s == 0 else Color("ff8a6a"), 5.0 * h.k); Ui.disc(self, c, z - 3.5 * h.k, Color("24508c") if s == 0 else Color("8c2a1c")); _sign(q.kind, c, z * 0.56); _bars(r, q, c, z)
-			if q.get("hid", false): Ui.text(self, Ui.serif, Tx.t("r_hid"), c + Vector2(0, -44.0 * h.k), int(34 * h.k), Color("c9e88a"), 9)
+			if q.get("hid", false): Ui.text(self, Ui.serif, Tx.t("r_dim" if q.get("dim", false) else "r_hid"), c + Vector2(0, -44.0 * h.k), int(34 * h.k), Color("9fc4ff") if q.get("dim", false) else Color("c9e88a"), 9)
 	func _bars(r: Realm, q: Dictionary, c: Vector2, z: float) -> void: ## gold chevrons over the badge of those who have fought and lived
 		if not r.proven(): return
 		for i in r.grade(q):
