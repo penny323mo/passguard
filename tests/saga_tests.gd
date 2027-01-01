@@ -132,4 +132,22 @@ func _init() -> void:
 			for id: int in hc.squads_of(0): var q: Dictionary = hc.squads[id]; if hc.centre(q).distance_to(hc.goal_at) > 4.0 and q.road.is_empty() and q.aim < 0: hc.send(id, hm.near_open(hc.goal_at))
 			if hc.may_feat("zhong"): hc.feat("zhong")
 	ok("REQ-391-dingjun-from-end-to-end", hc.out == Camp.Out.WIN and ["night", "top", "siege", "red", "slain", "yun", "won"].all(func(b: String) -> bool: return hc.done.has(b)), "%d s %s" % [ht / 60, hc.feats.keys()])
+	var yc := Saga.begin(bal, conf, "S6"); var ym := yc.map; var yt := 0 # fire to the camps, and out of the stones behind the old man (PG-REQ-394 to 396)
+	while yc.out == Camp.Out.RUN and yt < 60 * 900:
+		yc.step(); yt += 1
+		if not yc.duel.is_empty():
+			if yc.duel.t == 5: yc.choose((int(yc.duel.his) + 1) % 3)
+			continue
+		if yt % 60 != 0 or yc.goal in ["s6_g1", "s6_g2", "s6_g9"]: continue
+		var yto := yc.goal_at
+		if yc.goal == "s6_g3": for h: Dictionary in yc.halls: if h.get("tag", "") == "tun" and int(h.get("alight", 0)) < yc.tick: yto = Vector2(h.x, h.d); break
+		if yto == Vector2.INF: continue
+		for id: int in yc.squads_of(0):
+			if yc.goal in ["s6_g6", "s6_g7", "s6_g8"] and yc.led(id) != "xun": continue
+			var q: Dictionary = yc.squads[id]; if yc.centre(q).distance_to(yto) > (4.0 if yc.goal < "s6_g6" else 0.8) and q.road.is_empty() and (q.aim < 0 or yc.goal == "s6_g5"): yc.send(id, ym.near_open(yto))
+			if yc.goal == "s6_g3" and yc.centre(q).distance_to(yto) < 7.0: yc.torch_grass(id)
+		for w: String in ["xun", "tai"]: if yc.may_feat(w) and not yc.foes_by(w, 3.0).is_empty(): yc.feat(w)
+	ok("REQ-394-the-camps-burn", yc.left_of("tun") == 0 and yc.feats.has("blaze6")); ok("REQ-396-yiling-from-end-to-end", yc.out == Camp.Out.WIN and ["night", "driven", "zilong", "old", "out6"].all(func(b: String) -> bool: return yc.done.has(b)), "%d s %s" % [yt / 60, yc.feats.keys()])
+	var yg := Saga.begin(bal, conf, "S6"); yg.guide = "tai"; yg.enlist("tai", 0, Vector2(18, 60)); var yh := yg.part("xun"); for yz in 120: yg.step()
+	ok("REQ-395-lost-without-a-guide", yg.part("xun") < yh and yg.feats.has("_cut"), str(yg.part("xun")))
 	print("SAGA failed ", bad); quit(mini(bad, 1))

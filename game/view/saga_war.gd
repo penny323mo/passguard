@@ -51,7 +51,7 @@ func _look() -> void:
 	land.sun.light_color = (day.sun as Color).lerp(Color(0.80, 0.86, 0.92), m).lerp(Color(0.56, 0.70, 1.0), n).lerp(Color(1.0, 0.52, 0.24), 0.62 * mood[2]); land.sun.light_energy = float(day.power) * (1.0 - 0.55 * m) * (1.0 - 0.42 * n); a.ambient_light_color = (day.amb as Color).lerp(Color(0.80, 0.86, 0.92), m).lerp(Color(0.42, 0.55, 0.95), n).lerp(Color(0.95, 0.56, 0.36), 0.40 * mood[2]); a.ambient_light_energy = float(day.amp) * (1.0 + 0.35 * m) * (1.0 + 0.30 * n)
 func _river(dt: float) -> void:
 	mood[0] = move_toward(mood[0], float(s.feats.has("_mist")), dt * 0.35 if day.size() > 0 and s.clock() > 3.0 else 1.0); mood[1] = move_toward(mood[1], float(s.feats.has("_night")), dt * 0.30 if ["fire", "night", "siege"].any(func(b: String) -> bool: return s.done.has(b) and s.tick - int(s.done[b]) < 1200) else 1.0)
-	mood[2] = move_toward(mood[2], clampf(s.fleet.filter(func(b: Dictionary) -> bool: return b.k == "war" and b.lit >= 0.0).size() / 14.0, 0.0, 1.0) * (1.0 if s.goal == "s4_g5" else 0.45), dt * 0.25) # once over the water it is a glow in the sky behind them
+	gust = 1.9 if s.feats.has("_wind") else 1.0; mood[2] = move_toward(mood[2], clampf(s.fires.size() / 45.0 + s.halls.filter(func(h_: Dictionary) -> bool: return h_.get("fire", 0.0) > 0.0).size() * 0.16, 0.0, 0.85) if s.fleet.is_empty() else clampf(s.fleet.filter(func(b: Dictionary) -> bool: return b.k == "war" and b.lit >= 0.0).size() / 14.0, 0.0, 1.0) * (1.0 if s.goal == "s4_g5" else 0.45), dt * 0.25) # once over the water it is a glow in the sky behind them
 	if s.fleet.is_empty(): return
 	land.sail(s.fleet, s.clock() + acc); app.fx.wind = 0.0 if not s.feats.has("_wind") else 0.32
 	if shafts == null:

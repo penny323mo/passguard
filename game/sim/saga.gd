@@ -242,6 +242,7 @@ func step() -> void:
 		for w: String in officers: if officers[w].own != 0 and officers[w].state == "in" and S.officers[w].get("proud", false) and duel.is_empty(): var v := rival_of(w); if v != "" and part(v) >= 0.35 and at_of(v).distance_to(at_of(w)) < float(S.duel.proud): call_out(v, w)
 	if tick % 90 == 0: _hunt(); _rounds()
 	if tick % 20 == 0: _wards()
+	if tick % 15 == 0: _scorch(); _astray()
 	if chase > 0.0 and tick % 30 == 0: _chase()
 	if tick % 12 == 0: _beats()
 func _hunt() -> void: ## those who were sent out look for the next to fall upon
@@ -252,6 +253,18 @@ func _hunt() -> void: ## those who were sent out look for the next to fall upon
 		var near_ := {}; for h: Dictionary in halls: if h.own == 0: var l := Vector2(h.x, h.d).distance_to(c) + 4.0; if l < bv: bv = l; near_ = h
 		if not near_.is_empty(): storm(id, near_)
 		elif best != Vector2.INF: send(id, map.near_open(best))
+func _scorch() -> void: ## a tent in burning grass burns with it (PG-REQ-394)
+	if fires.is_empty(): return
+	for h: Dictionary in halls.duplicate():
+		if h.k == "keep" or h.own == 0: continue
+		var r_ := float(C.buildings[h.k].half) + 1.3; var o := map.cell(Vector2(h.x, h.d)); var k := ceili(r_); var lit := false
+		for j in range(-k, k + 1): for i in range(-k, k + 1): lit = lit or fires.has((o.y + j) * map.size + o.x + i)
+		if lit: h["alight"] = tick + 480
+		if int(h.get("alight", 0)) > tick: strike_hall(h, h.full * 0.045, 0)
+var guide := "" ## who knows the way out
+func _astray() -> void: ## among the stones of the eight gates whoever loses his guide is cut by flying sand and rock (PG-REQ-395)
+	if guide == "" or not here(guide): return
+	for w: String in S.chapters[chap].watch.slice(0, 1): if here(w) and at_of(w).distance_to(at_of(guide)) > 7.0: _inside = true; hurt(officers[w].i, float(S.officers[w].hp) * 0.02, x[officers[w].i], d[officers[w].i], -2, 0.0, true); _inside = false; feats["_cut"] = true
 func _rounds() -> void: ## those who go to and fro
 	for id in squads.size():
 		var q: Dictionary = squads[id]; if q.dead or not q.has("round") or q.has("ring") or q.aim >= 0 or not q.road.is_empty(): continue
@@ -333,6 +346,7 @@ func _do(a: Array) -> void:
 		"hall": _stand(1, a.slice(1))
 		"part": if here(a[1]): _vanish(officers[a[1]].id); officers[a[1]].state = "gone"; officers[a[1]].i = -1
 		"flag": feats[a[1]] = true
+		"guide": guide = a[1]
 		"look": notes.append({"type": "look", "own": 0, "x": float(a[1]), "d": float(a[2])})
 		"scatter": for id in squads.size(): if squads[id].own == 1 and not squads[id].dead and led(id) == "" and centre(squads[id]).distance_to(at_of(a[1])) < float(a[2]): squads[id].erase("hunt"); squads[id].erase("on"); send(id, map.near_open(at_of(a[1]) + (centre(squads[id]) - at_of(a[1])).normalized() * (float(a[2]) + 10.0)))
 		"retire": for id in squads.size(): if squads[id].own == 1 and not squads[id].dead and squads[id].get("hunt", false): squads[id].erase("hunt"); squads[id].erase("siege"); send(id, map.near_open(Vector2(a[1], a[2])))

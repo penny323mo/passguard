@@ -150,6 +150,20 @@ def zhou(): # Zhou Yu, commander of the south: crimson cloak over silver mail, a
     bd,P=body('n',.22,.4,coat='silver'); P+=[*pauldron('r','silver','gold',.126,3),*pauldron('l','silver','gold',.126,3),*crown('gold',1.25)]
     P+=prop([*pole(-.86,.94,'red','gold'),plate([(-.014,.94),(-.050,1.06),(-.020,1.16),(0,1.44),(.020,1.16),(.050,1.06),(.014,.94)],.022,'steel',.55),*tassel(.96)],'r'); P.append(cloak())
     return P,mats((.50,.48,.45),(.78,.58,.46),silver=dict(STEEL,col=(.54,.54,.57),rough=.52,metal=.7,bump=.9,chain=True),cape=dict(cloth((.44,.040,.045)),wearw=.35)),C.general(.8),1.0
+def xun(): # Lu Xun: pale jade cloak over silver mail, a small crown, the sword of command
+    bd,P=body('n',.20,.3,coat='silver'); P+=[*pauldron('r','silver','gold',.122,3),*pauldron('l','silver','gold',.122,3),*crown('gold',1.1)]
+    P+=prop([*pole(-.20,.06,'dark2','gold'),plate([(-.020,.06),(-.022,.80),(0,.92),(.022,.80),(.020,.06)],.018,'steel',.5),*tassel(-.20,'jade')],'r'); P.append(cloak())
+    return P,mats((.52,.52,.48),(.80,.60,.48),silver=dict(STEEL,col=(.52,.54,.56),rough=.52,metal=.7,bump=.9,chain=True),jade=cloth((.10,.40,.34)),dark2=dict(WOOD,col=(.05,.035,.035)),cape=dict(cloth((.170,.370,.335)),wearw=.35)),C.general(.8),1.0
+def tai(): # Zhou Tai: bare iron and russet, a broad blade
+    bd,P=body('k',.34,1.2,coat='iron'); P+=[*pauldron('l','iron','gold',.140,3),*pauldron('r','iron','gold',.140,3),*casque('iron','gold','rust',10),*nape('iron'),onface(ell((0,-.086,-.108),(.046,.034,.028),'hair',10,7)),*tache(0,.046,.0,.010)]
+    bl=[(.020,.78),(.090,.86),(.150,1.02),(.160,1.24),(.110,1.46),(.040,1.34),(.0,1.10),(-.022,.90),(-.022,.78)]
+    P+=prop([*pole(-.80,.76,'wood','gold'),plate(bl,.026,'steel',.5),*tassel(.78,'rust')],'r'); P.append(cloak())
+    return P,mats((.050,.040,.035),(.54,.35,.25),iron=dict(STEEL,col=(.24,.235,.23),rough=.56,metal=.7,bump=.9,chain=True),rust=cloth((.42,.13,.045)),cape=dict(cloth((.34,.110,.045)),wearw=.4)),C.general(.8),1.0
+def cheng(): # Huang Chengyan: undyed linen, a white beard, a staff
+    P,M,c,_=dame(); P=[p for p in P if p.mat!='gold']
+    P+=[*[onface(tube([(x,-.098,-.118),(x*.9,-.140,-.20),(x*.5,-.155,-.33)],[.020,.018,.004],'hair',6)) for x in(-.024,.0,.024)],*tache(0,.034,.020,.007),cloak('sash',1.10)]
+    P.append(tube([(-.20,-.300,.02),(-.19,-.300,.80),(-.20,-.295,1.40),(-.16,-.300,1.56),(-.11,-.300,1.52)],[.015,.014,.016,.018,.010],'wood',8).bone('chest'))
+    return P,dict(M,robe=cloth((.46,.40,.30)),sash=cloth((.20,.15,.10)),hair=dict(col=(.74,.73,.70),rough=.85),wood=WOOD,skin=dict(SKIN,col=(.64,.45,.33))),c,1.0
 def ning(): # Gan Ning of the brocade sails: a red band about the brow, feathers, bells at the belt, a broad blade
     bd,P=body('k',.32,1.1,coat='bronze'); P+=[*pauldron('l','bronze','gold',.136,3),*pauldron('r','bronze','gold',.136,3),*scalp(),U.helm([(1.06,-.034),(1.12,-.020),(1.12,.020),(1.05,.034)],'red'),*tache(0,.042,.006,.009),onface(ell((0,-.092,-.108),(.030,.024,.024),'hair',9,6))]
     for a,(x,y,z) in enumerate([(.150,.120,.330),(.215,.165,.240)]): P.append(onhead(tube([(.060,.060,.050),(.060+x*.45,.060+y*.4,.050+z*.55),(.060+x,.060+y,.050+z)],[.008,.026,.003],'feather' if a else 'feather2',6,.28)))

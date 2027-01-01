@@ -101,12 +101,13 @@ func _noise() -> void:
 		for h: Dictionary in r.halls: poles += int(Vector2(h.x, h.d).distance_to(focus) < tall * 0.7)
 	app.sfx.layer("hooves", clampf(ride / 14.0, 0.0, 1.0), 0.15); app.sfx.layer("drums", clampf((men - 14) / 40.0, 0.0, 1.0), 0.15); app.sfx.layer("flags", 0.8 * float(poles > 0) * (1.0 - Sfx.heat(men)), 0.15)
 	app.sfx.rumble(Sfx.heat(men), 0.15); app.sfx.tramp(minf(1.0, sqrt(walk)), 0.15)
+var gust := 1.0 ## a wind makes the fire taller
 func _alive(v: float) -> void: ## smoke where it burns, chips where they build and fell, and a cry when our own are struck
 	if v <= 0.0: return
 	for k: int in r.fires: # the grass alight
 		var g := r.map.spot(Vector2i(k % r.map.size, k / r.map.size)); var t: float = r.fires[k]; if t > 2.4: land.char_(k)
 		if g.distance_to(focus) > tall * 1.2: continue
-		var o2 := Vector3(g.x + randf_range(-0.5, 0.5), 0.0, -g.y + randf_range(-0.5, 0.5)); if randf() < 0.55: app.fx.stand(o2, 0.55, 0.7, 1.3 * (1.0 if t < 3.0 else 0.6), Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
+		var o2 := Vector3(g.x + randf_range(-0.5, 0.5), 0.0, -g.y + randf_range(-0.5, 0.5)); if randf() < 0.55: app.fx.stand(o2 + Vector3(0, Land.up(o2.x, o2.z), 0), 0.55, 0.7 * gust, 1.3 * gust * (1.0 if t < 3.0 else 0.6), Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
 		if randf() < 0.10: app.fx.billow(o2 + Vector3(0, 0.8, 0), 1, 0.3, 1.5, Color(0.10, 0.09, 0.08, 0.5), 1.6)
 	for k: int in r.ash: if land.blades.has(k): land.char_(k)
 	for h: Dictionary in r.halls:
@@ -138,7 +139,7 @@ func _rings(a: float) -> void:
 	signs = signs.filter(func(g: Array) -> bool: return g[1] > 0.0); m.visible_instance_count = n
 var signs: Array = []
 func _sign(p: Vector2, bad := false) -> void: signs.append([p, 0.6, Color(1.0, 0.35, 0.2) if bad else Color(0.5, 1.0, 0.6)])
-func name_of(k: String, p: int) -> String: return k + "_" + String(r.players[p].faction) if k == "castle" or k == "keep" else k
+func name_of(k: String, p: int) -> String: return k + "_" + String(r.players[p].faction) if k == "castle" or k == "keep" else "tent" if k == "house" and r is Saga else k
 # ---------------------------------------------------------------- orders
 func workers(what: int) -> int: return r.squads_of(0, false).filter(func(id: int) -> bool: var k: int = r.squads[id].node; return k >= 0 and int(r.map.nodes[k].what) == what).size()
 func _first_work(id: int) -> void: ## new villagers go where the hall sends them, or where hands are fewest

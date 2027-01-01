@@ -311,6 +311,9 @@
 | PG-REQ-391 | saga_tests `REQ-391-*`；saga.test.mjs `CHAP=定軍山` | 第五章「定軍山」：擒夏侯尚、夜奪對山、按兵待紅旗、馳下斬夏侯淵、敗張郃並登山奪寨；三項功績 | DEC-033；《三國演義》第七十、七十一回；未在 iPhone 試玩 | UNVERIFIED |
 | PG-REQ-392 | saga_tests `REQ-391-*` | 敗走的敵將不再還手，被圍困過久會離場，不會成為打不死的敵人 | 2027-01-02 無畫面試玩發現 | UNVERIFIED |
 | PG-REQ-393 | camp_tests `REQ-393-*`；free.test.mjs `hill` | 自創戰營可選「平原」或「丘陵」：丘陵中央有高地，每方各有一條上山路，大地圖在相鄰兩方之間另有小山；起點必在平地，建築只可建在平整地面；存檔保留地形，舊存檔照舊是平原 | DEC-033；Owner 2026-12-30「唔好只有平地」；未在 iPhone 試玩 | UNVERIFIED |
+| PG-REQ-394 | saga_tests `REQ-394-*`；saga.test.mjs `CHAP=夷陵` 截圖 | 演義戰役的營房以軍營帳篷呈現；草地火勢會燒着相鄰帳篷，東南風下火焰更高，夜空映成火色 | DEC-033；未在 iPhone 試玩 | UNVERIFIED |
+| PG-REQ-395 | saga_tests `REQ-395-*` | 八陣圖：陸遜離開黃承彥過遠會被飛沙走石所傷，緊隨則毫髮無傷；引路人只在陸遜跟上後才前行 | DEC-033；未在 iPhone 試玩 | UNVERIFIED |
+| PG-REQ-396 | saga_tests `REQ-396-*`；saga.test.mjs `CHAP=夷陵` | 第六章「夷陵」：據山堅守、火燒八營、圍馬鞍山、遇趙雲收兵、出八陣圖；三項功績 | DEC-033；《三國演義》第八十三、八十四回；未在 iPhone 試玩 | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |
