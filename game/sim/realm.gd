@@ -78,6 +78,20 @@ func bush_at(p: Vector2, more := 0.0) -> int:
 var haste_ := [1.0, 1.0] ## how fast each side marches, set anew every step
 var ash := {} ## which patch -> seconds since it caught fire
 var wet := false; var scorched := 0; var lairs := {} ## rain: no grass burns (PG-REQ-301); how many foes have died in burning grass; side -> [patch it was last ambushed from, when] (PG-REQ-302)
+## By night (PG-REQ-348) a soldier is seen only near a fire or near the other side's men. Fires burn at both keeps, on every ring that is held, at the places of work, and wherever something is alight. This is for the page alone: nobody fights differently.
+const FIRES := [7.0, 4.6, 3.4, 4.8] ## how far a keep, a ring, a place of work and a squad of ours show what comes
+func fires() -> Array: ## [x, d, how far]
+	var l := []
+	for s in 2: l.append([keeps[s].x, keeps[s].y, FIRES[0]])
+	for z: Dictionary in sites: if z.own >= 0 and not z.has("ash"): l.append([z.x, z.d, FIRES[1]])
+	for z: Dictionary in nodes: if z.left > 0.0: l.append([z.x, z.d, FIRES[2]])
+	return l
+func unseen() -> Dictionary: ## the squads of his that the dark hides from us
+	var o := {}; var l := fires(); for id in squads.size(): var q: Dictionary = squads[id]; if q.side == 0 and not q.dead and not (q.m as Array).is_empty(): var c := centre(id); l.append([c.x, c.y, FIRES[3]])
+	for id in squads.size():
+		var q: Dictionary = squads[id]; if q.side != 1 or q.dead or q.kind in [Kind.PEASANT, Kind.CATAPULT] or (q.m as Array).is_empty(): continue
+		if not (q.m as Array).any(func(i: int) -> bool: return l.any(func(f: Array) -> bool: return Vector2(x[i], d[i]).distance_squared_to(Vector2(f[0], f[1])) < f[2] * f[2])): o[id] = true
+	return o
 func rained(sky: String) -> void: wet = sky == "rain" and not land in COLD; wet0 = wet; air_on = true; air_seed = rng_state ## it does not rain on snow
 ## The sky turns in the middle of a battle (PG-REQ-311): rain puts out burning grass, thick fog shortens every bow, a gale carries fire further, and where it rains from the start the rain may stop. What comes and when follows from the seed of the battle, by dice of its own, and is told beforehand; it is the same for both sides.
 const COLD := ["snow", "crag", "gate"]

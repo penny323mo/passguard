@@ -1,4 +1,5 @@
 class_name CrowdR3 extends Node3D
+var murk := {} ## squads the night hides (PG-REQ-348)
 ## GPU crowd: one MultiMesh per unit type, bones read from a texture. A lighter LOD casts the shadows.
 var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; var far: Array = []; var far_from := 7.0; var lod := 1; var thrown := PackedFloat32Array(); var us_anim := 0.0; var us_write := 0.0
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.96,0.94,0.90)]
@@ -61,7 +62,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	var bodies := 0
 	var t1 := Time.get_ticks_usec(); var cnt := []; cnt.resize(SLOTS); cnt.fill(0); var fcnt := cnt.duplicate()
 	for i in s.n:
-		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT or s.veil[i] and s.foe[i]: continue # the enemy in the high grass is not seen
+		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT or s.veil[i] and s.foe[i] or not murk.is_empty() and murk.has(s.squad[i]): continue # the enemy in the high grass is not seen
 		var k := s.kind[i]
 		if an.skin.has(i): k = int(an.skin[i].kind)
 		elif k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1

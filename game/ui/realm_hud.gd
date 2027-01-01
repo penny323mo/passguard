@@ -240,7 +240,7 @@ class Badges extends Control: ## over every squad of soldiers its arm, and how m
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or q.kind == Sim.Kind.PEASANT: continue
 			var c := r.centre(id); if c == Vector2.ZERO or h.skip(id): continue
-			if q.side == 1 and q.get("hid", false): continue # not a sign of them
+			if q.side == 1 and (q.get("hid", false) or h.w.murk.has(id)): continue # not a sign of them
 			ids.append(id); var back := c.y # it flies over the rearmost heads as they are seen from here, never on the men
 			for i: int in q.m: if r.alive[i] and absf(r.d[i] - c.y) < 1.4: back = maxf(back, r.d[i])
 			to[id] = h.spot(c.x, back, 1.55 if q.kind in [Sim.Kind.GIANT, Sim.Kind.LANCER, Sim.Kind.GENERAL] else 1.10) - Vector2(0, 26.0 * h.k); foot[id] = h.spot(c.x, back, 0.75)
@@ -351,7 +351,7 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 		for s in 2:
 			var c := h.on_map(r.keep_at(s)); var wd := 46.0 * u; var b := Rect2(c - Vector2(wd * 0.5, 9.0 * u), Vector2(wd, 18.0 * u)); draw_rect(b, Color(0.04, 0.05, 0.07)); b.size.x *= clampf(float(r.side[s].hp) / float(r.side[s].full), 0.0, 1.0); draw_rect(b, us if s == 0 else them)
 		for id in r.squads.size():
-			var g: Dictionary = r.squads[id]; if g.dead or (g.m as Array).is_empty() or g.side == 1 and g.get("hid", false): continue
+			var g: Dictionary = r.squads[id]; if g.dead or (g.m as Array).is_empty() or g.side == 1 and (g.get("hid", false) or h.w.murk.has(id)): continue
 			var c := r.centre(id); if c == Vector2.ZERO: continue
 			if g.kind == Sim.Kind.PEASANT: draw_circle(h.on_map(c), 3.0 * u, Color(us if g.side == 0 else them, 0.7))
 			else: draw_circle(h.on_map(c), (6.0 if g.kind != Sim.Kind.GENERAL else 9.0) * u, us if g.side == 0 else them)

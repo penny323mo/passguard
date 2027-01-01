@@ -177,7 +177,7 @@ func _colours(v: float) -> void:
 		if not colours.has(id):
 			if colours.size() >= 10: continue
 			var n := _pole({"x": c.x, "d": c.y}); n.scale = Vector3(1.45, 1.75, 1.45); n.position = at_; cloth[n].set_shader_parameter("dye", Color(0.10, 0.18, 0.33) if q.side == 0 else Color(0.34, 0.052, 0.04)); colours[id] = n
-		var f: Node3D = colours[id]; f.visible = not (q.side == 1 and q.get("hid", false)); f.position = f.position.lerp(at_, minf(1.0, v * 8.0))
+		var f: Node3D = colours[id]; f.visible = not (q.side == 1 and (q.get("hid", false) or murk.has(id))); f.position = f.position.lerp(at_, minf(1.0, v * 8.0))
 func _process(dt: float) -> void:
 	var hd := Platform.hides()
 	if (dt > 1.0 or hd != hides) and not app.arg.has("tour"): pause() # the page was asleep or hidden
@@ -188,7 +188,7 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _pillage(v); _stir(v); _ablaze(v); _living(v)
+	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _pillage(v); _night(v); _stir(v); _ablaze(v); _living(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	_over(v); _drops(v)
@@ -555,6 +555,25 @@ func _bowls(at_: Vector3) -> void: ## iron fire bowls on three legs
 	for x: float in [-1.45, 1.45]:
 		var c := CylinderMesh.new(); c.top_radius = 0.15; c.bottom_radius = 0.07; c.height = 0.11; c.radial_segments = 10; c.rings = 1; var b := MeshInstance3D.new(); b.mesh = c; b.material_override = app.machines.mats.iron; add_child(b); b.position = Land.on(at_) + Vector3(x, 0.27, 0)
 		for i in 3: var l := CylinderMesh.new(); l.top_radius = 0.014; l.bottom_radius = 0.014; l.height = 0.30; l.radial_segments = 4; l.rings = 1; var g := MeshInstance3D.new(); g.mesh = l; g.material_override = app.machines.mats.iron; b.add_child(g); var a := i * TAU / 3.0; g.position = Vector3(cos(a) * 0.12, -0.13, sin(a) * 0.12); g.rotation = Vector3(-sin(a) * 0.25, 0, cos(a) * 0.25)
+## The night (PG-REQ-348): torches where we or he hold something, and nothing to be seen of him between them.
+var murk := {}; var murk_t := 0.0; var beacons: Array = []; var stolen := -99.0; var gloom := false; var warned := false
+func _night(v: float) -> void:
+	gloom = sky_of == "night" and r.lie != null and r.proven() and at != At.OVER
+	if not gloom:
+		if not murk.is_empty(): murk = {}; app.crowd.murk = murk
+		for b: Array in beacons: app.fx.lamps.erase(b)
+		beacons = []; return
+	if not warned and r.clock() > 5.5: warned = true; if r.clock() < 30.0: hud.say(Tx.t("r_dark"), 5.0)
+	murk_t -= v; var near := r.fires().filter(func(f: Array) -> bool: return Rect2(-120, -120, hud.size.x + 240, hud.size.y + 240).has_point(hud.spot(f[0], f[1])))
+	if murk_t <= 0.0:
+		murk_t = 0.25; var was := murk; murk = r.unseen(); app.crowd.murk = murk
+		for id: int in was: if not murk.has(id) and not r.squads[id].dead and r.clock() - stolen > 25.0 and r.centre(id) != Vector2.ZERO and r.centre(id).distance_to(r.keep_at(0)) < 11.0: stolen = r.clock(); var c := r.centre(id); hud.ping(c); app.sfx.play("dread", -6.0, 1.1); hud.say(Tx.t("r_stolen"), 2.6, true)
+		for b: Array in beacons: app.fx.lamps.erase(b)
+		beacons = []
+		for f: Array in near:
+			var big := float(f[2]) > 6.0; app.fx.lamp(Vector3(f[0], 1.5 if big else 1.0, -float(f[1]) + (1.1 if big else 0.3)), Color(1.0, 0.56, 0.22), float(f[2]) * (0.72 if big else 0.80), 2.9 if big else 1.9, 1e6, 0.10)
+			if not app.fx.lamps.is_empty(): app.fx.lamps[-1][4] = 1.0; beacons.append(app.fx.lamps[-1])
+	for f: Array in near: if f[2] < 6.0 and randf() < v * 8.0: for q in 2 if f[2] > 4.0 else 1: app.fx.stand(Land.on(Vector3(float(f[0]) + (0.95 if q == 0 else -0.95) * (1.0 if f[2] > 4.0 else 0.8), 0.25, -float(f[1]) + 0.25)), randf_range(0.3, 0.5), 0.34, randf_range(0.45, 0.65), Color.WHITE, Fx.FLAME, 0.0)
 func _living(v: float) -> void:
 	if v <= 0.0: return
 	var fx: Fx = app.fx; ember -= v; var lit_ := ember <= 0.0
