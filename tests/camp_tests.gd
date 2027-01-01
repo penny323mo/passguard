@@ -136,4 +136,21 @@ func _init() -> void:
 				if t93 % 60 == 0: for q93: int in c93.squads_of(1): var z93: Vector2 = c93.centre(c93.squads[q93]); top93 += int(m93.up(z93.x, z93.y) > 0.5)
 				if t93 == 60 * 200: var k93 := Camp.thaw(c93.freeze(), bal, conf); ok("REQ-393-kept-with-its-hills", k93 != null and k93.map.rise == m93.rise and k93.map.ground == m93.ground)
 			ok("REQ-393-a-war-is-decided", c93.out != Camp.Out.RUN, "%d s, seconds of foes on the slopes %d" % [t93 / 60, top93])
+	var c97 := Saga.new(bal, conf.duplicate(true), {"saga": "free", "size": "small", "seed": 5, "lie": "hills", "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "wolf", "team": 1, "level": 1}]}) # captains in the free camp (PG-REQ-397)
+	c97.players[0].age = 2; c97.players[0].stock = [2000.0, 2000.0, 2000.0]; c97.raise(0, "house", c97.map.near_open(c97.map.starts[0] + Vector2(0, -6)), true); var k97: Dictionary = c97.halls_of(0, "keep")[0]
+	var cap97: float = c97.C.pop.keep; c97.C.pop.keep = 0; ok("REQ-397-never-shut-out", c97.why_not(0, k97, "hands") == "room" and c97.why_not(0, k97, "o_cao") == "", c97.why_not(0, k97, "hands") + "/" + c97.why_not(0, k97, "o_cao")); c97.C.pop.keep = cap97
+	ok("REQ-397-three-to-choose-from", c97.C.units.keys().filter(func(u: String) -> bool: return u.begins_with("o_") and c97.offers(0, u)).size() == 3 and c97.train(0, k97, "o_cao") and not c97.offers(0, "o_chu"))
+	for z97 in 60 * 40: c97.step()
+	ok("REQ-397-he-comes", c97.here("cao") and c97.chief(0) == "cao" and c97.may_feat("cao")); ok("REQ-397-people-still-work", c97.builds().size() > 8 and not c97.tented and c97.squads_of(0, false).size() >= 3)
+	c97.hurt(c97.officers.cao.i, 99999.0, 0.0, 0.0, 1); c97.step(); ok("REQ-397-struck-down", c97.officers.cao.state == "hurt" and not c97.offers(0, "o_chu"))
+	var t97 := Camp.thaw(c97.freeze(), bal, conf.duplicate(true)) as Saga; ok("REQ-397-kept", t97 != null and t97.chap == "free" and t97.officers.cao.state == "hurt")
+	for z97 in 60 * 62: t97.step()
+	ok("REQ-397-and-returns", t97.here("cao"), str(t97.officers.cao)); var w97 := 62
+	while c97.out == Camp.Out.RUN and c97.chief(1) == "" and w97 < 900:
+		for z97 in 60: c97.step()
+		w97 += 1
+	ok("REQ-397-the-other-has-one-too", c97.chief(1) in ["bu", "he", "miao"], "%d s %s" % [w97, c97.chief(1)])
+	var c98 := Camp.new(bal, conf, {"size": "small", "seed": 5, "players": [{"faction": "jiang", "team": 0, "level": -1}, {"faction": "iron", "team": 1, "level": -1}]}) # a store at the door of the keep
+	var s98: Vector2 = c98.map.starts[0]; c98.raise(0, "store", s98 + (c98.map.mid - s98).normalized().round() * 4.0, true); var g98: float = c98.players[0].stock[2]; for z98 in 60 * 60: c98.step()
+	ok("REQ-398-no-gold-out-of-nothing", c98.players[0].stock[2] - g98 < 30.0, str(c98.players[0].stock[2] - g98))
 	print("CAMP failed ", bad); quit(mini(bad, 1))

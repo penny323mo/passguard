@@ -23,6 +23,7 @@ func _tally(x: float, wide: float) -> void: ## the boats, and what they have gat
 	draw_string(Ui.serif, Vector2(b.position.x, top + 50.0 * k), Tx.t("bo_arrows", str(Fleet.arrows(s) / 1000 * 1000)) if straw else Tx.t("s4_boats", l.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k), Ui.PAPER); for c_: String in ["mist", "blaze"]: if s.clock_left(c_) > 0.0: draw_string(Ui.serif, Vector2(b.end.x - 200.0 * k, top + 50.0 * k), Tx.clock(ceili(s.clock_left(c_))), HORIZONTAL_ALIGNMENT_RIGHT, 200.0 * k, int(38 * k), Color("ff9a80") if s.clock_left(c_) < 20.0 else Ui.GOLD)
 	draw_rect(b.grow(3.0), Color(0, 0, 0, 0.6)); draw_rect(Rect2(b.position, Vector2(b.size.x * f, b.size.y)), Ui.GOLD if f >= 1.0 and straw else Color("5d9fe0"))
 func _store(x: float, wide: float) -> void:
+	if s.chap == Saga.FREE: super(x, wide); return
 	if not (w as SagaWar).boats().is_empty(): _tally(x, wide); return
 	_who(x, wide)
 func _who(x: float, wide: float) -> void: ## a chapter without a camp: who is out there, and how they fare
@@ -31,7 +32,7 @@ func _who(x: float, wide: float) -> void: ## a chapter without a camp: who is ou
 		var c := Vector2(x + part * i + 56.0 * k, top + 56.0 * k); talk.face_on(self, c, 42.0 * k, l[i]); var b := Rect2(c.x + 54.0 * k, top + 66.0 * k, part - 130.0 * k, 16.0 * k); draw_string(Ui.serif, Vector2(b.position.x, top + 50.0 * k), Tx.t("who_" + l[i]) + ("・" + Tx.t("who_dou") if l[i] == "yun" and s.feats.has("_dou") else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * k), Ui.PAPER); draw_rect(b.grow(3.0), Color(0, 0, 0, 0.6)); var f := s.part(l[i]); draw_rect(Rect2(b.position, Vector2(b.size.x * f, b.size.y)), Color("5d9fe0") if f > 0.35 else Color("ff8a70"))
 func _hint() -> String:
 	if w.at != CampWar.At.PLAY or not s.duel.is_empty() or turned and not said.is_empty(): return ""
-	if w.laying != "": return super()
+	if w.laying != "" or s.chap == Saga.FREE: return super()
 	for c: String in ["mist", "wind", "blaze", "noon", "red"]: if s.clock_left(c) > 0.0: return Tx.t("bo_" + c, Tx.clock(ceili(s.clock_left(c)))) + "　" + Tx.t(s.goal)
 	var left := s.clock_left("wine"); var corn := s.clock_left("grain"); return (Tx.t("sa_wine", Tx.clock(ceili(left))) + "　" if left > 0.0 else Tx.t("sa_grain", Tx.clock(ceili(corn))) + "　" if corn > 0.0 else "") + (Tx.t(s.goal) if s.goal != "" else "")
 func captains() -> Array: return w.sel.map(func(id: int) -> String: return s.led(id)).filter(func(v: String) -> bool: return v != "" and s.here(v) and not s.calm(v))

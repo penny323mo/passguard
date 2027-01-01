@@ -37,6 +37,7 @@
   "tong": {"pic": "off_dao", "moves": "ride", "ride": true, "band": "guard", "n": 6, "hp": 500, "dmg": 38, "force": 0.95, "open": 0.8, "proud": true, "scale": 0.68, "feat": {"kind": "sweep", "r": 1.9, "dmg": 30, "cool": 16}},
   "cheng": {"pic": "off_cheng", "moves": "dame", "calm": true, "band": "light", "n": 0, "pace": 1.2, "hp": 9000, "dmg": 0, "force": 0, "open": 1, "scale": 0.68}
  },
+ "free": {"lords": {"iron": ["cao", "chu", "liao"], "wolf": ["bu", "he", "miao"], "jiang": ["zhou", "ning", "xun"], "ember": ["yu", "fei", "yun"]}, "cost": [140, 0, 130], "secs": 35, "age": 2, "rest": 60, "cool": 34, "sweep": 58, "all": {"n": 6, "band_hp": 1.15, "band_dmg": 1.1, "hp": 640, "dmg": 42, "force": 1.0, "open": 0.85}, "riders": {"n": 5, "pace": 1.5, "band_pace": 0.43}, "own": {"cao": {"hp": 560, "dmg": 36}, "chu": {"hp": 720}, "bu": {"hp": 740, "dmg": 48, "force": 1.15}, "zhou": {"hp": 580, "dmg": 38}, "xun": {"hp": 560, "dmg": 36}, "ning": {"hp": 680}, "yu": {"hp": 680, "dmg": 46}, "fei": {"hp": 720}}},
  "chapters": {
   "S1": {"sides": ["han", "liang"], "cast": ["bei", "yu", "fei", "bu", "xiong"], "foes": ["bu", "xiong"],
    "land": {"shape": [64, 88], "starts": [[0, 13], [-6, 75]],

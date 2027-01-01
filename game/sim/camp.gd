@@ -14,6 +14,7 @@ func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 		for u: String in C.start.men: muster(p, u, map.starts[p] + ahead * 4.0)
 		brains.append(CampBrain.new(p, int(P.level)) if int(P.get("level", -1)) >= 0 else null)
 func clock() -> float: return tick * DT
+var tented := false ## the campaign: people live in tents
 func offers(p: int, u: String) -> bool: return u != "cart" and (not C.units[u].has("of") or C.units[u].of == players[p].faction) ## whether these people know this arm at all
 func whole(q: Dictionary) -> float: return life(q.m[0]) * int(C.units[q.u].n) ## the strength of this squad when nobody is hurt
 func builds() -> Array: return ["house", "store", "barracks", "range", "college", "tower", "wall", "stable", "shop", "castle", "keep"]
@@ -241,7 +242,8 @@ func _cart(q: Dictionary, c: Vector2) -> void:
 	var b := halls_of(q.own, "keep"); if q.has("hall") and not halls.has(q.hall): q.erase("hall"); q.load = 0.0; if not b.is_empty(): _go(q, Vector2(b[0].x, b[0].d))
 	if q.has("hall") and not b.is_empty():
 		var to: Dictionary = b[0] if q.load > 0.0 else q.hall; var w := Vector2(to.x, to.d)
-		if c.distance_to(w) < float(C.buildings[to.k].half) + 1.7:
+		if c.distance_to(w) < float(C.buildings[to.k].half) + 1.7 and tick >= int(q.get("leg", 0)): # a store at the door of the keep must not pay with every beat
+			q["leg"] = tick + int(Vector2(q.hall.x, q.hall.d).distance_to(Vector2(b[0].x, b[0].d)) * 30.0)
 			if q.load > 0.0: players[q.own].stock[2] += q.load; notes.append({"type": "trade", "own": q.own, "gold": q.load, "x": c.x, "d": c.y}); q.load = 0.0; _go(q, Vector2(q.hall.x, q.hall.d))
 			else: q.load = worth(w, Vector2(b[0].x, b[0].d)) * gift(q.own, "trade"); _go(q, Vector2(b[0].x, b[0].d))
 		elif q.road.is_empty() and tick % 60 == 0: _go(q, w)

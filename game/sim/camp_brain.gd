@@ -48,10 +48,15 @@ func _build(c: Camp) -> void:
 	var at_ := _place(c, k, near_, from); if at_ != Vector2.INF: c.build(p, k, at_, _builders(c, at_, 1 if k in ["house", "store"] else 2))
 func _spend(c: Camp) -> void:
 	var P: Dictionary = c.players[p]; var F: Dictionary = PLAN[P.faction]; var hands: int = c.squads_of(p, false).size(); var army: int = c.squads_of(p).size(); var most: int = [8, 13, 15][level] - c.players.size() / 2
+	var free_: Array = c.C.units.keys().filter(func(u: String) -> bool: return u.begins_with("o_") and c.offers(p, u))
 	for h: Dictionary in c.halls_of(p, "keep"): if hands < most and h.line.size() < 2: c.train(p, h, "hands")
 	if hands >= [7, 8, 8][level] + P.age * 2 - 2 and army >= P.age * 2 - 1 and (level > 0 or c.clock() > 420.0 * P.age) and c.rise(p, (turn + p) % 2): return
 	var saving: bool = P.age < 3 and P.up <= 0.0 and hands >= 8 + P.age * 2 and army >= 4 + P.age and not c.can_rise(p)
 	if saving and P.stock[0] < 1200.0: return
+	if P.age >= 2 and army >= 3: # a captain to lead them, whoever of the three is still free; the others wait until he is paid for
+		if not free_.is_empty():
+			var u2: String = free_[(p * 5 + int(c.map.starts[p].length()) + int(c.clock() / 30.0)) % free_.size()]; for h: Dictionary in c.halls_of(p, "keep"): if c.train(p, h, u2): return
+			if army >= 5 and turn % 5 != 0: return
 	for h: Dictionary in c.halls_of(p, "college"): if h.line.is_empty(): for l: String in F.road: if c.learn(p, h, l): break
 	for h: Dictionary in c.halls_of(p):
 		var due := 0; if level == 0: for o: Dictionary in c.halls_of(p): due += o.line.filter(func(e: Dictionary) -> bool: return e.get("u", "hands") != "hands").size()

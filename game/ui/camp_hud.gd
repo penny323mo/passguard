@@ -60,7 +60,8 @@ func _keys() -> void:
 	elif not w.pick.is_empty():
 		var h: Dictionary = w.pick; now = "%s%s%d%d" % [h.k, h.id, me.age, me.tech.size()]
 		for u: String in r.C.units: if r.C.units[u].at == h.k and r.offers(0, u): l.append(["u_" + u, pic_of(u), "fu_" + u, r.price(0, r.C.units[u].cost, h.k)])
-		if h.k == "keep" and me.age < 4 and not r is Saga: l.append(["rise", "card_general", "fc_rise", r.price(0, r.C.ages[me.age].cost)])
+		now += str(l.size())
+		if h.k == "keep" and me.age < 4 and not r.tented: l.append(["rise", "card_general", "fc_rise", r.price(0, r.C.ages[me.age].cost)])
 		if r.may_pack(0, h): now += "p"; l.append(["pack", "way_swift", "fc_pack", []])
 		if h.k in Camp.WALLS: l.append(["pull", "no", "fc_pull", []])
 		if h.k == "college": for road: String in ["war", "folk", "own"]: var T := r.tech(0, road); if not T.is_empty(): l.append(["t_" + road, PICS[road], "ft_" + T.id, T.cost])

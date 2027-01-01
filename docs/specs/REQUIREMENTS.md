@@ -314,6 +314,8 @@
 | PG-REQ-394 | saga_tests `REQ-394-*`；saga.test.mjs `CHAP=夷陵` 截圖 | 演義戰役的營房以軍營帳篷呈現；草地火勢會燒着相鄰帳篷，東南風下火焰更高，夜空映成火色 | DEC-033；未在 iPhone 試玩 | UNVERIFIED |
 | PG-REQ-395 | saga_tests `REQ-395-*` | 八陣圖：陸遜離開黃承彥過遠會被飛沙走石所傷，緊隨則毫髮無傷；引路人只在陸遜跟上後才前行 | DEC-033；未在 iPhone 試玩 | UNVERIFIED |
 | PG-REQ-396 | saga_tests `REQ-396-*`；saga.test.mjs `CHAP=夷陵` | 第六章「夷陵」：據山堅守、火燒八營、圍馬鞍山、遇趙雲收兵、出八陣圖；三項功績 | DEC-033；《三國演義》第八十三、八十四回；未在 iPhone 試玩 | UNVERIFIED |
+| PG-REQ-397 | camp_tests REQ-397；free.test.mjs lord | 自創戰營第二時代起，主城可請本陣營三位名將其一，帶隊出戰、用絕技、可單挑；倒下一分鐘後歸隊；對手亦會請將；離開後接續不失；舊存檔照常可玩 | Owner 2027-01-01「唔同特嘅特別城堡兵」、THREE-KINGDOMS 階段 C | UNVERIFIED |
+| PG-REQ-398 | camp_tests REQ-398 | 貨棧貼近主城時，商隊收入仍按路程計，不會無中生有 | 內部發現的錯誤（v1.96.0 及之前） | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |

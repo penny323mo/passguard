@@ -662,6 +662,8 @@ func free_setup(C: Dictionary, kept: String) -> void:
 	box.add_child(Ui.label(Tx.t("fc_mine"), 46, Ui.GOLD, true)); var r1 := _row(12)
 	for f: String in C.factions: r1.add_child(_tile(Tx.t("fc_" + f), "", "hall_keep_" + f, func() -> void: H.mine = f; again_.call(), "main" if H.mine == f else "plain", Vector2(258, 262)))
 	box.add_child(Ui.label(Tx.t("fc_%s_d" % H.mine), 38, Ui.PAPER))
+	var r0 := _row(18); r0.add_child(Ui.label(Tx.t("fc_lords"), 36, Ui.MUTED))
+	for w: String in Saga.data().free.lords[H.mine]: var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); var pic := TextureRect.new(); pic.texture = Ui.art("off_" + w); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.custom_minimum_size = Vector2(104, 104); v.add_child(pic); v.add_child(Ui.label(Tx.t("who_" + w), 30, Ui.PAPER)); r0.add_child(v)
 	box.add_child(Ui.label(Tx.t("fc_foe"), 46, Ui.GOLD, true)); var r2 := _row(14)
 	if not LANDS[int(H.many)].has(H.size): H.size = LANDS[int(H.many)][0]
 	for f: String in ["any"] + C.factions.keys(): r2.add_child(_btn(Tx.t("fc_" + f), func() -> void: H.foe = f; again_.call(), "main" if H.foe == f else "plain", Vector2(202, 120), 48))
@@ -711,8 +713,8 @@ func saga_result(c: Saga) -> void:
 	if not mark.is_empty(): gap(8); box.add_child(Ui.label(Tx.t(mark.goal), 46, Ui.GOLD)); box.add_child(_btn(Tx.t("saga_from"), app.go_saga_mark.bind(c.chap), "main", Vector2(760, 150), 64))
 	gap(12); for b: Array in [["again" if mark.is_empty() else "saga_anew", app.go_saga_war.bind(c.chap), "plain" if win or not mark.is_empty() else "main"], ["saga_list", app.go_saga.bind(c.chap), "main" if win else "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 150), 64))
 func free_paused() -> void:
-	if app.field is SagaWar: var s: Saga = app.field.s; _new(0.66); back = app.field.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("saga_" + s.chap), 70, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t(s.goal) if s.goal != "" else "", 46, Ui.GOLD)); _feats(s.S.chapters[s.chap].feats, s.feats.keys()); gap(16)
-	if app.field is SagaWar:
+	if app.field is SagaWar and not app.field is FreeWar: var s: Saga = app.field.s; _new(0.66); back = app.field.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("saga_" + s.chap), 70, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t(s.goal) if s.goal != "" else "", 46, Ui.GOLD)); _feats(s.S.chapters[s.chap].feats, s.feats.keys()); gap(16)
+	if app.field is SagaWar and not app.field is FreeWar:
 		for b: Array in [["resume", app.field.resume, "main"], ["restart", app.go_saga_war.bind(app.field.s.chap), "plain"], ["quit", app.go_saga, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 		return
 	_new(0.66); back = app.field.resume; _head(Tx.t("paused")); var c: Camp = app.field.r; var n := c.players.size(); box.add_child(Ui.label("%s　對　%s" % [Tx.t("fc_" + c.players[0].faction), Tx.t("fc_" + c.players[1].faction)] if n == 2 else Tx.t("fc_" + c.players[0].faction) + "　" + Tx.t("fc_n%d" % n) + "　" + Tx.t("fc_pact" if c.players[-1].team == 0 or c.players[1].team == 0 else "fc_alone"), 60, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("fc_l%d" % int(c.setup.players[1].level)) + "　" + Tx.clock(int(c.clock())), 46, Ui.GOLD)); gap(20)

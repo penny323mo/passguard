@@ -9,7 +9,9 @@ var clocks := {}; var feats := {}; var goal := ""; var goal_at := Vector2.INF; v
 static func data() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/saga.json"))
 static func begin(balance: Dictionary, conf: Dictionary, id: String, seed_ := 1) -> Saga: return Saga.new(balance, conf, {"saga": id, "size": "saga", "seed": seed_, "players": [{"faction": data().chapters[id].sides[0], "team": 0, "level": -1}, {"faction": data().chapters[id].sides[1], "team": 1, "level": -1}]})
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
-	S = data(); chap = how.saga; var T: Dictionary = S.chapters[chap]; for w: String in T.get("officers", {}): (S.officers[w] as Dictionary).merge(T.officers[w], true)
+	S = data(); chap = how.saga
+	if chap == FREE: _levy(conf); super(balance, conf, how); return
+	tented = true; var T: Dictionary = S.chapters[chap]; for w: String in T.get("officers", {}): (S.officers[w] as Dictionary).merge(T.officers[w], true)
 	conf = conf.duplicate(true); conf.maps["saga"] = T.land.shape; conf["plan"] = T.land; conf.start = {"stock": T.stock, "hands": 0, "men": []}; conf.pop.merge(S.pop, true)
 	for f: String in S.look: conf.factions[f] = {"gift": {}, "cheap": {}, "look": S.look[f], "lines": {"war": [], "folk": [], "own": []}}
 	for w: String in S.officers: var o: Dictionary = S.officers[w]; conf.units["o_" + w] = {"kind": o.band, "n": int(o.n) + 1, "cost": [0, 0, 0], "secs": 1, "at": "none", "age": 1, "speed": float(o.get("pace", 1.0)), "hp": float(o.get("band_hp", 1.0)), "dmg": float(o.get("band_dmg", 1.0)), "rate": float(o.get("rate", 1.0)), "hero": w}
@@ -19,6 +21,24 @@ func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 	for o: Array in T.walls: _wall(o)
 	for k in int(T.hands): var q := muster(0, "hands", map.starts[0] + Vector2(k * 1.6 - 1.6, 2.6)); gather(q, near_node(0, k % 3, map.starts[0]))
 	for o: Array in T.men: _men_at(o)
+const FREE := "free"
+func _levy(conf: Dictionary) -> void: ## the free camp with captains (PG-REQ-397): a chapter without a story, one captain of three to each side
+	S.chapters[FREE] = {"cast": [], "on_field": [], "watch": [], "beats": [], "feats": [], "land": {}}
+	for f: String in S.free.lords:
+		for w: String in S.free.lords[f]:
+			var o: Dictionary = S.officers[w]; for k: String in ["flee", "proud", "home", "pace", "band_pace", "rate"]: o.erase(k)
+			o.merge(S.free.all, true); if o.band == "lancer": o.merge(S.free.riders, true)
+			o.merge(S.free.own.get(w, {}), true); o.feat = (o.feat as Dictionary).duplicate(); o.feat.cool = S.free.cool; if o.feat.kind == "sweep": o.feat.dmg = S.free.sweep
+			conf.units["o_" + w] = {"kind": o.band, "n": int(o.n) + 1, "cost": S.free.cost, "secs": S.free.secs, "at": "keep", "age": S.free.age, "of": f, "speed": float(o.get("pace", 1.0)), "hp": float(o.band_hp), "dmg": float(o.band_dmg), "hero": w}
+func chief(p: int) -> String: ## the captain of this player, in the field or on his way
+	for w: String in officers: if officers[w].own == p: return w
+	for h: Dictionary in halls_of(p, "keep"): for e: Dictionary in h.line: if String(e.get("u", "")).begins_with("o_"): return String(e.u).substr(2)
+	return ""
+func _taken(w: String) -> bool: return officers.has(w) or halls.any(func(h: Dictionary) -> bool: return h.line.any(func(e: Dictionary) -> bool: return e.get("u", "") == "o_" + w))
+func muster(p: int, u: String, at_: Vector2) -> int:
+	var id := super(p, u, at_); var w := String(C.units[u].get("hero", "")); if chap != FREE or w == "" or squads[id].m.is_empty(): return id
+	if not officers.has(w): notes.append({"type": "came", "own": p, "who": w})
+	officers[w] = {"id": id, "i": -1, "own": p, "state": "in", "back": 0, "cool": 0}; _seat(w, squads[id].m[0]); return id
 func _fixed() -> void:
 	if base != Vector2.INF: map.starts[0] = base
 	for o: Array in S.chapters[chap].land.get("props", []): if float(o[4]) > 0.0: map.block(Vector2(o[1], o[2]), float(o[4]))
@@ -66,8 +86,12 @@ func might(i: int, q: Dictionary, t := -1) -> float:
 	var v := super(i, q, t) if kind[i] != Kind.GENERAL else above(i, t) * float(S.officers[who(i)].dmg) if who(i) != "" else 20.0
 	return v * (1.25 if int(q.get("zeal", 0)) > tick else 1.0) * (0.5 if int(q.get("tired", 0)) > tick else 1.0) * (1.5 if t >= 0 and squad[t] >= 0 and int(squads[squad[t]].get("tired", 0)) > tick else 1.0) * (1.3 if feats.has("sword") and kind[i] == Kind.GENERAL and q.own == 0 and led(squad[i]) == "yun" else 1.0)
 func whole(q: Dictionary) -> float: var w := String(C.units[q.u].get("hero", "")); return super(q) if w == "" else float(S.officers[w].hp) + float(S.officers[w].n) * float(K[q.kind].hp) * float(C.units[q.u].hp)
-func offers(_p: int, u: String) -> bool: return u in S.arms
-func builds() -> Array: return S.builds
+func offers(p: int, u: String) -> bool:
+	if chap != FREE: return u in S.arms
+	return super(p, u) and (not u.begins_with("o_") or chief(p) == "" and not _taken(u.substr(2)))
+func why_not(p: int, h: Dictionary, u: String) -> String: ## there is always room for a captain: full barracks must not shut him out
+	var no := super(p, h, u); return no if no != "room" or not u.begins_with("o_") or n + 40 > MAXU and free.size() < 40 else "" if can_pay(p, price(p, C.units[u].cost, h.k)) else "stock"
+func builds() -> Array: return S.builds if chap != FREE else super()
 func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemental := false) -> void:
 	if not alive[i] or not duel.is_empty() and not _inside and apart(i): return
 	if squads[squad[i]].get("held", false): return
@@ -88,14 +112,16 @@ func _captains() -> void:
 	for w: String in officers:
 		var o: Dictionary = officers[w]; var D: Dictionary = S.officers[w]
 		if o.state == "in" and not here(w):
-			o.i = -1; var foe_: bool = o.own != 0; o.state = "dead" if foe_ else "hurt"; o.back = tick + int(float(S.rest) * 60.0); notes.append({"type": "slain" if foe_ else "wounded", "own": o.own, "who": w}); if not duel.is_empty() and squads[o.id].own >= 0 and w in [duel.m, duel.h]: _part_ways()
+			o.i = -1; var foe_: bool = o.own != 0; o.state = "dead" if foe_ and chap != FREE else "hurt"; o.back = tick + int(float(S.rest if chap != FREE else S.free.rest) * 60.0); notes.append({"type": "slain" if foe_ and chap != FREE else "beaten" if foe_ else "wounded", "own": o.own, "who": w}); if not duel.is_empty() and squads[o.id].own >= 0 and w in [duel.m, duel.h]: _part_ways()
 		elif o.state == "hurt" and tick >= o.back:
+			if chap == FREE and (players[o.own].out or halls_of(o.own, "keep").is_empty()): continue
 			var at_ := map.near_open(map.starts[o.own] + Vector2(0, 3.0)); if squads[o.id].dead: var was: Dictionary = o; enlist(w, was.own, at_)
 			else: var i := spawn(Kind.GENERAL, false, at_.x, at_.y, o.id, 0); if i >= 0: own[i] = o.own; veil[i] = 0; high[i] = 0.0; squads[o.id].m.push_front(i); _seat(w, i); send(o.id, at_)
-			if here(w): hp[officers[w].i] *= 0.6; notes.append({"type": "risen", "own": 0, "who": w})
-		elif o.state == "in" and o.own == 0 and tick % 60 == 0: # wounds close at the tents, and the ranks fill again
-			var home_ := at_of(w).distance_to(map.starts[0]) < (18.0 if S.chapters[chap].get("bare", false) else 9.0); hp[o.i] = minf(float(D.hp), hp[o.i] + float(D.hp) * (0.03 if home_ else 0.0 if S.chapters[chap].get("bare", false) else 0.003)); var q: Dictionary = squads[o.id]
-			if home_ and tick % 240 == 0 and q.m.size() < int(D.n) + 1 and not D.get("calm", false): var p := map.near_open(map.starts[0] + Vector2(0, 2.4)); var k := spawn(q.kind, false, p.x, p.y, o.id, q.m.size()); if k >= 0: own[k] = 0; veil[k] = 0; high[k] = 0.0; hp[k] = life(k); q.m.append(k)
+			if here(w): hp[officers[w].i] *= 0.6; notes.append({"type": "risen", "own": o.own, "who": w})
+		elif o.state == "in" and (o.own == 0 or chap == FREE) and tick % 60 == 0: # wounds close at the tents, and the ranks fill again
+			var home_ := at_of(w).distance_to(map.starts[o.own]) < (18.0 if S.chapters[chap].get("bare", false) else 9.0); hp[o.i] = minf(float(D.hp), hp[o.i] + float(D.hp) * (0.03 if home_ else 0.0 if S.chapters[chap].get("bare", false) else 0.003)); var q: Dictionary = squads[o.id]
+			if home_ and tick % 240 == 0 and q.m.size() < int(D.n) + 1 and not D.get("calm", false): var p := map.near_open(map.starts[o.own] + Vector2(0, 2.4)); var k := spawn(q.kind, false, p.x, p.y, o.id, q.m.size()); if k >= 0: own[k] = o.own; veil[k] = 0; high[k] = 0.0; hp[k] = life(k); q.m.append(k)
+			if o.own != 0 and tick % 720 == 0 and duel.is_empty() and foes_by(w, 1.9 if D.feat.kind != "shot" else 8.0).size() > 3: feat(w)
 		elif o.state == "in" and o.own != 0:
 			if D.has("flee") and not feats.has("_mortal") and part(w) < float(D.flee): _flees(w)
 			elif tick % 720 == 0 and duel.is_empty() and foes_by(w, 1.9).size() > 3: feat(w)

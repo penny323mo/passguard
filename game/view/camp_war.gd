@@ -7,6 +7,7 @@ var focus := Vector2.ZERO; var to_ := Vector2.INF; var tall := 22.0; var sel: Ar
 func _init(a: Node, c: Camp) -> void: app = a; r = c
 func _ready() -> void:
 	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0]; r.muster(0, "bow", r.map.near_open(r.map.starts[0] + Vector2(3.5, -2.5))); if r.players[0].faction in ["jiang", "wolf"]: r.raise(0, "store", r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 9.0), true)
+	if app.arg.has("all") and r.clock() < 1.0: for k in 2: r.raise(0, "house", r.map.near_open(r.map.starts[0] - (r.map.mid - r.map.starts[0]).normalized().rotated(k * 1.4 - 0.7) * 6.0), true)
 	if app.arg.has("all") and r.clock() < 1.0 and r.players[0].faction == "ember": r.muster(0, "bow", r.map.near_open(r.map.thicket(r.map.starts[0]) + Vector2(0, -5.0))) # ?all=1 is for tests
 	app.get_viewport().disable_3d = false; Land.now = null if r.map.rise.is_empty() else Land.country(r.map, Country.RIM); RenderingServer.global_shader_parameter_set("land_on", 1.0 if Land.now else 0.0); land = Country.new(r); add_child(land); app._sides(false)
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(Land.now != null); app.litter.bend(Land.now != null); if Land.now: chart = ImageTexture.create_from_image(Land.now.chart()); RenderingServer.global_shader_parameter_set("land_map", chart); RenderingServer.global_shader_parameter_set("land_box", Vector4(Land.now.x0, Land.now.d0, Land.now.inch, 0.0))
@@ -139,7 +140,7 @@ func _rings(a: float) -> void:
 	signs = signs.filter(func(g: Array) -> bool: return g[1] > 0.0); m.visible_instance_count = n
 var signs: Array = []
 func _sign(p: Vector2, bad := false) -> void: signs.append([p, 0.6, Color(1.0, 0.35, 0.2) if bad else Color(0.5, 1.0, 0.6)])
-func name_of(k: String, p: int) -> String: return k + "_" + String(r.players[p].faction) if k == "castle" or k == "keep" else "tent" if k == "house" and r is Saga else k
+func name_of(k: String, p: int) -> String: return k + "_" + String(r.players[p].faction) if k == "castle" or k == "keep" else "tent" if k == "house" and r.tented else k
 # ---------------------------------------------------------------- orders
 func workers(what: int) -> int: return r.squads_of(0, false).filter(func(id: int) -> bool: var k: int = r.squads[id].node; return k >= 0 and int(r.map.nodes[k].what) == what).size()
 func _first_work(id: int) -> void: ## new villagers go where the hall sends them, or where hands are fewest
