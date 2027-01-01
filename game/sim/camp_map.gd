@@ -3,14 +3,14 @@ class_name CampMap extends RefCounted
 enum G { GRASS, WATER, CLIFF, WOOD }
 var size := 64; var deep := 40; var half := 32.0; ## across, from near to far, and half of what it is across
 var mid := Vector2(0, 24); var ground := PackedByteArray(); var starts: Array[Vector2] = []; var nodes: Array = [] ## {what, x, d, left}: 0 food, 1 wood, 2 gold
-var way := AStarGrid2D.new()
+var way := AStarGrid2D.new(); var reeds := PackedByteArray() ## where the grass stands high enough to hide men (PG-REQ-365)
 func _init(shape: Array, players: int, seed_: int) -> void:
 	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
 	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
 	var turn: float = [PI, PI - 0.5, PI + 0.5, 0.0, 0.5, -0.5][absi(seed_ * 7 + seed_ / 6) % 6] if players == 2 else PI * 0.5 # two players: on any side of the land, never both near the same rim
 	for p in players: var a: float = turn + TAU * p / players; starts.append(mid + Vector2(cos(a), -sin(a)) * half * (0.60 if players == 2 else 0.66 if players < 5 else 0.74))
 	_paint(players, seed_); _sow(players); _open()
-	clear()
+	clear(); _reed(players, seed_)
 func cell(p: Vector2) -> Vector2i: return Vector2i(clampi(floori(p.x + half), 0, size - 1), clampi(floori(p.y), 0, deep - 1))
 func spot(c: Vector2i) -> Vector2: return Vector2(c.x + 0.5 - half, c.y + 0.5)
 func at(p: Vector2) -> int: return ground[cell(p).y * size + cell(p).x] if inside(p) else G.CLIFF
@@ -27,6 +27,27 @@ func _paint(players: int, seed_: int) -> void:
 	for l: Array in [[G.WOOD, 11, 0.085, 0.12], [G.CLIFF, 23, 0.07, 0.06], [G.WATER, 37, 0.055, 0.07]]: # kind, seed, how fine, what part of the whole
 		var v := _layer(players, seed_ * 7 + int(l[1]), l[2]); var s := v.duplicate(); s.sort(); var edge := s[int(s.size() * (1.0 - float(l[3])))]
 		for c in v.size(): if v[c] >= edge: ground[c] = l[0]
+func _reed(players: int, seed_: int) -> void: ## beside the way out of every home and about what lies between neighbours: the same for all
+	reeds.resize(size * deep); var f := FastNoiseLite.new(); f.seed = seed_ + 53; f.frequency = 0.28
+	for p in players:
+		var s := starts[p]; var u := (mid - s).normalized(); var out := (s - mid).rotated(PI / players).normalized(); var far_ := minf(half, deep * 0.5) * 0.42; var l := [[s, u, 12.5, 0.5], [s, u, 12.5, -0.7], [mid + out * (far_ + 2.0), out, 6.5, 1.5]]
+		if size > 70: l.append_array([[s, u, 19.0, 0.15], [mid + out * (far_ + 2.0), out, 7.0, -1.6]])
+		for o: Array in l:
+			for t in 9: # turned a little until it lies in the open
+				var c: Vector2 = o[0] + (o[1] as Vector2).rotated(float(o[3]) + (t + 1) / 2 * (1 if t % 2 else -1) * 0.28) * float(o[2])
+				if range(-2, 3).all(func(a: int) -> bool: return range(-2, 3).all(func(b: int) -> bool: return absi(a) + absi(b) > 3 or _free(c + Vector2(a, b)))): _tuft(c, f); break
+func _free(p: Vector2) -> bool: return inside(p, 1.0) and at(p) == G.GRASS and starts.all(func(o: Vector2) -> bool: return o.distance_to(p) > 9.0) and nodes.all(func(z: Dictionary) -> bool: return Vector2(z.x, z.d).distance_to(p) > 2.0)
+func _tuft(c: Vector2, f: FastNoiseLite) -> void:
+	for j in range(-4, 5): for i in range(-4, 5): var p := c + Vector2(i, j); if _free(p) and p.distance_to(c) < 2.9 + f.get_noise_2d(p.x, p.y) * 2.2: reeds[cell(p).y * size + cell(p).x] = 1
+func thicket(from: Vector2) -> Vector2: ## the nearest place in high grass wide enough for a squad, as far from its edge as may be
+	var b := Vector2.INF; var bv := 1e9
+	for c in reeds.size():
+		if reeds[c] == 0: continue
+		var p := spot(Vector2i(c % size, c / size)); var k := 0; var near_ := 0
+		for a in range(-2, 3): for e in range(-2, 3): if reedy(p + Vector2(a, e)): k += 1; near_ += int(absi(a) < 2 and absi(e) < 2)
+		var v := p.distance_to(from) - k * 0.5; if near_ == 9 and v < bv: bv = v; b = p
+	return b
+func reedy(p: Vector2) -> bool: return inside(p) and reeds[cell(p).y * size + cell(p).x] == 1
 func _clear(p: Vector2, r: float) -> void:
 	for j in range(floori(p.y - r), ceili(p.y + r) + 1):
 		for i in range(floori(p.x - r), ceili(p.x + r) + 1): var q := Vector2(i, j) + Vector2(0.5, 0.5); if inside(q) and q.distance_to(p) < r: ground[cell(q).y * size + cell(q).x] = G.GRASS

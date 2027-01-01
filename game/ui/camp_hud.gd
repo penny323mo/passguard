@@ -131,7 +131,7 @@ func _hint() -> String: ## the next good thing to do, as long as there is an obv
 	if w.laying != "": return Tx.t("fc_h_lay")
 	if rising: return Tx.t("fc_h_mark")
 	if not w.pick.is_empty(): return Tx.t("fb_%s_d" % w.pick.k)
-	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men")
+	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men" if int(r.clock() / 6.0) % 2 == 0 else "fc_h_reed")
 	if drilling: return Tx.t("fc_h_train")
 	var me: Dictionary = r.players[0]; if r.heads(0) + 3 > r.cap(0) and r.cap(0) < int(r.C.pop.most) and not r.halls_of(0, "house").any(func(h: Dictionary) -> bool: return h.built < 1.0): return Tx.t("fc_h_house")
 	if not w.idle().is_empty(): return Tx.t("fc_h_idle")
@@ -211,6 +211,7 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 		h = a; mouse_filter = Control.MOUSE_FILTER_STOP; pic = ImageTexture.create_from_image(picture(a.r.map))
 	static func picture(m: CampMap) -> Image:
 		var im := Image.create_empty(m.size, m.deep, false, Image.FORMAT_RGB8); for c in m.size * m.deep: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, [Color("59663a"), Color("2c5a6e"), Color("8a7f6c"), Color("2f3f24")][m.ground[c]])
+		for c in m.size * m.deep: if m.reeds[c]: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, Color("93a04c"))
 		for z: Dictionary in m.nodes: if z.left > 0.0: im.set_pixelv(Vector2i(m.cell(Vector2(z.x, z.d)).x, m.deep - 1 - m.cell(Vector2(z.x, z.d)).y), [Color("e0b64c"), Color("7a5230"), Color("ffe27a")][z.what])
 		return im
 	func at(p: Vector2) -> Vector2: var m := h.r.map; return Vector2((p.x + m.half) / m.size, 1.0 - p.y / m.deep) * size
@@ -219,7 +220,7 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size).grow(5.0), Color(0.05, 0.06, 0.08, 0.9)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false); var u := size.x / h.r.map.size
 		for o: Dictionary in h.r.halls: var c := Color(Ink[o.own]); var s := maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
-		for q: Dictionary in h.r.squads: if not q.dead: var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
+		for q: Dictionary in h.r.squads: if not q.dead and (not q.get("hid", false) or h.r.ally(q.own, 0)): var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
 		for g: Array in h.pings: draw_arc(at(g[0]), (4.0 - fmod(g[1] * 1.5, 1.0) * 2.0) * 9.0 * h.k, 0, TAU, 20, Color("ff6a4a"), 4.0)
 		var l := PackedVector2Array(); var vs := h.size; for p: Vector2 in [Vector2(0, 0), Vector2(vs.x, 0), vs, Vector2(0, vs.y), Vector2(0, 0)]: l.append(at(h.w.ground(p)).clamp(Vector2.ZERO, size))
 		draw_polyline(l, Color(1, 1, 1, 0.85), 3.0 * h.k)
@@ -236,9 +237,9 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 			if o.built < 1.0: bar(c, 110.0 * h.k, o.built, Color("f0d080"))
 			elif o.hp < o.full * 0.995 or is_same(o, w.pick): bar(c, 120.0 * h.k, o.hp / o.full, Color(Ink[o.own]))
 		for id in r.squads.size():
-			var q: Dictionary = r.squads[id]; if q.dead or q.u == "hands" and not w.sel.has(id): continue
+			var q: Dictionary = r.squads[id]; if q.dead or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue
 			var c := w.spot(p, 1.55); if not see.has_point(c): continue
 			var s := clampf(u * 0.62, 20.0 * h.k, 44.0 * h.k); var full := 0.0; var now := 0.0; for i: int in q.m: now += r.hp[i]
-			full = r.life(q.m[0]) * int(r.C.units[q.u].n); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45)); draw_texture_rect(Ui.art(PICS[q.u]), Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false); bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
+			full = r.life(q.m[0]) * int(r.C.units[q.u].n); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); draw_texture_rect(Ui.art(PICS[q.u]), Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false); bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
 		if w.boxing: draw_rect(w.box, Color(0.45, 0.75, 1.0, 0.16)); draw_rect(w.box, Color(0.75, 0.92, 1.0, 0.95), false, 4.0)

@@ -12,7 +12,7 @@ func _init(c: Camp) -> void:
 	r = c; N = r.map.size + RIM * 2; D = r.map.deep + RIM * 2; var we := WorldEnvironment.new(); var e := Environment.new(); air = e; e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.05, 0.07, 0.05); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.66, 0.74, 0.88); e.ambient_light_energy = 0.46; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.22; e.tonemap_white = 6.0; e.adjustment_enabled = true; e.adjustment_contrast = 1.08; we.environment = e; add_child(we)
 	sun = DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, 58, 0); sun.light_color = Color(1.0, 0.92, 0.78); sun.light_energy = 2.4; sun.shadow_enabled = true; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 0.9; sun.shadow_blur = 1.4; sun.shadow_opacity = 0.82; sun.directional_shadow_fade_start = 0.97; add_child(sun)
 	var fn := FastNoiseLite.new(); fn.seed = 4; fn.frequency = 0.018; fn.fractal_octaves = 4; var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); noise = ImageTexture.create_from_image(im)
-	_ground(); _wild()
+	_ground(); _wild(); _reeds()
 	stuff = ShaderMaterial.new(); stuff.shader = load("res://shaders/hall.gdshader"); stuff.set_shader_parameter("t_stone", load("res://assets/env/rock_wall_08_diff_1k.jpg")); stuff.set_shader_parameter("t_wood", load("res://assets/env/dead_tree_trunk_diff.jpg")); stuff.set_shader_parameter("dye", DYES.map(func(v: Color) -> Vector3: return Vector3(v.r, v.g, v.b)))
 	var q := PlaneMesh.new(); q.size = Vector2.ONE; ring.transform_format = MultiMesh.TRANSFORM_3D; ring.use_colors = true; ring.mesh = q; ring.instance_count = 512; ring.visible_instance_count = 0; var rn := MultiMeshInstance3D.new(); rn.multimesh = ring; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/foot.gdshader"); rm.render_priority = -1; rn.material_override = rm; rn.custom_aabb = whole(); rn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rn)
 	show_halls()
@@ -67,6 +67,20 @@ func _wild() -> void: ## trees, bushes and stones
 	var q := QuadMesh.new(); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = _card(); m.instance_count = l.size(); q = null
 	for i in l.size(): var o: Array = l[i]; var c: int = o[1]; m.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(o[0].x, up(o[0].x, o[0].y) - 0.02, -o[0].y))); m.set_instance_custom_data(i, Color(c, (2.6 if c < 6 else 1.3) * float(o[2]), float(g.randf() < 0.5), float(o[3]) * g.randf_range(0.84, 1.12)))
 	trees = ShaderMaterial.new(); trees.shader = load("res://shaders/copse.gdshader"); trees.set_shader_parameter("gain", 1.55); trees.set_shader_parameter("sheet", load("res://assets/env/copse.png")); var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = trees; n.custom_aabb = whole(); add_child(n)
+func _reeds() -> void: ## the high grass, in pieces of sixteen cells so that what is out of sight costs nothing
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g := RandomNumberGenerator.new(); g.seed = 71
+	for b in 9:
+		var a := g.randf() * TAU; var o := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.0, 0.19); var lean := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.06, 0.26); var h := g.randf_range(0.42, 0.74); var w := Vector3(-sin(a + 0.6), 0, cos(a + 0.6)) * 0.024
+		var p := [o - w, o + w, o + lean * 0.35 + Vector3(0, h * 0.6, 0) - w * 0.8, o + lean * 0.35 + Vector3(0, h * 0.6, 0) + w * 0.8, o + lean + Vector3(0, h, 0)]; var u := [0.0, 0.0, 0.6, 0.6, 1.0]
+		for j: int in [0, 1, 2, 2, 1, 3, 2, 3, 4]: st.set_uv(Vector2(0, u[j])); st.set_normal(Vector3.UP); st.add_vertex(p[j])
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/reed.gdshader"); s.set_shader_parameter("root", Color(0.20, 0.23, 0.11)); s.set_shader_parameter("tip", Color(0.41, 0.42, 0.22)); var blade := st.commit(); var lots := {}
+	for c in r.map.reeds.size():
+		if r.map.reeds[c] == 0: continue
+		var at_ := Vector2i(c % r.map.size, c / r.map.size); var key := at_ / 16; if not lots.has(key): lots[key] = []
+		for q in 12: var p := Vector2(at_.x - r.map.half + g.randf_range(-0.15, 1.15), at_.y + g.randf_range(-0.15, 1.15)); lots[key].append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.85, 1.25)), Vector3(p.x, up(p.x, p.y), -p.y)))
+	for key: Vector2i in lots:
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = blade; m.instance_count = lots[key].size(); for i in lots[key].size(): m.set_instance_transform(i, lots[key][i])
+		var n := MultiMeshInstance3D.new(); n.multimesh = m; n.material_override = s; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 func _card() -> Mesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); for u: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: st.set_uv(u); st.add_vertex(Vector3(u.x - 0.5, u.y, 0))
 	return st.commit()

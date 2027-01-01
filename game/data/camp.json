@@ -50,11 +50,11 @@
    "war": [{"id": "jiang_w1", "gift": {"edge": 0.1}}, {"id": "jiang_w2", "gift": {"haste": 0.06}}, {"id": "jiang_w3", "gift": {"edge": 0.15}}, {"id": "jiang_w4", "gift": {"mail": 0.18}}],
    "folk": [{"id": "jiang_f1", "gift": {"till": 0.12}}, {"id": "jiang_f2", "gift": {"cost": 0.06}}, {"id": "jiang_f3", "gift": {"till": 0.15}}, {"id": "jiang_f4", "gift": {"drill": 0.2}}],
    "own": [{"id": "jiang_o1", "gift": {"trade": 0.6}}, {"id": "jiang_o2", "gift": {"bow": 0.15}}, {"id": "jiang_o3", "gift": {"trade": 0.8}}, {"id": "jiang_o4", "gift": {"bow": 0.25}}]}},
-  "ember": {"gift": {"torch": 1.0, "blast": 0.1, "edge": 0.04}, "cheap": {"shop": 0.7}, "lines": {
+  "ember": {"gift": {"torch": 1.0, "blast": 0.1, "edge": 0.08}, "cheap": {"shop": 0.7}, "lines": {
    "war": [{"id": "ember_w1", "gift": {"edge": 0.12}}, {"id": "ember_w2", "gift": {"mail": 0.08}}, {"id": "ember_w3", "gift": {"edge": 0.18}}, {"id": "ember_w4", "gift": {"drill": 0.2}}],
    "folk": [{"id": "ember_f1", "gift": {"till": 0.1}}, {"id": "ember_f2", "gift": {"build": 0.25}}, {"id": "ember_f3", "gift": {"till": 0.15}}, {"id": "ember_f4", "gift": {"cost": 0.1}}],
    "own": [{"id": "ember_o1", "gift": {"torch": 0.5}}, {"id": "ember_o2", "gift": {"blast": 0.2}}, {"id": "ember_o3", "gift": {"torch": 0.8}}, {"id": "ember_o4", "gift": {"blast": 0.3}}]}}
  },
  "tech": {"cost": [[100, 0, 50], [180, 0, 110], [300, 0, 200], [460, 0, 340]], "secs": [24, 32, 42, 54]},
- "lee": 6.0, "trade": [0.2, 4], "torch": [5.0, 0.0035]
+ "lee": 6.0, "lurk": {"eye": 1.8, "wait": 180, "secs": 240, "edge": 1.6}, "trade": [0.2, 4], "torch": [5.0, 0.0035]
 }

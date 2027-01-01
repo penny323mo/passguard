@@ -1,7 +1,7 @@
 class_name CampBrain extends RefCounted
 ## Another player of the free camp: it keeps its people at work, builds, learns and goes out to war by the rules everybody has (PG-REQ-357). Level 0 is slow, 1 plays evenly, 2 is quick.
 const PLAN := {"iron": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "range"], "own": "ironwall", "road": ["folk", "own", "war"], "army": 9}, "wolf": {"men": ["horse", "spear", "bow"], "halls": ["barracks", "stable"], "own": "wolfrider", "road": ["war", "folk", "own"], "army": 7}, "jiang": {"men": ["bow", "spear", "shield"], "halls": ["barracks", "range"], "own": "repeater", "road": ["own", "folk", "war"], "army": 9}, "ember": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "shop"], "own": "oiler", "road": ["own", "war", "folk"], "army": 8}}
-var p := 0; var level := 1; var wait := 0.0; var bold := false; var turn := 0; var target := -1; var told := 0.0
+var p := 0; var level := 1; var wait := 0.0; var bold := false; var turn := 0; var target := -1; var told := 0.0; var den := Vector2.ZERO ## the high grass before its own door, where two squads lie in wait
 func _init(p_: int, l: int) -> void: p = p_; level = l; wait = 0.5 + p_ * 0.13
 func step(c: Camp) -> void:
 	if c.players[p].out or c.clock() < wait: return
@@ -63,6 +63,13 @@ func _war(c: Camp) -> void:
 		if c.clock() > told: told = c.clock() + 3.0; for id: int in l: c.send(id, Vector2(c.x[thief], c.d[thief]))
 		return
 	var need: int = 4 if level == 0 else int(PLAN[c.players[p].faction].army) + [0, 0, -1][level] + c.players[p].age - 1; if bold and l.size() < 3: bold = false; for id: int in l: c.send(id, home + (c.map.mid - home).normalized() * 5.0)
+	if not bold:
+		if den == Vector2.ZERO: den = c.map.thicket(home)
+		if level > 0 and turn % 8 == 0 and den.distance_to(home) < 16.0:
+			var k := 0
+			for id: int in l:
+				if k > 1 or not c.squads[id].u in ["bow", "spear", "repeater"]: continue
+				k += 1; if c.squads[id].road.is_empty() and c.centre(c.squads[id]).distance_to(den) > 2.0: c.send(id, den + Vector2(0, k * 1.0 - 1.5))
 	if c.clock() < [480.0, 270.0, 120.0][level] + 50.0 * (c.players.size() - 2): return # the first march of a gentle neighbour comes late
 	if not bold and (l.size() >= need or c.heads(p) + 6 > c.cap(p) and l.size() > 5 and c.clock() > 240.0): bold = true; target = -1
 	if not bold: return

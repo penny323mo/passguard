@@ -59,6 +59,8 @@ var alarm := -99.0
 func _note(e: Dictionary) -> void:
 	var mine: bool = int(e.own) == 0
 	match e.type:
+		"lurk": if mine: hud.say(Tx.t("fc_lurk"), 2.2); app.sfx.play("place")
+		"ambush": if mine or int(e.on) == 0: hud.say(Tx.t("fc_sprung" if mine else "r_amb_foe"), 2.4, not mine); app.sfx.play("horn", -4.0, 1.15); app.fx.chips(Vector3(e.x, 0.4, -e.d), 10, 1.0)
 		"built":
 			land.tread(Vector2(e.x, e.d), float(r.C.buildings[e.k].half) + 1.8, 0.85); if mine: hud.say(Tx.t("fc_built", Tx.t("fb_" + name_of(e.k, 0))), 2.0); app.sfx.play("merge")
 		"ready":
@@ -139,7 +141,7 @@ func choose(l: Array) -> void: pick = {}; lay(""); sel = l; if not l.is_empty():
 func near_squad(p: Vector2, side: int, reach: float) -> int: ## the squad under the finger, measured on the screen; side 0 = ours, 1 = theirs
 	var best := -1; var bv := reach
 	for i in r.n:
-		if not r.alive[i] or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0): continue
+		if not r.alive[i] or r.veil[i] and side == 1 or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0): continue
 		var v := spot(Vector2(r.x[i], r.d[i]), 0.4).distance_to(p) * (1.25 if r.kind[i] == Sim.Kind.PEASANT else 1.0); if v < bv: bv = v; best = r.squad[i]
 	return best
 func hall_at(g: Vector2, p: Vector2) -> Dictionary:
