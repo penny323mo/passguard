@@ -180,6 +180,7 @@ const MOODS := {
 	"night": {"sun": Color(0.48, 0.62, 0.92), "sky": Color(0.88, 1.04, 1.45), "veil": 0.2, "men": 1.35, "haze": Color(0.05, 0.07, 0.13, 0.42)},
 	"eve": {"sun": Color(1.04, 0.90, 0.74), "sky": Color(0.88, 0.98, 1.20), "haze": Color(0.26, 0.20, 0.22, 0.30)}, # evening between warm walls: the shade is blue, or red coats would be lost on red stone
 	"blaze": {"sun": Color(1.02, 0.86, 0.74), "sky": Color(1.10, 1.16, 1.30), "veil": 0.30, "men": 1.55, "haze": Color(0.15, 0.095, 0.07, 0.40)}} # night over a burning city: smoke lit from below
+const CLOUDS := {"day": 0.52, "dusk": 0.46, "eve": 0.46, "gale": 0.55, "night": 0.34} ## how dark the shade of single clouds is over open country; under a closed sky there is none
 const LIFT := {"fog": 0.44, "gale": 0.44, "day": 0.46, "mist": 0.40, "dusk": 0.40, "eve": 0.42, "rain": 0.38, "night": 0.24, "blaze": 0.46} ## how much the men are brightened to stand out from the ground
 const HOURS := {"A02": "mist", "A03": "dusk", "A05": "rain", "A06": "night", "B02": "rain", "B04": "mist", "B05": "dusk", "B06": "night", "C01": "mist", "C02": "dusk", "C03": "mist", "C05": "rain", "C06": "night", "E01": "dusk"}
 ## The strategy mode: each foe comes in weather of his own, the same every time, so that a field is known by its look.
@@ -208,7 +209,7 @@ func weather(n: String, to := "", part := 0.0) -> void:
 	var hi := maxf(k.r, maxf(k.g, k.b)); air.ambient_light_color = clear.sky * (k / hi); air.ambient_light_energy = float(clear.sky_power) * hi * (1.0 + 0.5 * veil)
 	air.fog_enabled = h.a > 0.0; air.fog_light_color = Color(h, 1.0) if h.a > 0.0 else clear.fog; air.fog_density = h.a * 0.55; air.fog_depth_curve = 1.4; s = on_field; k = over_field
 	for q: ShaderMaterial in paint:
-		q.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); q.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); q.set_shader_parameter("veil", veil); q.set_shader_parameter("soak", float(m.get("wet", 0.0))); q.set_shader_parameter("haze", Vector4(h.r, h.g, h.b, h.a)); q.set_shader_parameter("into", 1.0 if attack else -1.0)
+		q.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); q.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); q.set_shader_parameter("veil", veil); q.set_shader_parameter("drift", float(CLOUDS.get(n, 0.0)) * (1.0 - part if to != "" and not CLOUDS.has(to) else 1.0) if scene in WILDS else 0.0); q.set_shader_parameter("soak", float(m.get("wet", 0.0))); q.set_shader_parameter("haze", Vector4(h.r, h.g, h.b, h.a)); q.set_shader_parameter("into", 1.0 if attack else -1.0)
 	if pools: pools.set_shader_parameter("power", {"night": 1.75, "dusk": 1.25, "eve": 1.3, "rain": 1.35}.get(n, 1.0))
 	if (m.has("wet") or scene in WINTERS) and rain == null:
 		rain = MultiMeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; var drops := MultiMesh.new(); drops.transform_format = MultiMesh.TRANSFORM_3D; drops.mesh = q; drops.instance_count = 340; drops.custom_aabb = AABB(Vector3(-20, -5, -30), Vector3(40, 20, 45)); rain.multimesh = drops; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)

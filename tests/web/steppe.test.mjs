@@ -1,0 +1,37 @@
+// Chapter eight from the first second to the last, by touch alone: one plain way of playing for each kind of aim (PG-REQ-344, 345).  node steppe.test.mjs <url> <shots dir> <name of the war>
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import pp from './quiet_browser.mjs';
+const [url, out, war = '登高'] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const prof = mkdtempSync(tmpdir() + '/pg-realm-');
+const b = await pp.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--no-first-run'] });
+const p = await b.newPage(), errs = [], W = 402, H = 874; let fails = 0; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+await p.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const ok = (id, c, note = '') => { fails += !c; console.log((c ? 'PASS ' : 'FAIL ') + id + (note ? '  ' + note : '')); }, wait = ms => new Promise(r => setTimeout(r, ms));
+const st = () => p.evaluate(() => window.PG.state ? JSON.parse(window.PG.state) : {}), until = async (f, ms = 15000) => { for (let t = 0; t < ms; t += 150) { const s = await st(); if (f(s)) return s; await wait(150); } return st(); };
+const tap = async q => { await p.touchscreen.touchStart(q[0] * W, q[1] * H); await wait(60); await p.touchscreen.touchEnd(); await wait(400); }, shot = t => p.screenshot({ path: `${out}/realm_${{ 焚寨: 'crag', 順流: 'rift', 草中有人: 'marsh', }[war] || 'steppe_' + { 斜陽拒馬: 'G1', 以牙還牙: 'G2', 五旗逐風: 'G3', 千騎夜襲: 'G4', 草原王帳: 'G5' }[war]}_${t}.png` });
+const drag = async (a, c, dy = 20) => { await p.touchscreen.touchStart(a[0] * W, a[1] * H); await wait(90); for (let i = 1; i <= 10; i++) { await p.touchscreen.touchMove((a[0] + (c[0] - a[0]) * i / 10) * W, (a[1] + (c[1] - a[1]) * i / 10) * H + dy * i / 10); await wait(22); } await p.touchscreen.touchEnd(); await wait(300); };
+const press = async k => { const q = ((await st()).buttons || {})[k]; if (!q) return ok('button ' + k, false); await tap(q); };
+try {
+  await p.goto(url + '?probe=1&sw=0', { waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900);
+  await p.evaluate(async won => { // a test save in this throwaway browser: the chapters before it are won
+    const wars = {}; for (const l of won) if (l === 'g') wars.G1 = 7; else for (let i = 1; i < 6; i++) wars[l + i] = 7; const body = JSON.stringify({ rev: 1, cloud_rev: 0, updated_at: 1, settings: {}, progress: { unlocked: [], best: {} }, wars, realm_seen: true });
+    const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    await new Promise((y, n) => { const r = indexedDB.open('passguard', 1); r.onupgradeneeded = () => r.result.createObjectStore('save'); r.onsuccess = () => { const t = r.result.transaction('save', 'readwrite'); t.objectStore('save').put(JSON.stringify({ schema: 1, sum, body }), 'main'); t.oncomplete = () => { r.result.close(); y(); }; t.onerror = n; }; });
+  }, { 焚寨: 'VFSM', 順流: 'VFSMK', 草中有人: 'VFSMKR', }[war] || 'VFSMKRLG');
+  await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.__ready===true', { timeout: 90000 }); await wait(900); await press('爭霸'); await shot('open_chapter'); await press(war); await press('迎戰');
+  let s = await until(q => q.screen === 'REALM_PLAY' && q.clock > 0.5); ok('REQ-278-web-opens', s.screen === 'REALM_PLAY', s.screen); await wait(5500); await shot('open_start');
+  const a0 = (await st()).rings.at(-1); await drag([.5, .40], [.5, .62]); await wait(600); const a1 = (await st()).rings.at(-1); ok('REQ-278-web-finger-moves-it', a1[1] - a0[1] > .1, `${a0} -> ${a1}`); await shot('open_moved');
+  await tap([.20, .13]); await wait(900); const a2 = (await st()).rings.at(-1); ok('REQ-278-web-small-map', Math.abs(a2[0] - a1[0]) + Math.abs(a2[1] - a1[1]) > .03, `${a1} -> ${a2}`); await shot('open_map');
+  if (war === '順流') { // the whole army is sent into the river by dragging the horn onto the small map, and takes the first boat there
+    await drag((await st()).horn, [.135, .135], 0); await tap([.135, .135]); s = await until(q => q.boats?.some(v => v[2] > 0), 110000); await wait(1200); await shot('open_boat'); ok('REQ-289-web-army-at-the-boat', s.boats?.some(v => v[2] > 0), JSON.stringify(s.boats));
+    s = await until(q => q.hauled?.[0] > 0, 40000); await wait(350); await shot('open_taken'); ok('REQ-289-web-boat-taken', s.hauled?.[0] === 1, `${s.hauled} at ${s.clock}`);
+  }
+  let turn = 0, mid = false;
+  for (const end = Date.now() + 500000; Date.now() < end;) {
+    s = await st(); if (s.screen !== 'REALM_PLAY') break; const men = s.army - s.hands.length, home = s.on_map.at(-1), rings = s.on_map.slice(0, 5), far = [...s.prey].sort((x, y) => y[2] - x[2])[0]; turn++;
+    const guard = [home[0], home[1] - .012], to = s.robbed[0] || { 斜陽拒馬: guard, 五旗逐風: men >= 4 ? [...rings].sort((x, y) => y[1] - x[1])[turn % 4] : guard, 千騎夜襲: men >= 7 ? far : men < 3 ? guard : null, 草原王帳: (s.said || '').includes('出城巡獵') || s.clock > 400 && men >= 8 ? s.lord.slice(0, 2) : men < 8 ? guard : rings[turn % 2 + 2] }[war];
+    if (to?.length) await drag(s.horn, to, 0);
+    for (let n = 0; n < 9; n++) { s = await st(); if (s.screen !== 'REALM_PLAY') break; if (s.age < 3 && s.army >= 8 && s.stock[0] >= [200, 320][s.age - 1] && s.stock[2] >= [90, 200][s.age - 1]) { await tap(s.rise); if ((await st()).choosing) await tap([.27, .47]); } else if (!s.waiting) await tap(s.cards[s.hands.length < 5 && n % 2 === 0 ? 0 : [1, 3, 2][n % 3]]); await wait(700); }
+    if (!mid && s.clock > 150) { mid = true; await shot('mid'); }
+  }
+  await wait(5000); await shot('end'); s = await st(); const names = Object.keys(s.buttons || {}); ok('steppe-' + war + '-ended', s.screen === 'REALM_OVER', `${s.screen} at ${s.clock}, looted ${s.looted}, ${names}`); console.log('note ', war, (await p.evaluate(() => window.PG.state)).match(/"(why|out|won)":[^,]*/g));
+} catch (e) { ok('ran', false, e.message); }
+ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | ')); console.log('FAILED', fails); await b.close(); rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); process.exit(+(fails > 0));

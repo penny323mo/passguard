@@ -187,7 +187,7 @@ func _process(dt: float) -> void:
 		while acc >= Sim.DT and n < 4 * speed: acc -= Sim.DT; n += 1; _step()
 		if n >= 4 * speed: acc = 0.0
 	var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _stir(v); _ablaze(v); _living(v)
+	app.crowd.stand_on(app.env.lit); app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats + [app.env.field, app.env.masonry], app.lamps_for(get_viewport().scaling_3d_scale)); _marks(v); _burning(v); _pillage(v); _stir(v); _ablaze(v); _living(v)
 	for w: Array in works:
 		if w[1] < 2.0: w[1] += v; w[0].scale.y = w[0].scale.x * smoothstep(0.0, 1.8, w[1]); if randf() < v * 9.0: app.fx.chips(w[0].position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.4, 0.4)), 1, 0.7)
 	_over(v); _drops(v)
@@ -255,6 +255,16 @@ func _step() -> void:
 	for e: Dictionary in r.notes: _note(e)
 	r.notes.clear()
 ## Every stroke of a peasant's tool that lands throws up a little of what he gathers; only our own are heard.
+## A place that is being plundered burns (PG-REQ-346): dark smoke that is seen from the other end of the land, flames at its foot, and bundles thrown out.
+func _pillage(v: float) -> void:
+	if v <= 0.0: return
+	for z: Dictionary in r.nodes:
+		if not z.has("rob"): continue
+		var p := Land.on(Vector3(z.x, 0.0, -z.d)); var o := Vector3(randf_range(-0.6, 0.6), 0.25, randf_range(-0.4, 0.4))
+		if randf() < v * 11.0: var g := randf_range(0.16, 0.30); app.fx.add(p + o, Vector3(randf_range(0.35, 0.75), randf_range(1.5, 2.3), 0.0), randf_range(2.0, 2.9), 0.45, 2.1, Color(g, g * 0.94, g * 0.88, 0.58), Fx.SMOKE)
+		if randf() < v * 9.0: app.fx.stand(p + o, randf_range(0.35, 0.6), randf_range(0.5, 0.9), randf_range(0.8, 1.3), Color.WHITE, Fx.FLAME, 0.0)
+		if randf() < v * 2.5: app.fx.spark(p + o, Vector3(0.2, 1.0, 0.0), 3, Color(1.0, 0.66, 0.26))
+		if randf() < v * 1.6: app.fx.chips(p + o, 2, 1.0)
 const TOIL := ["reap", "chop", "mine"]
 func _toil() -> void:
 	var hit: float = r.K[Sim.Kind.PEASANT].contact; var more: float = float(r.R.marks.market) if r.has(0, "market") else 1.0

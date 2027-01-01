@@ -5,7 +5,7 @@ render_mode fog_disabled, specular_disabled, ambient_light_disabled;
 #include "res://shaders/lamps.gdshaderinc"
 uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float gain = 1.55; uniform float live = 1.0; uniform float aged = 0.0; uniform float paved = 0.0; uniform float stream = 0.0; uniform vec4 bed = vec4(14.0, 0.0, 0.0, 1.0); uniform float broad = 1.0;/* bed: the middle of the river, how aslant, how bent, how wide; broad: how much wider than a valley the field is */ uniform float winter = 0.0; uniform float earth = 0.0; uniform sampler2D noise : filter_linear_mipmap; uniform vec3 tone = vec3(1.0);
 // the hour and the weather: colour of the sun and of the sky, how far clouds soften painted shade, wet ground, and mist (a = how thick at the far end)
-uniform vec4 hold = vec4(0.0, 3.0, 2.0, 5.0); /* where our own keep stands (middle, half size): its roofs stay blue in the snow */ uniform vec3 sunny = vec3(1.0); uniform vec3 heaven = vec3(1.0); uniform float veil = 0.0; uniform float soak = 0.0; uniform vec4 haze = vec4(0.0); uniform float into = -1.0; uniform float soothe = 0.0; // the strategy mode: tufts far below must not read as black spots
+uniform vec4 hold = vec4(0.0, 3.0, 2.0, 5.0); /* where our own keep stands (middle, half size): its roofs stay blue in the snow */ uniform vec3 sunny = vec3(1.0); uniform vec3 heaven = vec3(1.0); uniform float veil = 0.0; uniform float soak = 0.0; uniform vec4 haze = vec4(0.0); uniform float into = -1.0; uniform float soothe = 0.0; uniform float drift = 0.0; /* open country: how dark the shade of passing clouds is, and how much the grass bows (PG-REQ-346) */ // the strategy mode: tufts far below must not read as black spots
 varying vec4 q; varying vec3 wp; varying vec3 sunlit; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; q = lens * vec4(wp, 1.0); wn = mat3(MODEL_MATRIX) * NORMAL; }
 void fragment() {
@@ -72,8 +72,12 @@ void fragment() {
 		vec2 c = wp.xz * 3.1; vec2 id = floor(c); float rnd = fract(sin(dot(id, vec2(12.9, 78.2))) * 437.5); float age = fract(TIME * 1.3 + rnd); vec2 mid2 = fract(c) - 0.5 - 0.22 * vec2(sin(rnd * 40.0), cos(rnd * 57.0)); float ring = 1.0 - smoothstep(0.0, 0.035, abs(length(mid2) - age * 0.26));
 		glint = pool * pool * (0.075 + 0.16 * smoothstep(0.60, 0.80, low + 0.12 * sin(wp.x * 3.0 + wp.z * 1.3))) + ring * (1.0 - age) * road * soak * mix(0.05, 0.22, pool);
 	}
+	float under = 1.0; if (drift > 0.0) { // clouds go over the land with the wind, and the wind runs through the grass in long waves; roads, rock and roofs do not stir
+		vec2 w = wp.xz * 0.018 - vec2(TIME * 0.0075, TIME * 0.0028); float n1 = texture(noise, w).r * 0.68 + texture(noise, w * 2.7 + 0.37).r * 0.32; under = 1.0 - drift * smoothstep(0.47, 0.63, n1);
+		float turf = smoothstep(0.92, 1.06, l.g / (l.r + 0.002)) * smoothstep(1.3, 2.0, l.g / (l.b + 0.002)); float wave = texture(noise, vec2(wp.x * 0.11 + wp.z * 0.05 - TIME * 0.085, wp.z * 0.045 - wp.x * 0.02)).r; l *= 1.0 + turf * drift * 0.62 * (smoothstep(0.38, 0.68, wave) - 0.45);
+	}
 	float fogged = 0.0; if (haze.a > 0.0) { float away = broad > 1.5 ? 0.20 : clamp((wp.z * into - 1.0) / 13.0, 0.0, 1.0); /* open country: the eye travels, so mist lies in even banks */ float drift = texture(noise, wp.xz * 0.045 + vec2(TIME * 0.006, -TIME * 0.004)).r; fogged = clamp(haze.a * (0.12 + 0.88 * away) * (0.55 + 0.9 * drift), 0.0, 0.92); }
 	ALBEDO = vec3(1.0); ROUGHNESS = 1.0;
-	EMISSION = l * a * vec3(0.92, 0.98, 1.12) * heaven + glint * heaven * vec3(0.55, 0.62, 0.72) + (l * 0.8 + 0.03) * lamp_light(wp, vec3(0.0, 1.0, 0.0), 0.45); sunlit = l * (1.0 - a) * sunny * (1.0 - fogged); EMISSION = mix(EMISSION, haze.rgb, fogged);
+	EMISSION = l * a * vec3(0.92, 0.98, 1.12) * heaven + glint * heaven * vec3(0.55, 0.62, 0.72) + (l * 0.8 + 0.03) * lamp_light(wp, vec3(0.0, 1.0, 0.0), 0.45); sunlit = l * (1.0 - a) * under * sunny * (1.0 - fogged); EMISSION = mix(EMISSION, haze.rgb, fogged);
 }
 void light() { DIFFUSE_LIGHT += sunlit * mix(1.0, clamp((ATTENUATION - 0.2) / 0.8, 0.0, 1.0), live) / PI; } // the sun lets a fifth through its shade for the soldiers; painted shade has none, so neither has theirs on the ground
