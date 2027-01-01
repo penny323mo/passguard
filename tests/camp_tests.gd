@@ -145,11 +145,10 @@ func _init() -> void:
 	c97.hurt(c97.officers.cao.i, 99999.0, 0.0, 0.0, 1); c97.step(); ok("REQ-397-struck-down", c97.officers.cao.state == "hurt" and not c97.offers(0, "o_chu"))
 	var t97 := Camp.thaw(c97.freeze(), bal, conf.duplicate(true)) as Saga; ok("REQ-397-kept", t97 != null and t97.chap == "free" and t97.officers.cao.state == "hurt")
 	for z97 in 60 * 62: t97.step()
-	ok("REQ-397-and-returns", t97.here("cao"), str(t97.officers.cao)); var w97 := 62
-	while c97.out == Camp.Out.RUN and c97.chief(1) == "" and w97 < 900:
-		for z97 in 60: c97.step()
-		w97 += 1
-	ok("REQ-397-the-other-has-one-too", c97.chief(1) in ["bu", "he", "miao"], "%d s %s" % [w97, c97.chief(1)])
+	ok("REQ-397-and-returns", t97.here("cao"), str(t97.officers.cao))
+	var r97 := Saga.new(bal, conf.duplicate(true), {"saga": "free", "size": "small", "seed": 5, "lie": "hills", "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "wolf", "team": 1, "level": 1}]}); r97.players[1].age = 2; r97.players[1].stock = [600.0, 600.0, 600.0]; for z97 in 3: r97.muster(1, "spear", r97.map.near_open(r97.map.starts[1] + Vector2(3, z97)))
+	for z97 in 60 * 60: r97.step() # he can afford one and has men to lead: whatever the machine, long before the war is over
+	ok("REQ-397-the-other-has-one-too", r97.out == Camp.Out.RUN and r97.chief(1) in ["bu", "he", "miao"] and r97.here(r97.chief(1)), r97.chief(1))
 	var c98 := Camp.new(bal, conf, {"size": "small", "seed": 5, "players": [{"faction": "jiang", "team": 0, "level": -1}, {"faction": "iron", "team": 1, "level": -1}]}) # a store at the door of the keep
 	var s98: Vector2 = c98.map.starts[0]; c98.raise(0, "store", s98 + (c98.map.mid - s98).normalized().round() * 4.0, true); var g98: float = c98.players[0].stock[2]; for z98 in 60 * 60: c98.step()
 	ok("REQ-398-no-gold-out-of-nothing", c98.players[0].stock[2] - g98 < 30.0, str(c98.players[0].stock[2] - g98))
