@@ -416,6 +416,7 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	ok("REQ-345-he-rides-out", lord5 >= 0 and hunt5.brain.hunt_out and Vector2(hunt5.squads[lord5].gx, hunt5.squads[lord5].gd).distance_to(hunt5.keep_at(1)) > 6.0 and hunt5.notes.any(func(v: Dictionary) -> bool: return v.type == "ride"))
 	hunt5.chiefs[1] = hunt5.chief(1); hunt5.hp[hunt5.chiefs[1]] = 1.0; hunt5.brain._ride(hunt5); ok("REQ-345-hurt-he-goes-home", not hunt5.brain.hunt_out and Vector2(hunt5.squads[lord5].gx, hunt5.squads[lord5].gd).distance_to(hunt5.keep_at(1)) < 4.0 and hunt5.notes.back().type == "ride_home" and hunt5.notes.back().hurt)
 	var still5 := Wars.raise(conf, "L5", "", 5); still5.brain.hunt_t = 0.0; still5.brain._ride(still5); ok("REQ-345-only-where-told", not still5.brain.hunt_out)
+	ok("REQ-349-night-falls-only-on-evenings", Wars.all(conf).filter(func(w9: Dictionary) -> bool: return w9.has("fall")).size() == 7 and Wars.all(conf).all(func(w9: Dictionary) -> bool: return not w9.has("fall") or w9.sky == "dusk" and float(w9.fall) > 60.0))
 	var dark8 := Wars.raise(conf, "G4", "", 5); var thief8 := dark8.muster(1, Sim.Kind.LANCER)
 	for i8: int in dark8.squads[thief8].m: dark8.x[i8] = -2.0; dark8.d[i8] = 15.0
 	ok("REQ-348-the-dark-hides-him", dark8.unseen().has(thief8)); for i8: int in dark8.squads[thief8].m: dark8.x[i8] = dark8.keep_at(0).x; dark8.d[i8] = dark8.keep_at(0).y + 5.0

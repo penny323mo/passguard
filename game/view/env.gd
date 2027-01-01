@@ -198,12 +198,13 @@ static func between(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	if g.a <= 0.0: g = Color(h, 0.0)
 	m.haze = h.lerp(g, k); m.veil = lerpf(a.get("veil", 0.0), b.get("veil", 0.0), k); m.men = lerpf(a.get("men", 1.0), b.get("men", 1.0), k); return m
 static func share(n: String, k: float) -> float: return k * (0.55 if n in ["night", "blaze"] else 1.0)
+func _light(n: String) -> Dictionary: return SNOW_NIGHT if n == "night" and scene in WILDS and scene in WINTERS else OPEN[n] if scene in WILDS and OPEN.has(n) else MOODS[n]
 func weather(n: String, to := "", part := 0.0) -> void:
-	n = fit(scene, n)
+	n = fit(scene, n); var from := n
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
-	var m: Dictionary = SNOW_NIGHT if n == "night" and scene in WILDS and scene in WINTERS else OPEN[n] if scene in WILDS and OPEN.has(n) else MOODS[n]
+	var m: Dictionary = _light(n)
 	if to != "":
-		var full := float(m.get("wet", 0.0)); m = between(m, MOODS[to], share(n, part)); var fall := lerpf(full, float(MOODS[to].get("wet", 0.0)), part); if fall > 0.02: m.wet = fall
+		var full := float(m.get("wet", 0.0)); m = between(m, _light(to) if to == "night" else MOODS[to], share(n, part)); var fall := lerpf(full, float(MOODS[to].get("wet", 0.0)), part); if fall > 0.02: m.wet = fall
 		if part >= 0.5: n = to
 	mood = n; var s: Color = m.get("sun", Color.WHITE); var k: Color = m.get("sky", Color.WHITE); var veil := float(m.get("veil", 0.0)); var h: Color = m.get("haze", Color(0, 0, 0, 0))
 	# soldiers keep half their daylight colours, or red and blue could not be told apart at dusk and in the dark
@@ -212,7 +213,7 @@ func weather(n: String, to := "", part := 0.0) -> void:
 	var hi := maxf(k.r, maxf(k.g, k.b)); air.ambient_light_color = clear.sky * (k / hi); air.ambient_light_energy = float(clear.sky_power) * hi * (1.0 + 0.5 * veil)
 	air.fog_enabled = h.a > 0.0; air.fog_light_color = Color(h, 1.0) if h.a > 0.0 else clear.fog; air.fog_density = h.a * 0.55; air.fog_depth_curve = 1.4; s = on_field; k = over_field
 	for q: ShaderMaterial in paint:
-		q.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); q.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); q.set_shader_parameter("veil", veil); q.set_shader_parameter("mute", float(MUTE.get(n, 0.0)) if scene in WILDS else 0.0); q.set_shader_parameter("clouded", float(CLOUDS.get(n, 0.0)) * (1.0 - part if to != "" and not CLOUDS.has(to) else 1.0) if scene in WILDS else 0.0); q.set_shader_parameter("soak", float(m.get("wet", 0.0))); q.set_shader_parameter("haze", Vector4(h.r, h.g, h.b, h.a)); q.set_shader_parameter("into", 1.0 if attack else -1.0)
+		q.set_shader_parameter("sunny", Vector3(s.r, s.g, s.b)); q.set_shader_parameter("heaven", Vector3(k.r, k.g, k.b)); q.set_shader_parameter("veil", veil); q.set_shader_parameter("mute", lerpf(float(MUTE.get(from, 0.0)), float(MUTE.get(to if to != "" else from, 0.0)), part) if scene in WILDS else 0.0); q.set_shader_parameter("clouded", lerpf(float(CLOUDS.get(from, 0.0)), float(CLOUDS.get(to if to != "" else from, 0.0)), part) if scene in WILDS else 0.0); q.set_shader_parameter("soak", float(m.get("wet", 0.0))); q.set_shader_parameter("haze", Vector4(h.r, h.g, h.b, h.a)); q.set_shader_parameter("into", 1.0 if attack else -1.0)
 	if pools: pools.set_shader_parameter("power", {"night": 1.75, "dusk": 1.25, "eve": 1.3, "rain": 1.35}.get(n, 1.0))
 	if (m.has("wet") or scene in WINTERS) and rain == null:
 		rain = MultiMeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; var drops := MultiMesh.new(); drops.transform_format = MultiMesh.TRANSFORM_3D; drops.mesh = q; drops.instance_count = 340; drops.custom_aabb = AABB(Vector3(-20, -5, -30), Vector3(40, 20, 45)); rain.multimesh = drops; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/rain.gdshader"); rm.render_priority = 100; rain.material_override = rm; rain.extra_cull_margin = 16000.0; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rain)

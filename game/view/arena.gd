@@ -5,7 +5,7 @@ var app: Node; var r: Realm; var hud: RealmHud; var at := At.PLAY; var acc := 0.
 var held := -1; var horn := false; var skill := ""; var warns: Array[MeshInstance3D] = []; var finger := Vector2.ZERO; var grab := Vector2.ZERO; var rings: Array[MeshInstance3D] = []; var poles: Array[Node3D] = []; var spot: MeshInstance3D; var cloth := {}; var index := -1
 func _init(a: Node, realm: Realm) -> void: app = a; r = realm
 func _ready() -> void:
-	app.get_viewport().disable_3d = false; Land.now = r.lie; app._scene(r.land); app.env.lie_down(r.lie); app.fx.bend(r.lie != null); app.litter.bend(r.lie != null); app._sides(false); sky_of = _sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day"); sky_k = float(r.air != ""); sky_to = AIRS.get(r.air, ""); _turn_sky(); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
+	app.get_viewport().disable_3d = false; Land.now = r.lie; app._scene(r.land); app.env.lie_down(r.lie); app.fx.bend(r.lie != null); app.litter.bend(r.lie != null); app._sides(false); sky_of = _sky() if _sky() != "" else BattleEnv.SKIES.get(Realm.record(r.land, r.brain.who), "day"); fall = float(Wars.war(r.R, r.war).get("fall", 0.0)) if r.war != "" and r.lie and r.proven() else 0.0; sky_of = "night" if fall > 0.0 and r.clock() >= fall + FALLS else sky_of; sky_k = float(r.air != ""); sky_to = AIRS.get(r.air, ""); _turn_sky(); app.crowd.mixed = true; app.crowd.far_from = 99.0; app.crowd.an.cheer = false; app.env.grid.visible = false
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); hud.resized.connect(_frame); _frame.call_deferred(); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
@@ -75,7 +75,9 @@ const AIRS := {"rain": "rain", "fog": "fog", "gale": "gale", "calm": "day"}
 var sky_of := "day"; var sky_to := ""; var sky_k := 0.0; var air_heard := ""
 func _hour() -> void: ## the tall grass has the light of the ground it stands on
 	if reed == null: return
-	var mood_: String = app.env.mood; reed.set_shader_parameter("hour", {"night": Vector3(0.42, 0.52, 0.72), "dusk": Vector3(0.84, 0.76, 0.70)}.get(mood_, Vector3.ONE) if r.lie else Vector3.ONE); reed.set_shader_parameter("pale", float(BattleEnv.MUTE.get(mood_, 0.0)) if r.lie else 0.0)
+	if not r.lie: return
+	var H := {"night": Vector3(0.42, 0.52, 0.72), "dusk": Vector3(0.84, 0.76, 0.70)}; var a_ := BattleEnv.fit(app.env.scene, sky_of); var b_ := sky_to if sky_to != "" else a_
+	reed.set_shader_parameter("hour", (H.get(a_, Vector3.ONE) as Vector3).lerp(H.get(b_, Vector3.ONE), sky_k)); reed.set_shader_parameter("pale", lerpf(float(BattleEnv.MUTE.get(a_, 0.0)), float(BattleEnv.MUTE.get(b_, 0.0)), sky_k))
 func _turn_sky() -> void:
 	var n := BattleEnv.fit(app.env.scene, sky_of); app.env.weather(sky_of, sky_to, sky_k); var lift: float = BattleEnv.LIFT[n]; if sky_to != "": lift = lerpf(lift, BattleEnv.LIFT[sky_to], BattleEnv.share(n, sky_k))
 	app.crowd.lift(lift)
@@ -100,7 +102,22 @@ func _hooves() -> void: ## horses and giants throw up mud from soaked ground
 		var i := (from + k) % r.n; if not r.alive[i] or r.st[i] != Sim.St.MOVE or not r.kind[i] in [Sim.Kind.LANCER, Sim.Kind.GIANT] or wet(Vector2(r.x[i], r.d[i])): continue
 		many += 1; if many > 6: break
 		for q in 3: app.fx.add(Vector3(r.x[i] + randf_range(-0.2, 0.2), 0.06, -r.d[i]), Vector3(randf_range(-0.8, 0.8), randf_range(0.9, 1.9), randf_range(-0.4, 0.4)), randf_range(0.35, 0.55), 0.10, 0.06, Color(0.24, 0.18, 0.12, 0.9), 0.0, 0.0, 6.0)
+## Night falls in the middle of some evening wars (PG-REQ-349): fall is when it begins, FALLS how long it takes. Weather that comes meanwhile waits for it to the eye.
+var fall := 0.0; const FALLS := 16.0; var dusk_told := false
+func falling() -> bool: return fall > 0.0 and sky_of != "night" and r.clock() >= fall
+func _nightfall() -> void:
+	if fall <= 0.0 or sky_of == "night": return
+	if not dusk_told and r.clock() > fall - 30.0: dusk_told = true; app.sfx.play("horn", -8.0, 0.7); hud.say(Tx.t("r_fall_soon"), 4.0, false, true)
+	if r.clock() < fall: return
+	if sky_to != "" and sky_to != "night":
+		sky_k = maxf(0.0, sky_k - 0.02); _turn_sky()
+		if sky_k <= 0.0: sky_to = ""
+	else:
+		sky_to = "night"; sky_k = clampf((r.clock() - fall) / FALLS, 0.0, 1.0)
+		if sky_k >= 1.0: sky_of = "night"; sky_to = ""; sky_k = 0.0
+		_turn_sky()
 func _over(v: float) -> void:
+	_nightfall(); if falling(): return
 	var to: String = AIRS.get(r.air, ""); var k := sky_k
 	if to != "" and sky_to != to: sky_to = to; sky_k = 0.0
 	sky_k = move_toward(sky_k, float(to != ""), v / 3.5)
@@ -561,12 +578,12 @@ func _bowls(at_: Vector3) -> void: ## iron fire bowls on three legs
 ## The night (PG-REQ-348): torches where we or he hold something, and nothing to be seen of him between them.
 var murk := {}; var murk_t := 0.0; var beacons: Array = []; var stolen := -99.0; var gloom := false; var warned := false
 func _night(v: float) -> void:
-	gloom = sky_of == "night" and r.lie != null and r.proven() and at != At.OVER
+	gloom = (sky_of == "night" or sky_to == "night" and sky_k > 0.6) and r.lie != null and r.proven() and at != At.OVER
 	if not gloom:
 		if not murk.is_empty(): murk = {}; app.crowd.murk = murk
 		for b: Array in beacons: app.fx.lamps.erase(b)
 		beacons = []; return
-	if not warned and r.clock() > 5.5: warned = true; if r.clock() < 30.0: hud.say(Tx.t("r_dark"), 5.0)
+	if not warned and r.clock() > 5.5: warned = true; hud.say(Tx.t("r_dark"), 5.0)
 	murk_t -= v; var near := r.fires().filter(func(f: Array) -> bool: return Rect2(-120, -120, hud.size.x + 240, hud.size.y + 240).has_point(hud.spot(f[0], f[1])))
 	if murk_t <= 0.0:
 		murk_t = 0.25; var was := murk; murk = r.unseen(); app.crowd.murk = murk

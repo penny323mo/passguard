@@ -130,7 +130,7 @@ func _idle() -> int:
 	for i in r.squads.size(): if not r.squads[i].dead and r.squads[i].side == 0 and r.squads[i].kind == Sim.Kind.PEASANT and r.squads[i].node < 0: return i
 	return -1
 func _pic(n: String, at: Rect2, c := Color.WHITE) -> void: var a := Ui.art(PICS.get(n, n)); if a: draw_texture_rect(a, at, false, c)
-func _air_word() -> String: return ("" if r.worn() <= 1.0 else Tx.t("r_worn_now", "%.1f" % r.worn())) if r.air == "" and r.air_next == "" else Tx.t("r_is_" + r.air if r.air != "" else "r_near_" + r.air_next) + " %d" % maxi(0, ceili(r.air_t)) ## the sky that has come, or is coming, and for how long
+func _air_word() -> String: return Tx.t("r_near_night") + " %d" % ceili(w.fall - r.clock()) if w.fall > 0.0 and r.clock() < w.fall and r.clock() > w.fall - 45.0 and r.air == "" and r.air_next == "" else ("" if r.worn() <= 1.0 else Tx.t("r_worn_now", "%.1f" % r.worn())) if r.air == "" and r.air_next == "" else Tx.t("r_is_" + r.air if r.air != "" else "r_near_" + r.air_next) + " %d" % maxi(0, ceili(r.air_t)) ## the sky that has come, or is coming, and for how long
 func _air_at(wide: float) -> Vector2: ## beside the aim, under the store
 	var x0 := 32.0 + Platform.sides().x * size.x; if r.told(): x0 += Ui.serif.get_string_size(_aim_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k)).x + 56.0 * k
 	return Vector2(x0, top + 122.0 * k)
