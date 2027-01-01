@@ -12,7 +12,16 @@ static func of(kind: String) -> Land:
 	return known[kind]
 static func up(x: float, z: float) -> float: return now.at(x, -z) if now else 0.0 ## for the screen: how far to lift what stands at this place of the world
 static func on(p: Vector3) -> Vector3: return Vector3(p.x, p.y + now.at(p.x, -p.z), p.z) if now else p
+var peak := 1.6 ## nothing here is higher
+static func country(m: CampMap, rim: int) -> Land: ## the heights of a great map, in the same shape for the screen
+	var l := Land.new("", {}); l.inch = 0.5; l.x0 = -m.half - rim; l.d0 = -rim; l.nx = (m.size + rim * 2) * 2 + 1; l.nd = (m.deep + rim * 2) * 2 + 1; l.h.resize(l.nx * l.nd); l.peak = m.peak + 0.2
+	for c in l.h.size(): l.h[c] = m.up(l.x0 + c % l.nx * 0.5, l.d0 + c / l.nx * 0.5)
+	return l
+func chart() -> Image: ## read by shaders/land.gdshaderinc; half floats, for a hill may be higher than a byte can tell
+	var im := Image.create_empty(nx, nd, false, Image.FORMAT_RH); for c in h.size(): im.set_pixel(c % nx, c / nx, Color((h[c] + 1.0) / 2.55, 0, 0))
+	return im
 func _init(kind: String, o: Dictionary) -> void:
+	if o.is_empty(): return
 	name_ = kind; nx = int(o.nx); nd = int(o.nd); x0 = o.x0; d0 = o.d0; inch = o.step; long = o.long; half = o.half; bend = o.bend; camps = o.camps; for k: Array in o.keep: keeps.append(Vector2(k[0], k[1]))
 	raw = Marshalls.base64_to_raw(o.h); shut = Marshalls.base64_to_raw(o.shut); var t := Marshalls.base64_to_raw(o.tall); h.resize(raw.size()); tall.resize(raw.size())
 	for i in raw.size(): h[i] = raw[i] * 0.01 - 1.0; tall[i] = t[i] * 0.01

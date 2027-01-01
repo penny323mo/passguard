@@ -406,8 +406,8 @@ func ground(p: Vector2) -> Vector2:
 	var o := cam.global_position; var vs := get_viewport().get_visible_rect().size; var f := cam.get_camera_projection().inverse() * Vector4(p.x / vs.x * 2.0 - 1.0, 1.0 - p.y / vs.y * 2.0, 0.5, 1.0); var r := (cam.global_transform.basis * Vector3(f.x, f.y, f.z) / f.w).normalized(); # the engine's own ray forgets that the picture is cut out beside the middle
 	var q := o + r * (-o.y / minf(r.y, -0.01))
 	if Land.now: # the eye meets the first height that stands in its way
-		var a := o + r * ((1.6 - o.y) / minf(r.y, -0.01)); var b := o + r * ((-0.7 - o.y) / minf(r.y, -0.01))
-		for i in 41: q = a.lerp(b, i / 40.0); if q.y <= Land.up(q.x, q.z): break
+		var a := o + r * ((Land.now.peak - o.y) / minf(r.y, -0.01)); var b := o + r * ((-0.7 - o.y) / minf(r.y, -0.01))
+		var m := int(40.0 * maxf(1.0, Land.now.peak / 1.6)); for i in m + 1: q = a.lerp(b, float(i) / m); if q.y <= Land.up(q.x, q.z): break
 	return Vector2(q.x, -q.z)
 ## The lights between squads that stand well together (PG-REQ-143), and what a cell is good for while something is carried over it
 var tied := ""; var told := -1

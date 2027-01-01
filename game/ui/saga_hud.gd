@@ -32,7 +32,7 @@ func _who(x: float, wide: float) -> void: ## a chapter without a camp: who is ou
 func _hint() -> String:
 	if w.at != CampWar.At.PLAY or not s.duel.is_empty() or turned and not said.is_empty(): return ""
 	if w.laying != "": return super()
-	for c: String in ["mist", "wind", "blaze"]: if s.clock_left(c) > 0.0: return Tx.t("bo_" + c, Tx.clock(ceili(s.clock_left(c)))) + "　" + Tx.t(s.goal)
+	for c: String in ["mist", "wind", "blaze", "noon", "red"]: if s.clock_left(c) > 0.0: return Tx.t("bo_" + c, Tx.clock(ceili(s.clock_left(c)))) + "　" + Tx.t(s.goal)
 	var left := s.clock_left("wine"); var corn := s.clock_left("grain"); return (Tx.t("sa_wine", Tx.clock(ceili(left))) + "　" if left > 0.0 else Tx.t("sa_grain", Tx.clock(ceili(corn))) + "　" if corn > 0.0 else "") + (Tx.t(s.goal) if s.goal != "" else "")
 func captains() -> Array: return w.sel.map(func(id: int) -> String: return s.led(id)).filter(func(v: String) -> bool: return v != "" and s.here(v) and not s.calm(v))
 func _more(l: Array, now: String) -> String:

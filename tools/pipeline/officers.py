@@ -164,6 +164,23 @@ def liang(): # Zhuge Liang: a tall silk kerchief, a cloak of crane's down with a
         a=math.radians(a); u=np.array([math.sin(a),0,math.cos(a)]); X=np.array([math.cos(a),0,-math.sin(a)]); o=np.array([-.10,-.300-.003*(j%2),1.10]); L=.27-.03*abs(j-5)/5; V=[tuple(o+u*(L*t)+X*(q*w)) for t,w in((0,.008),(.35,.022),(.75,.036),(.94,.026),(1,.004)) for q in(-1,1)]; f=Part(V,[(k*2,k*2+1,k*2+3,k*2+2) for k in range(4)],'plume',None,70); P.append(mod(f,('SOLIDIFY',dict(thickness=.005,offset=0))).bone('chest'))
     P.append(tube([(-.10,-.300,1.12),(-.10,-.285,.98)],[.012,.010],'wood',7).bone('chest'))
     return P,dict(M,robe=cloth((.60,.59,.55)),sash=cloth((.090,.125,.175)),silk=cloth((.120,.160,.215)),dark2=cloth((.030,.040,.060)),plume=dict(col=(.78,.76,.70),rough=.85),wood=WOOD,skin=dict(SKIN,col=(.76,.56,.44))),c,1.0
+def zhong(): # Huang Zhong: a beard like snow, gilt mail, a red cloak, the great bow at his back and a long blade in his hand
+    bd,P=body('o',.28,.8,coat='gilt'); P+=[*pauldron('r','gilt','gold',.132,3),*pauldron('l','gilt','gold',.132,3),*casque('gilt','gold','red',12),*nape('gilt'),onface(ell((0,-.088,-.112),(.050,.036,.036),'snow',10,7)),*[onface(tube([(x,-.100-.010*(1-abs(x)/.05),-.125),(x*.9,-.150,-.22),(x*.55,-.168,-.345)],[.022,.020,.004],'snow',6)) for x in(-.040,-.014,.014,.040)]]
+    for p in tache(0,.046,.020,.011): p.mat='snow'; P.append(p)
+    b=[tube([(-.20,.0,.62),(-.12,.02,.50),(-.04,.0,.22),(0,-.01,0),(-.04,.0,-.22),(-.12,.02,-.50),(-.20,.0,-.62)],[.008,.014,.020,.022,.020,.014,.008],'bow',8),tube([(-.20,0,.62),(-.20,0,-.62)],[.004,.004],'pale',5)]
+    for p in b: p.mv(ry(math.radians(34))); p.V+=[.05,.215,1.24]; P.append(p.bone('chest'))
+    bl=[(.018,.80),(.075,.88),(.120,1.04),(.115,1.24),(.060,1.46),(.005,1.34),(-.010,1.08),(-.020,.90),(-.020,.80)]
+    P+=prop([*pole(-.80,.78,'wood','gold'),plate(bl,.024,'steel',.5),*tassel(.80)],'r'); P.append(cloak())
+    return P,mats((.44,.215,.050),(.60,.41,.30),gilt=dict(GOLD,col=(.46,.31,.12),rough=.58,metal=.7,bump=.9,chain=True),snow=dict(col=(.74,.73,.70),rough=.85),pale=cloth((.66,.62,.52)),bow=dict(WOOD,col=(.16,.045,.025)),cape=dict(cloth((.38,.045,.030)),wearw=.4)),C.general(.8),1.0
+def zheng(): # Fa Zheng: dark green, a black gauze cap; a flag of command in his hand
+    P,M,c,_=dame(); P=[p for p in P if p.mat!='gold']
+    P+=[onhead(rev([(.098,.030),(.104,.060),(.100,.110),(.092,.135),(.088,.165),(.050,.178),(.002,.180)],'silk',16)),*[onhead(tube([(x,.095,.055),(x*2.2,.140,-.03),(x*3.0,.135,-.15)],[.012,.016,.008],'silk',6,.3)) for x in(-.030,.030)],onface(ell((0,-.098,-.112),(.012,.012,.020),'hair',8,6)),*tache(0,.028,.016,.005),cloak('robe',1.12)]
+    P.append(tube([(-.13,-.285,.86),(-.15,-.300,1.66)],[.009,.007],'wood',7).bone('chest')); f=Part([(-.15+.30*a/6,-.300+.022*math.sin(a*1.3),z-.012*a*(z>1.5)+.010*a*(z<1.5)) for a in range(7) for z in(1.64,1.38)],[(a*2,a*2+1,a*2+3,a*2+2) for a in range(6)],'flag',None,70); P.append(mod(f,('SOLIDIFY',dict(thickness=.005,offset=0))).bone('chest'))
+    return P,dict(M,robe=cloth((.050,.190,.115)),sash=cloth((.050,.060,.055)),silk=cloth((.045,.045,.055)),flag=cloth((.52,.045,.035)),wood=WOOD,skin=dict(SKIN,col=(.70,.51,.39))),c,1.0
+def miao(): # Xiahou Yuan: black iron and purple, a beard like wire, a great spear
+    bd,P=body('p',.32,1.2,coat='iron'); P+=[*pauldron('r','iron','gold',.140,3),*pauldron('l','iron','gold',.140,3),*casque('iron','gold','plum',12),*nape('iron'),onface(ell((0,-.084,-.106),(.054,.042,.036),'hair',10,7)),*tache(0,.050,-.004,.011)]
+    P+=prop([*pole(-.90,.92,'dark2','gold'),plate([(-.016,.92),(-.060,1.06),(-.030,1.12),(0,1.44),(.030,1.12),(.060,1.06),(.016,.92)],.026,'steel',.55),*tassel(.94,'plum')],'r'); P.append(cloak())
+    return P,mats((.120,.040,.130),(.58,.39,.28),iron=dict(STEEL,col=(.13,.125,.145),rough=.52,metal=.7,bump=.9,chain=True),plum=cloth((.26,.045,.24)),dark2=dict(WOOD,col=(.05,.035,.035)),cape=dict(cloth((.190,.045,.200)),wearw=.4)),C.general(.8),1.0
 def qiong(): # Chunyu Qiong, hard and fond of wine: red in the face, his helmet left in the tent
     bd,P=body('r',.32,1.9,coat='gilt'); P+=[*pauldron('l','gilt','leath',.140,2),*crown('dsteel',.8)]
     P+=[onface(ell((0,-.082,-.106),(.050,.040,.034),'hair',10,7))]+tache(0,.046,.018,.010)

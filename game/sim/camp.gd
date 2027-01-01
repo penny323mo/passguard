@@ -403,7 +403,11 @@ func _toil(q: Dictionary, at_: Vector2) -> void: ## about their work in a ring
 			if st_t[i] >= float(K[Kind.PEASANT].total): _state(i, St.IDLE)
 		elif cd[i] <= 0.0: _state(i, St.ATTACK); cd[i] = float(K[Kind.PEASANT].period)
 		_turn(i, atan2(at_.x - x[i], d[i] - at_.y))
-func _pace(i: int, q: Dictionary) -> float: return float(K[kind[i]].speed) * float(C.units[q.u].get("speed", 1.0)) * (1.0 + gift(q.own, "haste")) * 1.35
+func _slope(i: int) -> float: ## uphill is slow, downhill a little quicker
+	return 1.0 if map.rise.is_empty() else clampf(1.0 - (map.up(x[i] + sin(yaw[i]) * 0.6, d[i] - cos(yaw[i]) * 0.6) - map.up(x[i], d[i])) * 1.3, 0.55, 1.2)
+func above(i: int, t: int) -> float: ## whoever stands higher strikes harder, and is struck less
+	return 1.0 if map.rise.is_empty() or t < 0 else clampf(1.0 + (map.up(x[i], d[i]) - map.up(x[t], d[t])) * 0.12, 0.75, 1.4)
+func _pace(i: int, q: Dictionary) -> float: return _slope(i) * float(K[kind[i]].speed) * float(C.units[q.u].get("speed", 1.0)) * (1.0 + gift(q.own, "haste")) * 1.35
 func _step_to(i: int, q: Dictionary, to: Vector2, near_: float) -> bool:
 	var v := to - Vector2(x[i], d[i]); var l := v.length(); if l <= near_: if st[i] == St.MOVE: _state(i, St.IDLE)
 	if l <= near_: return true
@@ -421,7 +425,7 @@ func _march(i: int, q: Dictionary, k: int) -> void:
 	var goal: Vector2 = q.road[0] if not q.road.is_empty() else Vector2(q.gx, q.gd); var look := goal - Vector2(x[i], d[i]); q["face"] = look.normalized() if not q.road.is_empty() and look.length() > 0.5 else q.get("face", Vector2(0, 1))
 	var to := goal + _place(k, q.m.size(), q.face); if map.shut(to) or not q.road.is_empty() and not map.free_line(Vector2(x[i], d[i]), to): to = goal
 	_step_to(i, q, to, 0.12 if q.road.is_empty() else 0.3)
-func might(i: int, q: Dictionary, t := -1) -> float: return float(K[kind[i]].dmg) * float(C.units[q.u].get("dmg", 1.0)) * (float(C.lurk.edge) if int(q.get("amb", 0)) > tick else 1.0) * (1.0 + gift(q.own, "edge") + (gift(q.own, "horse") if kind[i] == Kind.LANCER else gift(q.own, "blast") if kind[i] == Kind.CATAPULT or q.u == "oiler" else gift(q.own, "bow") if kind[i] == Kind.ARCHER else 0.0)) * (float(C.beats.get(C.units[q.u].kind, {}).get("peasant" if kind[t] == Kind.PEASANT else NAMES[kind[t]], 1.0)) if t >= 0 else 1.0)
+func might(i: int, q: Dictionary, t := -1) -> float: return above(i, t) * float(K[kind[i]].dmg) * float(C.units[q.u].get("dmg", 1.0)) * (float(C.lurk.edge) if int(q.get("amb", 0)) > tick else 1.0) * (1.0 + gift(q.own, "edge") + (gift(q.own, "horse") if kind[i] == Kind.LANCER else gift(q.own, "blast") if kind[i] == Kind.CATAPULT or q.u == "oiler" else gift(q.own, "bow") if kind[i] == Kind.ARCHER else 0.0)) * (float(C.beats.get(C.units[q.u].kind, {}).get("peasant" if kind[t] == Kind.PEASANT else NAMES[kind[t]], 1.0)) if t >= 0 else 1.0)
 func _soldier(i: int, q: Dictionary, k: int) -> void:
 	_tend(i); if st[i] == St.HIT: return
 	var P: Dictionary = K[kind[i]]; var reach := float(P.range); var t := tgt[i]

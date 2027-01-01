@@ -119,4 +119,17 @@ func _init() -> void:
 	ok("REQ-386-over-the-river", vi.at_of("zhou").y > 66.0 and not vi.map.shut(vi.at_of("zhou")) and vi.map.path(vi.at_of("zhou"), Vector2(0, 84))[-1].distance_to(Vector2(0, 84)) < 2.5, str(vi.at_of("zhou")))
 	var vi3 := Camp.thaw(vi.freeze(), bal, conf) as Saga; ok("REQ-386-tents-kept", vi3.map.starts[0].y > 66.0)
 	vi.hurt(vi.officers.cao.i, 1e6, 0, 0, Sim.Kind.LIGHT); run(vi, 0.1); ok("REQ-389-he-who-must-flee-is-not-cut-down", vi.officers.cao.state == "gone", vi.officers.cao.state); run(vi, 26.0); ok("REQ-386-won", vi.out == Camp.Out.WIN, str([vi.goal, vi.medals()]))
+	var hh := Saga.begin(bal, conf, "S5"); var hm := hh.map; ok("REQ-390-hills-stand", hm.up(-17, 50) > 3.2 and hm.up(13, 80) > 4.2 and hm.up(-4, 18) < 0.01, str([hm.up(-17, 50), hm.up(13, 80), hm.up(-4, 18)]))
+	for to: Vector2 in [Vector2(-17, 50), Vector2(13, 78)]: var pt: Array = hm.path(hm.starts[0] + Vector2(0, 4), to); ok("REQ-390-a-way-up %s" % to, pt[-1].distance_to(to) < 1.5)
+	run(hh, 2.0); var lo_: int = hh.squads[hh.squads_of(0)[0]].m[0]; var hi_: int = hh.squads[hh.officers.shang.id].m[0]; hh.x[hi_] = -17.0; hh.d[hi_] = 50.0; ok("REQ-390-the-higher-strikes-harder", hh.above(hi_, lo_) > 1.2 and hh.above(lo_, hi_) < 0.85, str([hh.above(hi_, lo_), hh.above(lo_, hi_)]))
+	var hc := Saga.begin(bal, conf, "S5"); var ht := 0
+	while hc.out == Camp.Out.RUN and ht < 60 * 900:
+		hc.step(); ht += 1
+		if not hc.duel.is_empty():
+			if hc.duel.t == 5: hc.choose((int(hc.duel.his) + 1) % 3)
+			continue
+		if ht % 60 == 0 and hc.goal_at != Vector2.INF:
+			for id: int in hc.squads_of(0): var q: Dictionary = hc.squads[id]; if hc.centre(q).distance_to(hc.goal_at) > 4.0 and q.road.is_empty() and q.aim < 0: hc.send(id, hm.near_open(hc.goal_at))
+			if hc.may_feat("zhong"): hc.feat("zhong")
+	ok("REQ-391-dingjun-from-end-to-end", hc.out == Camp.Out.WIN and ["night", "top", "siege", "red", "slain", "yun", "won"].all(func(b: String) -> bool: return hc.done.has(b)), "%d s %s" % [ht / 60, hc.feats.keys()])
 	print("SAGA failed ", bad); quit(mini(bad, 1))

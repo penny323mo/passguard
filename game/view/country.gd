@@ -32,7 +32,7 @@ func _ground() -> void:
 	for j in L:
 		for i in K:
 			var c := Color(0, 0, 0, 0); for o: Vector2i in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]: c += big.get_pixel(clampi(i + o.x, 0, N * 2 - 1), clampi(j + o.y, 0, D * 2 - 1)) * 0.25
-			var w := f.get_noise_2d(i, j); high[j * K + i] = smoothstep(0.44, 0.80, c.g) * (1.25 + w * 0.7) - smoothstep(0.45, 0.95, c.b) * 0.30
+			var w := f.get_noise_2d(i, j); high[j * K + i] = smoothstep(0.44, 0.80, c.g) * (1.25 + w * 0.7) - smoothstep(0.45, 0.95, c.b) * 0.30 + r.map.up(i * 0.5 - N * 0.5, j * 0.5 - RIM)
 	for j in L:
 		for i in K:
 			var o := j * K + i; v[o] = Vector3(i * 0.5 - N * 0.5, high[o], -(j * 0.5 - RIM)); var a := high[j * K + mini(i + 1, K - 1)] - high[j * K + maxi(i - 1, 0)]; var b := high[mini(j + 1, L - 1) * K + i] - high[maxi(j - 1, 0) * K + i]; nn[o] = Vector3(-a, 1.0, b).normalized()
@@ -84,7 +84,7 @@ func _reeds() -> void: ## the high grass, in pieces of sixteen cells so that wha
 		if r.map.reeds[c] == 0: continue
 		var at_ := Vector2i(c % r.map.size, c / r.map.size); var key := at_ / 16; if not lots.has(key): lots[key] = []
 		blades[c] = [key, range(lots[key].size(), lots[key].size() + 12)]
-		for q in 12: var p := Vector2(at_.x - r.map.half + g.randf_range(-0.15, 1.15), at_.y + g.randf_range(-0.15, 1.15)); lots[key].append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.85, 1.25)), Vector3(p.x, up(p.x, p.y), -p.y)))
+		for q in 12: var p := Vector2(at_.x - r.map.half + g.randf_range(-0.15, 1.15), at_.y + g.randf_range(-0.15, 1.15)); lots[key].append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.85, 1.25)), Vector3(p.x, up(p.x, p.y) - r.map.up(p.x, p.y), -p.y))) # the shader lifts them with the land
 	for key: Vector2i in lots:
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = blade; m.instance_count = lots[key].size(); for i in lots[key].size(): m.set_instance_transform(i, lots[key][i])
 		for c: int in blades: if blades[c][0] is Vector2i and blades[c][0] == key: blades[c][0] = m
@@ -122,7 +122,7 @@ func show_halls() -> void: ## a few times a second is enough
 	if worn: worn = false; tex.update(mask)
 func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color, turn := 0.0, lift := 0.0) -> void:
 	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= _most(n): return
-	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(p.x, lift, -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
+	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(p.x, lift + r.map.up(p.x, p.y), -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
 const HULLS := ["hall_prop_strawboat", "hall_prop_quills", "hall_prop_fireboat", "hall_prop_guardboat", "hall_prop_raft", "hall_prop_warship"]; const KEEL := -0.47 ## how deep the models lie, the river bed being the picture of the water
 func sail(l: Array, t: float) -> void: ## every frame: the boats of a chapter on the great river (PG-REQ-387)
 	var cnt := {}; for n: String in HULLS: if sets.has(n): cnt[n] = 0
@@ -167,11 +167,11 @@ func plan_line(l: Array, good: bool) -> void: ## a wall as it would run
 	if row_mat == null: row_mat = stuff.duplicate(); row_mat.set_shader_parameter("ghost", 1.0)
 	row_mat.set_shader_parameter("ghostly", Color(0.25, 0.70, 1.0) if good else Color(1.0, 0.16, 0.06))
 	while row.size() < l.size(): var m := MeshInstance3D.new(); m.material_override = row_mat; add_child(m); row.append(m)
-	for i in row.size(): row[i].visible = i < l.size(); if i < l.size(): row[i].mesh = bake(MODEL[l[i][0]])[0]; row[i].position = Vector3(l[i][1].x, 0.02, -l[i][1].y)
+	for i in row.size(): row[i].visible = i < l.size(); if i < l.size(): row[i].mesh = bake(MODEL[l[i][0]])[0]; row[i].position = Vector3(l[i][1].x, 0.02 + r.map.up(l[i][1].x, l[i][1].y), -l[i][1].y)
 func plan(k: String, p: Vector2, good: bool) -> void: ## where it would stand
 	if k == "": if ghost: ghost.queue_free(); ghost = null
 	if k == "": return
 	var n := model(k, 0); if ghost == null or ghost.get_meta("n") != n:
 		if ghost: ghost.queue_free()
 		ghost = MeshInstance3D.new(); ghost.mesh = bake(n)[0]; ghost.set_meta("n", n); var m: ShaderMaterial = stuff.duplicate(); m.set_shader_parameter("ghost", 1.0); ghost.material_override = m; ghost.scale = Vector3.ONE * float(SIZE[k]); add_child(ghost)
-	ghost.position = Vector3(p.x, 0.02, -p.y); ghost.material_override.set_shader_parameter("ghostly", Color(0.25, 0.70, 1.0) if good else Color(1.0, 0.16, 0.06))
+	ghost.position = Vector3(p.x, 0.02 + r.map.up(p.x, p.y), -p.y); ghost.material_override.set_shader_parameter("ghostly", Color(0.25, 0.70, 1.0) if good else Color(1.0, 0.16, 0.06))

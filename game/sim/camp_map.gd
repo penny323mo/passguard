@@ -4,6 +4,22 @@ enum G { GRASS, WATER, CLIFF, WOOD }
 var size := 64; var deep := 40; var half := 32.0; ## across, from near to far, and half of what it is across
 var mid := Vector2(0, 24); var ground := PackedByteArray(); var starts: Array[Vector2] = []; var nodes: Array = [] ## {what, x, d, left}: 0 food, 1 wood, 2 gold
 var way := AStarGrid2D.new(); var gates := {}; var tops := {}; var spans := {}; var reeds := PackedByteArray() ## where the grass stands high enough to hide men (PG-REQ-365)
+var rise := PackedFloat32Array(); var peak := 0.0 ## how high the ground lies, every half step; empty where the land is flat (PG-REQ-390)
+func up(x: float, d: float) -> float:
+	if rise.is_empty(): return 0.0
+	var k := size * 2 + 1; var u := clampf((x + half) * 2.0, 0.0, k - 1.001); var v := clampf(d * 2.0, 0.0, deep * 2 - 0.001); var i := int(u); var j := int(v); var o := j * k + i; return lerpf(lerpf(rise[o], rise[o + 1], u - i), lerpf(rise[o + k], rise[o + k + 1], u - i), v - j)
+func _heave(l: Array, f: FastNoiseLite) -> void: ## [x, d, how broad the top, how broad the foot, how high, [[which way, half its breadth in degrees], ...] the ways up; all else of the flank is rock]
+	var k := size * 2 + 1; rise.resize(k * (deep * 2 + 1))
+	for o: Array in l:
+		peak = maxf(peak, float(o[4]))
+		for c in rise.size():
+			var p := Vector2(c % k * 0.5 - half, c / k * 0.5); var t := _flank(p, o, f); if t < 1.0: rise[c] = maxf(rise[c], float(o[4]) * (1.0 - smoothstep(0.0, 1.0, t)))
+		for c in size * deep:
+			var p := spot(Vector2i(c % size, c / size)); var t := _flank(p, o, f); if t <= -0.15 or t >= 1.0: continue
+			var open := (o[5] as Array).any(func(w: Array) -> bool: return absf(angle_difference(deg_to_rad(float(w[0])), (p - Vector2(o[0], o[1])).angle())) < deg_to_rad(float(w[1]) + f.get_noise_2d(p.x * 2.0, p.y * 2.0) * 8.0))
+			if open or t < 0.22: ground[c] = G.GRASS
+			elif t < 0.80: ground[c] = G.CLIFF
+func _flank(p: Vector2, o: Array, f: FastNoiseLite) -> float: return (p.distance_to(Vector2(o[0], o[1])) * (1.0 + f.get_noise_2d(p.x * 0.5 + 70.0, p.y * 0.5) * 0.35) - float(o[2])) / (float(o[3]) - float(o[2])) ## below 0 on the top, 1 at the foot
 func _init(shape: Array, players: int, seed_: int, plan := {}) -> void:
 	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
 	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
@@ -24,6 +40,7 @@ func _drawn(P: Dictionary, seed_: int) -> void: ## a land that was thought out a
 			if absf(p.y - float(o.d) - f.get_noise_2d(p.x * 0.6, 40.0) * float(o.get("bend", 2.0))) >= float(o.thick) * (0.5 + v * 0.2): continue
 			k = G.WATER; if absf(p.x - float(o.bridge)) < 2.0: k = G.GRASS; spans[Vector2i(c % size, c / size)] = true
 		ground[c] = k
+	if P.has("hills"): _heave(P.hills, f)
 	for o: Array in P.get("clear", []): _clear(Vector2(o[0], o[1]), float(o[2]))
 	for s in starts: _clear(s, 7.0)
 	for o: Array in P.nodes: _clear(Vector2(o[1], o[2]), 2.6); _put(int(o[0]), Vector2(o[1], o[2]), int(o[3]))

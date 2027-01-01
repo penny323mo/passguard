@@ -3,13 +3,14 @@ class_name CampWar extends Node3D
 enum At { PLAY, PAUSE, OVER }
 const PITCH := 50.0; const FOV := 30.0
 var app: Node; var r: Camp; var land: Country; var hud: CampHud; var at := At.PLAY; var acc := 0.0; var speed := 1; var over := 0.0; var beat := 0.0; var snap := 0.0; var jolt := 0.0
-var focus := Vector2.ZERO; var to_ := Vector2.INF; var tall := 22.0; var sel: Array = []; var pick := {}; var laying := ""; var lay_at := Vector2.INF
+var focus := Vector2.ZERO; var to_ := Vector2.INF; var tall := 22.0; var sel: Array = []; var pick := {}; var chart: ImageTexture; var laying := ""; var lay_at := Vector2.INF
 func _init(a: Node, c: Camp) -> void: app = a; r = c
 func _ready() -> void:
 	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0]; r.muster(0, "bow", r.map.near_open(r.map.starts[0] + Vector2(3.5, -2.5))); if r.players[0].faction in ["jiang", "wolf"]: r.raise(0, "store", r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 9.0), true)
 	if app.arg.has("all") and r.clock() < 1.0 and r.players[0].faction == "ember": r.muster(0, "bow", r.map.near_open(r.map.thicket(r.map.starts[0]) + Vector2(0, -5.0))) # ?all=1 is for tests
-	app.get_viewport().disable_3d = false; Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0); land = Country.new(r); add_child(land); app._sides(false)
-	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(false); app.litter.bend(false); app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
+	app.get_viewport().disable_3d = false; Land.now = null if r.map.rise.is_empty() else Land.country(r.map, Country.RIM); RenderingServer.global_shader_parameter_set("land_on", 1.0 if Land.now else 0.0); land = Country.new(r); add_child(land); app._sides(false)
+	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(Land.now != null); app.litter.bend(Land.now != null); if Land.now: chart = ImageTexture.create_from_image(Land.now.chart()); RenderingServer.global_shader_parameter_set("land_map", chart); RenderingServer.global_shader_parameter_set("land_box", Vector4(Land.now.x0, Land.now.d0, Land.now.inch, 0.0))
+	app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
 	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("field"); app.scrim.visible = false
 	hud = _face(); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
 	for h: Dictionary in r.halls: if h.built >= 1.0: land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
@@ -19,6 +20,7 @@ func _face() -> CampHud: return CampHud.new(self)
 func _result() -> void: app.menus.free_result(r)
 func _told(won: bool) -> void: app.save.body.erase("free"); app.free_won(r, won) ## what is remembered when it is over
 func _exit_tree() -> void:
+	Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0)
 	app.sfx.still(); _reach(AABB()); app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.crowd.mixed = false; app.crowd.an.cheer = false; app.cam.h_offset = 0.0; app.cam.v_offset = 0.0; if is_instance_valid(hud): hud.queue_free()
 func _reach(b: AABB) -> void: ## what is drawn in one piece must not be left out because its box lies elsewhere
 	for o: Node in [app.crowd, app.fx, app.litter]: for g: GeometryInstance3D in o.find_children("*", "GeometryInstance3D", true, false): g.custom_aabb = b
@@ -26,10 +28,10 @@ func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 # ---------------------------------------------------------------- the eye
 func _look() -> void:
 	var cam: Camera3D = app.cam; var a := deg_to_rad(PITCH); var m: CampMap = r.map; focus = Vector2(clampf(focus.x, -m.half + 2.0, m.half - 2.0), clampf(focus.y, 1.0, m.deep - 2.0)); var far_ := tall * sin(a) / (2.0 * tan(deg_to_rad(FOV * 0.5))); var low: float = hud.shade() if hud else 0.0
-	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.frustum_offset = Vector2.ZERO; cam.fov = FOV; cam.rotation = Vector3(-a, 0, 0); cam.position = Vector3(focus.x, 0, -focus.y) + Vector3(0, sin(a), cos(a)) * far_ + Vector3(0, 0, low * tall * 0.5); cam.near = far_ * 0.35; cam.far = far_ * 2.2 + 20.0
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.frustum_offset = Vector2.ZERO; cam.fov = FOV; cam.rotation = Vector3(-a, 0, 0); cam.position = Vector3(focus.x, Land.up(focus.x, -focus.y), -focus.y) + Vector3(0, sin(a), cos(a)) * far_ + Vector3(0, 0, low * tall * 0.5); cam.near = far_ * 0.35; cam.far = far_ * 2.2 + 20.0
 	land.air.fog_depth_begin = far_ * 1.02; land.air.fog_depth_end = far_ * 1.55
 	land.sun.directional_shadow_max_distance = far_ + tall * 0.8; app.crowd.far_from = -99.0 if tall > 27.0 else 999.0
-func spot(p: Vector2, h := 0.0) -> Vector2: return app.cam.unproject_position(Vector3(p.x, h, -p.y))
+func spot(p: Vector2, h := 0.0) -> Vector2: return app.cam.unproject_position(Vector3(p.x, h + Land.up(p.x, -p.y), -p.y))
 func ground(p: Vector2) -> Vector2: return app.ground(p)
 func zoom(k: float, about: Vector2) -> void:
 	var was := ground(about); var vs := _vs(); tall = clampf(tall * k, 10.0, minf(36.0 if vs.y > vs.x else 32.0, r.map.deep * 0.9)); _look(); focus += was - ground(about); to_ = Vector2.INF; _look()
@@ -122,14 +124,17 @@ func _alive(v: float) -> void: ## smoke where it burns, chips where they build a
 		var q: Dictionary = r.squads[id]; if q.dead or q.u != "hands" or q.node < 0 or randf() > 0.3: continue
 		var c: Vector2 = r.centre(q); if c.distance_to(focus) > tall: continue
 		for i: int in q.m: if r.alive[i] and r.st[i] == Sim.St.ATTACK and randf() < 0.4: app.fx.chips(Vector3(r.x[i] + sin(r.yaw[i]) * 0.4, 0.25, -r.d[i] + cos(r.yaw[i]) * 0.4), 1, 0.5)
+func lain(s: float, x: float, d: float) -> Transform3D: ## a ring on the ground, leaning as the ground leans
+	var b := Basis.IDENTITY; if Land.now: var n := Vector3(Land.up(x - 0.3, -d) - Land.up(x + 0.3, -d), 0.6, Land.up(x, -d - 0.3) - Land.up(x, -d + 0.3)).normalized(); b = Basis(Quaternion(Vector3.UP, n))
+	return Transform3D(b * Basis.from_scale(Vector3(s, 1, s)), Vector3(x, 0.03 + 0.03 * float(Land.now != null) + Land.up(x, -d), -d))
 func _rings(a: float) -> void:
 	var m := land.ring; var n := 0
-	for id: int in sel: for i: int in r.squads[id].m: if r.alive[i] and n < 500: var s := 0.62 if r.kind[i] != Sim.Kind.LANCER else 1.0; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(lerpf(r.px[i], r.x[i], a), 0.03, -lerpf(r.pd[i], r.d[i], a)))); m.set_instance_color(n, Color(0.55, 0.85, 1.0, 0.95)); n += 1
+	for id: int in sel: for i: int in r.squads[id].m: if r.alive[i] and n < 500: var s := 0.62 if r.kind[i] != Sim.Kind.LANCER else 1.0; m.set_instance_transform(n, lain(s, lerpf(r.px[i], r.x[i], a), lerpf(r.pd[i], r.d[i], a))); m.set_instance_color(n, Color(0.55, 0.85, 1.0, 0.95)); n += 1
 	if not pick.is_empty():
-		var s := float(r.C.buildings[pick.k].half) * 3.1; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(pick.x, 0.03, -pick.d))); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
-		if not pick.k in ["house", "store", "tower", "college", "wall", "gate"]: m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(0.9, 1, 0.9)), Vector3(pick.rally.x, 0.03, -pick.rally.y))); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
+		var s := float(r.C.buildings[pick.k].half) * 3.1; m.set_instance_transform(n, lain(s, pick.x, pick.d)); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
+		if not pick.k in ["house", "store", "tower", "college", "wall", "gate"]: m.set_instance_transform(n, lain(0.9, pick.rally.x, pick.rally.y)); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
 	for g: Array in signs: # where the order was given
-		g[1] -= 1.0 / 60.0; if g[1] > 0.0 and n < 511: var s: float = 0.5 + 1.1 * g[1] / 0.6; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(g[0].x, 0.035, -g[0].y))); m.set_instance_color(n, g[2]); n += 1
+		g[1] -= 1.0 / 60.0; if g[1] > 0.0 and n < 511: var s: float = 0.5 + 1.1 * g[1] / 0.6; m.set_instance_transform(n, lain(s, g[0].x, g[0].y)); m.set_instance_color(n, g[2]); n += 1
 	signs = signs.filter(func(g: Array) -> bool: return g[1] > 0.0); m.visible_instance_count = n
 var signs: Array = []
 func _sign(p: Vector2, bad := false) -> void: signs.append([p, 0.6, Color(1.0, 0.35, 0.2) if bad else Color(0.5, 1.0, 0.6)])

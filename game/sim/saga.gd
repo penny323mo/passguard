@@ -58,12 +58,13 @@ func calm(w: String) -> bool: return S.officers[w].get("calm", false) ## no figh
 func squads_of(p: int, fighting := true) -> Array: return super(p, fighting).filter(func(id: int) -> bool: return not apart_(id)) if p == 0 and fighting else super(p, fighting)
 func apart_(id: int) -> bool: return squads[id].get("stay", false) or squads[id].has("ward") or led(id) != "" and calm(led(id)) ## ours, but not ours to order about
 func _pace(i: int, q: Dictionary) -> float:
-	var w := String(C.units[q.u].get("hero", "")); var v := super(i, q); return v if w == "" or kind[i] == Kind.GENERAL else v * float(S.officers[w].get("band_pace", 1.0))
+	var w := String(C.units[q.u].get("hero", "")); var v := super(i, q) * (0.6 if int(q.get("tired", 0)) > tick else 1.0); return v if w == "" or kind[i] == Kind.GENERAL else v * float(S.officers[w].get("band_pace", 1.0))
 func _hides(q: Dictionary) -> bool: return super(q) or q.own == 0 and S.chapters[chap].get("bare", false)
 func life(i: int) -> float: var w := who(i) if kind[i] == Kind.GENERAL else ""; return float(S.officers[w].hp) if w != "" else super(i)
 func might(i: int, q: Dictionary, t := -1) -> float:
-	var v := super(i, q, t) if kind[i] != Kind.GENERAL else float(S.officers[who(i)].dmg) if who(i) != "" else 20.0
-	return v * (1.25 if int(q.get("zeal", 0)) > tick else 1.0) * (1.3 if feats.has("sword") and kind[i] == Kind.GENERAL and q.own == 0 and led(squad[i]) == "yun" else 1.0)
+	if q.get("away", false): return 0.0 # running, not fighting
+	var v := super(i, q, t) if kind[i] != Kind.GENERAL else above(i, t) * float(S.officers[who(i)].dmg) if who(i) != "" else 20.0
+	return v * (1.25 if int(q.get("zeal", 0)) > tick else 1.0) * (0.5 if int(q.get("tired", 0)) > tick else 1.0) * (1.5 if t >= 0 and squad[t] >= 0 and int(squads[squad[t]].get("tired", 0)) > tick else 1.0) * (1.3 if feats.has("sword") and kind[i] == Kind.GENERAL and q.own == 0 and led(squad[i]) == "yun" else 1.0)
 func whole(q: Dictionary) -> float: var w := String(C.units[q.u].get("hero", "")); return super(q) if w == "" else float(S.officers[w].hp) + float(S.officers[w].n) * float(K[q.kind].hp) * float(C.units[q.u].hp)
 func offers(_p: int, u: String) -> bool: return u in S.arms
 func builds() -> Array: return S.builds
@@ -71,7 +72,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	if not alive[i] or not duel.is_empty() and not _inside and apart(i): return
 	if squads[squad[i]].get("held", false): return
 	if kind[i] == Kind.GENERAL and own[i] != 0: # whoever is to get away in the story is never cut down by the blow that should have put him to flight
-		var w_ := who(i); if w_ != "" and S.officers[w_].has("flee"): dmg = minf(dmg, hp[i] - 1.0)
+		var w_ := who(i); if w_ != "" and S.officers[w_].has("flee") and not feats.has("_mortal"): dmg = minf(dmg, hp[i] - 1.0)
 		if dmg <= 0.0: return
 	if by == Kind.ARCHER and feats.has("_alive") and own[i] == 0: return # he is to be taken alive: no arrows
 	super(i, dmg * (0.5 if kind[i] == Kind.GENERAL and not _inside and own[i] == 0 and (feats.has("_alive") and who(i) == "yun" or who(i) != "" and calm(who(i))) else 1.0), fx, fd, by, push, elemental)
@@ -96,11 +97,11 @@ func _captains() -> void:
 			var home_ := at_of(w).distance_to(map.starts[0]) < (18.0 if S.chapters[chap].get("bare", false) else 9.0); hp[o.i] = minf(float(D.hp), hp[o.i] + float(D.hp) * (0.03 if home_ else 0.0 if S.chapters[chap].get("bare", false) else 0.003)); var q: Dictionary = squads[o.id]
 			if home_ and tick % 240 == 0 and q.m.size() < int(D.n) + 1 and not D.get("calm", false): var p := map.near_open(map.starts[0] + Vector2(0, 2.4)); var k := spawn(q.kind, false, p.x, p.y, o.id, q.m.size()); if k >= 0: own[k] = 0; veil[k] = 0; high[k] = 0.0; hp[k] = life(k); q.m.append(k)
 		elif o.state == "in" and o.own != 0:
-			if D.has("flee") and part(w) < float(D.flee): _flees(w)
+			if D.has("flee") and not feats.has("_mortal") and part(w) < float(D.flee): _flees(w)
 			elif tick % 720 == 0 and duel.is_empty() and foes_by(w, 1.9).size() > 3: feat(w)
-		elif o.state == "gone" and not squads[o.id].dead and centre(squads[o.id]).distance_to(Vector2(squads[o.id].gx, squads[o.id].gd)) < 2.0: _vanish(o.id); o.i = -1
+		elif o.state == "gone" and not squads[o.id].dead and (tick > int(o.get("ran", tick)) + 1500 or centre(squads[o.id]).distance_to(Vector2(squads[o.id].gx, squads[o.id].gd)) < 2.0): _vanish(o.id); o.i = -1
 func _flees(w: String) -> void:
-	var o: Dictionary = officers[w]; o.state = "gone"; if not duel.is_empty(): _part_ways()
+	var o: Dictionary = officers[w]; o.state = "gone"; o["ran"] = tick; if not duel.is_empty(): _part_ways()
 	var D: Dictionary = S.officers[w]; var q: Dictionary = squads[o.id]; q.erase("hunt"); send(o.id, map.near_open(Vector2(D.home[0], D.home[1]))); q["away"] = true; notes.append({"type": "fled", "own": o.own, "who": w})
 func _vanish(id: int) -> void: squads[id].dead = true; for i: int in squads[id].m: if alive[i]: alive[i] = 0; used[i] = 0; free.append(i)
 func foes_by(w: String, rad: float) -> Array: var c := at_of(w); return range(n).filter(func(i: int) -> bool: return alive[i] and not ally(own[i], officers[w].own) and not apart(i) and Vector2(x[i], d[i]).distance_to(c) < rad)
@@ -112,6 +113,11 @@ func feat(w: String) -> bool: ## what this captain alone can do
 		"sweep":
 			_state(i, St.ATTACK); fired[i] = 1; _wide = true; for o: int in foes_by(w, float(F.r)): hurt(o, float(F.dmg), c.x, c.y, Kind.GENERAL, 0.9)
 			_wide = false
+		"shot": # one arrow, and it finds the captain if there is one in reach
+			var t := -1; var bv := 1e9
+			for o: int in foes_by(w, float(F.r)): var v := Vector2(x[o], d[o]).distance_to(c) - (100.0 if kind[o] == Kind.GENERAL else 0.0); if v < bv: bv = v; t = o
+			if t >= 0: _loose(c, t, float(F.dmg), 2); _face(i, t, 60.0)
+			else: officers[w].cool = tick + 60; return false
 		"roar": for o: int in foes_by(w, float(F.r)): if kind[o] != Kind.GENERAL: daze[o] = [tick + int(float(F.secs) * 60.0), gen[o]]
 		"rally":
 			for o in n: if alive[o] and ally(own[o], officers[w].own) and Vector2(x[o], d[o]).distance_to(c) < float(F.r): hp[o] = minf(life(o), hp[o] + life(o) * float(F.heal))
@@ -287,6 +293,8 @@ func _came(w: Dictionary) -> bool:
 			"guised": if not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.own == 0 and masked(q) and centre(q).distance_to(Vector2(v[0], v[1])) < float(v[2])): return false
 			"flag": if not feats.has(v): return false
 			"before": if clock() > float(v): return false
+			"held_by": if squads.any(func(q: Dictionary) -> bool: return not q.dead and q.own == 1 and centre(q).distance_to(Vector2(v[0], v[1])) < float(v[2])) or not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.own == 0 and centre(q).distance_to(Vector2(v[0], v[1])) < float(v[2])): return false
+			"strayed": if not squads_of(0).any(func(id: int) -> bool: return centre(squads[id]).distance_to(Vector2(v[0], v[1])) > float(v[2])): return false
 			"near": if not here(v[0]) or at_of(v[0]).distance_to(Vector2(v[1], v[2])) > float(v[3]): return false
 	return true
 func _beats() -> void:
@@ -313,6 +321,9 @@ func _do(a: Array) -> void:
 		"unflag": feats.erase(a[1])
 		"ferry": _ferry(Vector2(a[1], a[2]))
 		"ashore": for b: Dictionary in fleet: if b.k == a[1]: b.gone = true
+		"weary": for q: Dictionary in squads: if not q.dead and q.own == 1 and not q.has("fresh"): q["tired"] = tick + int(float(a[1]) * 60.0)
+		"loose": for q: Dictionary in squads: if not q.dead and q.own == 1: q.erase("stay")
+		"sweep": for id in squads.size(): if squads[id].own == 1 and not squads[id].dead and not squads.any(func(q: Dictionary) -> bool: return not q.dead and q.own == 0 and centre(q).distance_to(centre(squads[id])) < 15.0): _vanish(id)
 		"win": out = Out.WIN
 		"lose": out = Out.LOSE
 		"follow": if here(a[1]): var q: Dictionary = squads[officers[a[1]].id]; q["ward"] = a[2]; q.erase("held"); veil[officers[a[1]].i] = 0
