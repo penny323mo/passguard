@@ -368,6 +368,8 @@ func _note(e: Dictionary) -> void:
 		"spent": if us: hud.say(Tx.t("r_spent"), 2.6)
 		"air_off": hud.say(Tx.t("r_air_wet" if r.wet0 else "r_air_off"), 2.4)
 		"damp": if r.clock() - damp > 8.0: damp = r.clock(); hud.say(Tx.t("r_damp"), 1.8)
+		"raid":
+			if r.goal.type == "raid": hud.say(Tx.t("w_now_raid", [int(e.n), int(r.goal.n)]), 2.4, false, true)
 		"ambush": _spring(e.id); s.play("horn" if us else "dread", -5.0, 1.35 if us else 1.0); hud.say(Tx.t("r_raid_us" if e.get("dim", false) else "r_amb_us" if us else "r_amb_foe"), 2.2, not us)
 		"cart_soon": s.play("horn", -6.0, 1.2); hud.say(Tx.t("r_cart_soon"), 3.2)
 		"cart": s.play("cheer" if us else "deny", -5.0); hud.say(Tx.t("r_cart_us" if us else "r_cart_foe"), 2.8, not us)

@@ -431,6 +431,7 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var prey8 := creep8.muster(1, Sim.Kind.ARCHER); for i8: int in creep8.squads[prey8].m: creep8.x[i8] = spot8.x + 1.6; creep8.d[i8] = spot8.y
 	creep8.notes.clear(); for t8 in 12: creep8._lurk(); creep8.tick += 1
 	ok("REQ-351-and-falls-on-him", float(creep8.squads[rider8].amb) > 2.0 and creep8.notes.any(func(n8: Dictionary) -> bool: return n8.type == "ambush" and n8.dim))
+	ok("REQ-353-raids-are-counted", creep8.raids == 1); var camp8 := Wars.raise(conf, "K4", "", 5); ok("REQ-353-a-war-of-raids", camp8.goal.type == "raid" and camp8.night() and Wars.aim(camp8.goal).contains(str(int(camp8.goal.n))))
 	ok("REQ-352-he-knows-where", creep8.raided.distance_to(creep8.centre(rider8)) < 1.0); creep8.brain.level = 1; creep8.side[1].stock[1] = 300.0; creep8.brain.lit_at = Vector2.INF
 	var hands8 := [creep8.muster(1, Sim.Kind.PEASANT), creep8.muster(1, Sim.Kind.PEASANT), creep8.muster(1, Sim.Kind.PEASANT)]; for h8: int in hands8: creep8.squads[h8].node = 0
 	creep8.raided = creep8.lie.open(creep8.keep_at(1) + Vector2(0, -6.0)); put8.call(spot8 + Vector2(0, -12.0)); creep8.brain._stake(creep8); creep8.brain.stake_t = 0.0; creep8.brain._stake(creep8)
