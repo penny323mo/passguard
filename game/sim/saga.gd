@@ -8,7 +8,7 @@ static func begin(balance: Dictionary, conf: Dictionary, id: String, seed_ := 1)
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 	S = data(); chap = how.saga; var T: Dictionary = S.chapters[chap]; conf = conf.duplicate(true); conf.maps["saga"] = T.land.shape; conf["plan"] = T.land; conf.start = {"stock": T.stock, "hands": 0, "men": []}; conf.pop.merge(S.pop, true)
 	for f: String in S.look: conf.factions[f] = {"gift": {}, "cheap": {}, "look": S.look[f], "lines": {"war": [], "folk": [], "own": []}}
-	for w: String in S.officers: var o: Dictionary = S.officers[w]; conf.units["o_" + w] = {"kind": o.band, "n": int(o.n) + 1, "cost": [0, 0, 0], "secs": 1, "at": "none", "age": 1, "hp": float(o.get("band_hp", 1.0)), "dmg": float(o.get("band_dmg", 1.0)), "hero": w}
+	for w: String in S.officers: var o: Dictionary = S.officers[w]; conf.units["o_" + w] = {"kind": o.band, "n": int(o.n) + 1, "cost": [0, 0, 0], "secs": 1, "at": "none", "age": 1, "speed": float(o.get("pace", 1.0)), "hp": float(o.get("band_hp", 1.0)), "dmg": float(o.get("band_dmg", 1.0)), "hero": w}
 	super(balance, conf, how); players[0].age = 2; players[1].age = 3
 	for o: Array in T.camp: _stand(0, o)
 	for o: Array in T.pass: _stand(1, o)
@@ -103,7 +103,7 @@ func _soldier(i: int, q: Dictionary, k: int) -> void:
 		daze.erase(i)
 	super(i, q, k)
 # ---------------------------------------------------------------- man against man (PG-REQ-373)
-const MEET := 1.15; const CHOOSE := 108; const LAND := 54; const BOUT := 204 ## how far apart they stand; ticks to choose in, until the blow lands, and from one bout to the next
+const MEET := 1.15; const RUN_UP := 3.6; const LANE := 0.46; const CHOOSE := 108; const LAND := 54; const BOUT := 204 ## how far apart they stand; ticks to choose in, until the blow lands, and from one bout to the next
 func rival_of(w: String) -> String: ## whom this captain could call out now
 	if not here(w) or not duel.is_empty(): return ""
 	var best := ""; var bv := float(S.duel.call)
@@ -130,16 +130,29 @@ func _part_ways() -> void:
 	duel = {}; quiet = tick + int(float(S.duel.quiet) * 60.0); notes.append({"type": "parted", "own": 0})
 func _blow(w: String, v: float, by: String) -> void: _inside = true; hurt(officers[w].i, v / 0.65, x[officers[by].i], d[officers[by].i], Kind.GENERAL, 0.0); _inside = false # the rules give his mail a third of it back
 func _spot(w: String) -> Vector2:
-	var c := Vector2(duel.x, duel.d); var u: Vector2 = duel.u; if w == duel.m: return c - u * MEET * 0.5
-	if w == duel.h: return c + u * MEET * 0.5
-	return c + u * MEET * 0.5 + u.rotated(1.15 if duel.help.find(w) == 0 else -1.15) * MEET
+	var c := Vector2(duel.x, duel.d); var u: Vector2 = duel.u; var gap := MEET
+	if _tilt(): # both in the saddle: they ride at each other, each with the other on his right hand, and turn about for the next
+		u *= float(duel.get("way", 1.0)); var far := RUN_UP * 0.5 * (1.0 if int(duel.t) >= CHOOSE else -1.0); if w == duel.m: return c + u * far - u.orthogonal() * LANE
+		if w == duel.h: return c - u * far + u.orthogonal() * LANE
+		return c + (duel.u as Vector2).orthogonal() * (2.3 if duel.help.find(w) == 0 else -2.3)
+	if _rides(duel.m) or _rides(duel.h): gap = 1.9
+	if w == duel.m: return c - u * gap * 0.5
+	if w == duel.h: return c + u * gap * 0.5
+	return c + u * gap * 0.5 + u.rotated(1.15 if duel.help.find(w) == 0 else -1.15) * gap
+func _rides(w: String) -> bool: return S.officers[w].get("ride", false)
+func _tilt() -> bool: return _rides(duel.m) and _rides(duel.h)
+func passing() -> bool: return not duel.is_empty() and _tilt() and int(duel.t) >= CHOOSE ## they are riding at each other at this moment
 func _duel() -> void:
 	var w: String = duel.m; var v: String = duel.h; if not here(w) or not here(v): _part_ways(); return
 	var all_: Array = [w, v] + duel.help; var there := true
 	for o: String in all_:
 		if not here(o): duel.help.erase(o); continue
 		var i: int = officers[o].i; var to := _spot(o); _tend(i); var l := to - Vector2(x[i], d[i])
-		if l.length() > 0.14 and st[i] != St.ATTACK:
+		if passing() and (o == w or o == v):
+			if st[i] == St.ATTACK and st_t[i] >= float(K[Kind.GENERAL].total): _state(i, St.IDLE)
+			if l.length() > 0.1: var s := minf(DT * RUN_UP / 1.75, l.length()); x[i] += l.normalized().x * s; d[i] += l.normalized().y * s; _turn(i, atan2(l.x, -l.y))
+			if st[i] == St.IDLE and l.length() > 0.1: _state(i, St.MOVE)
+		elif l.length() > 0.14 and st[i] != St.ATTACK:
 			there = there and (o in duel.help or l.length() < 0.5); var s := minf(DT * 3.0, l.length()); x[i] += l.normalized().x * s; d[i] += l.normalized().y * s; _turn(i, atan2(l.x, -l.y)); if st[i] == St.IDLE: _state(i, St.MOVE)
 		else:
 			if st[i] == St.MOVE: _state(i, St.IDLE)
@@ -153,13 +166,13 @@ func _duel() -> void:
 		else: duel["slow"] = false
 		for o: String in all_: if here(o): var i: int = officers[o].i; _state(i, St.ATTACK); fired[i] = 1
 	elif t == CHOOSE + LAND: _meet(w, v)
-	if not duel.is_empty() and t >= BOUT: duel.t = -1
+	if not duel.is_empty() and t >= BOUT: duel.t = -1; duel["way"] = -float(duel.get("way", 1.0))
 func _meet(w: String, v: String) -> void: ## a strike goes through a feint, a feint round a guard, a guard throws back a strike
 	var a: int = duel.pick; var b: int = duel.his; var k := 0 if a == b else 1 if (a + 2) % 3 == b else 2; var base := float(S.duel.base) * (0.92 + 0.16 * rnd()); duel.n += 1; duel.last = k; var F: Array = S.duel.give
 	var give: float = base * float(S.officers[w].force) * float(F[k]); var take: float = base * float(S.officers[v].force) * float(F[[0, 2, 1][k]]) / (1.0 + 0.55 * duel.help.size())
 	for o: String in duel.help: if here(o): give += base * float(S.officers[o].force) * (0.55 if k != 2 else 0.25)
 	notes.append({"type": "bout", "own": 0, "k": k, "x": duel.x, "d": duel.d, "a": a, "b": b}); _blow(w, take, v); if here(w): _blow(v, give, w)
-const ROOM := 3.7 ## the ground that is left to those who fight it out
+const ROOM := 4.3 ## the ground that is left to those who fight it out
 func _give_room(i: int) -> bool: ## whoever else has strayed into the ring goes out of it before he does anything more
 	var l := Vector2(x[i], d[i]) - Vector2(duel.x, duel.d); var far := l.length()
 	if far >= ROOM: return false

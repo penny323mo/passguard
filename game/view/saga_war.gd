@@ -14,7 +14,7 @@ func _bodies() -> void:
 	var l: Dictionary = app.crowd.an.skin; l.clear()
 	for w: String in s.officers:
 		var i: int = s.officers[w].i; if i < 0 or s.kind[i] != Sim.Kind.GENERAL: continue
-		var D: Dictionary = s.S.officers[w]; var k: int = app.crowd.guest(D.pic, D.moves); l[i] = {"kind": k, "scale": float(D.scale), "contact": float(app.crowd.assets[k].clips.attack.events.contact), "own": float(s.K[Sim.Kind.GENERAL].contact)}
+		var D: Dictionary = s.S.officers[w]; var k: int = app.crowd.guest(D.pic, D.moves); l[i] = {"kind": k, "scale": float(D.scale), "contact": float(app.crowd.assets[k].clips.attack.events.contact), "own": float(s.K[Sim.Kind.GENERAL].contact), "pace": s._pace(i, s.squads[s.officers[w].id]), "pass": s.passing() and w in [s.duel.m, s.duel.h]}
 func _process(dt: float) -> void:
 	_bodies(); if aim > 0.0: tall = lerpf(tall, aim, minf(1.0, dt * 4.0)); if absf(tall - aim) < 0.2: aim = 0.0
 	super(dt); if not s.duel.is_empty() and at == At.PLAY and down.is_empty(): to_ = Vector2(s.duel.x, s.duel.d + (0.4 if _vs().y > _vs().x else 1.5))

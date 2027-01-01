@@ -20,8 +20,10 @@ func want(s: Sim, i: int) -> String:
 	if pose.has(i): return pose[i].clip
 	if glad(s, i): return "attack"
 	match s.st[i]:
-		Sim.St.MOVE: return "walk" if s.kind[i] != Sim.Kind.LANCER or s.spd[i] < 1.2 else "gallop"
-		Sim.St.ATTACK: return "attack"
+		Sim.St.MOVE:
+			if skin.has(i) and skin[i].has("pace") and assets[skin[i].kind].clips.has("gallop"): return "gallop" if skin[i].pace > 1.9 or skin[i].pass else "walk"
+			else: return "walk" if s.kind[i] != Sim.Kind.LANCER or s.spd[i] < 1.2 else "gallop"
+		Sim.St.ATTACK: return "pass" if skin.has(i) and skin[i].get("pass", false) and assets[skin[i].kind].clips.has("pass") else "attack"
 		Sim.St.HIT: return "hit"
 		Sim.St.LIFT: return "lift"
 		Sim.St.BRACE: return "brace" if s.kind[i] == Sim.Kind.GUARD else "idle"
@@ -40,7 +42,8 @@ func update(s: Sim, i: int, dt: float) -> void:
 		t[i] = float(hash(i * 31 + 7) % 100) / 100.0 if w == "walk" or w == "idle" or w == "brace" else 0.0
 	else: fade[i] = maxf(0.0, fade[i] - dt / FADE)
 	var c: Dictionary = A.clips[w]; var rate := 1.0
-	if w == "walk": rate = s.spd[i] / (float(c.events.speed) * size(s, i))        # feet match ground speed
+	if w in ["walk", "gallop"] and skin.has(i) and skin[i].has("pace"): rate = float(skin[i].pace) / (float(c.events.speed) * size(s, i)) * (1.0 if w == "walk" else 1.3)
+	elif w == "walk": rate = s.spd[i] / (float(c.events.speed) * size(s, i))        # feet match ground speed
 	elif w == "gallop" and s.st[i] == Sim.St.MOVE: rate = s.spd[i] / (7.0 * float(s.K[s.kind[i]].scale)) * 1.25
 	t[i] += dt * rate; var tt := t[i]
 	if s.st[i] == Sim.St.ATTACK or s.st[i] == Sim.St.DEAD or w == "hit" or w == "block": tt = maxf(0.0, s.st_t[i] - (0.07 * (s.var_a[i] / 3) if s.st[i] == Sim.St.DEAD else 0.0))   # hit frames stay locked to the simulation

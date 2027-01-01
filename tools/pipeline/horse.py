@@ -46,7 +46,7 @@ def horse_world(p):
 SEAT=None
 def solve_all(c):
     H,Rb,R0=horse_world(c['h']); s=R0(SEAT)-SEAT; r=dict(c['r']); base=[m for m in solve(r)]; G=mat(Rb,s+SEAT-Rb@SEAT); return [G@m for m in base]+H
-RB=dict(C.RIDE); PITCH=float(os.environ.get('PITCH','-1'))
+RB=dict(C.RIDE);  PITCH=float(os.environ.get('PITCH','-1'))
 def gait(period,amp,offs,bounce,pitch,rider,fps=60,neck=0,seatlag=.0):
     n=int(round(period*fps)); o=[]
     for f in range(n):
@@ -77,7 +77,7 @@ def build_clips():
         rr=np.array([20,0,80])*e; o.append(dict(h=dict(z=-.62*e,pitch=16*math.sin(math.pi*q)*.9,roll=78*max(0,(q-.25)/.75)**1.4,legs=L,neck=26*e,head=10*e,tail=-10),r=dict(up,rr=(0,0,0),sr=(20*e,30*e,0),ar=(-.5,-.2,.1*e),hp=np.array(up['hp'])+[0,0,0])))
     d['death_a']=(o,False,{}); d['death_b']=(o,False,{}); d['death_c']=(o,False,{}); d['hit']=([dict(h=dict(legs=still,z=0),r=dict(up,sr=(10*math.sin(math.pi*f/20),-14*math.sin(math.pi*f/20),0))) for f in range(21)],False,{}); d['lift']=(gait(.8,.5,four,.01,1,up),True,{})
     return d
-def lancer(out,sheetp=None):
+def steed(): # the horse with its cloths and saddle, and the seat on it
     global SEAT
     V,F,W,ex,T=load(); setj(T); bpy.ops.wm.read_factory_settings(use_empty=True); print('horse height',V.max(0),V.min(0))
     bad=W.sum(1)<1e-4; 
@@ -100,6 +100,14 @@ def lancer(out,sheetp=None):
     sd=[]; 
     for y,h in((mid-.21,.10),(mid+.22,.13)): sd.append(tube([(-.17,y,top-.02),(-.10,y,top+h*.6),(0,y,top+h),(.10,y,top+h*.6),(.17,y,top-.02)],[.022,.030,.032,.030,.022],'leath',8,.7))
     sd.append(ell((0,mid,top+.012),(.17,.24,.045),'leath',12,7)); H+=[FW(p,4) for p in sd]
+    return H
+def up_(R): # the rider's parts and his way of moving are set on the saddle
+    off=SEAT-(J['hips']+[0,.03,-.135])
+    for p in R: p.V=p.V+off; p.W=np.c_[p.W,np.zeros((len(p.V),len(HB)))]
+    s0=solve; T1=mat(np.eye(3),off); T0=mat(np.eye(3),-off); globals()['solve']=lambda c:[T1@m@T0 for m in s0(c)]
+COAT=dict(col=(.30,.17,.10),tex='brown_leather',scale=1.5,tc=.25,rough=.55,bump=.08,dirt=.35); MANE=dict(col=(.09,.065,.05),tex='poly_wool_herringbone',scale=6,rough=.75,bump=.5)
+def lancer(out,sheetp=None):
+    H=steed()
     # rider parts
     bd=Body(.2); R=[bd.fix(bd.shell(headp,0,'skin',300)),*eyes(bd),bd.shell(either(torso(.86,1.47,0),arm(-.3,.7)),.013,'mail',560,4),bd.shell(U.leg(.32,.96),.010,'trou',320,4),*U.boots(bd,'dleath',.36,220),bd.shell(torso(.97,1.40,.30),.028,'steel',420,10),skirt(.99,.70,.192,.255,'blue',7,.010,24,4,split=(0,1,12,23)),*belt(bd,.985,.200,'leath')]
     for s in 'rl': R+=[*pauldron(s,'steel','gold',.096),band(s,.18,.96,.060,.047,'steel'),*fist(s,'dleath'),band(s,-.02,.90,.072,.054,'steel','sh')]
@@ -110,13 +118,8 @@ def lancer(out,sheetp=None):
     pn=Part([(0,.012,1.62),(0,.012,1.36),(.0,.20,1.60),(0,.20,1.40),(0,.40,1.50)],[(0,1,3,2),(2,3,4)],'blue',None,60); lc.append(mod(pn,('SOLIDIFY',dict(thickness=.006,offset=0)))); R+=prop(lc,'r')
     hs=[]; n=12 # small horseman's shield on the left arm
     d=rev([(.02,.050),(.12,.042),(.20,.018),(.215,.0),(.12,.024),(.02,.032)],'blue',16); d.mv(ry(math.pi/2)); d.V+=[.05,0,0]; b0=ell((.105,0,0),(.022,.045,.045),'gold',9,5); R+=prop([d,b0],'l')
-    off=SEAT-(J['hips']+[0,.03,-.135]); 
-    pad=np.zeros((1,len(HB)))
-    for p in R: p.V=p.V+off; p.W=np.c_[p.W,np.zeros((len(p.V),len(HB)))]
-    # stirrups follow the horse body
-    global solve
-    s0=solve; T1=mat(np.eye(3),off); T0=mat(np.eye(3),-off); g=globals(); g['solve']=lambda c:[T1@m@T0 for m in s0(c)]
-    M=dict(coat=dict(col=(.30,.17,.10),tex='brown_leather',scale=1.5,tc=.25,rough=.55,bump=.08,dirt=.35),mane=dict(col=(.09,.065,.05),tex='poly_wool_herringbone',scale=6,rough=.75,bump=.5),blue=BLUE,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,skin=SKIN,eye=EYE,brow=U.BROW,dark=DARK,mail=MAIL,trou=TROU,plume=dict(BLUE,col=(.13,.28,.55)),wood=dict(WOOD,col=(.20,.30,.52)))
+    up_(R)
+    M=dict(coat=COAT,mane=MANE,blue=BLUE,dleath=DLEATH,leath=LEATH,steel=STEEL,gold=GOLD,skin=SKIN,eye=EYE,brow=U.BROW,dark=DARK,mail=MAIL,trou=TROU,plume=dict(BLUE,col=(.13,.28,.55)),wood=dict(WOOD,col=(.20,.30,.52)))
     P=H+R
     if os.environ.get('ANIM_ONLY'): write_anim('lancer',build_clips(),solve_all,out,NB0+len(HB)); print('BUILT anim lancer'); return
     print('lancer parts',sum(tris(p) for p in P)); ob,WW,st=finish('lancer',P,M,out,lod=(0,8000,2200),nb=NB0+len(HB)); cl=build_clips(); A,meta=write_anim('lancer',cl,solve_all,out,NB0+len(HB))
