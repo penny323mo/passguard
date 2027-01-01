@@ -1,6 +1,6 @@
 {
  "_note": "演義戰役 (PG-REQ-371 to 375, DEC-033). Said lines are quoted from or kept close to the public-domain novel, chapters 5 and 6. Beats: when all of this holds, do that, once.",
- "pop": {"keep": 60, "most": 130}, "look": {"han": "jiang", "liang": "jiang", "wei": "jiang", "yuan": "jiang"}, "guise": {"secs": 75, "again": 60, "eye": 1.3}, "rest": 40,
+ "pop": {"keep": 60, "most": 130}, "look": {"han": "jiang", "liang": "jiang", "wei": "jiang", "yuan": "jiang", "wu": "jiang"}, "guise": {"secs": 75, "again": 60, "eye": 1.3}, "rest": 40,
  "arms": ["spear", "shield", "bow", "horse", "engine"], "builds": ["house", "store", "barracks", "range", "stable", "tower", "wall"],
  "duel": {"call": 8.0, "proud": 4.5, "join": 16.0, "quiet": 9.0, "base": 46, "give": [0.55, 1.3, 0.12]},
  "officers": {
@@ -18,7 +18,12 @@
   "dao": {"pic": "off_dao", "moves": "ride", "ride": true, "band": "light", "n": 7, "hp": 380, "dmg": 38, "force": 0.8, "open": 0.9, "proud": true, "scale": 0.68, "feat": {"kind": "sweep", "r": 1.9, "dmg": 28, "cool": 18}},
   "en": {"pic": "off_en", "moves": "ride", "ride": true, "band": "lancer", "n": 5, "pace": 2.0, "band_pace": 0.4, "hp": 340, "dmg": 36, "force": 0.75, "open": 0.95, "proud": true, "scale": 0.68, "feat": {"kind": "sweep", "r": 1.9, "dmg": 28, "cool": 18}},
   "gan": {"pic": "off_dame", "moves": "dame", "calm": true, "band": "light", "n": 0, "pace": 1.55, "hp": 640, "dmg": 0, "force": 0, "open": 1, "scale": 0.66},
-  "mi": {"pic": "off_dame", "moves": "dame", "calm": true, "band": "light", "n": 0, "hp": 420, "dmg": 0, "force": 0, "open": 1, "scale": 0.66}
+  "mi": {"pic": "off_dame", "moves": "dame", "calm": true, "band": "light", "n": 0, "hp": 420, "dmg": 0, "force": 0, "open": 1, "scale": 0.66},
+  "zhou": {"pic": "off_zhou", "moves": "ride", "ride": true, "band": "archer", "n": 7, "band_hp": 1.4, "band_dmg": 1.25, "hp": 900, "dmg": 44, "force": 1.0, "open": 1, "scale": 0.68, "feat": {"kind": "rally", "r": 7.5, "heal": 0.35, "secs": 14, "cool": 36}},
+  "ning": {"pic": "off_ning", "moves": "ride", "ride": true, "band": "light", "n": 8, "band_hp": 1.35, "band_dmg": 1.3, "hp": 820, "dmg": 52, "force": 1.1, "open": 1, "scale": 0.68, "feat": {"kind": "sweep", "r": 2.4, "dmg": 76, "cool": 24}},
+  "liang": {"pic": "off_liang", "moves": "dame", "calm": true, "band": "light", "n": 0, "hp": 720, "dmg": 0, "force": 0, "open": 1, "scale": 0.70},
+  "jiao": {"pic": "off_dao", "moves": "ride", "ride": true, "band": "light", "n": 7, "hp": 400, "dmg": 38, "force": 0.8, "open": 0.9, "proud": true, "scale": 0.68, "feat": {"kind": "sweep", "r": 1.9, "dmg": 28, "cool": 18}},
+  "nan": {"pic": "off_dao", "moves": "ride", "ride": true, "band": "guard", "n": 7, "hp": 430, "dmg": 38, "force": 0.85, "open": 0.9, "proud": true, "scale": 0.68, "feat": {"kind": "sweep", "r": 1.9, "dmg": 28, "cool": 18}}
  },
  "chapters": {
   "S1": {"sides": ["han", "liang"], "cast": ["bei", "yu", "fei", "bu", "xiong"], "foes": ["bu", "xiong"],
@@ -126,6 +131,53 @@
     {"id": "lost1", "when": {"hurt": "yun"}, "do": [["lose"]]},
     {"id": "lost2", "when": {"hurt": "gan"}, "do": [["lose"]]},
     {"id": "lost3", "when": {"on": "back", "hurt": "fei"}, "do": [["lose"]]}
+   ]
+  },
+  "S4": {"sides": ["wu", "wei"], "cast": ["zhou", "liang", "gai", "ning", "cao"], "foes": ["cao"], "on_field": ["zhou", "ning", "liang", "dao", "cao", "chu"], "watch": ["zhou", "ning", "liang"], "bare": true, "bank": 66,
+   "officers": {"cao": {"hp": 900, "flee": 0.4, "home": [27, 90], "n": 9}, "chu": {"proud": true}},
+   "land": {"shape": [72, 96], "starts": [[0, 10], [0, 87]],
+    "rivers": [{"d": 45, "thick": 42, "bend": 2, "bridge": 999}],
+    "crags": [[-29, 14, 4], [30, 10, 4], [-28, 84, 4.5], [30, 78, 3.6]],
+    "woods": [[-20, 9, 4], [22, 8, 3.6], [-18, 90, 4], [14, 92, 3.4], [-26, 74, 3]],
+    "clear": [[0, 17, 6], [12, 14, 6], [-12, 19, 5], [0, 74, 6], [0, 84, 8], [14, 80, 5], [26, 89, 4], [-12, 80, 5]],
+    "nodes": [], "reeds": [[-22, 20, 3], [24, 20, 3], [-16, 73, 3], [18, 73, 3]],
+    "props": [["hall_prop_altar", 12, 12, 0, 1.7]]},
+   "stock": [0, 0, 0], "hands": 0,
+   "camp": [["keep", 0, 10, "camp", 4000], ["house", -5, 11], ["house", 5, 9], ["tower", -8, 22], ["tower", 7, 22]],
+   "pass": [["keep", 0, 88, "hall", 99000], ["house", -7, 87], ["house", 7, 87], ["house", -10, 83], ["house", 10, 84], ["barracks", 14, 82], ["tower", -9, 75, "t1"], ["tower", 9, 75, "t2"]],
+   "walls": [],
+   "men": [[1, "spear", -5, 77], [1, "bow", 5, 79], [1, "bow", -8, 80], [1, "shield", 1, 79], [1, "spear", 10, 79]],
+   "feats": ["straw", "altar", "blaze"],
+   "beats": [
+    {"id": "open", "when": {"after": 1}, "do": [["flag", "_mist"], ["boat", 1, "war", -28, 62], ["boat", 1, "war", -24, 62], ["boat", 1, "war", -20, 62], ["boat", 1, "war", -16, 62], ["boat", 1, "war", -12, 62], ["boat", 1, "war", -8, 62], ["boat", 1, "war", -4, 62], ["boat", 1, "war", 0, 62], ["boat", 1, "war", 4, 62], ["boat", 1, "war", 8, 62], ["boat", 1, "war", 12, 62], ["boat", 1, "war", 16, 62], ["boat", 1, "war", 20, 62], ["boat", 1, "war", 24, 62], ["boat", 1, "war", 28, 62], ["boat", 0, "straw", -9.25, 31], ["boat", 0, "straw", -5.55, 31], ["boat", 0, "straw", -1.8499999999999996, 31], ["boat", 0, "straw", 1.8500000000000014, 31], ["boat", 0, "straw", 5.550000000000001, 31], ["boat", 0, "straw", 9.25, 31], ["say", "zhou", "s4_a"], ["say", "liang", "s4_b"], ["say", "su", "s4_c"], ["say", "liang", "s4_d"], ["clock", "mist", 120], ["goal", "s4_g1", 0, 53], ["look", 0, 33]]},
+    {"id": "shot", "when": {"arrows": 2500}, "do": [["say", "cao", "s4_e"]]},
+    {"id": "heavy", "when": {"arrows": 36000}, "do": [["say", "liang", "s4_f"]]},
+    {"id": "full", "when": {"arrows": 100000}, "do": [["say", "crew", "s4_g"], ["goal", "s4_g2", 0, 29]]},
+    {"id": "six", "when": {"on": "full", "home": ["straw", 33], "count": ["straw", 6]}, "do": [["feat", "straw"]]},
+    {"id": "home", "when": {"on": "full", "home": ["straw", 33]}, "do": [["stop", "mist"], ["unflag", "_mist"], ["ashore", "straw"], ["say", "su", "s4_h"], ["say", "zhou", "s4_i"], ["men", 0, "zhou", 0, 17], ["men", 0, "ning", -9, 18], ["men", 0, "liang", 12, 15.2, "stay"], ["men", 0, "spear", -4, 20], ["men", 0, "spear", 5, 20], ["men", 0, "bow", -7, 16], ["men", 0, "bow", 7, 16], ["men", 0, "shield", 12, 19], ["goal", "s4_g3", 12, 13], ["look", 4, 17], ["clock", "wind", 135]]},
+    {"id": "late", "when": {"ran_out": "mist", "not": "full"}, "do": [["lose"]]},
+    {"id": "holed", "when": {"on": "open", "after": 3, "fewer": ["straw", 5], "not": "full"}, "do": [["lose"]]},
+    {"id": "none", "when": {"on": "full", "fewer": ["straw", 1], "not": "home"}, "do": [["lose"]]},
+    {"id": "altar", "when": {"on": "home", "after": 7}, "do": [["say", "liang", "s4_j"], ["say", "zhou", "s4_k"], ["boat", 1, "raft", -17, 60, -17, 28], ["boat", 1, "raft", -14, 60, -14, 28], ["boat", 1, "raft", -11, 60, -11, 28]]},
+    {"id": "come1", "when": {"on": "altar", "after": 5}, "do": [["say", "jiao", "s4_l"], ["look", -14, 30]]},
+    {"id": "land1", "when": {"on": "altar", "after": 14}, "do": [["men", 1, "jiao", -14, 23, "hunt"], ["men", 1, "spear", -17, 23, "hunt"], ["men", 1, "spear", -11, 23, "hunt"]]},
+    {"id": "come2", "when": {"on": "altar", "after": 46}, "do": [["boat", 1, "raft", 12, 60, 12, 28], ["boat", 1, "raft", 15, 60, 15, 28], ["boat", 1, "raft", 18, 60, 18, 28], ["say", "nan", "s4_m"]]},
+    {"id": "land2", "when": {"on": "come2", "after": 14}, "do": [["men", 1, "nan", 15, 23, "hunt"], ["men", 1, "spear", 18, 23, "hunt"], ["men", 1, "bow", 12, 23, "hunt"]]},
+    {"id": "come3", "when": {"on": "altar", "after": 84}, "do": [["boat", 1, "raft", -3, 60, -3, 28], ["boat", 1, "raft", 3, 60, 3, 28]]},
+    {"id": "land3", "when": {"on": "come3", "after": 14}, "do": [["men", 1, "shield", -3, 23, "hunt"], ["men", 1, "spear", 3, 23, "hunt"]]},
+    {"id": "wind", "when": {"ran_out": "wind"}, "do": [["flag", "_wind"], ["say", "tan", "s4_n"], ["say", "zhou", "s4_o"], ["goal", "s4_g4"], ["chase", 36]]},
+    {"id": "kept", "when": {"on": "wind", "clear": 36, "whole": "liang"}, "do": [["feat", "altar"]]},
+    {"id": "fire", "when": {"on": "wind", "after": 4, "clear": 36}, "do": [["flag", "_night"], ["ashore", "raft"], ["boat", 1, "war", -28, 55], ["boat", 1, "war", -24, 55], ["boat", 1, "war", -20, 55], ["boat", 1, "war", -16, 55], ["boat", 1, "war", -12, 55], ["boat", 1, "war", -8, 55], ["boat", 1, "war", -4, 55], ["boat", 1, "war", 0, 55], ["boat", 1, "war", 4, 55], ["boat", 1, "war", 8, 55], ["boat", 1, "war", 12, 55], ["boat", 1, "war", 16, 55], ["boat", 1, "war", 20, 55], ["boat", 1, "war", 24, 55], ["boat", 1, "war", 28, 55], ["boat", 1, "guard", -18, 45], ["boat", 1, "guard", -6, 45], ["boat", 1, "guard", 6, 45], ["boat", 1, "guard", 18, 45], ["boat", 0, "fire", -7.0, 29], ["boat", 0, "fire", -4.2, 29], ["boat", 0, "fire", -1.4000000000000004, 29], ["boat", 0, "fire", 1.3999999999999986, 29], ["boat", 0, "fire", 4.199999999999999, 29], ["boat", 0, "fire", 7.0, 29], ["say", "gai", "s4_p"], ["say", "cao", "s4_q"], ["say", "yu_", "s4_r"], ["goal", "s4_g5", 0, 55], ["look", 0, 32], ["clock", "blaze", 60]]},
+    {"id": "lit", "when": {"on": "fire", "after": 1, "cold": false}, "do": [["say", "gai", "s4_s"], ["say", "tan", "s4_t"]]},
+    {"id": "spent", "when": {"on": "fire", "after": 1, "fewer": ["fire", 1], "cold": true, "not": "lit"}, "do": [["lose"]]},
+    {"id": "blaze", "when": {"on": "fire", "after": 1, "burning": true, "clock": "blaze"}, "do": [["feat", "blaze"]]},
+    {"id": "burnt", "when": {"on": "fire", "after": 1, "burning": true}, "do": [["stop", "blaze"], ["say", "cao", "s4_u"]]},
+    {"id": "ashore", "when": {"on": "burnt", "after": 9}, "do": [["ashore", "guard"], ["ashore", "fire"], ["ferry", 0, 71], ["heal", "zhou", 0.6], ["heal", "ning", 0.6], ["men", 0, "horse", -5, 72], ["men", 1, "cao", 1, 86], ["men", 1, "chu", -4, 82], ["say", "zhou", "s4_v"], ["goal", "s4_g6", 0, 85], ["look", 0, 74]]},
+    {"id": "chu", "when": {"on": "ashore", "after": 14}, "do": [["say", "chu", "s4_w"]]},
+    {"id": "flees", "when": {"on": "ashore", "fled": "cao"}, "do": [["say", "cao", "s4_x"], ["say", "tan", "s4_y"], ["retire", 26, 90], ["goal", "s4_g7"]]},
+    {"id": "won", "when": {"on": "flees", "after": 11}, "do": [["win"]]},
+    {"id": "lost1", "when": {"hurt": "liang", "not": "fire"}, "do": [["lose"]]},
+    {"id": "lost2", "when": {"hurt": "zhou"}, "do": [["lose"]]}
    ]
   }
  }

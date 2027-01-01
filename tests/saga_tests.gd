@@ -94,4 +94,29 @@ func _init() -> void:
 		if not y.duel.is_empty() and y.duel.t == 5: y.choose((int(y.duel.his) + 1) % 3)
 	ok("REQ-380-three-cries", y.out == Camp.Out.WIN, "%.0f s fei %d%% feats %s" % [y.clock(), roundi(y.part("fei") * 100), y.feats.keys()])
 	var x_ := Saga.begin(bal, conf, "S3"); run(x_, 2.0); x_.hurt(x_.officers.yun.i, 1e6, 0, 0, Sim.Kind.LIGHT); run(x_, 1.0); ok("REQ-380-if-he-falls", x_.out == Camp.Out.LOSE)
+	# the fourth chapter: arrows out of the mist, a wind from the east, and fire
+	var vi := Saga.begin(bal, conf, "S4"); run(vi, 2.0); var mine := func(k_: String) -> Array: return Fleet.afloat(vi, k_).map(func(b: Dictionary) -> int: return b.id)
+	ok("REQ-386-the-river", vi.goal == "s4_g1" and mine.call("straw").size() == 6 and mine.call("war").size() == 15 and vi.map.at(Vector2(0, 45)) == CampMap.G.WATER and vi.map.at(Vector2(0, 17)) == CampMap.G.GRASS, str([vi.goal, vi.fleet.size()]))
+	ok("REQ-387-keeps-to-the-water", Fleet.row(vi, mine.call("straw"), Vector2(0, 5)) and vi.fleet.all(func(b: Dictionary) -> bool: return vi.map.at(Vector2(b.tx, b.td)) == CampMap.G.WATER or b.own == 1))
+	Fleet.row(vi, mine.call("straw"), Vector2(0, 53)); k = 0; var turned_ := 0
+	while k < 60 * 115 and vi.goal == "s4_g1" and vi.out == Camp.Out.RUN:
+		vi.step(); k += 1; var b0: Dictionary = Fleet.afloat(vi, "straw")[0]; if k % 30 == 0 and (b0.s0 if b0.face > 0 else b0.s1) >= minf(Fleet.FULL, (b0.s1 if b0.face > 0 else b0.s0) + 62.0): Fleet.turn(vi); turned_ += 1
+	ok("REQ-387-a-hundred-thousand", vi.goal == "s4_g2" and turned_ >= 2 and Fleet.arrows(vi) >= 100000, "%d arrows, %.0f s, turned %d, left %.0f s, %d boats" % [Fleet.arrows(vi), vi.clock(), turned_, vi.clock_left("mist"), mine.call("straw").size()])
+	var vi2 := Camp.thaw(vi.freeze(), bal, conf) as Saga; ok("REQ-387-kept", vi2 != null and Fleet.arrows(vi2) == Fleet.arrows(vi) and vi2.fleet.size() == vi.fleet.size())
+	Fleet.row(vi, mine.call("straw"), Vector2(0, 27)); run(vi, 20.0); ok("REQ-386-home", vi.feats.has("straw") and vi.goal == "s4_g3" and vi.here("liang") and mine.call("straw").is_empty(), str([vi.goal, vi.feats.keys()]))
+	var heavy_ := Saga.begin(bal, conf, "S4"); run(heavy_, 2.0); Fleet.row(heavy_, range(heavy_.fleet.size()), Vector2(0, 53)); run(heavy_, 75.0); ok("REQ-387-a-boat-that-never-turns-sinks", heavy_.out == Camp.Out.LOSE, "%.0f s" % heavy_.clock())
+	k = 0; while k < 60 * 260 and vi.goal in ["s4_g3", "s4_g4"] and vi.out == Camp.Out.RUN:
+		vi.step(); k += 1; if k % 60 != 0: continue
+		for w: String in ["zhou", "ning"]: if vi.here(w) and vi.foes_by(w, 2.3).size() > 2: vi.feat(w)
+		if not vi.duel.is_empty() and vi.duel.t >= 0 and vi.duel.t < 60: vi.choose((int(vi.duel.his) + 1) % 3)
+		for id: int in vi.squads_of(0):
+			var c_ := vi.centre(vi.squads[id]); var far_ := 1e9; var to_ := Vector2.INF; for e_: int in vi.squads_of(1): var p_ := vi.centre(vi.squads[e_]); if p_.y < 36.0 and p_.distance_to(c_) < far_: far_ = p_.distance_to(c_); to_ = p_
+			if to_ != Vector2.INF and far_ > 3.0 and vi.squads[id].road.is_empty() and not vi.squads[id].has("ring"): vi.send(id, to_)
+	ok("REQ-386-the-wind", vi.goal == "s4_g5" and vi.feats.has("_wind"), "%s %.0f s zhou %d%% liang %d%% %s" % [vi.goal, vi.clock(), roundi(vi.part("zhou") * 100), roundi(vi.part("liang") * 100), vi.feats.keys()])
+	run(vi, 1.5); Fleet.row(vi, mine.call("fire"), Vector2(0, 55)); k = 0; while k < 60 * 120 and vi.goal == "s4_g5" and vi.out == Camp.Out.RUN:
+		vi.step(); k += 1; for b: Dictionary in Fleet.afloat(vi, "fire"): if b.d > 48.5: Fleet.kindle(vi, [b.id])
+	ok("REQ-387-the-chained-ships-burn", vi.goal == "s4_g6", "%s %.0f s blaze %s" % [vi.goal, k / 60.0, vi.feats.has("blaze")])
+	ok("REQ-386-over-the-river", vi.at_of("zhou").y > 66.0 and not vi.map.shut(vi.at_of("zhou")) and vi.map.path(vi.at_of("zhou"), Vector2(0, 84))[-1].distance_to(Vector2(0, 84)) < 2.5, str(vi.at_of("zhou")))
+	var vi3 := Camp.thaw(vi.freeze(), bal, conf) as Saga; ok("REQ-386-tents-kept", vi3.map.starts[0].y > 66.0)
+	vi.hurt(vi.officers.cao.i, 1e6, 0, 0, Sim.Kind.LIGHT); run(vi, 0.1); ok("REQ-389-he-who-must-flee-is-not-cut-down", vi.officers.cao.state == "gone", vi.officers.cao.state); run(vi, 26.0); ok("REQ-386-won", vi.out == Camp.Out.WIN, str([vi.goal, vi.medals()]))
 	print("SAGA failed ", bad); quit(mini(bad, 1))

@@ -12,5 +12,6 @@ void fragment() {
 	vec3 team = dye[int(own.x + 0.5)]; if (k == 6) c = mix(vec3(dot(team, vec3(0.33))), team, 0.80) * (0.85 + 0.3 * sin(lp.x * 9.0)); else if (k == 4) c = mix(c, mix(vec3(dot(team, vec3(0.4))), team, 0.62) * (0.35 + 1.1 * dot(c, vec3(1.0))), 0.55);
 	c *= mix(0.62, 1.0, smoothstep(0.0, 0.34, lp.y)); float soot = own.z * smoothstep(0.15, 0.9, 0.5 + 0.5 * sin(lp.x * 5.0 + lp.z * 7.0 + lp.y * 3.0)); c = mix(c, vec3(0.018, 0.015, 0.013), soot * 0.8);
 	ALBEDO = c; ROUGHNESS = k == 3 ? 0.55 : 0.93; METALLIC = k == 3 ? 0.35 : 0.0; SPECULAR = 0.2; if (k == 9) EMISSION = vec3(1.5, 0.5, 0.10) * (0.85 + 0.15 * sin(TIME * 9.0 + lp.x * 20.0)); if (!FRONT_FACING) NORMAL = -NORMAL;
+	if (own.y > 1.001) { float heat = own.y - 1.0; float f = 0.5 + 0.5 * sin(TIME * 7.0 + lp.x * 3.1 + lp.z * 2.3) * sin(TIME * 4.3 + lp.y * 5.0 + lp.x); float line = smoothstep(0.25, 0.9, sin(lp.x * 9.0 + lp.z * 11.0) * sin(lp.y * 13.0 + lp.x * 5.0)); EMISSION += heat * (vc.rgb * vec3(2.6, 0.95, 0.28) * (0.55 + 0.75 * f) + vec3(1.9, 0.42, 0.05) * line * (0.35 + 0.65 * f)); } // a ship on fire: lit by her own flames, and glowing along the timbers
 	if (ghost > 0.5) { ALBEDO = mix(c, ghostly, 0.55); EMISSION = ghostly * 0.25; }
 }

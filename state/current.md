@@ -6,7 +6,7 @@ M1_PRODUCTION
 
 | 項目 | 值 |
 |---|---|
-| 更新 | 2027-01-01 |
+| 更新 | 2027-01-02 |
 | Phase 0 | Owner：ACCEPT WITH CONDITIONS；基線 commit `95bde3f` |
 | Phase 1 | Owner：ACCEPT WITH CONDITIONS；基線現為 [SDD v1.1](../docs/specs/PassGuard-SDD-v1.1.md)（[CR-001](../docs/specs/CR-001-WEB-FIRST.md)） |
 | M0 | CONDITIONAL PROCEED，TECHNICAL DEBT RETAINED（DEC-017）。不代表測試全部通過 |

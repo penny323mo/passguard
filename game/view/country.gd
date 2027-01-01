@@ -108,10 +108,10 @@ func _most(n: String) -> int: return {"hall_wall": 420, "hall_parapet": 900}.get
 func _lot(n: String) -> MultiMesh:
 	if not sets.has(n):
 		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = bake(n)[0]; m.instance_count = _most(n); for i in _most(n): m.set_instance_color(i, Color.WHITE)
-		m.visible_instance_count = 0; var o := MultiMeshInstance3D.new(); o.multimesh = m; o.material_override = stuff; o.custom_aabb = whole(); add_child(o); sets[n] = m
+		m.visible_instance_count = 0; var o := MultiMeshInstance3D.new(); o.multimesh = m; o.material_override = stuff; o.custom_aabb = whole(); add_child(o); sets[n] = m; if n in ["hall_prop_quills", "hall_prop_warship"]: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return sets[n]
 func show_halls() -> void: ## a few times a second is enough
-	var cnt := {}; for n: String in sets: if not n.begins_with("wagon"): cnt[n] = 0
+	var cnt := {}; for n: String in sets: if not n.begins_with("wagon") and not n in HULLS: cnt[n] = 0
 	for h: Dictionary in r.halls: _stand(cnt, model(h.k, h.own), Vector2(h.x, h.d), float(SIZE[h.k]), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
 	var line := {}; for h: Dictionary in r.halls: if h.k in Camp.WALLS: line[r.map.cell(Vector2(h.x, h.d))] = true
 	for h: Dictionary in r.halls: # a parapet where the wall has an outside
@@ -123,6 +123,25 @@ func show_halls() -> void: ## a few times a second is enough
 func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color, turn := 0.0, lift := 0.0) -> void:
 	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= _most(n): return
 	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(p.x, lift, -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
+const HULLS := ["hall_prop_strawboat", "hall_prop_quills", "hall_prop_fireboat", "hall_prop_guardboat", "hall_prop_raft", "hall_prop_warship"]; const KEEL := -0.47 ## how deep the models lie, the river bed being the picture of the water
+func sail(l: Array, t: float) -> void: ## every frame: the boats of a chapter on the great river (PG-REQ-387)
+	var cnt := {}; for n: String in HULLS: if sets.has(n): cnt[n] = 0
+	for b: Dictionary in l:
+		if b.gone: continue
+		var n := "hall_prop_" + String({"straw": "strawboat", "fire": "fireboat", "guard": "guardboat", "raft": "raft", "war": "warship"}[b.k]); var big: float = 0.35 if b.k == "war" else 1.0; var w: float = t * 1.1 + float(b.id) * 1.7
+		var list_: float = sin(w) * 0.035 * big + (clampf((float(b.s0) - float(b.s1)) / 100.0, -1.0, 1.0) * -0.13 * float(b.face) if b.k == "straw" else 0.0); var sink := maxf(0.0, float(b.lit) - (Fleet.SINK - 5.0 if b.k == "war" else Fleet.BURN - 2.0)) * 0.34 if b.lit >= 0.0 else 0.0
+		var at_ := Basis(Vector3.UP, b.f) * Basis(Vector3.RIGHT, list_) * Basis(Vector3.BACK, sin(w * 0.73) * 0.022 * big + sink * 0.10); var o := Vector3(b.x, KEEL + sin(w * 0.9) * 0.03 * big - sink, -float(b.d))
+		_afloat(cnt, n, at_, o, Color(b.own, 1.0 if b.lit < 0.0 else 1.0 + clampf(float(b.lit) * 0.7, 0.05, 1.0), clampf(float(b.lit) / 9.0, 0.0, 0.8) if b.lit >= 0.0 else 0.0, 1.0))
+		if b.k == "straw":
+			for q in 2: # the more she has taken, the thicker they stand
+				var v: float = b.s1 if q else b.s0; var turn := Basis(Vector3.UP, PI * q)
+				if v > 12.0: _afloat(cnt, "hall_prop_quills", at_ * turn * Basis.from_scale(Vector3(0.96, 1.0, 1.0)), o, Color(b.own, 1.0, 0.0, 1.0))
+				if v > 45.0: _afloat(cnt, "hall_prop_quills", at_ * turn * Basis.from_scale(Vector3(-0.90, 1.07, 0.98)), o + Vector3(0, -0.04, 0), Color(b.own, 1.0, 0.0, 1.0))
+				if v > 78.0: _afloat(cnt, "hall_prop_quills", at_ * turn * Basis.from_scale(Vector3(0.80, 0.90, 1.04)), o + Vector3(0, 0.05, 0), Color(b.own, 1.0, 0.0, 1.0))
+	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
+func _afloat(cnt: Dictionary, n: String, b: Basis, o: Vector3, c: Color) -> void:
+	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= _most(n): return
+	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(b, o)); m.set_instance_custom_data(i, c); cnt[n] = i + 1
 const CART := 0.40; var wagons := {} ## the cart of a squad -> [where it is, how far it has gone]
 static func bake_wagon(k: int) -> String: ## the ox cart at one of the twelve moments of a stride, its wheels turned to suit
 	var n := "wagon%d" % k; if baked.has(n): return n

@@ -250,4 +250,97 @@ def prop_wreck(): # a cart of the people who fled, on its side, with what was on
         for i in range(6): a=i*math.tau/6; P['wood'].add(*tube([(0,0,0),(.35*math.cos(a),.35*math.sin(a),0)],.016,5),T)
     for i in range(6): P['burlap'].add(*box(R.uniform(.22,.34),R.uniform(.18,.26),.17,.05),at(R.uniform(-.2,1.0),R.uniform(-.9,.9),.08,0,0,R.uniform(0,3)))
     P['cloth'].add(*box(.5,.34,.02,.004),at(.7,-.6,.03,0,0,.5)); P['straw' if 'straw' in P else 'rope'].add(*box(.30,.20,.16,.02),at(-.2,.95,.08,0,0,.3)); return P
-tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet','prop_bridge','prop_ruin','prop_well','prop_wreck') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)
+# ------------------------------------------------------------------ the great river (PG-REQ-387): boats lie along x, the prow at +x, the water at z=.20
+def hull(P,L,B,z0,z1,rise=.22,n=14,k='wood',stern=.55): # planks laid on a hull with a raised prow and a broad stern
+    hb=lambda t:B/2*(stern+(1-stern)*min(1,t/.28)) if t<.28 else B/2*(1 if t<.55 else max(.10,1-((t-.55)/.45)**2.0*.90)); top=lambda t:z1+rise*(abs(t-.45)/.55)**2.4; m=5; V=[];F=[]
+    for i in range(n+1):
+        t=i/n; x=-L/2+L*t
+        for sg in(-1,1):
+            for j in range(m+1): f=j/m; V.append((x+.10*f*(t-.5),sg*hb(t)*(.52+.48*f**.55),z0+(top(t)-z0)*f))
+    w=(m+1)*2
+    for i in range(n):
+        for j in range(m): a=i*w+j; b=a+m+1; F+=[(a,a+w,a+w+1,a+1),(b,b+1,b+w+1,b+w)]
+    for e in(0,n): F+=[tuple((e*w+j,e*w+j+1,e*w+m+1+j+1,e*w+m+1+j)[::1 if e==0 else -1]) for j in range(m)]
+    P[k].add(V,F); dz=z0+(z1-z0)*.62; V=[];F=[]
+    for i in range(n+1): t=i/n; x=-L/2+L*t; V+=[(x,-hb(t)*.90,dz),(x,hb(t)*.90,dz)]
+    F=[(i*2,i*2+2,i*2+3,i*2+1) for i in range(n)]; P[k].add(V,F)
+    for sg in(-1,1): P[k].add(*tube([(-L/2+L*i/n+.10*(i/n-.5),sg*(hb(i/n)+.012),top(i/n)+.012) for i in range(n+1)],.030,6))
+    return dz,hb,top
+def doll(P,x,y,z,k='cloth',h=.80,rz=0.,hat='iron',way=0): # a man of the crew, or a man of straw: legs, a belted coat, arms held out to the side `way`, a head under a helmet
+    M=at(x,y,z,0,0,rz); u=h; straw=k=='straw'; skin='straw' if straw else 'clay'
+    for s in(-1,1):
+        if not straw: P['wood'].add(*tube([(0,s*.045*u,0),(0,s*.055*u,.40*u)],.050*u,5),M)
+        a=[(0,s*.125*u,.76*u),(.13*u,s*.17*u,.62*u),(.24*u,s*.07*u,.62*u)] if way==0 else [(0,s*.125*u,.76*u),(.03*s*u,way*.14*u+s*.05*u,.64*u),(.06*s*u,way*.27*u,.66*u)]; P[k].add(*tube(a,lambda t:(.048-.014*t)*u,5),M)
+    P[k].add(*tube([(0,0,(.0 if straw else .30)*u),(0,0,.52*u),(0,0,.70*u),(0,0,.82*u)],lambda t:(.135 if t<.1 else .092 if t<.45 else .125 if t<.8 else .060)*u,8),M); P['rope'].add(*tube([(0,0,.50*u),(0,0,.545*u)],.104*u,8),M)
+    P[skin].add(*tube([(0,0,.81*u),(0,0,.86*u),(0,0,.94*u),(0,0,1.0*u)],lambda t:(.040 if t<.1 else .068 if t<.5 else .070 if t<.8 else .030)*u,8),M)
+    P[hat].add(*tube([(0,0,.93*u),(0,0,.955*u),(0,0,1.03*u),(0,0,1.11*u)],lambda t:(.098 if t<.1 else .078 if t<.45 else .052 if t<.8 else .006)*u,8),M)
+def oars(P,L,B,z,n,k='wood'):
+    for sg in(-1,1):
+        for i in range(n): x=-L*.28+L*.56*i/max(1,n-1); P[k].add(*tube([(x,sg*B*.30,z+.20),(x-.10,sg*(B*.5+.55),z-.16)],.016,5)); P[k].add(*box(.06,.24,.012,.003),at(x-.10,sg*(B*.5+.58),z-.17,-.35*sg,0,0))
+def prop_strawboat(): # a long boat with a cloth house, and along either side men of straw in rows
+    P=new(*K,'straw'); L,B=3.35,.98; dz,hb,top=hull(P,L,B,.04,.46)
+    for s in(-1,1):
+        for i in range(11): x=-L*.40+L*.72*i/10; doll(P,x,s*(hb((x+L/2)/L)*.86),dz+.02,'straw',.80+.04*(i%2),0,'straw',s)
+        for z in(.34,.56): P['rope'].add(*tube([(-L*.40,s*.40,dz+z),(L*.10,s*.43,dz+z),(L*.33,s*.34,dz+z)],.014,5))
+    for x in(-.62,0,.62):
+        for s in(-1,1): P['wood'].add(*tube([(x,s*.24,dz),(x,s*.24,dz+.56)],.020,6))
+    V=[(-.72+1.44*i/8,.33*math.sin(a),dz+.52+.24*math.cos(a)) for i in range(9) for a in [-1.5+.375*q for q in range(9)]]; P['burlap'].add(V,[(i*9+j,i*9+j+1,i*9+j+10,i*9+j+9) for i in range(8) for j in range(8)]); flag(P,-1.20,0,dz,1.0,1.25); oars(P,L,B,dz,0) ; doll(P,-1.42,0,dz+.02,'burlap',.80); P['wood'].add(*tube([(-1.38,.05,dz+.45),(-1.98,.05,.02)],.022,6)); return P
+def prop_quills(): # the arrows that stick in one side of her (+y)
+    P=new(*K)
+    for i in range(80):
+        x=R.uniform(-1.30,1.02); z=R.uniform(.44,1.02); y=.44+R.uniform(-.05,.05); a=R.gauss(0,.16); b=R.uniform(.05,.38); l=R.uniform(.24,.34); e=(x+l*a,y+l,z+l*b); P['wood'].add(*tube([(x,y,z),e],.0085,3)); q=at(e[0],e[1]-.03,e[2],b,0,-a); P['burlap'].add(*box(.045,.080,.006,.001),q); P['burlap'].add(*box(.006,.080,.045,.001),q)
+    return P
+def prop_fireboat(): # twenty like this, stuffed with reeds and dry wood, under green oilcloth, a dragon flag at the stern
+    P=new(*K,'straw'); L,B=2.9,.86; dz,hb,top=hull(P,L,B,.04,.42,.26)
+    for i in range(64):
+        x=R.uniform(-.62,.98); y=R.uniform(-.26,.26)*(1-max(0,x-.4)*.7); a=R.gauss(0,.35); l=R.uniform(.34,.62); z=dz+.06+R.uniform(0,.34)*(1-abs(y)*1.8); P['straw'].add(*tube([(x-l/2*math.cos(a),y-l/2*math.sin(a),z),(x+l/2*math.cos(a),y+l/2*math.sin(a),z+R.uniform(-.03,.05))],lambda t:.034,4))
+    for x in(-.35,.15,.60): P['rope'].add(*tube([(x,-.34,dz+.05),(x,-.22,dz+.36),(x,0,dz+.47),(x,.22,dz+.36),(x,.34,dz+.05)],.016,5))
+    for s in(-.10,.10): P['iron'].add(*tube([(1.28,s,.50),(1.62,s*1.5,.58)],lambda t:.022*(1-t)+.003,6)) # the great nails at the prow
+    flag(P,-1.18,0,dz,1.05,1.30); doll(P,-1.02,.16,dz+.02); doll(P,-1.02,-.16,dz+.02); oars(P,L*.8,B,dz,3); return P
+def prop_guardboat(): # light and quick: shields along the rail, oars, four men with bows
+    P=new(*K); L,B=2.7,.80; dz,hb,top=hull(P,L,B,.04,.44,.24)
+    for s in(-1,1):
+        for i in range(6): x=-.85+.34*i; P['cloth' if i%2 else 'burlap'].add(*box(.27,.035,.28,.01),at(x,s*(hb((x+L/2)/L)+.04),.50,.10*s,0,0))
+    for x,y in((-.75,.12),(-.20,-.12),(.30,.10),(.78,0)): doll(P,x,y,dz+.02)
+    flag(P,-1.05,0,dz,1.,1.15); oars(P,L,B,dz,5); return P
+def prop_raft(): # a landing boat, full of men
+    P=new(*K); L,B=3.0,1.05; dz,hb,top=hull(P,L,B,.04,.42,.18)
+    for i in range(6):
+        for s in(-1,1): doll(P,-.95+.36*i,s*.20,dz+.02,'cloth',.78+.03*((i+s)%2)); P['wood'].add(*tube([(-.95+.36*i,s*.32,dz+.1),(-.92+.36*i,s*.34,dz+1.0)],.012,4))
+    flag(P,-1.22,0,dz,1.,1.2); oars(P,L,B,dz,5); return P
+def prop_warship(): # a tower ship: two storeys behind shields, one chained to the next with planks laid over the chains (beam along y; 4 cells to her neighbour)
+    P=new(*K); L,B=5.6,2.05; dz,hb,top=hull(P,L,B,.02,.74,.30,16,stern=.72)
+    for z,hx,hy,h in((dz,1.35,.74,.62),(dz+.66,.92,.54,.50)):
+        timber(P,-.35-hx,-.35+hx,-hy,hy,h,z); P['wood'].add(*box(hx*2.30,hy*2.45,.05,.01),at(-.35,0,z+h+.02))
+        for s in(-1,1):
+            for i in range(7): P['cloth' if i%2 else 'burlap'].add(*box(hx*.27,.03,.22,.006),at(-.35-hx+hx*2*(i+.5)/7,s*hy*1.20,z+h+.15))
+    hip(P,-.35,0,.62,.46,dz+1.52,.34,.92,4); [P['wood'].add(*tube([(-.35+x,y,dz+1.20),(-.35+x,y,dz+1.54)],.026,6)) for x in(-.44,.44) for y in(-.32,.32)]
+    for s in(-1,1):
+        for i in range(8): x=-2.15+.56*i; P['cloth' if i%2==0 else 'burlap'].add(*box(.44,.04,.32,.01),at(x,s*(hb((x+L/2)/L)+.05),.80,.06*s,0,0))
+        doll(P,1.45,s*.34,dz+.02); doll(P,1.95,s*.18,dz+.02); doll(P,-.85,s*.50,dz+.70)
+    P['wood'].add(*tube([(1.05,0,dz),(1.05,0,3.05)],[.055,.030],8)) if 0 else P['wood'].add(*tube([(1.05,0,dz),(1.05,0,3.05)],lambda t:.055-.025*t,8))
+    for j in range(9): P['burlap'].add(*box(.05,1.44-.05*j,.085,.02),at(1.10+.05*(j%2),0,1.72+.075*j,0,0,R.gauss(0,.02))) # the sail of matting, let down in folds
+    P['wood'].add(*tube([(1.10,-.84,2.46),(1.10,.84,2.46)],.028,6)); flag(P,1.05,0,2.45,1.1,.95); flag(P,-2.35,0,dz+.1,1.5,1.45); torch(P,2.25,0,dz+.1,.5)
+    for x in(-1.55,1.35): # chains and the planks over them
+        for i in range(12): y=1.0+i*.172; P['iron'].add(*box(.10 if i%2 else .035,.15,.035 if i%2 else .10,.01),at(x,y,.60-.10*math.sin(math.pi*i/11)))
+    for i in range(13): P['wood'].add(*box(.86,.145,.045,.008),at(-.10+R.gauss(0,.02),1.02+i*.162,.70-.05*math.sin(math.pi*i/12),0,0,R.gauss(0,.02)))
+    return P
+def prop_altar(): # the altar of the seven stars: three steps of earth, flags of the quarters, a table with incense
+    P=new(*K)
+    for i,(r,h) in enumerate(((1.62,.20),(1.20,.20),(.80,.20))):
+        z=.20*i; P['clay'].add(*box(r*2,r*2,h,.02),at(0,0,z+h/2))
+        for a,b,c,d in((-r,-r,r,-r),(-r,r,r,r),(-r,-r,-r,r),(r,-r,r,r)): wall(P,a,b,c,d,h,z,.10,.10,.22)
+    for i in range(7): a=(i+.5)*math.tau/7; flag(P,1.38*math.cos(a),1.38*math.sin(a),.20,.9,1.1)
+    for x in(-.62,.62):
+        for y in(-.62,.62): flag(P,x,y,.60,.95,1.2)
+    P['wood'].add(*box(.62,.30,.05,.008),at(0,.20,.90)); [P['wood'].add(*box(.04,.04,.30,.004),at(x,y,.75)) for x in(-.27,.27) for y in(.09,.31)]; P['iron'].add(*tube([(0,.20,.92),(0,.20,.99),(0,.20,1.05)],lambda t:.05+.03*t,10)); P['ember'].add(*box(.07,.07,.03,.006),at(0,.20,1.06)); P['cloth'].add(*box(.64,.012,.24,.004),at(0,.045,.78)); torch(P,-.95,-1.0,.40,.6); torch(P,.95,-1.0,.40,.6)
+    for i in range(3): P['stone'].add(*slab(.62,.18,.20*(3-i)-.02,.01),at(0,-1.72-.17*i,(.20*(3-i)-.02)/2)); 
+    return P
+def plain(f): # seen only from afar and many at a time: blocks without rounded edges
+    def g():
+        b=globals()['box']; globals()['box']=lambda w,d,h,*_:slab(w,d,h)
+        try: return f()
+        finally: globals()['box']=b
+    return g
+prop_warship,prop_strawboat,prop_quills,prop_fireboat,prop_guardboat,prop_raft=map(plain,(prop_warship,prop_strawboat,prop_quills,prop_fireboat,prop_guardboat,prop_raft))
+tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet','prop_bridge','prop_ruin','prop_well','prop_wreck','prop_strawboat','prop_quills','prop_fireboat','prop_guardboat','prop_raft','prop_warship','prop_altar') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)

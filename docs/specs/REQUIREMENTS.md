@@ -303,6 +303,10 @@
 | PG-REQ-383 | `tools/pipeline/saga_music.py`；響度、頻譜、起伏量度 | 標題、行軍、交戰各有一首自創配樂：古箏、胡琴、竹笛、大鼓配弦樂及銅管，五聲音階，有留白及起伏；戰場平靜與交戰時自動換曲 | Owner 2027-01-02：參考遊戲的音樂較好；聲音量度，Agent 聽不到，未有人聽過 | UNVERIFIED |
 | PG-REQ-384 | `tools/pipeline/saga_music.py drums,hooves,flags`；響度量度 | 自創戰營及演義戰役的戰場聲分層：交戰人多時有後陣大鼓，騎兵奔馳有馬蹄聲，平靜時營寨有旗幡聲；各層按畫面所見加減 | Owner 2027-01-02 的參考；Agent 聽不到，未有人聽過 | UNVERIFIED |
 | PG-REQ-385 | saga.test.mjs 截圖對照 | 大地圖遠處有薄霧，近處清楚，遠近分明 | 同上 | UNVERIFIED |
+| PG-REQ-386 | saga_tests `REQ-386-*`；saga.test.mjs `CHAP=赤壁` | 第四章「赤壁」：霧中借箭、守七星壇候風、火船燒連環船、登岸敗曹操，一氣呵成；每幕可重戰及續玩；勝利有三項功績 | DEC-033；《三國演義》第四十六至五十回；未在 iPhone 試玩 | UNVERIFIED |
+| PG-REQ-387 | saga_tests `REQ-387-*` | 船隻可點選及指揮，只行水路；草船兩側分開受箭，一側過重會傾側入水，須調轉船身；火船點火後沿連環船蔓延 | 同上 | UNVERIFIED |
+| PG-REQ-388 | saga.test.mjs 截圖（951×587、466×678） | 大霧、夜色、箭雨、船身着火及火光映照均在戰場即時呈現；小地圖顯示船隻 | 同上 | UNVERIFIED |
+| PG-REQ-389 | saga_tests `REQ-389-*`；saga.test.mjs | 劇情須敗走的武將不會被一擊打死而令關卡無法完結；揀兵後仍可「看目標」，掃蕩時目標跟住最近的敵軍 | 2027-01-02 試玩發現 | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |

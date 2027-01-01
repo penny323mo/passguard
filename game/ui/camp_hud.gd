@@ -234,6 +234,7 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 		draw_rect(Rect2(Vector2.ZERO, size).grow(5.0), Color(0.05, 0.06, 0.08, 0.9)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false); var u := size.x / h.r.map.size
 		for o: Dictionary in h.r.halls: var c := Color(Ink[o.own]); var s := u * 1.1 if o.k in Camp.WALLS else maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
 		for q: Dictionary in h.r.squads: if not q.dead and (not q.get("hid", false) or h.r.ally(q.own, 0)): var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
+		if h.r is Saga: for b: Dictionary in h.r.fleet: if not b.gone: draw_rect(Rect2(at(Vector2(b.x, b.d)) - Vector2(5, 3) * h.k, Vector2(10, 6) * h.k), Color(Ink[b.own]).lightened(0.25) if b.lit < 0.0 else Color("ffb040"))
 		for g: Array in h.pings: draw_arc(at(g[0]), (4.0 - fmod(g[1] * 1.5, 1.0) * 2.0) * 9.0 * h.k, 0, TAU, 20, Color("ff6a4a"), 4.0)
 		var l := PackedVector2Array(); var vs: Vector2 = h.size; for p: Vector2 in [Vector2(0, 0), Vector2(vs.x, 0), vs, Vector2(0, vs.y), Vector2(0, 0)]: l.append(at(h.w.ground(p)).clamp(Vector2.ZERO, size))
 		draw_polyline(l, Color(1, 1, 1, 0.85), 3.0 * h.k)

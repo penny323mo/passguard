@@ -146,6 +146,24 @@ def he(): # Zhang He: a long spear and a crested helmet
     P+=[onface(ell((0,-.096,-.108),(.024,.022,.026),'hair',8,6))]+tache(0,.038,.020)
     P+=prop([*pole(-.98,.96),plate([(-.014,.96),(-.040,1.10),(0,1.40),(.040,1.10),(.014,.96)],.022,'steel',.55),*tassel(.98)],'r'); P.append(cloak())
     return P,mats((.380,.130,.035),(.66,.48,.37),cape=dict(cloth((.400,.150,.045)),wearw=.4)),C.general(.8),1.0
+def zhou(): # Zhou Yu, commander of the south: crimson cloak over silver mail, a crown on his hair, a long spear
+    bd,P=body('n',.22,.4,coat='silver'); P+=[*pauldron('r','silver','gold',.126,3),*pauldron('l','silver','gold',.126,3),*crown('gold',1.25)]
+    P+=prop([*pole(-.86,.94,'red','gold'),plate([(-.014,.94),(-.050,1.06),(-.020,1.16),(0,1.44),(.020,1.16),(.050,1.06),(.014,.94)],.022,'steel',.55),*tassel(.96)],'r'); P.append(cloak())
+    return P,mats((.50,.48,.45),(.78,.58,.46),silver=dict(STEEL,col=(.54,.54,.57),rough=.52,metal=.7,bump=.9,chain=True),cape=dict(cloth((.44,.040,.045)),wearw=.35)),C.general(.8),1.0
+def ning(): # Gan Ning of the brocade sails: a red band about the brow, feathers, bells at the belt, a broad blade
+    bd,P=body('k',.32,1.1,coat='bronze'); P+=[*pauldron('l','bronze','gold',.136,3),*pauldron('r','bronze','gold',.136,3),*scalp(),U.helm([(1.06,-.034),(1.12,-.020),(1.12,.020),(1.05,.034)],'red'),*tache(0,.042,.006,.009),onface(ell((0,-.092,-.108),(.030,.024,.024),'hair',9,6))]
+    for a,(x,y,z) in enumerate([(.150,.120,.330),(.215,.165,.240)]): P.append(onhead(tube([(.060,.060,.050),(.060+x*.45,.060+y*.4,.050+z*.55),(.060+x,.060+y,.050+z)],[.008,.026,.003],'feather' if a else 'feather2',6,.28)))
+    for i in range(7): x=(i-3)*.050; P.append(ell((x,-.222+.5*x*x,.945),(.020,.020,.022),'gold',7,5).bone('hips'))
+    bl=[(.020,.78),(.090,.86),(.165,1.02),(.185,1.22),(.150,1.46),(.060,1.36),(.010,1.20),(-.010,1.00),(-.022,.88),(-.022,.78)]
+    P+=prop([*pole(-.80,.76,'wood','gold'),plate(bl,.026,'steel',.5),*tassel(.78)],'r'); P.append(cloak())
+    return P,mats((.045,.050,.055),(.55,.36,.26),bronze=dict(GOLD,col=(.30,.19,.09),rough=.60,metal=.7,bump=.9,chain=True),feather=dict(col=(.62,.70,.68),rough=.8),feather2=dict(col=(.10,.40,.40),rough=.8),cape=dict(cloth((.040,.230,.235)),wearw=.4)),C.general(.8),1.0
+def liang(): # Zhuge Liang: a tall silk kerchief, a cloak of crane's down with a dark hem, the fan of feathers before his breast
+    P,M,c,_=dame(); P=[p for p in P if p.mat!='gold']
+    P+=[onhead(rev([(.098,.030),(.104,.062),(.106,.120),(.094,.172),(.040,.186),(.002,.188)],'silk',16)),onhead(rev([(.101,.026),(.108,.034),(.108,.060),(.101,.066)],'dark2',16)),*[onhead(tube([(x,.095,.055),(x*1.9,.150,-.05),(x*2.6,.150,-.20)],[.014,.020,.012],'silk',6,.3)) for x in(-.030,.030)],onface(ell((0,-.100,-.110),(.015,.014,.026),'hair',8,6)),*tache(0,.030,.018,.006),cloak('robe',1.12)]
+    for j,a in enumerate(np.linspace(-62,62,11)):
+        a=math.radians(a); u=np.array([math.sin(a),0,math.cos(a)]); X=np.array([math.cos(a),0,-math.sin(a)]); o=np.array([-.10,-.300-.003*(j%2),1.10]); L=.27-.03*abs(j-5)/5; V=[tuple(o+u*(L*t)+X*(q*w)) for t,w in((0,.008),(.35,.022),(.75,.036),(.94,.026),(1,.004)) for q in(-1,1)]; f=Part(V,[(k*2,k*2+1,k*2+3,k*2+2) for k in range(4)],'plume',None,70); P.append(mod(f,('SOLIDIFY',dict(thickness=.005,offset=0))).bone('chest'))
+    P.append(tube([(-.10,-.300,1.12),(-.10,-.285,.98)],[.012,.010],'wood',7).bone('chest'))
+    return P,dict(M,robe=cloth((.60,.59,.55)),sash=cloth((.090,.125,.175)),silk=cloth((.120,.160,.215)),dark2=cloth((.030,.040,.060)),plume=dict(col=(.78,.76,.70),rough=.85),wood=WOOD,skin=dict(SKIN,col=(.76,.56,.44))),c,1.0
 def qiong(): # Chunyu Qiong, hard and fond of wine: red in the face, his helmet left in the tent
     bd,P=body('r',.32,1.9,coat='gilt'); P+=[*pauldron('l','gilt','leath',.140,2),*crown('dsteel',.8)]
     P+=[onface(ell((0,-.082,-.106),(.050,.040,.034),'hair',10,7))]+tache(0,.046,.018,.010)
