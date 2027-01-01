@@ -9,7 +9,7 @@ func _ready() -> void:
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); app.litter.clear(); app.litter.ground(app.env.noise); app.litter.attack = false; app.machines.clear(); app.env.place(app.cam, _vs()); app.scrim.visible = true; app.scrim.offset_top = -330; app.sfx.muted = false; app.sfx.song("battle")
 	hud = _hud(); app.layer.add_child(hud); hud.streak.calm = app.opt.flash; hud.streak.rank.connect(app.cheer_on); app.layer.move_child(hud, 1); hud.resized.connect(_frame); _frame.call_deferred(); get_viewport().size_changed.connect(_frame)
 	for z: Dictionary in r.sites: var m: MeshInstance3D = app.machines.mark(4, Color.WHITE); m.reparent(self); m.position = Vector3(z.x, 0.03, -z.d); m.scale = Vector3(1.28, 1, 1.28); rings.append(m); poles.append(_pole(z))
-	_reeds(); if not r is Tale: for z: Dictionary in r.nodes: if r.lie or z.what == Realm.Res.GOLD: _source(z)
+	_reeds(); _hour(); if not r is Tale: for z: Dictionary in r.nodes: if r.lie or z.what == Realm.Res.GOLD: _source(z)
 	for q in 2: for m: String in r.side[q].marks: _raise(q, m, true)
 	spot = app.machines.mark(3, Color.WHITE); spot.reparent(self); spot.visible = false; speed = clampi(int(app.opt.speed), 1, 3); hud.taught = 9 if app.save.body.get("realm_seen", false) or r.clock() > 1.0 else 0; if hud.taught > 0: hud.say(Tx.t("r_start"), 4.0); app.sfx.play("start")
 	if r.told() and not r is Tale and r.clock() < 1.0 and hud.taught > 0: hud.say(Wars.aim(r.goal), 4.5)
@@ -73,10 +73,13 @@ var damp := -9.0
 # ---- the sky that turns (PG-REQ-311): it comes over the field in a few seconds
 const AIRS := {"rain": "rain", "fog": "fog", "gale": "gale", "calm": "day"}
 var sky_of := "day"; var sky_to := ""; var sky_k := 0.0; var air_heard := ""
+func _hour() -> void: ## the tall grass has the light of the ground it stands on
+	if reed == null: return
+	var mood_: String = app.env.mood; reed.set_shader_parameter("hour", {"night": Vector3(0.42, 0.52, 0.72), "dusk": Vector3(0.84, 0.76, 0.70)}.get(mood_, Vector3.ONE) if r.lie else Vector3.ONE); reed.set_shader_parameter("pale", float(BattleEnv.MUTE.get(mood_, 0.0)) if r.lie else 0.0)
 func _turn_sky() -> void:
 	var n := BattleEnv.fit(app.env.scene, sky_of); app.env.weather(sky_of, sky_to, sky_k); var lift: float = BattleEnv.LIFT[n]; if sky_to != "": lift = lerpf(lift, BattleEnv.LIFT[sky_to], BattleEnv.share(n, sky_k))
 	app.crowd.lift(lift)
-	if reed: reed.set_shader_parameter("gale", sky_k if sky_to == "gale" else 0.0); var mood_: String = app.env.mood; reed.set_shader_parameter("hour", {"night": Vector3(0.42, 0.52, 0.72), "dusk": Vector3(0.84, 0.76, 0.70)}.get(mood_, Vector3.ONE) if r.lie else Vector3.ONE); reed.set_shader_parameter("pale", float(BattleEnv.MUTE.get(mood_, 0.0)) if r.lie else 0.0)
+	if reed: reed.set_shader_parameter("gale", sky_k if sky_to == "gale" else 0.0); _hour()
 	if app.env.mood != air_heard: air_heard = app.env.mood; app.sfx.weather(app.env.mood, app.env.scene)
 func _soaked() -> float: ## how hard it rains just now
 	if sky_to == "rain": return sky_k
@@ -571,7 +574,7 @@ func _night(v: float) -> void:
 		for b: Array in beacons: app.fx.lamps.erase(b)
 		beacons = []
 		for f: Array in near:
-			var big := float(f[2]) > 6.0; app.fx.lamp(Vector3(f[0], 1.5 if big else 1.0, -float(f[1]) + (1.1 if big else 0.3)), Color(1.0, 0.56, 0.22), float(f[2]) * (0.72 if big else 0.80), 2.9 if big else 1.9, 1e6, 0.10)
+			var big := float(f[2]) > 6.0; app.fx.lamp(Vector3(f[0], 2.3 if big else 1.2, -float(f[1]) + (1.7 if big else 0.5)), Color(1.0, 0.56, 0.22), float(f[2]) * (0.95 if big else 1.0), 11.0 if big else 6.5, 1e6, 0.10)
 			if not app.fx.lamps.is_empty(): app.fx.lamps[-1][4] = 1.0; beacons.append(app.fx.lamps[-1])
 	for f: Array in near: if f[2] < 6.0 and randf() < v * 8.0: for q in 2 if f[2] > 4.0 else 1: app.fx.stand(Land.on(Vector3(float(f[0]) + (0.95 if q == 0 else -0.95) * (1.0 if f[2] > 4.0 else 0.8), 0.25, -float(f[1]) + 0.25)), randf_range(0.3, 0.5), 0.34, randf_range(0.45, 0.65), Color.WHITE, Fx.FLAME, 0.0)
 func _living(v: float) -> void:
