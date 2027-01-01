@@ -104,6 +104,7 @@ func title(can_resume: bool) -> void:
 	box.add_child(_tile(Tx.t("run"), Tx.t("run_sub", int(R.tier)) if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_run))
 	var rl := _tile(Tx.t("realm"), Tx.t("realm_sub" if app.save.body.get("realm", "") == "" else "resume_sub"), "ic_realm", app.go_realms); rl.mark = Tx.t("r_new") if not app.save.body.get("realm_seen", false) else ""; box.add_child(rl)
 	var fl := _tile(Tx.t("free"), Tx.t("free_sub" if app.save.body.get("free", "") == "" else "resume_sub"), "hall_keep_iron", app.go_free); fl.mark = Tx.t("fc_new") if app.save.body.get("free_won", {}).is_empty() else ""; box.add_child(fl)
+	var gl := _tile(Tx.t("saga"), Tx.t("saga_sub" if app.save.body.get("saga_on", "") == "" else "resume_sub"), "off_yu", app.go_saga); gl.mark = Tx.t("saga_new") if app.save.body.get("saga", {}).is_empty() else ""; box.add_child(gl)
 	var tl := _tile(Tx.t("tale"), Tx.t("tale_sub"), "lead_su", app.go_tales); tl.mark = Tx.t("t_new") if app.save.body.get("tales", {}).is_empty() else ""; box.add_child(tl)
 	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 18); box.add_child(r); var sz := Vector2(258, 300); var d := _tile(Tx.t("daily"), Tx.t("daily_done" if R.daily == app.today() else "daily_sub"), "ic_event", app.daily_run, "plain", sz); d.disabled = R.daily == app.today() or app.run != null and app.run.s.daily == ""; r.add_child(d)
 	var st := _tile(Tx.t("stand"), Tx.t("stand_best_s", app.save.best_kills("E01")) if app.may_enter("E01") else Tx.t("stand_need"), "ic_stand", app.go_preview.bind("E01"), "plain", sz); st.disabled = not app.may_enter("E01"); r.add_child(st); r.add_child(_tile(Tx.t("camp"), Tx.t("camp_sub"), "ic_camp", app.go_camp, "plain", sz)); var ripe := Merits.waiting(app.save.body); var mt := _tile(Tx.t("merits"), Tx.t("rank_%d" % Merits.rank(app.save.body)), "ic_chest", app.go_merits, "plain", sz); mt.mark = str(ripe) if ripe > 0 else ""; r.add_child(mt)
@@ -678,7 +679,28 @@ func free_go(C: Dictionary) -> void:
 	var H := free_how; var n := int(H.many); var l := [{"faction": H.mine, "team": 0, "level": -1}]
 	for p in range(1, n): var near_ := mini(p, n - p) * 4 < n if n == 6 else p == 1; l.append({"faction": H.foe if H.foe != "any" else C.factions.keys().pick_random(), "team": (0 if near_ else 1) if H.pact and n > 2 else p, "level": int(H.level)}) # friends are neighbours
 	app.go_free_war({"size": H.size, "seed": int(H.seed), "players": l})
+func saga_page(D: Dictionary, kept: String) -> void: ## the chapters, each with what may be earned in it
+	_new(0.0, 22); _backdrop(0.66); back = app.go_title; _head(Tx.t("saga")); var done: Dictionary = app.save.body.get("saga", {})
+	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_saga_war.bind("", kept), "main", Vector2(1080, 160)))
+	for id: String in D.chapters:
+		box.add_child(Ui.label(Tx.t("saga_%s_h" % id), 46, Ui.GOLD, true)); box.add_child(Ui.label(Tx.t("saga_" + id), 120, Color("f7dc94"), true)); var r := _row(14)
+		for w: String in ["bei", "yu", "fei", "bu", "xiong"]: var p := Ui.Plate.new(Vector2(196, 196)); r.add_child(p); var t := TextureRect.new(); t.texture = Ui.art("off_" + w); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.size = Vector2(176, 176); _put(t, Vector2(10, 10), p)
+		var d := Ui.label(Tx.t("saga_%s_d" % id), 42, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size.x = 1040; d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(d); split = box.get_child_count(); _feats(D.chapters[id].feats, done.get(id, {}).get("feats", []))
+		if done.has(id): box.add_child(Ui.label(Tx.t("fc_best", Tx.clock(int(done[id].best))), 40, Ui.GOLD))
+		gap(8); box.add_child(_btn(Tx.t("saga_go"), app.go_saga_war.bind(id), "main" if kept == "" else "plain", Vector2(760, 160), 72))
+	box.add_child(Ui.label(Tx.t("saga_more"), 34, Ui.MUTED)); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54))
+func _feats(l: Array, have: Array) -> void: for f: String in l: box.add_child(Ui.label(("★　" if f in have else "☆　") + Tx.t("saga_f_" + f), 46, Ui.GOLD if f in have else Ui.PAPER))
+func saga_result(c: Saga) -> void:
+	var win := c.out == Camp.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 26); back = app.go_saga; var l := Ui.label(Tx.t("saga_" + end), 180, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("saga_why_" + end), 46, Ui.PAPER))
+	if win: l.add_child(Glory.new())
+	if win: _feats(c.S.chapters[c.chap].feats, c.feats.keys())
+	box.add_child(Ui.label(Tx.t("time") + "　" + Tx.clock(int(c.clock())) + "　　" + Tx.t("kills") + "　" + str(c.kills), 46, Ui.PAPER)); if win: box.add_child(Ui.label(Tx.t("saga_quote"), 34, Ui.MUTED))
+	gap(12); for b: Array in [["again", app.go_saga_war.bind(c.chap), "plain" if win else "main"], ["saga_list", app.go_saga, "main" if win else "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 150), 64))
 func free_paused() -> void:
+	if app.field is SagaWar: var s: Saga = app.field.s; _new(0.66); back = app.field.resume; _head(Tx.t("paused")); box.add_child(Ui.label(Tx.t("saga_" + s.chap), 70, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t(s.goal) if s.goal != "" else "", 46, Ui.GOLD)); _feats(s.S.chapters[s.chap].feats, s.feats.keys()); gap(16)
+	if app.field is SagaWar:
+		for b: Array in [["resume", app.field.resume, "main"], ["restart", app.go_saga_war.bind(app.field.s.chap), "plain"], ["quit", app.go_saga, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
+		return
 	_new(0.66); back = app.field.resume; _head(Tx.t("paused")); var c: Camp = app.field.r; var n := c.players.size(); box.add_child(Ui.label("%s　對　%s" % [Tx.t("fc_" + c.players[0].faction), Tx.t("fc_" + c.players[1].faction)] if n == 2 else Tx.t("fc_" + c.players[0].faction) + "　" + Tx.t("fc_n%d" % n) + "　" + Tx.t("fc_pact" if c.players[-1].team == 0 or c.players[1].team == 0 else "fc_alone"), 60, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("fc_l%d" % int(c.setup.players[1].level)) + "　" + Tx.clock(int(c.clock())), 46, Ui.GOLD)); gap(20)
 	for b: Array in [["resume", app.field.resume, "main"], ["restart", app.go_free_war.bind(c.setup), "plain"], ["quit", app.go_free, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 func free_result(c: Camp) -> void:

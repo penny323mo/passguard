@@ -1,8 +1,8 @@
 class_name CampHud extends Control
 ## What a free camp shows over the land (PG-REQ-360): the store, the small map, what is chosen and everything it can do.
 const PICS := {"hands": "card_peasant", "cart": "spoil_grain", "spear": "card_light", "shield": "card_guard", "bow": "card_archer", "horse": "card_cavalry", "engine": "card_catapult", "ironwall": "card_guard", "wolfrider": "card_cavalry", "repeater": "card_archer", "oiler": "el_fire", "store": "hall_market", "shop": "hall_foundry", "barracks": "hall_drill", "war": "g_blade", "folk": "spoil_grain", "own": "g_flag"}
-const BUILDS := ["house", "store", "barracks", "range", "college", "tower", "wall", "stable", "shop", "castle", "keep"]
-var w: CampWar; var r: Camp; var k := 1.0; var turned := false; var top := 30.0; var low := 26.0; var edge := Vector2.ZERO; var end := 0.0; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var keys: Array[Act] = []; var shown := ""; var building := false; var drilling := false; var rising := false; var tick := 0.0; var small: Small; var pings: Array = []; var arms: Dictionary = {}; var hint := ""; var purse: Array[Button] = []; var away: Act ## lets go of what is chosen
+static func pic_of(u: String) -> String: return PICS.get(u, "off_" + u.substr(2)) ## a captain has his own face
+var w: CampWar; var r: Camp; var k := 1.0; var turned := false; var top := 30.0; var low := 26.0; var edge := Vector2.ZERO; var end := 0.0; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var keys: Array = []; var shown := ""; var building := false; var drilling := false; var rising := false; var tick := 0.0; var small: Small; var pings: Array = []; var arms: Dictionary = {}; var hint := ""; var purse: Array[Button] = []; var away: Act ## lets go of what is chosen
 func _init(a: CampWar) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(Over.new(self)); small = Small.new(self); add_child(small); add_child(btn); add_child(quick); line = Ui.label("", 50, Ui.PAPER, true); add_child(line); resized.connect(_lay)
 	for i in 3:
@@ -33,6 +33,7 @@ func _process(dt: float) -> void:
 	line_t -= dt; line.visible = line_t > 0.0; line.modulate.a = clampf(line_t * 3.0, 0.0, 1.0); line.size = Vector2(size.x - 80.0, 70.0 * k); line.position = Vector2(40.0, panel().position.y - 190.0 * k if not turned else top + 140.0 * k); quick.t = "×%d" % w.speed; if quick.get_meta("s", 0) != w.speed: quick.set_meta("s", w.speed); quick.queue_redraw()
 	for g: Array in pings: g[1] -= dt
 	pings = pings.filter(func(g: Array) -> bool: return g[1] > 0.0); tick -= dt; if tick <= 0.0: tick = 0.12; _keys(); hint = _hint(); queue_redraw(); small.queue_redraw(); _arms(); for q in keys: q.fresh()
+func _meant(u: String) -> bool: return w.sel.any(func(id: int) -> bool: return r.squads[id].u == u)
 func _arms() -> void: ## every arm we have or are training stands beside the small map: touched, all of it is chosen
 	var n := {}; var due := {}; var part := {}; for id: int in r.squads_of(0): var u: String = r.squads[id].u; n[u] = int(n.get(u, 0)) + 1
 	for h: Dictionary in r.halls_of(0):
@@ -44,7 +45,7 @@ func _arms() -> void: ## every arm we have or are training stands beside the sma
 			continue
 		if not arms.has(u): arms[u] = Arm.new(self, u); add_child(arms[u])
 		var a: Arm = arms[u]; a.size = c; a.position = Vector2(small.position.x + small.size.x + 20.0 + i * (c.x + 8.0), size.y - low - c.y) if turned else Vector2(small.position.x, small.position.y + small.size.y + 20.0 + i * (c.y + 8.0)); i += 1
-		a.n = n.get(u, 0); a.due = due.get(u, 0); a.part = part.get(u, 0.0); a.on = not w.sel.is_empty() and w.sel.any(func(id: int) -> bool: return r.squads[id].u == u); a.queue_redraw()
+		a.n = n.get(u, 0); a.due = due.get(u, 0); a.part = part.get(u, 0.0); a.on = _meant(u); a.queue_redraw()
 # ---------------------------------------------------------------- the keys at the foot
 func _keys() -> void:
 	var l: Array = []; var now := ""; var me: Dictionary = r.players[0]; var hands: bool = not w.sel.is_empty() and r.squads[w.sel[0]].u == "hands"
@@ -53,19 +54,19 @@ func _keys() -> void:
 	if w.laying != "" or not w.sel.is_empty() or w.pick.is_empty() or w.pick.k != "keep" or me.up > 0.0: rising = false
 	if w.laying != "": now = "lay" + w.laying; l = [["lay_ok", "ok", "", []], ["lay_no", "no", "", []]]
 	elif rising: now = "rising%d" % me.age; l = [["m_0", "", "fm_" + r.marks(0)[0].id, []], ["m_1", "", "fm_" + r.marks(0)[1].id, []]]
-	elif hands or building: now = "hands%d" % me.age; for b: String in BUILDS: l.append(["b_" + b, pic(b), "fb_" + w.name_of(b, 0), r.price(0, r.C.buildings[b].cost, b) if b != "wall" else []])
+	elif hands or building: now = "hands%d" % me.age; for b: String in r.builds(): l.append(["b_" + b, pic(b), "fb_" + w.name_of(b, 0), r.price(0, r.C.buildings[b].cost, b) if b != "wall" else []])
 	elif not w.sel.is_empty(): now = "men"; l = [["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]] if r.gift(0, "torch") <= 0.0 else [["burn", "way_fire", "fc_burn", []], ["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]]
 	elif not w.pick.is_empty():
-		var h := w.pick; now = "%s%s%d%d" % [h.k, h.id, me.age, me.tech.size()]
-		for u: String in r.C.units: if r.C.units[u].at == h.k and (not r.C.units[u].has("of") or r.C.units[u].of == me.faction): l.append(["u_" + u, PICS[u], "fu_" + u, r.price(0, r.C.units[u].cost, h.k)])
-		if h.k == "keep" and me.age < 4: l.append(["rise", "card_general", "fc_rise", r.price(0, r.C.ages[me.age].cost)])
+		var h: Dictionary = w.pick; now = "%s%s%d%d" % [h.k, h.id, me.age, me.tech.size()]
+		for u: String in r.C.units: if r.C.units[u].at == h.k and r.offers(0, u): l.append(["u_" + u, pic_of(u), "fu_" + u, r.price(0, r.C.units[u].cost, h.k)])
+		if h.k == "keep" and me.age < 4 and not r is Saga: l.append(["rise", "card_general", "fc_rise", r.price(0, r.C.ages[me.age].cost)])
 		if r.may_pack(0, h): now += "p"; l.append(["pack", "way_swift", "fc_pack", []])
 		if h.k in Camp.WALLS: l.append(["pull", "no", "fc_pull", []])
 		if h.k == "college": for road: String in ["war", "folk", "own"]: var T := r.tech(0, road); if not T.is_empty(): l.append(["t_" + road, PICS[road], "ft_" + T.id, T.cost])
 	elif drilling:
-		now = "drill%d" % me.age; for u: String in r.C.units: if u != "hands" and (not r.C.units[u].has("of") or r.C.units[u].of == me.faction) and not hall_for(u).is_empty(): now += u; l.append(["u_" + u, PICS[u], "fu_" + u, r.price(0, r.C.units[u].cost, r.C.units[u].at)])
+		now = "drill%d" % me.age; for u: String in r.C.units: if u != "hands" and r.offers(0, u) and not hall_for(u).is_empty(): now += u; l.append(["u_" + u, pic_of(u), "fu_" + u, r.price(0, r.C.units[u].cost, r.C.units[u].at)])
 	else: now = "all"; l = [["idle", "card_peasant", "fc_idle", []], ["army", "way_swift", "fc_army", []], ["build", "ic_camp", "fc_build", []], ["train", "g_blade", "fc_train", []], ["keep", pic("keep"), "fb_" + w.name_of("keep", 0), []]]
-	if now == shown: return
+	now = _more(l, now); if now == shown: return
 	shown = now; for q in keys: q.queue_free()
 	if away: away.queue_free(); away = null
 	keys.clear(); for o: Array in l: var q := Act.new(self, o[0], o[1], o[2], o[3]); keys.append(q); add_child(q)
@@ -74,7 +75,8 @@ func _keys() -> void:
 		for i in many: if turned: keys[i].size = Vector2((p.size.x - 20.0) * 0.5, c.y * 1.12); keys[i].position = Vector2(p.position.x + i * (keys[i].size.x + 10.0), size.y - low - keys[i].size.y)
 		if not turned: for i in many: keys[i].size = Vector2((size.x - 60.0) * 0.5, c.y * 1.15); keys[i].position = Vector2(24.0 + i * (keys[i].size.x + 12.0), size.y - low - keys[i].size.y)
 	if w.laying == "" and (drilling or not (w.sel.is_empty() and w.pick.is_empty())): away = Act.new(self, "none", "no", "", []); add_child(away); away.size = Vector2(118, 104) * k; away.position = Vector2(size.x - 24.0 - edge.y - away.size.x, p.position.y - away.size.y - (92.0 if not turned else 10.0) * k)
-func pic(b: String) -> String: return PICS.get(b, "hall_%s_%s" % [b, r.players[0].faction] if b in ["house", "keep", "castle"] else "hall_" + b)
+func _more(_l: Array, now: String) -> String: return now ## the campaign has keys of its own
+func pic(b: String) -> String: return PICS.get(b, "hall_%s_%s" % [b, r.C.factions[r.players[0].faction].get("look", r.players[0].faction)] if b in ["house", "keep", "castle"] else "hall_" + b)
 func hall_for(u: String) -> Dictionary: ## where it can be trained soonest: the hall that is chosen, else the one with the shortest line
 	if not w.pick.is_empty(): return w.pick
 	var best := {}; for h: Dictionary in r.halls_of(0, r.C.units[u].at): if h.built >= 1.0 and (best.is_empty() or h.line.size() < best.line.size()): best = h
@@ -112,13 +114,13 @@ func act(id: String) -> void:
 		"m_0", "m_1": ok = r.rise(0, int(id.right(1))); rising = false; if not ok: say(Tx.t("fc_rising" if me.up > 0.0 else "fc_no_stock"), 1.8, true)
 		"rise": ok = r.can_rise(0); rising = ok; if not ok: say(Tx.t("fc_rising" if me.up > 0.0 else "fc_no_stock"), 1.8, true)
 		"idle":
-			var l := w.idle(); ok = not l.is_empty(); if ok: w.choose([l[0]]); w.go(r.centre(r.squads[l[0]]))
+			var l: Array = w.idle(); ok = not l.is_empty(); if ok: w.choose([l[0]]); w.go(r.centre(r.squads[l[0]]))
 		"army":
 			var l := r.squads_of(0); ok = not l.is_empty(); if ok: w.choose(l); w.go(r.centre(r.squads[l[0]]))
 		"train":
 			drilling = ["barracks", "range", "stable", "shop", "castle"].any(func(b: String) -> bool: return r.halls_of(0, b).any(func(h: Dictionary) -> bool: return h.built >= 1.0)); ok = drilling; if not ok: say(Tx.t("fc_h_barracks"), 2.0, true)
 		"build":
-			var l := w.idle(); if l.is_empty(): l = r.squads_of(0, false)
+			var l: Array = w.idle(); if l.is_empty(): l = r.squads_of(0, false)
 			ok = not l.is_empty(); if ok: w.choose([l[0]])
 		"keep": for h: Dictionary in r.halls_of(0, "keep"): w.sel = []; w.pick = h; w.go(Vector2(h.x, h.d)); break
 		"burn": ok = w.sel.any(func(q: int) -> bool: return r.torch_grass(q))
@@ -168,11 +170,11 @@ func _about() -> void: ## who or what is chosen, and the line of those in traini
 	var y := panel().position.y - 190.0 * k if not turned else small.position.y - 112.0 * k; var x := 24.0 + edge.x
 	if not w.pick.is_empty() and not w.pick.line.is_empty():
 		for i in w.pick.line.size():
-			var e: Dictionary = w.pick.line[i]; var q := Rect2(x + i * 100.0 * k, y, 92.0 * k, 92.0 * k); Ui.frame(self, "fr_small", q, Color.WHITE, 24.0); var a := Ui.art(PICS[e.u] if e.has("u") else "g_cup"); if a: draw_texture_rect(a, q.grow(-10.0 * k), false)
+			var e: Dictionary = w.pick.line[i]; var q := Rect2(x + i * 100.0 * k, y, 92.0 * k, 92.0 * k); Ui.frame(self, "fr_small", q, Color.WHITE, 24.0); var a := Ui.art(pic_of(e.u) if e.has("u") else "g_cup"); if a: draw_texture_rect(a, q.grow(-10.0 * k), false)
 			if i == 0: var full: float = float(r.C.units[e.u].secs) / (1.0 + r.gift(0, "drill")) if e.has("u") else float(r.C.tech.secs[int(String(e.tech).right(1)) - 1]); draw_rect(Rect2(q.position + Vector2(8, q.size.y - 16.0 * k), Vector2((q.size.x - 16.0) * clampf(1.0 - float(e.t) / full, 0.0, 1.0), 9.0 * k)), Ui.GOLD)
 	elif not w.sel.is_empty() and r.squads[w.sel[0]].u == "hands":
 		var cnt := {}; for id: int in w.sel: cnt[r.squads[id].u] = int(cnt.get(r.squads[id].u, 0)) + 1
-		var i := 0; for u: String in cnt: var q := Rect2(x + i * 128.0 * k, y, 118.0 * k, 92.0 * k); Ui.frame(self, "fr_small", q, Color.WHITE, 24.0); draw_texture_rect(Ui.art(PICS[u]), Rect2(q.position + Vector2(4, 8) * k, Vector2(76, 76) * k), false); _num("×%d" % cnt[u], q.position + Vector2(68, 62) * k, 34, Ui.PAPER); i += 1
+		var i := 0; for u: String in cnt: var q := Rect2(x + i * 128.0 * k, y, 118.0 * k, 92.0 * k); Ui.frame(self, "fr_small", q, Color.WHITE, 24.0); draw_texture_rect(Ui.art(pic_of(u)), Rect2(q.position + Vector2(4, 8) * k, Vector2(76, 76) * k), false); _num("×%d" % cnt[u], q.position + Vector2(68, 62) * k, 34, Ui.PAPER); i += 1
 func _num(s: String, p: Vector2, fs: int, c: Color) -> void: draw_string_outline(Ui.sans, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * k), int(8 * k), Color(0, 0, 0, 0.65)); draw_string(Ui.sans, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * k), c)
 static var soft_: StyleBoxFlat
 static func _soft() -> StyleBoxFlat:
@@ -185,7 +187,7 @@ class Act extends BaseButton: ## one thing that can be done: its picture, its na
 	func _draw() -> void:
 		var k := size.x / 222.0; var o := Vector2(0, 5 if is_pressed() else 0); var tone := Color(0.46, 0.47, 0.52) if not ok else Color(0.74, 0.74, 0.74) if is_pressed() else Color.WHITE; Ui.frame(self, "fr_gold" if id in ["lay_ok", "rise"] and ok else "fr_small", Rect2(o, size), tone, 34.0)
 		if id.begins_with("m_"):
-			k = size.y / 226.0; var b := h.brings(h.r.marks(0)[int(id.right(1))]); Ui.text(self, Ui.serif, Tx.t(t), o + size * Vector2(0.5, 0.25), int(50 * k), Ui.GOLD if ok else Ui.MUTED, 6)
+			k = size.y / 226.0; var b: Array = h.brings(h.r.marks(0)[int(id.right(1))]); Ui.text(self, Ui.serif, Tx.t(t), o + size * Vector2(0.5, 0.25), int(50 * k), Ui.GOLD if ok else Ui.MUTED, 6)
 			for i in b.size():
 				var f := int(36 * k); while f > 18 and Ui.sans.get_string_size(b[i], HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > size.x - 30.0: f -= 2
 				Ui.text(self, Ui.sans, b[i], o + Vector2(size.x * 0.5, size.y * (0.64 if b.size() == 1 else 0.54 + i * 0.24)), f, Ui.PAPER if ok else Ui.MUTED, 5)
@@ -209,7 +211,7 @@ class Arm extends BaseButton: ## one arm of our army: how many squads, how many 
 		var l: Array = h.r.squads_of(0).filter(func(id: int) -> bool: return h.r.squads[id].u == u); if l.is_empty(): return
 		var again: bool = h.w.sel == l; h.w.choose(l); if again: h.w.go(h.r.centre(h.r.squads[l[0]]))
 	func _draw() -> void:
-		var k := size.y / 104.0; Ui.frame(self, "fr_gold" if on else "fr_small", Rect2(Vector2.ZERO, size), Color.WHITE if n > 0 else Color(0.6, 0.6, 0.65), 24.0); draw_texture_rect(Ui.art(PICS[u]), Rect2(Vector2(2, 8) * k, Vector2(80, 80) * k), false)
+		var k := size.y / 104.0; Ui.frame(self, "fr_gold" if on else "fr_small", Rect2(Vector2.ZERO, size), Color.WHITE if n > 0 else Color(0.6, 0.6, 0.65), 24.0); draw_texture_rect(Ui.art(h.pic_of(u)), Rect2(Vector2(2, 8) * k, Vector2(80, 80) * k), false)
 		Ui.text(self, Ui.sans, str(n), Vector2(size.x - 30.0 * k, 36.0 * k), int(40 * k), Ui.PAPER, 8); if due > 0: Ui.text(self, Ui.sans, "+%d" % due, Vector2(size.x - 30.0 * k, 72.0 * k), int(28 * k), Ui.GOLD if not on else Color("2a1608"), 8 if not on else 0)
 		if due > 0: draw_rect(Rect2(10.0 * k, size.y - 14.0 * k, (size.x - 20.0 * k) * clampf(part, 0.0, 1.0), 7.0 * k), Ui.GOLD if not on else Color("2a1608"))
 class Small extends Control: ## the whole land in small: touched, the eye goes there
@@ -221,15 +223,15 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 		for c in m.size * m.deep: if m.reeds[c]: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, Color("93a04c"))
 		for z: Dictionary in m.nodes: if z.left > 0.0: im.set_pixelv(Vector2i(m.cell(Vector2(z.x, z.d)).x, m.deep - 1 - m.cell(Vector2(z.x, z.d)).y), [Color("e0b64c"), Color("7a5230"), Color("ffe27a")][z.what])
 		return im
-	func at(p: Vector2) -> Vector2: var m := h.r.map; return Vector2((p.x + m.half) / m.size, 1.0 - p.y / m.deep) * size
+	func at(p: Vector2) -> Vector2: var m: CampMap = h.r.map; return Vector2((p.x + m.half) / m.size, 1.0 - p.y / m.deep) * size
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventScreenTouch and e.pressed or e is InputEventScreenDrag: var m := h.r.map; var q: Vector2 = e.position / size; h.w.go(Vector2(q.x * m.size - m.half, (1.0 - q.y) * m.deep)); accept_event()
+		if e is InputEventScreenTouch and e.pressed or e is InputEventScreenDrag: var m: CampMap = h.r.map; var q: Vector2 = e.position / size; h.w.go(Vector2(q.x * m.size - m.half, (1.0 - q.y) * m.deep)); accept_event()
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size).grow(5.0), Color(0.05, 0.06, 0.08, 0.9)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false); var u := size.x / h.r.map.size
 		for o: Dictionary in h.r.halls: var c := Color(Ink[o.own]); var s := u * 1.1 if o.k in Camp.WALLS else maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
 		for q: Dictionary in h.r.squads: if not q.dead and (not q.get("hid", false) or h.r.ally(q.own, 0)): var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
 		for g: Array in h.pings: draw_arc(at(g[0]), (4.0 - fmod(g[1] * 1.5, 1.0) * 2.0) * 9.0 * h.k, 0, TAU, 20, Color("ff6a4a"), 4.0)
-		var l := PackedVector2Array(); var vs := h.size; for p: Vector2 in [Vector2(0, 0), Vector2(vs.x, 0), vs, Vector2(0, vs.y), Vector2(0, 0)]: l.append(at(h.w.ground(p)).clamp(Vector2.ZERO, size))
+		var l := PackedVector2Array(); var vs: Vector2 = h.size; for p: Vector2 in [Vector2(0, 0), Vector2(vs.x, 0), vs, Vector2(0, vs.y), Vector2(0, 0)]: l.append(at(h.w.ground(p)).clamp(Vector2.ZERO, size))
 		draw_polyline(l, Color(1, 1, 1, 0.85), 3.0 * h.k)
 const Ink := ["5aa0f0", "ec5a44", "f0c04a", "58c070", "b070e0", "4cc8c8"]
 class Over extends Control: ## over the land itself: how the walls stand, who each squad is, and the frame that is being drawn
@@ -238,15 +240,15 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 	func _process(_dt: float) -> void: queue_redraw()
 	func bar(c: Vector2, wide: float, f: float, col: Color) -> void: draw_rect(Rect2(c - Vector2(wide * 0.5 + 3, 8), Vector2(wide + 6, 16)), Color(0, 0, 0, 0.62)); draw_rect(Rect2(c - Vector2(wide * 0.5, 5), Vector2(wide * clampf(f, 0.0, 1.0), 10)), col)
 	func _draw() -> void:
-		var r := h.r; var w := h.w; var see := Rect2(Vector2.ZERO, size).grow(60.0); var u := size.y / w.tall
+		var r: Camp = h.r; var w: CampWar = h.w; var see := Rect2(Vector2.ZERO, size).grow(60.0); var u: float = size.y / w.tall
 		for o: Dictionary in r.halls:
-			var c := w.spot(Vector2(o.x, o.d), w.land.tall(o) + 0.25); if not see.has_point(c): continue
+			var c: Vector2 = w.spot(Vector2(o.x, o.d), w.land.tall(o) + 0.25); if not see.has_point(c): continue
 			if o.built < 1.0: bar(c, 110.0 * h.k, o.built, Color("f0d080"))
 			elif o.hp < o.full * 0.995 or is_same(o, w.pick): bar(c, 120.0 * h.k, o.hp / o.full, Color(Ink[o.own]))
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or q.u == "cart" and q.own == 0 or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue
-			var c := w.spot(p, 1.55 + 0.9 * r.high[q.m[0]]); if not see.has_point(c): continue
+			var c: Vector2 = w.spot(p, 1.55 + 0.9 * r.high[q.m[0]]); if not see.has_point(c): continue
 			var s := clampf(u * 0.62, 20.0 * h.k, 44.0 * h.k); var full := 0.0; var now := 0.0; for i: int in q.m: now += r.hp[i]
-			full = r.life(q.m[0]) * int(r.C.units[q.u].n); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); draw_texture_rect(Ui.art(PICS[q.u]), Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false); bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
+			full = r.whole(q); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); draw_texture_rect(Ui.art(h.pic_of(q.u)), Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false); bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
 		if w.boxing: draw_rect(w.box, Color(0.45, 0.75, 1.0, 0.16)); draw_rect(w.box, Color(0.75, 0.92, 1.0, 0.95), false, 4.0)

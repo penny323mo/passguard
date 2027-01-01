@@ -10,9 +10,9 @@ static func all(bones := false) -> Array:
 	for n in Sim.NAMES: a.append(null if n == "catapult" else (a[0] if n == "hero" else UnitAssets.new(n, bones)))
 	a.append(UnitAssets.new("peasant", bones) if FileAccess.file_exists("res://assets/units/peasant_anim.bin") else a[Sim.Kind.LIGHT]); return a
 
-func _init(n: String, bones := false) -> void:
-	name = n; var b := "res://assets/units/%s" % n; var f := FileAccess.open(b + "_anim.bin", FileAccess.READ); rows = f.get_32(); nb = f.get_32(); data = f.get_buffer(rows * nb * 48).to_float32_array()
-	clips = JSON.parse_string(FileAccess.get_file_as_string(b + "_anim.json"))
+func _init(n: String, bones := false, moves := "") -> void: ## moves: whose way of moving, when he has none of his own
+	name = n; var b := "res://assets/units/%s" % n; var mv := "res://assets/units/%s" % (moves if moves != "" else n); var f := FileAccess.open(mv + "_anim.bin", FileAccess.READ); rows = f.get_32(); nb = f.get_32(); data = f.get_buffer(rows * nb * 48).to_float32_array()
+	clips = JSON.parse_string(FileAccess.get_file_as_string(mv + "_anim.json"))
 	# Blender (x, y, z) -> Godot (x, z, -y): conjugate every matrix
 	var o := PackedFloat32Array(); o.resize(data.size()); var m := data
 	for i in range(0, m.size(), 12):

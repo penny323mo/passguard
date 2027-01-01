@@ -5,7 +5,7 @@ var assets: Array; var an: AnimState; var mm: Array = []; var buf: Array = []; v
 var tint: Array = [Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.80,0.84,0.90), Color(0.92,0.86,0.82), Color(0.94,0.90,0.86), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(1,1,1), Color(0.96,0.94,0.90)]
 var star := -1 ## the man the player leads himself, drawn a little larger
 var mixed := false ## both sides field the same kinds: every man is dyed by his side, not by his kind
-const SLOTS := 13 ## kinds 0 to 6, then the element archer without and with each element, then the peasant
+var slots := 0 ## kinds 0 to 6, then the element archer without and with each element, then the peasant
 const CLOTH := [Color(0.20, 0.24, 0.33), Color(0.12, 0.27, 0.36), Color(0.27, 0.165, 0.045), Color(0.33, 0.065, 0.03), Color(0.17, 0.08, 0.28)] ## dyed wool, deep: the light comes from the magic, not from the coat
 const GLOW := [Color.BLACK, Color(0.10, 0.45, 0.80), Color(0.75, 0.50, 0.08), Color(0.85, 0.22, 0.04), Color(0.42, 0.12, 0.85)]
 const FINE := [Sim.Kind.LANCER, Sim.Kind.GIANT, Sim.Kind.GENERAL] ## few on the field and large on screen: the finest mesh
@@ -14,8 +14,14 @@ static var mid := 1 ## mesh of ordinary soldiers near the wall
 func _init(a: Array, lod_ := 1, shadow_lod := 2) -> void:
 	var fn := FastNoiseLite.new(); fn.seed = 9; fn.frequency = 0.03; fn.fractal_octaves = 5; var im := fn.get_seamless_image(128, 128); im.generate_mipmaps(); var wear := ImageTexture.create_from_image(im)
 	_contact(); assets = a; an = AnimState.new(a); lod = lod_; thrown.resize(Sim.MAXU)
-	for k in SLOTS:
-		var A: UnitAssets = a[mini(k, 7) if k != 12 else Sim.Kind.PEASANT]; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/crowd.gdshader"); ma.set_shader_parameter("bones", A.tex); ma.set_shader_parameter("wear", wear); A.textures(ma); ma.set_shader_parameter("rim_col", Color(0.55, 0.7, 1.0) if k < 3 or k > 6 else Color(1.0, 0.72, 0.5)); var pair := []
+	tex_wear = wear; base = lod_; dark = shadow_lod; for k in 13: _slot(k, a[mini(k, 7) if k != 12 else Sim.Kind.PEASANT])
+var tex_wear: Texture2D; var base := 1; var dark := 2; var guests := {} ## name -> which slot
+func guest(n: String, moves: String) -> int: ## somebody who is met only in the campaign: his body is loaded when he is first needed
+	if guests.has(n): return guests[n]
+	while assets.size() < slots: assets.append(null)
+	var A := UnitAssets.new(n, false, moves); assets.append(A); tint.append(Color.WHITE); guests[n] = slots; _slot(slots, A); return guests[n]
+func _slot(k: int, A: UnitAssets) -> void:
+		slots += 1; var wear := tex_wear; var lod_ := base; var shadow_lod := dark; var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/crowd.gdshader"); ma.set_shader_parameter("bones", A.tex); ma.set_shader_parameter("wear", wear); A.textures(ma); ma.set_shader_parameter("rim_col", Color(0.55, 0.7, 1.0) if k < 3 or k > 6 else Color(1.0, 0.72, 0.5)); var pair := []
 		ma.set_shader_parameter("hooded", k == 0 or k > 6 and k < 12)
 		if k > 6 and k < 12: ma.set_shader_parameter("cloth", CLOTH[k - 7]); ma.set_shader_parameter("glow", GLOW[k - 7])
 		var lm: ShaderMaterial = ma.duplicate(); lm.set_shader_parameter("light", true); mats.append_array([ma, lm])
@@ -60,7 +66,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 	for i in s.n:
 		if s.used[i]: an.update(s, i, dt)
 	var bodies := 0
-	var t1 := Time.get_ticks_usec(); var cnt := []; cnt.resize(SLOTS); cnt.fill(0); var fcnt := cnt.duplicate()
+	var t1 := Time.get_ticks_usec(); var cnt := []; cnt.resize(slots); cnt.fill(0); var fcnt := cnt.duplicate()
 	var camp: Camp = s as Camp
 	for i in s.n:
 		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT or s.veil[i] and s.foe[i] or not murk.is_empty() and murk.has(s.squad[i]): continue # the enemy in the high grass is not seen
@@ -104,11 +110,11 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose + oz
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
 		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r + 4.0 * way; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
-		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and (s.kind[i] < Sim.Kind.LIGHT or s.kind[i] == Sim.Kind.HERO) == red else 0.0)); b[o+19] = minf(0.99, s.flash[i])
+		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and k < 13 and (s.kind[i] < Sim.Kind.LIGHT or s.kind[i] == Sim.Kind.HERO) == red else 0.0)); b[o+19] = minf(0.99, s.flash[i])
 	_riders(cnt)
 	under.visible_instance_count = bodies
 	if bodies > 0: under.buffer = ub
-	for k in SLOTS:
+	for k in slots:
 		mm[k][0].visible_instance_count = cnt[k]; mm[k][2].visible_instance_count = fcnt[k]; mm[k][1].visible_instance_count = cnt[k] + fcnt[k]
 		if cnt[k] > 0: mm[k][0].buffer = buf[k]
 		if fcnt[k] > 0: mm[k][2].buffer = far[k]

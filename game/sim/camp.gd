@@ -4,7 +4,7 @@ enum Out { RUN, WIN, LOSE }
 var C: Dictionary; var map: CampMap; var players: Array = []; var halls: Array = []; var own := PackedByteArray(); var out := Out.RUN; var notes: Array = []; var brains: Array = []; var fires := {}; var ash: Array = []; var cells := {}; var high := PackedFloat32Array(); var setup := {}
 ## setup: {size, seed, players: [{faction, team, level}]}; the first is the one at the screen, level -1 means nobody thinks for him
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
-	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); high.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)))
+	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); high.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)), C.get("plan", {}))
 	for z: Dictionary in map.nodes: map.block(Vector2(z.x, z.d), 0.9)
 	for p in l.size():
 		var P: Dictionary = l[p]; players.append({"faction": P.faction, "team": int(P.team), "stock": (C.start.stock as Array).duplicate(), "age": 1, "up": 0.0, "tech": {}, "gifts": {}, "out": false, "mined": 0.0})
@@ -14,6 +14,9 @@ func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 		for u: String in C.start.men: muster(p, u, map.starts[p] + ahead * 4.0)
 		brains.append(CampBrain.new(p, int(P.level)) if int(P.get("level", -1)) >= 0 else null)
 func clock() -> float: return tick * DT
+func offers(p: int, u: String) -> bool: return u != "cart" and (not C.units[u].has("of") or C.units[u].of == players[p].faction) ## whether these people know this arm at all
+func whole(q: Dictionary) -> float: return life(q.m[0]) * int(C.units[q.u].n) ## the strength of this squad when nobody is hurt
+func builds() -> Array: return ["house", "store", "barracks", "range", "college", "tower", "wall", "stable", "shop", "castle", "keep"]
 func ally(a: int, b: int) -> bool: return players[a].team == players[b].team
 func gift(p: int, g: String) -> float: return float(players[p].gifts.get(g, 0.0))
 func _gift(p: int, g: String, v: float) -> void: players[p].gifts[g] = gift(p, g) + v
@@ -110,7 +113,7 @@ func _lost(p: int) -> void:
 ## Training, learning and the ages. A hall has one line in which all of it waits.
 func why_not(p: int, h: Dictionary, u: String) -> String:
 	var U: Dictionary = C.units[u]
-	if U.at != h.k or h.built < 1.0 or U.has("of") and U.of != players[p].faction: return "place"
+	if U.at != h.k or h.built < 1.0 or not offers(p, u): return "place"
 	if int(U.age) > players[p].age: return "age"
 	if h.line.size() >= 5: return "line"
 	if heads(p) + int(U.n) > cap(p): return "room"
@@ -483,7 +486,7 @@ func _bury() -> void:
 			st_t[i] += DT; if squad[i] >= 0: squads[squad[i]].m.erase(i)
 			if st_t[i] > CORPSE: used[i] = 0; free.append(i)
 # ---------------------------------------------------------------- kept between visits
-const SKIP := ["cfg", "K", "C", "events", "notes", "map", "brains", "cells", "squads"]
+const SKIP := ["cfg", "K", "C", "events", "notes", "map", "brains", "cells", "squads", "S"]
 func freeze() -> String: ## a hall that a squad works at or storms is written down by its number
 	var l := squads.map(_plain)
 	return Marshalls.raw_to_base64(var_to_bytes({"v": 1, "sim": Battle._vars(self, SKIP), "squads": l, "left": map.nodes.map(func(z: Dictionary) -> float: return z.left), "brains": brains.map(func(b: CampBrain) -> Variant: return Battle._vars(b, []) if b else null)}).compress(FileAccess.COMPRESSION_DEFLATE))
@@ -493,7 +496,8 @@ func _plain(q: Dictionary) -> Dictionary:
 static func thaw(text: String, balance: Dictionary, conf: Dictionary) -> Camp:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or not o.get("sim") is Dictionary or not o.sim.get("setup") is Dictionary: return null
-	var c := Camp.new(balance, conf, o.sim.setup); if o.left.size() != c.map.nodes.size(): return null
+	var c: Camp = Saga.new(balance, conf, o.sim.setup) if o.sim.setup.has("saga") else Camp.new(balance, conf, o.sim.setup)
+	if o.left.size() != c.map.nodes.size(): return null
 	Battle._put(c, o.sim); c.squads = o.squads; var by := {}; for h: Dictionary in c.halls: by[h.id] = h
 	for q: Dictionary in c.squads:
 		for w: String in ["hall", "siege", "breach"]:

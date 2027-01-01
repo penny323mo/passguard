@@ -1,0 +1,39 @@
+extends SceneTree
+## The campaign of the Three Kingdoms (PG-REQ-371 to 375).
+var bal: Dictionary; var conf: Dictionary; var bad := 0
+func ok(id: String, v: bool, note := "") -> void: print(("PASS " if v else "FAIL ") + id + ("  " + note if note != "" else "")); bad += int(not v)
+func mk() -> Saga: return Saga.begin(bal, conf, "S1")
+func run(c: Camp, secs: float) -> void: for k in int(secs * 60): c.step()
+func _init() -> void:
+	bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); conf = JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json")); var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh
+	var c := mk(); ok("REQ-371-the-land", c.map.starts.size() == 2 and c.left_of("hulao_gate") == 2 and c.left_of("sishui_gate") == 2 and c.left_of("hulao_wall") > 12, str([c.left_of("hulao_wall"), c.left_of("sishui_wall")]))
+	var shut := true; for h: Dictionary in c.halls: if h.get("tag", "").ends_with("_gate"): c.map.way.set_point_solid(c.map.cell(Vector2(h.x, h.d)), true)
+	shut = c.map.path(Vector2(-11, 46), Vector2(-11, 64))[-1].distance_to(Vector2(-11, 64)) > 3.0; for h: Dictionary in c.halls: if h.get("tag", "").ends_with("_gate"): c.map.way.set_point_solid(c.map.cell(Vector2(h.x, h.d)), false)
+	ok("REQ-371-only-through-the-gates", shut); for to: Vector2 in [Vector2(-11, 48), Vector2(16, 45), Vector2(-6, 72), Vector2(17, 62)]: var p := c.map.path(c.map.starts[0] + Vector2(0, 4), to); ok("REQ-371-open %s" % to, p[-1].distance_to(to) < 1.5, str(p[-1]))
+	for b: Dictionary in c.S.chapters.S1.beats: for a: Array in b.do: if a[0] in ["say", "goal"]: if not T.has(a[2] if a[0] == "say" else a[1]) or a[0] == "say" and not T.has("who_" + a[1]): ok("REQ-374-words " + str(a), false)
+	ok("REQ-372-manned", c.squads_of(1).filter(func(i: int) -> bool: return c.squads[i].has("slots")).size() == 3); run(c, 3.0); ok("REQ-374-begins", c.goal == "s1_g1" and c.clock_left("wine") > 100.0 and c.here("yu") and not c.officers.has("fei"))
+	ok("REQ-372-a-captain", absf(c.life(c.officers.yu.i) - 620.0) < 1.0 and c.kind[c.officers.yu.i] == Sim.Kind.GENERAL and not c.offers(0, "ironwall") and c.squads[c.officers.yu.id].m.size() == 8)
+	# the duel: read him well and he falls while the wine is warm
+	c.send(c.officers.yu.id, Vector2(15, 42)); var k := 0
+	while k < 60 * 140 and c.officers.xiong.state == "in":
+		c.step(); k += 1; if not c.duel.is_empty() and c.duel.t == 5: c.choose((int(c.duel.his) + 1) % 3)
+	ok("REQ-373-he-is-slain", c.officers.xiong.state == "dead" and c.here("yu"), "%.0f s, %d%% left" % [c.clock(), roundi(c.part("yu") * 100)]); run(c, 1.0); ok("REQ-375-while-the-wine-is-warm", c.feats.has("wine") and c.here("fei") and c.here("bei"))
+	var z := Saga.thaw(c.freeze(), bal, conf); ok("REQ-374-kept", z is Saga and (z as Saga).goal == c.goal and (z as Saga).here("yu") and (z as Saga).done.size() == c.done.size()); run(z, 5.0)
+	for w: String in ["yu", "fei", "bei"]: c.send(c.officers[w].id, Vector2({"yu": -2, "fei": 0, "bei": 2}[w], 28))
+	run(c, 60.0); ok("REQ-374-he-comes", c.officers.has("bu")); k = 0
+	while k < 60 * 200 and c.officers.bu.state == "in" and c.out == Camp.Out.RUN:
+		c.step(); k += 1; if not c.duel.is_empty():
+			if c.duel.t == 5: c.choose((int(c.duel.his) + 1) % 3)
+			for w: String in ["yu", "fei", "bei"]: c.join(w)
+		elif k % 120 == 0: for w: String in ["fei", "yu", "bei"]: if c.here(w): c.send(c.officers[w].id, c.at_of("bu"))
+	ok("REQ-373-three-against-one", c.officers.bu.state == "gone" and c.feats.has("_three_bu"), "%s %.0f s bu %d%%" % [c.officers.bu.state, c.clock(), roundi(c.part("bu") * 100)]); run(c, 20.0)
+	ok("REQ-374-engines", c.goal == "s1_g4" and c.squads_of(0).any(func(i: int) -> bool: return c.squads[i].u == "engine"))
+	for h: Dictionary in c.halls.duplicate(): if h.get("tag", "") == "hulao_gate": c.strike_hall(h, 1e6, 0)
+	run(c, 1.0); ok("REQ-374-the-other-gate-opens", c.goal == "s1_g5" and c.left_of("sishui_gate") == 0); for h: Dictionary in c.halls.duplicate(): if h.get("tag", "") == "hall": c.strike_hall(h, 1e6, 0)
+	run(c, 0.1); ok("REQ-374-won", c.out == Camp.Out.WIN and c.medals() == 3, str([c.out, c.medals(), c.halls_of(1, "keep").size(), c.players[1].out]))
+	# read him wrongly and it hurts; wounded, he comes back
+	var e := mk(); run(e, 2.0); e.send(e.officers.yu.id, Vector2(15, 42)); k = 0
+	while k < 60 * 200 and e.officers.yu.state == "in": e.step(); k += 1; if not e.duel.is_empty() and e.duel.t == 5: e.choose((int(e.duel.his) + 2) % 3)
+	ok("REQ-373-read-wrongly", e.officers.yu.state == "hurt", str(e.part("xiong"))); run(e, 43.0); ok("REQ-372-comes-back", e.here("yu") and e.at_of("yu").distance_to(e.map.starts[0]) < 8.0)
+	var f := mk(); run(f, 2.0); f._do(["men", 0, "fei", 0, 30]); var foe := f.muster(1, "spear", Vector2(1, 32)); run(f, 0.3); ok("REQ-372-feat", f.feat("fei") and f.daze.size() > 0 and not f.feat("fei")); ok("REQ-372-feat-sweeps", f.feat("yu")); run(f, 8.0); ok("REQ-372-they-fight", f.squads[foe].dead or f.squads[foe].m.size() < 6)
+	print("SAGA failed ", bad); quit(mini(bad, 1))

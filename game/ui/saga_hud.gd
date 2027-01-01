@@ -1,0 +1,92 @@
+class_name SagaHud extends CampHud
+## What a chapter shows besides (PG-REQ-373, 374): who speaks, what is to be done, the wine that grows cold, and the two who fight it out.
+var s: Saga; var said: Array = []; var said_t := 0.0; var talk: Talk; var hit := -1; var hit_t := 0.0; var knell := 0.0
+func _init(a: SagaWar) -> void: super(a); s = a.s; talk = Talk.new(self); add_child(talk)
+func hear(who_: String, t: String) -> void: said.append([who_, Tx.t(t)]); if said.size() == 1: said_t = _long()
+func _long() -> float: return 1.8 + String(said[0][1]).length() * 0.085 if not said.is_empty() else 0.0
+func hush(p: Vector2) -> bool: ## a touch on what is said goes on to the next
+	if said.is_empty() or not s.duel.is_empty() or not talk.book().has_point(p): return false
+	_next(); w.app.sfx.play("tap"); return true
+func _next() -> void: said.pop_front(); said_t = _long()
+func struck(k: int) -> void: hit = k; hit_t = 1.1
+func _process(dt: float) -> void:
+	super(dt); hit_t -= dt; if w.at == CampWar.At.PLAY and not said.is_empty() and s.duel.is_empty(): said_t -= dt; if said_t <= 0.0: _next()
+	if turned and (not said.is_empty() or not s.duel.is_empty()): line.position.y = talk.book().end.y + 14.0 * k
+	knell -= dt; if knell <= 0.0 and s.goal_at != Vector2.INF: knell = 9.0; ping(s.goal_at if not (s.goal == "s1_g1" and s.here("xiong")) else s.at_of("xiong"))
+	small.visible = turned or s.duel.is_empty(); talk.queue_redraw()
+func _hint() -> String:
+	if w.at != CampWar.At.PLAY or not s.duel.is_empty() or turned and not said.is_empty(): return ""
+	if w.laying != "": return super()
+	var left := s.clock_left("wine"); return (Tx.t("sa_wine", Tx.clock(ceili(left))) + "　" if left > 0.0 else "") + (Tx.t(s.goal) if s.goal != "" else "")
+func captains() -> Array: return w.sel.map(func(id: int) -> String: return s.led(id)).filter(func(v: String) -> bool: return v != "" and s.here(v))
+func _more(l: Array, now: String) -> String:
+	if not s.duel.is_empty():
+		l.assign([["du_0", "g_blade", "du_0", []], ["du_1", "card_guard", "du_1", []], ["du_2", "way_swift", "du_2", []]]); var out_ := "duel"
+		for v: String in ["yu", "fei", "bei"]: if s.may_join(v): l.append(["join_" + v, "off_" + v, "du_join", []]); out_ += v
+		l.append(["leave", "g_boots", "du_leave", []]); return out_
+	if not w.sel.is_empty() and w.laying == "" and not captains().is_empty():
+		var c := captains(); now = "men" + "".join(c); var m := []; for v: String in c: m.append(["feat_" + v, "off_" + v, "feat_" + v, []])
+		m.append(["call", "g_blade", "du_call", []]); l.assign(m + l)
+	return now
+func can(id: String) -> bool:
+	if id.begins_with("du_"): return not s.duel.is_empty() and s.duel.t >= 0 and s.duel.t < Saga.CHOOSE
+	if id.begins_with("feat_"): return s.may_feat(id.substr(5))
+	if id.begins_with("join_"): return s.may_join(id.substr(5))
+	if id == "call": return captains().any(func(v: String) -> bool: return s.rival_of(v) != "")
+	return super(id)
+func act(id: String) -> void:
+	var sfx: Node = w.app.sfx
+	if id.begins_with("du_"):
+		if can(id): s.choose(int(id.right(1))); sfx.play("pick"); Platform.vibrate(12)
+	elif id.begins_with("feat_"):
+		var v := id.substr(5); if s.feat(v): return
+		sfx.play("deny"); say(Tx.t("feat_%s_d" % v) + "　" + Tx.t("sa_cool", ceili(maxf(0.0, (int(s.officers[v].cool) - s.tick) / 60.0))), 2.2, true)
+	elif id.begins_with("join_"): s.join(id.substr(5))
+	elif id == "leave": s.leave()
+	elif id == "call":
+		for v: String in captains(): if s.call_out(v): return
+		sfx.play("deny"); say(Tx.t("du_far"), 2.0, true)
+	else: super(id)
+class Talk extends Control: ## the words of the story and the duel, over everything but the keys
+	static func _lines(t: String, wide: float, fs: int) -> PackedStringArray: ## Chinese may be broken after any sign, but no line begins with a stop
+		var out := PackedStringArray(); var now := ""
+		for c in t:
+			if Ui.sans.get_string_size(now + c, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > wide and now.length() > 1:
+				if c in "，。！？、：；」』）": out.append(now.left(-1)); now = now.right(1)
+				else: out.append(now); now = ""
+			now += c
+		out.append(now); return out
+	var h: SagaHud
+	func _init(a: SagaHud) -> void: h = a; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func book() -> Rect2:
+		var k := h.k; var dl := not h.s.duel.is_empty(); var tall := (268.0 if dl else 168.0) * k
+		if h.turned: var wide := minf(size.x - h.edge.x - h.edge.y - 80.0, (1120.0 if dl else 1060.0) * k); return Rect2((size.x + h.edge.x - h.edge.y - wide) * 0.5, h.top + 128.0 * k, wide, tall)
+		if dl: return Rect2(20.0, h.top + 236.0 * k, size.x - 40.0, tall)
+		var x := h.small.position.x + h.small.size.x + 16.0; return Rect2(x, h.top + 236.0 * k, size.x - x - 20.0, 250.0 * k)
+	func face(c: Vector2, r: float, w: String, red: bool) -> void:
+		Ui.disc(self, c, r, Color(0.33, 0.09, 0.07) if red else Color(0.10, 0.17, 0.27)); var a := Ui.art("off_" + w)
+		if a: draw_texture_rect(a, Rect2(c - Vector2(r, r) * 0.94, Vector2(r, r) * 1.88), false)
+		else: Ui.text(self, Ui.serif, Tx.t("who_" + w).left(1), c, int(r * 1.15), Ui.GOLD, 6)
+	func _draw() -> void:
+		var s := h.s; var k := h.k; if h.w.at == CampWar.At.PAUSE: return
+		for w: String in s.officers: # whose squad it is
+			if not s.here(w): continue
+			var c := h.w.spot(s.at_of(w), 1.55); if Rect2(Vector2.ZERO, size).has_point(c) and s.duel.is_empty(): Ui.text(self, Ui.serif, Tx.t("who_" + w), c - Vector2(0, 46.0 * k), int(30 * k), Color("ffc9b8") if s.officers[w].own != 0 else Ui.PAPER, 9)
+		if not s.duel.is_empty(): _fight(); return
+		if h.said.is_empty(): return
+		var b := book(); var e: Array = h.said[0]; Ui.frame(self, "fr_panel", b); var r := minf(66.0 * k, b.size.y * 0.40); var c := b.position + Vector2(r + 20.0 * k, b.size.y * 0.5); face(c, r, e[0], e[0] in ["xiong", "bu"])
+		var x := c.x + r + 18.0 * k; var wide := b.end.x - x - 22.0 * k; var fs := int(38 * k); var l := _lines(e[1], wide, fs)
+		while fs > 20 and l.size() * Ui.sans.get_height(fs) > b.size.y - 74.0 * k: fs -= 2; l = _lines(e[1], wide, fs)
+		draw_string(Ui.serif, Vector2(x, b.position.y + 46.0 * k), Tx.t("who_" + e[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(36 * k), Ui.GOLD); for j in l.size(): draw_string(Ui.sans, Vector2(x, b.position.y + 56.0 * k + Ui.sans.get_ascent(fs) + j * Ui.sans.get_height(fs)), l[j], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.PAPER)
+	func _fight() -> void:
+		var s := h.s; var k := h.k; var D: Dictionary = s.duel; var b := book(); Ui.frame(self, "fr_panel", b); var r := 62.0 * k; var mid := b.position.x + b.size.x * 0.5; var y := b.position.y
+		for q in 2:
+			var w: String = D.m if q == 0 else D.h; var g := -1.0 if q == 0 else 1.0; var edge_ := b.position.x + 20.0 * k if q == 0 else b.end.x - 20.0 * k; var c := Vector2(edge_ - g * r, y + 84.0 * k); face(c, r, w, q == 1)
+			var wide := mid - b.position.x - r * 2.0 - 110.0 * k; var x := c.x + r + 14.0 * k if q == 0 else c.x - r - 14.0 * k - wide; draw_string(Ui.serif, Vector2(x, y + 64.0 * k), Tx.t("who_" + w), HORIZONTAL_ALIGNMENT_LEFT if q == 0 else HORIZONTAL_ALIGNMENT_RIGHT, wide, int(44 * k), Ui.PAPER); var bar := Rect2(x, y + 82.0 * k, wide, 24.0 * k); draw_rect(bar.grow(4.0), Color(0, 0, 0, 0.6)); var f := s.part(w); draw_rect(Rect2(x if q == 0 else x + wide * (1.0 - f), bar.position.y, wide * f, bar.size.y), Color("5d9fe0") if q == 0 else Color("d2533c"))
+			if q == 0: for j in D.help.size(): face(Vector2(x + (30.0 + j * 62.0) * k, y + 138.0 * k), 26.0 * k, D.help[j], false)
+		Ui.text(self, Ui.serif, Tx.t("du_n", maxi(1, int(D.n) * 5)), Vector2(mid, y + 40.0 * k), int(32 * k), Ui.GOLD, 6); var t: int = D.t; var line := Vector2(mid, y + 176.0 * k)
+		if h.hit_t > 0.0: Ui.text(self, Ui.serif, Tx.t("du_k%d" % h.hit) if not D.get("slow", false) or h.hit == 1 else Tx.t("du_slow"), line, int(50 * k), [Ui.PAPER, Color("ffe08a"), Color("ff9a80")][h.hit], 8)
+		elif t >= 0 and t < Saga.CHOOSE:
+			Ui.text(self, Ui.serif, Tx.t("du_t%d" % int(D.tell), Tx.t("who_" + D.h)), line, int(42 * k), Ui.PAPER, 6); var wide := b.size.x * 0.5; draw_rect(Rect2(mid - wide * 0.5, line.y + 32.0 * k, wide, 8.0 * k), Color(0, 0, 0, 0.6)); draw_rect(Rect2(mid - wide * 0.5, line.y + 32.0 * k, wide * (1.0 - t / float(Saga.CHOOSE)), 8.0 * k), Ui.GOLD)
+		if int(D.pick) >= 0 and t < Saga.CHOOSE + Saga.LAND: Ui.text(self, Ui.serif, Tx.t("du_%d" % int(D.pick)), Vector2(mid, y + 100.0 * k), int(54 * k), Ui.GOLD, 8)
+		Ui.text(self, Ui.sans, Tx.t("du_rule"), Vector2(mid, b.end.y - 30.0 * k), int(30 * k), Ui.MUTED, 4)

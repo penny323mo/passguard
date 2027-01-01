@@ -4,13 +4,27 @@ enum G { GRASS, WATER, CLIFF, WOOD }
 var size := 64; var deep := 40; var half := 32.0; ## across, from near to far, and half of what it is across
 var mid := Vector2(0, 24); var ground := PackedByteArray(); var starts: Array[Vector2] = []; var nodes: Array = [] ## {what, x, d, left}: 0 food, 1 wood, 2 gold
 var way := AStarGrid2D.new(); var gates := {}; var tops := {}; var reeds := PackedByteArray() ## where the grass stands high enough to hide men (PG-REQ-365)
-func _init(shape: Array, players: int, seed_: int) -> void:
+func _init(shape: Array, players: int, seed_: int, plan := {}) -> void:
 	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
 	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
+	if not plan.is_empty(): _drawn(plan, seed_); return
 	var turn: float = [PI, PI - 0.5, PI + 0.5, 0.0, 0.5, -0.5][absi(seed_ * 7 + seed_ / 6) % 6] if players == 2 else PI * 0.5 # two players: on any side of the land, never both near the same rim
 	for p in players: var a: float = turn + TAU * p / players; starts.append(mid + Vector2(cos(a), -sin(a)) * half * (0.60 if players == 2 else 0.66 if players < 5 else 0.74))
 	_paint(players, seed_); _sow(players); _open()
 	clear(); _reed(players, seed_)
+func _drawn(P: Dictionary, seed_: int) -> void: ## a land that was thought out and not grown (PG-REQ-371): ranges with gaps in them, woods, water and high grass where the story wants them
+	var f := FastNoiseLite.new(); f.seed = seed_; f.frequency = 0.13; f.fractal_octaves = 3; for o: Array in P.starts: starts.append(Vector2(o[0], o[1]))
+	for c in size * deep:
+		var p := spot(Vector2i(c % size, c / size)); var v := f.get_noise_2d(p.x, p.y); var k: int = G.GRASS; if half - absf(p.x) < 3.2 + v * 5.0 or p.y < 1.6 + v * 3.0 or deep - p.y < 2.2 + v * 3.0: k = G.WOOD
+		for o: Array in P.get("woods", []): if p.distance_to(Vector2(o[0], o[1])) < float(o[2]) * (1.0 + v * 0.9): k = G.WOOD
+		for o: Array in P.get("water", []): if p.distance_to(Vector2(o[0], o[1])) < float(o[2]) * (1.0 + v * 0.9): k = G.WATER
+		for o: Array in P.get("crags", []): if p.distance_to(Vector2(o[0], o[1])) < float(o[2]) * (1.0 + v * 0.9): k = G.CLIFF
+		for o: Dictionary in P.get("ranges", []): if absf(p.y - float(o.d) - f.get_noise_2d(p.x * 0.6, 90.0) * float(o.get("bend", 3.0))) < float(o.thick) * (0.5 + v * 0.35) and not o.gaps.any(func(g: Array) -> bool: return absf(p.x - float(g[0])) < float(g[1]) + v * 0.6): k = G.CLIFF
+		ground[c] = k
+	for o: Array in P.get("clear", []): _clear(Vector2(o[0], o[1]), float(o[2]))
+	for s in starts: _clear(s, 7.0)
+	for o: Array in P.nodes: _clear(Vector2(o[1], o[2]), 2.6); _put(int(o[0]), Vector2(o[1], o[2]), int(o[3]))
+	clear(); reeds.resize(size * deep); for o: Array in P.get("reeds", []): _tuft(Vector2(o[0], o[1]), f)
 func cell(p: Vector2) -> Vector2i: return Vector2i(clampi(floori(p.x + half), 0, size - 1), clampi(floori(p.y), 0, deep - 1))
 func spot(c: Vector2i) -> Vector2: return Vector2(c.x + 0.5 - half, c.y + 0.5)
 func at(p: Vector2) -> int: return ground[cell(p).y * size + cell(p).x] if inside(p) else G.CLIFF

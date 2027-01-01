@@ -11,10 +11,13 @@ func _ready() -> void:
 	app.get_viewport().disable_3d = false; Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0); land = Country.new(r); add_child(land); app._sides(false)
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(false); app.litter.bend(false); app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
 	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("battle"); app.scrim.visible = false
-	hud = CampHud.new(self); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
+	hud = _face(); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
 	for h: Dictionary in r.halls: if h.built >= 1.0: land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
 	for z: Dictionary in r.map.nodes: land.tread(Vector2(z.x, z.d), 2.2, 0.55)
-	focus = r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * (5.0 if _vs().x > _vs().y else 1.0); tall = 25.0 if _vs().y > _vs().x else 21.0; _look(); app.sfx.play("start"); if r.clock() < 1.0: hud.say(Tx.t("fc_start" if _vs().x > _vs().y else "fc_turn"), 5.0)
+	focus = r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * (5.0 if _vs().x > _vs().y else 1.0); tall = 25.0 if _vs().y > _vs().x else 21.0; _look(); app.sfx.play("start"); if r.clock() < 1.0 and not r is Saga: hud.say(Tx.t("fc_start" if _vs().x > _vs().y else "fc_turn"), 5.0)
+func _face() -> CampHud: return CampHud.new(self)
+func _result() -> void: app.menus.free_result(r)
+func _told(won: bool) -> void: app.save.body.erase("free"); app.free_won(r, won) ## what is remembered when it is over
 func _exit_tree() -> void:
 	_reach(AABB()); app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.crowd.mixed = false; app.crowd.an.cheer = false; app.cam.h_offset = 0.0; app.cam.v_offset = 0.0; if is_instance_valid(hud): hud.queue_free()
 func _reach(b: AABB) -> void: ## what is drawn in one piece must not be left out because its box lies elsewhere
@@ -44,7 +47,7 @@ func _process(dt: float) -> void:
 	beat -= dt; if beat <= 0.0: beat = 0.15; land.show_halls(); _noise(); _alive(0.15 * float(run))
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.06 if app.opt.shake else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
 	if at == At.PLAY: snap += dt; if snap > 15.0: keep()
-	if at == At.OVER: over += dt; if over > 3.2 and over - dt <= 3.2: hud.visible = false; app.menus.free_result(r)
+	if at == At.OVER: over += dt; if over > 3.2 and over - dt <= 3.2: hud.visible = false; _result()
 func _pace(dt: float) -> void:
 	if at != At.PLAY: ages.clear(); span = 0.0; return
 	ages.append(dt * 1000.0); span += dt; if span < 1.0: return
@@ -82,7 +85,7 @@ func _note(e: Dictionary) -> void:
 			hud.say(Tx.t("fc_lost" if mine else "fc_took", Tx.t("fb_" + name_of(e.k, e.own))), 2.6, mine)
 		"out": if r.out == Camp.Out.RUN and not mine: hud.say(Tx.t("fc_out", hud.who(e.own)), 3.5)
 func _end() -> void:
-	at = At.OVER; over = 0.0; drop(); var won := r.out == Camp.Out.WIN; app.save.body.erase("free"); app.free_won(r, won); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
+	at = At.OVER; over = 0.0; drop(); var won := r.out == Camp.Out.WIN; _told(won); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
 func _noise() -> void:
 	if r.out != Camp.Out.RUN and at == At.PLAY: _end()
 	var men := 0; var walk := 0.0

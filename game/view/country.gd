@@ -101,7 +101,7 @@ static func bake(n: String) -> Array: ## a model of many stuffs made into one pi
 		for s in m.mesh.get_surface_count(): var A := m.mesh.surface_get_arrays(s); var o := v.size(); var P: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; v.append_array(m.transform * P); nn.append_array(A[Mesh.ARRAY_NORMAL]); var cc := PackedColorArray(); cc.resize(P.size()); cc.fill(col); c.append_array(cc); for q: int in A[Mesh.ARRAY_INDEX]: ix.append(o + q)
 	g.free(); for p in v: tall = maxf(tall, p.y)
 	var B := []; B.resize(Mesh.ARRAY_MAX); B[Mesh.ARRAY_VERTEX] = v; B[Mesh.ARRAY_NORMAL] = nn; B[Mesh.ARRAY_COLOR] = c; B[Mesh.ARRAY_INDEX] = ix; var r_ := ArrayMesh.new(); r_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, B); baked[n] = [r_, tall]; return baked[n]
-func model(k: String, p: int) -> String: return MODEL[k] if MODEL.has(k) else "hall_%s_%s" % [k, r.players[p].faction]
+func model(k: String, p: int) -> String: return MODEL[k] if MODEL.has(k) else "hall_%s_%s" % [k, r.C.factions[r.players[p].faction].get("look", r.players[p].faction)]
 func tall(h: Dictionary) -> float: return float(bake(model(h.k, h.own))[1]) * float(SIZE[h.k])
 func _most(n: String) -> int: return {"hall_wall": 420, "hall_parapet": 900}.get(n, 128)
 func _lot(n: String) -> MultiMesh:
