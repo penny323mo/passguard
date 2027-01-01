@@ -294,7 +294,7 @@ func merits(tab: String) -> void:
 	gap(16, true); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 140), 56))
 ## The strategy mode: its pause and its last page
 ## The wars, land by land (PG-REQ-243): a road over the field itself, a mark for each war on it.
-const GOAL_PICS := {"raid": "card_cavalry", "race": "rally", "raze": "el_fire", "scorch": "way_fire", "plunder": "spoil_grain", "guard": "spoil_flag", "keep": "city_red_keep", "carts": "card_stores", "boats": "card_stores", "last": "mark_tower", "hold": "spoil_flag", "lord": "foe_general"}
+const GOAL_PICS := {"crown": "spoil_flag", "raid": "card_cavalry", "race": "rally", "raze": "el_fire", "scorch": "way_fire", "plunder": "spoil_grain", "guard": "spoil_flag", "keep": "city_red_keep", "carts": "card_stores", "boats": "card_stores", "last": "mark_tower", "hold": "spoil_flag", "lord": "foe_general"}
 func _tight(n: String) -> Texture2D: ## a picture cut to a square about what is drawn on it
 	if not n in ["spoil_flag", "foe_general"]: return Ui.art(n)
 	var a := Ui.art(n); var im := a.get_image(); if im.is_compressed(): im.decompress()

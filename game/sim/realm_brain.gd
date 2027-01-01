@@ -231,6 +231,7 @@ func _march(r: Realm, P: Dictionary) -> void:
 	elif not attack and r.clock() > _open(P) and army >= (4 if r.side[1 - s].shut else int(P.army)) and mine > his * (1.05 - minf(0.35, (r.worn() - 1.0) * 0.35)): attack = true # a keep under siege is struck at with less
 	if r.hold[1 - s] > (12.0 - 6.0 * level if r.goal.type == "hold" else [45.0, 20.0][level]) or r.goal.type == "race" and r.tally[1 - s] > r.tally[s] + 40.0 or r.side[s].shut and mine > his * 0.6: r.send_all(s, _weakest(r)); return # the war is being lost by the clock: better to go out and fight for a ring than to wait for the end
 	if alarm != Vector2.INF and not attack: r.send_all(s, alarm); return
+	if r.goal.type == "crown" and army >= (3 if s == 0 else 4) and r.clock() > (20.0 if s == 0 else _open(P) * 0.5) and (mine > his * 0.6 or r.tally[1 - s] > float(r.goal.n) * 0.6): r.send_all(s, r.crown_at()); return # everything turns on the one height
 	if s == 0 and r.goal.type == "guard": # the camps must stand: to the one with most of his men about it
 		var worst := -1; var wv := -1.0
 		for z: Dictionary in r.posts(): var v := float(_near(r, Vector2(z.x, z.d), 7.0, 1 - s)) + (2.0 if z.own != s else 0.0) - Vector2(z.x, z.d).distance_to(home) * 0.02; if v > wv: wv = v; worst = r.sites.find(z)

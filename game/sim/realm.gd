@@ -635,6 +635,10 @@ func _raze(z: Dictionary) -> void:
 	z.ash = true; z.own = -1; z.take = 0.0; z.fort = 0.0; tally[0] += 1.0; for g: Dictionary in squads: if g.has("stay") and Vector2(g.gx, g.gd).distance_to(Vector2(z.x, z.d)) < 1.0: g.erase("stay") # whoever is left goes back to the army
 	notes.append({"type": "razed", "side": 0, "id": sites.find(z)}); events.append([Ev.BOOM, z.x, z.d, 0])
 	if posts().all(func(q: Dictionary) -> bool: return q.has("ash")): _end(0, "raze")
+func crown_at() -> Vector2: return Vector2(sites[int(goal.at)].x, sites[int(goal.at)].d) if goal.type == "crown" else Vector2.INF ## the one height a war is about (PG-REQ-355)
+func disputed(s: int) -> bool: ## while the other side has men upon it nobody's time runs
+	var c := crown_at(); for i in n: if alive[i] and int(foe[i]) != s and kind[i] != Kind.PEASANT and Vector2(x[i], d[i]).distance_to(c) < float(R.site.reach): return true
+	return false
 func _sites_() -> void:
 	if tick == int(float(R.site.from) / DT): notes.append({"type": "ground", "side": -1})
 	if tick % 6 == 0:
@@ -652,6 +656,9 @@ func _sites_() -> void:
 		if sieged(s) != side[s].shut: side[s].shut = not side[s].shut; notes.append({"type": "shut" if side[s].shut else "free", "side": s})
 		var h := 0
 		for z: Dictionary in sites: if z.own == s: h += 1; side[s].stock[Res.GOLD] += float(z.pay) * (1.0 + gift(s, "road")) * DT
+		if goal.type == "crown" and sites[int(goal.at)].own == s and not disputed(s):
+			tally[s] += DT
+			if tally[s] >= float(goal.n): _end(s, "crown")
 		if goal.type == "race":
 			tally[s] += h * DT
 			if tally[s] >= float(goal.n): _end(s, "race")
@@ -1044,7 +1051,7 @@ func _ends() -> void:
 		elif clock() >= float(goal.secs): _end(0, "guard")
 	if goal.type == "last" and clock() >= float(goal.secs): _end(0, "last")
 	if clock() >= float(R.limit) and out == Out.RUN and goal.type == "plunder": _end(0 if looted[0] > looted[1] else 1, "plunder")
-	if clock() >= float(R.limit) and out == Out.RUN and goal.type == "race": _end(0 if tally[0] > tally[1] else 1, "race")
+	if clock() >= float(R.limit) and out == Out.RUN and goal.type in ["race", "crown"]: _end(0 if tally[0] > tally[1] else 1, goal.type)
 	if clock() >= float(R.limit) and out == Out.RUN and not goal.type in ["keep", "last"]: _end(1, "late")
 	if clock() >= float(R.limit) and out == Out.RUN: # the sun goes down: ground first, then walls
 		var g := [0, 0]; for z: Dictionary in sites: if z.own >= 0: g[z.own] += 1

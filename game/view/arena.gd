@@ -616,7 +616,7 @@ const CHIMNEY := Vector3(0.62, 1.55, -0.30)
 const DYE := [Color(0.085, 0.145, 0.27), Color(0.30, 0.045, 0.035), Color(0.30, 0.28, 0.24)]
 func _marks(_dt: float) -> void:
 	for i in r.sites.size():
-		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(0.9, 0.82, 0.62, 0.5)
+		var z: Dictionary = r.sites[i]; _fort(i, z); var m: ShaderMaterial = rings[i].material_override; var c := Color(0.35, 0.68, 1.0, 0.9) if z.take > 0.0 else Color(1.0, 0.30, 0.14, 0.9); if absf(z.take) < 0.02: c = Color(1.0, 0.80, 0.30, 0.95) if r.goal.type == "crown" and i == int(r.goal.at) else Color(0.9, 0.82, 0.62, 0.5)
 		m.set_shader_parameter("col", c); m.set_shader_parameter("k", absf(z.take)); var n: Node3D = poles[i]; n.visible = z.own >= 0; rings[i].visible = not z.has("ash"); if z.has("ash"): _smoulder(z, _dt)
 		if z.own >= 0: cloth[n].set_shader_parameter("dye", DYE[z.own])
 	_cart(_dt); _fleet(_dt); _colours(_dt); _duty_mark(_dt); _stakes()

@@ -6,7 +6,7 @@ static func land_of(id: String) -> String: return {"V": "glen", "F": "bank", "S"
 static func aim(g: Dictionary) -> String: ## what a war is won by, in words
 	match String(g.type):
 		"hold": return Tx.t("w_goal_hold", int(g.secs))
-		"carts", "race", "scorch", "plunder", "raid": return Tx.t("w_goal_" + String(g.type), int(g.n))
+		"carts", "race", "scorch", "plunder", "raid", "crown": return Tx.t("w_goal_" + String(g.type), int(g.n))
 		"boats": return Tx.t("w_goal_boats", [int(g.n), int(g["let"])])
 		"raze": return Tx.t("w_goal_raze", (g.posts as Array).size())
 		"guard": return Tx.t("w_goal_guard", Tx.clock(int(g.secs)))

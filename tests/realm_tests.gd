@@ -131,8 +131,16 @@ func _ground() -> void:
 	ok("REQ-279-a-point-a-second-for-each", absf(wm.tally[0] - had_ - 3.0) < 0.1 and wm.tally[1] == 0.0, str(wm.tally)); wm.tally[0] = 599.5
 	for q in 60: if wm.out == Realm.Out.RUN: wm.step()
 	ok("REQ-279-the-race-is-won", wm.out == Realm.Out.WIN and wm.why == "race" and Wars.settle(body, wm).shields == 7)
-	var wl := Wars.raise(conf, "M4", "", 3); wl.brain.next = 1e9; wl.tally = [10.0, 20.0]; wl.tick = int(float(conf.limit) / Sim.DT)
+	var wl := Wars.raise(conf, "M2", "", 3); wl.brain.next = 1e9; wl.tally = [10.0, 20.0]; wl.tick = int(float(conf.limit) / Sim.DT)
 	wl.step(); ok("REQ-279-behind-at-sunset-is-lost", wl.out == Realm.Out.LOSE and wl.why == "race")
+	var cr := Wars.raise(conf, "M4", "", 3); cr.brain.next = 1e9; for q_: Dictionary in cr.squads: if q_.side == 1: for i_: int in (q_.m as Array).duplicate(): cr._release(i_)
+	var top_: Dictionary = cr.sites[int(cr.goal.at)]; top_.own = 0; top_.take = 1.0; for q in 60: cr.step()
+	ok("REQ-355-the-height-counts", cr.goal.type == "crown" and cr.lie.at(top_.x, top_.d) > 1.0 and absf(cr.tally[0] - 1.0) < 0.1 and cr.tally[1] == 0.0, str(cr.tally))
+	var in_ := cr.muster(1, Sim.Kind.GUARD); for i_: int in cr.squads[in_].m: cr.x[i_] = top_.x; cr.d[i_] = top_.d
+	var then_: float = cr.tally[0]; ok("REQ-355-disputed-stops-it", cr.disputed(0)); for q in 30: cr.step()
+	ok("REQ-355-no-time-while-disputed", cr.tally[0] - then_ < 0.1, str(cr.tally)); for i_: int in (cr.squads[in_].m as Array).duplicate(): cr._release(i_)
+	top_.own = 0; top_.take = 1.0; cr.tally[0] = float(cr.goal.n) - 0.1; for q in 30: if cr.out == Realm.Out.RUN: cr.step()
+	ok("REQ-355-and-wins", cr.out == Realm.Out.WIN and cr.why == "crown")
 	var wf := Realm.thaw(Wars.raise(conf, "M2", "", 3).freeze(), conf); ok("REQ-278-is-kept", wf != null and wf.lie != null and wf.goal.type == "race" and wf.tally.size() == 2)
 	# REQ-289: the grain boats
 	var bo := Wars.raise(conf, "R1", "", 3); bo.brain.next = 1e9; ok("REQ-289-the-river-country", bo.lie != null and bo.lie.river and bo.nodes.all(func(z: Dictionary) -> bool: return not bo.lie.closed(z.x, z.d)) and range(-17, 18).all(func(x_: int) -> bool: return bo.lie.at(x_, bo.stream(x_)) < -0.3))

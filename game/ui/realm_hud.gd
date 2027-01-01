@@ -29,7 +29,7 @@ func skip(_id: int) -> bool: return false ## a squad that carries no badge
 func aim_of() -> Variant: ## what the aim of this war is written with
 	match String(r.goal.type):
 		"hold": return int(r.goal.secs)
-		"carts", "race", "scorch", "plunder", "raid": return int(r.goal.n)
+		"carts", "race", "scorch", "plunder", "raid", "crown": return int(r.goal.n)
 		"boats": return [int(r.goal.n), int(r.goal["let"])]
 		"last": return Tx.clock(int(r.goal.secs))
 	return null
@@ -42,6 +42,7 @@ func _aim_line() -> String: ## the aim, and how far it has come
 		"raze": return Tx.t("w_now_raze", [int(r.tally[0]), r.posts().size()])
 		"guard": return Tx.t("w_now_guard", [r.posts().filter(func(z: Dictionary) -> bool: return z.own == 0).size(), r.posts().size(), Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock())))])
 		"plunder": return Tx.t("w_now_plunder", [int(r.looted[0]), int(r.goal.n), int(r.looted[1])])
+		"crown": return Tx.t("w_now_crown", [int(r.tally[0]), int(r.goal.n), int(r.tally[1])])
 		"race": return Tx.t("w_now_race", [int(r.tally[0]), int(r.goal.n), int(r.tally[1])])
 		"last": return Tx.t("w_now_last", Tx.clock(maxi(0, ceili(float(r.goal.secs) - r.clock()))))
 	return Wars.aim(r.goal)
@@ -347,6 +348,7 @@ class Chart extends Control: ## the open country in small: heights and cliffs, w
 			var at_ := h.on_map(Vector2(z.x, z.d)); if z.has("ash"): draw_circle(at_, 11.0 * u, Color(0.05, 0.04, 0.04)); draw_circle(at_, 5.0 * u, Color("ff5a1a")); continue
 			if z.has("post"): draw_rect(Rect2(at_ - Vector2.ONE * 17.0 * u, Vector2.ONE * 34.0 * u), Ui.GOLD, false, 4.0 * u)
 			draw_arc(at_, 11.0 * u, 0, TAU, 20, us if z.own == 0 else (them if z.own == 1 else Color(0.9, 0.85, 0.7, 0.8)), 5.0 * u)
+		var top_ := r.crown_at(); if top_ != Vector2.INF: Ui.diamond(self, h.on_map(top_), 13.0 * u, Ui.GOLD)
 		var du := r.duty_at() if not r is Tale else Vector2.INF; if du != Vector2.INF: draw_arc(h.on_map(du), (19.0 + 5.0 * sin(h.t * 5.0)) * u, 0, TAU, 24, Ui.GOLD, 5.0 * u)
 		for z: Dictionary in r.tents: if r.hiring(z): Ui.diamond(self, h.on_map(Vector2(z.x, z.d)), 9.0 * u, Ui.GOLD)
 		for s in 2:
