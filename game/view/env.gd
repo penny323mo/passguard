@@ -199,12 +199,16 @@ static func between(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	m.haze = h.lerp(g, k); m.veil = lerpf(a.get("veil", 0.0), b.get("veil", 0.0), k); m.men = lerpf(a.get("men", 1.0), b.get("men", 1.0), k); return m
 static func share(n: String, k: float) -> float: return k * (0.55 if n in ["night", "blaze"] else 1.0)
 func _light(n: String) -> Dictionary: return SNOW_NIGHT if n == "night" and scene in WILDS and scene in WINTERS else OPEN[n] if scene in WILDS and OPEN.has(n) else MOODS[n]
+func _by_night(to: String) -> Dictionary: ## weather that comes after dark leaves it dark (PG-REQ-354)
+	var m: Dictionary = _light("night").duplicate(); var w: Dictionary = MOODS[to]; var h: Color = w.get("haze", Color(0, 0, 0, 0)); m.veil = maxf(float(m.get("veil", 0.0)), float(w.get("veil", 0.0)))
+	if h.a > 0.0: m.haze = Color(h.r * 0.26, h.g * 0.30, h.b * 0.40, h.a * 0.85)
+	return m
 func weather(n: String, to := "", part := 0.0) -> void:
 	n = fit(scene, n); var from := n
 	if clear.is_empty(): clear = {"sun": sun.light_color, "power": sun.light_energy, "dark": sun.shadow_opacity, "blur": sun.shadow_blur, "sky": air.ambient_light_color, "sky_power": air.ambient_light_energy, "fog": air.fog_light_color}
 	var m: Dictionary = _light(n)
 	if to != "":
-		var full := float(m.get("wet", 0.0)); m = between(m, _light(to) if to == "night" else MOODS[to], share(n, part)); var fall := lerpf(full, float(MOODS[to].get("wet", 0.0)), part); if fall > 0.02: m.wet = fall
+		var full := float(m.get("wet", 0.0)); m = between(m, _light(to) if to == "night" else _by_night(to) if n == "night" and scene in WILDS else MOODS[to], share(n, part)); var fall := lerpf(full, float(MOODS[to].get("wet", 0.0)), part); if fall > 0.02: m.wet = fall
 		if part >= 0.5: n = to
 	mood = n; var s: Color = m.get("sun", Color.WHITE); var k: Color = m.get("sky", Color.WHITE); var veil := float(m.get("veil", 0.0)); var h: Color = m.get("haze", Color(0, 0, 0, 0))
 	# soldiers keep half their daylight colours, or red and blue could not be told apart at dusk and in the dark

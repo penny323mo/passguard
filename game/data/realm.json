@@ -331,7 +331,7 @@
    {"id": "K1", "foe": "wall", "level": 0, "sky": "dusk", "goal": {"type": "raze", "posts": [0, 2, 3], "men": [["light"], ["light"], ["archer"]]}, "par": 420, "pay": 320, "hard": 3, "creed": "shield", "our_troops": ["guard", "archer"], "fall": 110},
    {"id": "K2", "foe": "rush", "level": 1, "sky": "day", "goal": {"type": "guard", "posts": [0, 1, 2], "secs": 360}, "par": 80, "pay": 340, "hard": 4, "creed": "horse", "our_troops": ["guard", "archer", "light"]},
    {"id": "K3", "foe": "boom", "level": 1, "sky": "mist", "goal": {"type": "race", "n": 600}, "par": 390, "pay": 360, "hard": 4, "creed": "farm", "late": 20, "our_troops": ["guard", "archer"]},
-   {"id": "K4", "foe": "rush", "level": 0, "sky": "night", "goal": {"type": "raid", "n": 7}, "par": 420, "pay": 380, "hard": 5, "creed": "bow", "troops": ["lancer", "lancer"], "our_troops": ["guard", "lancer", "archer"]},
+   {"id": "K4", "foe": "rush", "level": 0, "sky": "night", "goal": {"type": "raid", "n": 5}, "par": 420, "pay": 380, "hard": 5, "creed": "bow", "troops": ["lancer", "lancer"], "our_troops": ["guard", "lancer", "archer"]},
    {"id": "K5", "foe": "boom", "level": 1, "sky": "day", "goal": {"type": "keep"}, "par": 600, "pay": 1000, "hard": 5, "creed": "siege", "foe_hp": 0.8, "late": 10, "troops": ["general"], "our_troops": ["guard", "archer"]}
   ],
     "rift": [

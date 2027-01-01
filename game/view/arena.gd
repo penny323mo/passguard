@@ -76,7 +76,7 @@ var sky_of := "day"; var sky_to := ""; var sky_k := 0.0; var air_heard := ""
 func _hour() -> void: ## the tall grass has the light of the ground it stands on
 	if reed == null: return
 	if not r.lie: return
-	var H := {"night": Vector3(0.42, 0.52, 0.72), "dusk": Vector3(0.84, 0.76, 0.70)}; var a_ := BattleEnv.fit(app.env.scene, sky_of); var b_ := sky_to if sky_to != "" else a_
+	var H := {"night": Vector3(0.42, 0.52, 0.72), "dusk": Vector3(0.84, 0.76, 0.70)}; var a_ := BattleEnv.fit(app.env.scene, sky_of); var b_ := sky_to if sky_to != "" and a_ != "night" else a_
 	reed.set_shader_parameter("hour", (H.get(a_, Vector3.ONE) as Vector3).lerp(H.get(b_, Vector3.ONE), sky_k)); reed.set_shader_parameter("pale", lerpf(float(BattleEnv.MUTE.get(a_, 0.0)), float(BattleEnv.MUTE.get(b_, 0.0)), sky_k))
 func _turn_sky() -> void:
 	var n := BattleEnv.fit(app.env.scene, sky_of); app.env.weather(sky_of, sky_to, sky_k); var lift: float = BattleEnv.LIFT[n]; if sky_to != "": lift = lerpf(lift, BattleEnv.LIFT[sky_to], BattleEnv.share(n, sky_k))
