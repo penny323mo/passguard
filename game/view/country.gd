@@ -4,8 +4,8 @@ const RIM := 12 ## woods beyond the edge of the map, in cells
 const KINDS := ["stone", "clay", "wood", "iron", "roof", "burlap", "cloth", "rope", "straw", "ember", "ore", "hide"]
 const COLS := {"stone": Color(0.36, 0.33, 0.28), "wood": Color(0.165, 0.112, 0.070), "iron": Color(0.10, 0.10, 0.105), "roof": Color(0.20, 0.21, 0.24), "burlap": Color(0.50, 0.42, 0.31), "cloth": Color(0.5, 0.5, 0.5), "rope": Color(0.34, 0.25, 0.13), "straw": Color(0.52, 0.34, 0.09), "ember": Color(1, 0.4, 0.1), "ore": Color(0.78, 0.50, 0.12), "clay": Color(0.34, 0.185, 0.115), "hide": Color(0.06, 0.04, 0.025)}
 const DYES: Array[Color] = [Color(0.045, 0.125, 0.36), Color(0.40, 0.045, 0.030), Color(0.42, 0.27, 0.035), Color(0.045, 0.22, 0.075), Color(0.20, 0.055, 0.29), Color(0.05, 0.24, 0.25)]
-const MODEL := {"tower": "mark_tower", "store": "mark_market", "shop": "mark_foundry", "barracks": "mark_drill", "range": "hall_range", "stable": "hall_stable", "college": "hall_college"}
-const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "house": 1.1, "keep": 1.2, "castle": 1.2}
+const MODEL := {"tower": "mark_tower", "store": "mark_market", "shop": "mark_foundry", "barracks": "mark_drill", "range": "hall_range", "stable": "hall_stable", "college": "hall_college", "wall": "hall_wall", "gate": "hall_gate"}
+const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "wall": 1.0, "gate": 1.0, "house": 1.1, "keep": 1.2, "castle": 1.2}
 var r: Camp; var sun: DirectionalLight3D; var air: Environment; var ground: ShaderMaterial; var trees: ShaderMaterial; var stuff: ShaderMaterial; var noise: ImageTexture; var mask: Image; var tex: ImageTexture; var sets := {}; var ring := MultiMesh.new(); var ghost: MeshInstance3D; var N := 0; var D := 0 ## across and deep, the rim with it
 static var baked := {} ## name -> [mesh, how tall]
 func _init(c: Camp) -> void:
@@ -96,20 +96,30 @@ static func bake(n: String) -> Array: ## a model of many stuffs made into one pi
 	var B := []; B.resize(Mesh.ARRAY_MAX); B[Mesh.ARRAY_VERTEX] = v; B[Mesh.ARRAY_NORMAL] = nn; B[Mesh.ARRAY_COLOR] = c; B[Mesh.ARRAY_INDEX] = ix; var r_ := ArrayMesh.new(); r_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, B); baked[n] = [r_, tall]; return baked[n]
 func model(k: String, p: int) -> String: return MODEL[k] if MODEL.has(k) else "hall_%s_%s" % [k, r.players[p].faction]
 func tall(h: Dictionary) -> float: return float(bake(model(h.k, h.own))[1]) * float(SIZE[h.k])
+func _most(n: String) -> int: return {"hall_wall": 420, "hall_parapet": 900}.get(n, 128)
 func _lot(n: String) -> MultiMesh:
 	if not sets.has(n):
-		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = bake(n)[0]; m.instance_count = 128; for i in 128: m.set_instance_color(i, Color.WHITE)
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_colors = true; m.use_custom_data = true; m.mesh = bake(n)[0]; m.instance_count = _most(n); for i in _most(n): m.set_instance_color(i, Color.WHITE)
 		m.visible_instance_count = 0; var o := MultiMeshInstance3D.new(); o.multimesh = m; o.material_override = stuff; o.custom_aabb = whole(); add_child(o); sets[n] = m
 	return sets[n]
 func show_halls() -> void: ## a few times a second is enough
 	var cnt := {}; for n: String in sets: cnt[n] = 0
 	for h: Dictionary in r.halls: _stand(cnt, model(h.k, h.own), Vector2(h.x, h.d), float(SIZE[h.k]), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
+	var line := {}; for h: Dictionary in r.halls: if h.k in Camp.WALLS: line[r.map.cell(Vector2(h.x, h.d))] = true
+	for h: Dictionary in r.halls: # a parapet where the wall has an outside
+		if h.k in Camp.WALLS: for q in 4: if not line.has(r.map.cell(Vector2(h.x, h.d)) + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][q]): _stand(cnt, "hall_parapet", Vector2(h.x, h.d), 1.0, Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0), q * PI * 0.5, 0.27 if h.k == "gate" else 0.0)
 	for z: Dictionary in r.map.nodes: if z.left > 0.0: _stand(cnt, "node_" + String(["food", "wood", "gold"][z.what]), Vector2(z.x, z.d), 0.72 + 0.36 * minf(1.0, float(z.left) / 2200.0), Color(0, 1, 0, 1))
 	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
 	if worn: worn = false; tex.update(mask)
-func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color) -> void:
-	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= 128: return
-	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), Vector3(p.x, 0, -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
+func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color, turn := 0.0, lift := 0.0) -> void:
+	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= _most(n): return
+	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(p.x, lift, -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
+var row: Array[MeshInstance3D] = []; var row_mat: ShaderMaterial
+func plan_line(l: Array, good: bool) -> void: ## a wall as it would run
+	if row_mat == null: row_mat = stuff.duplicate(); row_mat.set_shader_parameter("ghost", 1.0)
+	row_mat.set_shader_parameter("ghostly", Color(0.25, 0.70, 1.0) if good else Color(1.0, 0.16, 0.06))
+	while row.size() < l.size(): var m := MeshInstance3D.new(); m.material_override = row_mat; add_child(m); row.append(m)
+	for i in row.size(): row[i].visible = i < l.size(); if i < l.size(): row[i].mesh = bake(MODEL[l[i][0]])[0]; row[i].position = Vector3(l[i][1].x, 0.02, -l[i][1].y)
 func plan(k: String, p: Vector2, good: bool) -> void: ## where it would stand
 	if k == "": if ghost: ghost.queue_free(); ghost = null
 	if k == "": return

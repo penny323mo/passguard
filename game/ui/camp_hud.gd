@@ -1,7 +1,7 @@
 class_name CampHud extends Control
 ## What a free camp shows over the land (PG-REQ-360): the store, the small map, what is chosen and everything it can do.
 const PICS := {"hands": "card_peasant", "spear": "card_light", "shield": "card_guard", "bow": "card_archer", "horse": "card_cavalry", "engine": "card_catapult", "ironwall": "card_guard", "wolfrider": "card_cavalry", "repeater": "card_archer", "oiler": "el_fire", "store": "hall_market", "shop": "hall_foundry", "barracks": "hall_drill", "war": "g_blade", "folk": "spoil_grain", "own": "g_flag"}
-const BUILDS := ["house", "store", "barracks", "range", "college", "tower", "stable", "shop", "castle", "keep"]
+const BUILDS := ["house", "store", "barracks", "range", "college", "tower", "wall", "stable", "shop", "castle", "keep"]
 var w: CampWar; var r: Camp; var k := 1.0; var turned := false; var top := 30.0; var low := 26.0; var edge := Vector2.ZERO; var end := 0.0; var btn: Ui.Btn; var quick: Ui.Btn; var line: Label; var line_t := 0.0; var keys: Array[Act] = []; var shown := ""; var building := false; var drilling := false; var rising := false; var tick := 0.0; var small: Small; var pings: Array = []; var arms: Dictionary = {}; var hint := ""; var purse: Array[Button] = []; var away: Act ## lets go of what is chosen
 func _init(a: CampWar) -> void:
 	w = a; r = a.r; set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; btn = Ui.Btn.new("", a.pause, "pause", Vector2(112, 112)); quick = Ui.Btn.new("×1", a.faster, "small", Vector2(112, 84), 44); add_child(Over.new(self)); small = Small.new(self); add_child(small); add_child(btn); add_child(quick); line = Ui.label("", 50, Ui.PAPER, true); add_child(line); resized.connect(_lay)
@@ -18,8 +18,8 @@ func _lay() -> void:
 	else: end = (quick if turned else btn).position.x - 14.0
 	for i in 3: var wide := minf(end - 24.0 - edge.x, 1010.0 * k); purse[i].position = Vector2(24.0 + edge.x + wide / 5.2 * i, top); purse[i].size = Vector2(wide / 5.2, 112.0 * k)
 	shown = ""; small.size = Vector2(1.0, float(r.map.deep) / r.map.size) * (330.0 if not turned else 430.0) * k; small.position = Vector2(24.0 + edge.x, top + 130.0 * k) if not turned else Vector2(24.0 + edge.x, size.y - low - small.size.y); queue_redraw()
-func cols() -> int: return 5
-func cell() -> Vector2: return Vector2(190, 202) * k if turned else Vector2((size.x - 48.0 - 4 * 12.0) / 5.0, minf(232.0 * k, (size.x - 48.0) / 5.0 * 1.05))
+func cols() -> int: return 6 if keys.size() > 10 else 5
+func cell() -> Vector2: return Vector2(190, 202) * k if turned else Vector2((size.x - 48.0 - (cols() - 1) * 12.0) / cols(), minf(232.0 * k, (size.x - 48.0) / 5.0 * 1.05))
 func rows() -> int: return ceili(keys.size() / float(cols()))
 func shade() -> float: ## how much of the height the keys take from the picture
 	return 0.05 if turned else 0.0 if size.y <= 0.0 else clampf((rows() * (cell().y + 12.0) + low) / size.y, 0.0, 0.3)
@@ -53,12 +53,13 @@ func _keys() -> void:
 	if w.laying != "" or not w.sel.is_empty() or w.pick.is_empty() or w.pick.k != "keep" or me.up > 0.0: rising = false
 	if w.laying != "": now = "lay" + w.laying; l = [["lay_ok", "ok", "", []], ["lay_no", "no", "", []]]
 	elif rising: now = "rising%d" % me.age; l = [["m_0", "", "fm_" + r.marks(0)[0].id, []], ["m_1", "", "fm_" + r.marks(0)[1].id, []]]
-	elif hands or building: now = "hands%d" % me.age; for b: String in BUILDS: l.append(["b_" + b, pic(b), "fb_" + w.name_of(b, 0), r.price(0, r.C.buildings[b].cost, b)])
+	elif hands or building: now = "hands%d" % me.age; for b: String in BUILDS: l.append(["b_" + b, pic(b), "fb_" + w.name_of(b, 0), r.price(0, r.C.buildings[b].cost, b) if b != "wall" else []])
 	elif not w.sel.is_empty(): now = "men"; l = [["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]]
 	elif not w.pick.is_empty():
 		var h := w.pick; now = "%s%s%d%d" % [h.k, h.id, me.age, me.tech.size()]
 		for u: String in r.C.units: if r.C.units[u].at == h.k and (not r.C.units[u].has("of") or r.C.units[u].of == me.faction): l.append(["u_" + u, PICS[u], "fu_" + u, r.price(0, r.C.units[u].cost, h.k)])
 		if h.k == "keep" and me.age < 4: l.append(["rise", "card_general", "fc_rise", r.price(0, r.C.ages[me.age].cost)])
+		if h.k in Camp.WALLS: l.append(["pull", "no", "fc_pull", []])
 		if h.k == "college": for road: String in ["war", "folk", "own"]: var T := r.tech(0, road); if not T.is_empty(): l.append(["t_" + road, PICS[road], "ft_" + T.id, T.cost])
 	elif drilling:
 		now = "drill%d" % me.age; for u: String in r.C.units: if u != "hands" and (not r.C.units[u].has("of") or r.C.units[u].of == me.faction) and not hall_for(u).is_empty(): now += u; l.append(["u_" + u, PICS[u], "fu_" + u, r.price(0, r.C.units[u].cost, r.C.units[u].at)])
@@ -84,7 +85,7 @@ func can(id: String) -> bool:
 	if id == "rise" or id.begins_with("m_"): return r.can_rise(0)
 	if id == "idle": return not w.idle().is_empty()
 	if id == "army": return not r.squads_of(0).is_empty()
-	if id == "lay_ok": return r.can_place(0, w.laying, w.lay_at)
+	if id == "lay_ok": return w.lay_ok()
 	return true
 func brings(m: Dictionary) -> Array: ## in words, one line for each thing
 	var l := []; for g: String in m.gift: l.append(Tx.t("fg_" + g, roundi(float(m.gift[g]) * (100.0 if g != "loot" else 50.0))))
@@ -124,11 +125,12 @@ func act(id: String) -> void:
 			if rising: rising = false
 			else: w.drop()
 		"lay_ok": w.lay_here(); return
+		"pull": r._fell(w.pick, -1); w.pick = {}
 		"lay_no": w.lay("")
 	w.app.sfx.play("tap" if ok else "deny")
 func _hint() -> String: ## the next good thing to do, as long as there is an obvious one
 	if w.at != CampWar.At.PLAY: return ""
-	if w.laying != "": return Tx.t("fc_h_lay")
+	if w.laying != "": return Tx.t("fc_h_lay") if w.laying != "wall" else Tx.t("fc_h_wall", int(r.line_price(0, w.run)[1]))
 	if rising: return Tx.t("fc_h_mark")
 	if not w.pick.is_empty(): return Tx.t("fb_%s_d" % w.pick.k)
 	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men" if int(r.clock() / 6.0) % 2 == 0 else "fc_h_reed")
@@ -219,7 +221,7 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 		if e is InputEventScreenTouch and e.pressed or e is InputEventScreenDrag: var m := h.r.map; var q: Vector2 = e.position / size; h.w.go(Vector2(q.x * m.size - m.half, (1.0 - q.y) * m.deep)); accept_event()
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size).grow(5.0), Color(0.05, 0.06, 0.08, 0.9)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false); var u := size.x / h.r.map.size
-		for o: Dictionary in h.r.halls: var c := Color(Ink[o.own]); var s := maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
+		for o: Dictionary in h.r.halls: var c := Color(Ink[o.own]); var s := u * 1.1 if o.k in Camp.WALLS else maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
 		for q: Dictionary in h.r.squads: if not q.dead and (not q.get("hid", false) or h.r.ally(q.own, 0)): var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
 		for g: Array in h.pings: draw_arc(at(g[0]), (4.0 - fmod(g[1] * 1.5, 1.0) * 2.0) * 9.0 * h.k, 0, TAU, 20, Color("ff6a4a"), 4.0)
 		var l := PackedVector2Array(); var vs := h.size; for p: Vector2 in [Vector2(0, 0), Vector2(vs.x, 0), vs, Vector2(0, vs.y), Vector2(0, 0)]: l.append(at(h.w.ground(p)).clamp(Vector2.ZERO, size))

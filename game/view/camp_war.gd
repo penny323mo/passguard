@@ -6,6 +6,7 @@ var app: Node; var r: Camp; var land: Country; var hud: CampHud; var at := At.PL
 var focus := Vector2.ZERO; var to_ := Vector2.INF; var tall := 22.0; var sel: Array = []; var pick := {}; var laying := ""; var lay_at := Vector2.INF
 func _init(a: Node, c: Camp) -> void: app = a; r = c
 func _ready() -> void:
+	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0] # ?all=1 is for tests
 	app.get_viewport().disable_3d = false; Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0); land = Country.new(r); add_child(land); app._sides(false)
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(false); app.litter.bend(false); app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
 	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("battle"); app.scrim.visible = false
@@ -58,6 +59,7 @@ func _step() -> void:
 var alarm := -99.0
 func _note(e: Dictionary) -> void:
 	var mine: bool = int(e.own) == 0
+	if e.get("k", "") == "wall" or e.get("k", "") == "gate" and e.type == "built": return
 	match e.type:
 		"lurk": if mine: hud.say(Tx.t("fc_lurk"), 2.2); app.sfx.play("place")
 		"ambush": if mine or int(e.on) == 0: hud.say(Tx.t("fc_sprung" if mine else "r_amb_foe"), 2.4, not mine); app.sfx.play("horn", -4.0, 1.15); app.fx.chips(Vector3(e.x, 0.4, -e.d), 10, 1.0)
@@ -102,7 +104,7 @@ func _rings(a: float) -> void:
 	for id: int in sel: for i: int in r.squads[id].m: if r.alive[i] and n < 500: var s := 0.62 if r.kind[i] != Sim.Kind.LANCER else 1.0; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(lerpf(r.px[i], r.x[i], a), 0.03, -lerpf(r.pd[i], r.d[i], a)))); m.set_instance_color(n, Color(0.55, 0.85, 1.0, 0.95)); n += 1
 	if not pick.is_empty():
 		var s := float(r.C.buildings[pick.k].half) * 3.1; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(pick.x, 0.03, -pick.d))); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
-		if not pick.k in ["house", "store", "tower", "college"]: m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(0.9, 1, 0.9)), Vector3(pick.rally.x, 0.03, -pick.rally.y))); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
+		if not pick.k in ["house", "store", "tower", "college", "wall", "gate"]: m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(0.9, 1, 0.9)), Vector3(pick.rally.x, 0.03, -pick.rally.y))); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
 	for g: Array in signs: # where the order was given
 		g[1] -= 1.0 / 60.0; if g[1] > 0.0 and n < 511: var s: float = 0.5 + 1.1 * g[1] / 0.6; m.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3(s, 1, s)), Vector3(g[0].x, 0.035, -g[0].y))); m.set_instance_color(n, g[2]); n += 1
 	signs = signs.filter(func(g: Array) -> bool: return g[1] > 0.0); m.visible_instance_count = n
@@ -125,13 +127,22 @@ func assign(what: int) -> void: ## a touch on the store: those who are chosen, o
 	app.sfx.play("place"); hud.say(Tx.t("fc_sent", [l.size(), Tx.t("fc_gather%d" % what)]), 1.8)
 func drop() -> void: hud.drilling = false; sel = []; pick = {}; lay("")
 func lay(k: String) -> void:
-	laying = k; if k == "": land.plan("", Vector2.ZERO, false); lay_at = Vector2.INF; return
+	laying = k; if k == "": land.plan("", Vector2.ZERO, false); land.plan_line([], false); lay_at = Vector2.INF; return
+	if k == "wall": # before the home, across the way out
+		var o: Vector2 = r.map.starts[0]; var u := (r.map.mid - o).normalized(); var m := o + u * 8.0; var v := (Vector2(1, 0) if absf(u.y) > absf(u.x) else Vector2(0, 1)) * 5.0; go(m); _draw_wall(m - v, m + v); return
 	var c: Vector2 = r.centre(r.squads[sel[0]]) if not sel.is_empty() else focus; var best: Vector2 = Vector2.INF # beside the builders, toward the middle of what is seen
 	for q in range(3, 40): var p: Vector2 = (c + Vector2.from_angle(q * 2.4) * (1.5 + q * 0.28)).round(); if r.can_place(0, k, p): best = p; break
 	lay_at = best if best != Vector2.INF else c.round(); if lay_at.distance_to(focus) > tall * 0.3: go(lay_at)
 	land.plan(k, lay_at, r.can_place(0, k, lay_at))
+var wall_from := Vector2.ZERO; var run: Array = []
+func _draw_wall(a: Vector2, b: Vector2) -> void: wall_from = a; lay_at = b; run = r.line_of(0, a, b); land.plan("", Vector2.ZERO, false); land.plan_line(run, not run.is_empty() and r.can_pay(0, r.line_price(0, run)))
+func lay_ok() -> bool: return r.can_place(0, laying, lay_at) if laying != "wall" else not run.is_empty() and r.can_pay(0, r.line_price(0, run))
 func lay_here() -> void:
 	if laying == "" or lay_at == Vector2.INF: return
+	if laying == "wall":
+		if r.build_line(0, run, sel if not sel.is_empty() else idle() if not idle().is_empty() else r.squads_of(0, false).slice(0, 1)): app.sfx.play("place"); Platform.vibrate(20); _sign((wall_from + lay_at) * 0.5); lay("")
+		else: app.sfx.play("deny"); hud.say(Tx.t("fc_no_place" if run.is_empty() else "fc_no_stock"), 1.8, true)
+		return
 	if sel.is_empty(): sel = idle() if not idle().is_empty() else r.squads_of(0, false).slice(0, 1)
 	if r.build(0, laying, lay_at, sel):
 		app.sfx.play("place"); Platform.vibrate(20); land.tread(lay_at, float(r.C.buildings[laying].half) + 1.2, 0.7); _sign(lay_at); lay("")
@@ -146,7 +157,7 @@ func near_squad(p: Vector2, side: int, reach: float) -> int: ## the squad under 
 	return best
 func hall_at(g: Vector2, p: Vector2) -> Dictionary:
 	for h: Dictionary in r.halls: if maxf(absf(h.x - g.x), absf(h.d - g.y)) < float(r.C.buildings[h.k].half) + 0.2: return h
-	for h: Dictionary in r.halls: if spot(Vector2(h.x, h.d), land.tall(h) * 0.5).distance_to(p) < 70.0 * hud.k: return h
+	for h: Dictionary in r.halls: if not h.k in Camp.WALLS and spot(Vector2(h.x, h.d), land.tall(h) * 0.5).distance_to(p) < 70.0 * hud.k: return h
 	return {}
 func order(g: Vector2, p: Vector2) -> void: ## those who are chosen are sent: what it means depends on what is there
 	var foe := near_squad(p, 1, 60.0 * hud.k); var h := hall_at(g, p); var hands := sel.filter(func(id: int) -> bool: return r.squads[id].u == "hands"); var men := sel.filter(func(id: int) -> bool: return r.squads[id].u != "hands")
@@ -168,7 +179,8 @@ func order(g: Vector2, p: Vector2) -> void: ## those who are chosen are sent: wh
 	for k in l.size(): var row := k / wide; var n_ := mini(wide, l.size() - row * wide); var to: Vector2 = g + way.orthogonal() * ((k % wide) - (n_ - 1) * 0.5) * 1.5 - way * row * 1.5; r.send(l[k], r.map.near_open(to) if r.map.inside(to, 0.6) else g)
 const RANK := ["ironwall", "shield", "spear", "wolfrider", "horse", "oiler", "repeater", "bow", "engine", "hands"]
 func tap(p: Vector2) -> void:
-	var g := ground(p); if laying != "": lay_at = g.round(); land.plan(laying, lay_at, r.can_place(0, laying, lay_at)); app.sfx.play("tap"); return
+	var g := ground(p); if laying == "wall": var d2 := (lay_at - wall_from) * 0.5; _draw_wall(g - d2, g + d2); app.sfx.play("tap"); return
+	if laying != "": lay_at = g.round(); land.plan(laying, lay_at, r.can_place(0, laying, lay_at)); app.sfx.play("tap"); return
 	var q := near_squad(p, 0, 62.0 * hud.k); var now := Time.get_ticks_msec(); var twice: bool = now - tapped < 380 and p.distance_to(tap_at) < 70.0 * hud.k; tapped = now; tap_at = p
 	if q >= 0 and twice: # touched twice: all of the same arm that are in sight
 		choose(r.squads_of(0, r.squads[q].u != "hands").filter(func(id: int) -> bool: return r.squads[id].u == r.squads[q].u and Rect2(Vector2.ZERO, _vs()).has_point(spot(r.centre(r.squads[id]))))); return
@@ -178,7 +190,7 @@ func tap(p: Vector2) -> void:
 		order(g, p); return
 	if q >= 0: choose([q]); return
 	var h := hall_at(g, p); if not h.is_empty() and h.own == 0: sel = []; pick = h; app.sfx.play("tap"); return
-	if not pick.is_empty() and h.is_empty() and r.map.inside(g, 0.5) and not pick.k in ["house", "store", "tower", "college"]: 
+	if not pick.is_empty() and h.is_empty() and r.map.inside(g, 0.5) and not pick.k in ["house", "store", "tower", "college", "wall", "gate"]: 
 		pick.rally = r.map.near_open(g); pick.erase("work"); for k in r.map.nodes.size(): if pick.k == "keep" and Vector2(r.map.nodes[k].x, r.map.nodes[k].d).distance_to(g) < 1.6: pick["work"] = k
 		_sign(g); app.sfx.play("place"); hud.say(Tx.t("fc_rally"), 1.4); return
 	drop()
@@ -202,6 +214,7 @@ func _input(e: InputEvent) -> void: ## a finger that began on the land is ours u
 			var l: Array = down.values(); var now: float = (l[0] as Vector2).distance_to(l[1]); var mid: Vector2 = (l[0] + l[1]) * 0.5; focus += (ground(was) - ground(e.position)) * 0.5; _look(); if apart > 10.0 and now > 10.0: zoom(apart / now, mid)
 			apart = now; to_ = Vector2.INF
 		elif boxing: box = Rect2(began, Vector2.ZERO).expand(e.position)
+		elif laying == "wall" and (moved or e.position.distance_to(began) > 16.0 * hud.k): moved = true; _draw_wall(ground(began), ground(e.position))
 		elif laying != "" and (moved or e.position.distance_to(began) > 16.0 * hud.k): moved = true; lay_at = ground(e.position).round(); land.plan(laying, lay_at, r.can_place(0, laying, lay_at))
 		elif moved or e.position.distance_to(began) > 18.0 * hud.k: moved = true; focus += ground(was) - ground(e.position); to_ = Vector2.INF; _look()
 	elif e is InputEventScreenTouch and not e.pressed and down.has(e.index):

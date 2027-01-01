@@ -178,6 +178,26 @@ def castle_ember():
         for y in(-1.06,1.06): kiln(P,x,y,.25,1.15,mouth=False)
     for s in(-1,1): P['iron'].add(*tube([(s*.50,.06,1.9),(s*.80,.06,1.7),(s*.90,.06,1.1)],.055,8)); flag(P,s*.84,-.84,.96,1.3,1.1)
     flag(P,0,.84,.96,1.5,1.6); return P
+def flags_(P,z): # the walk along the top, laid so that one cell runs on into the next
+    for i in range(4):
+        for j in range(4): P['stone'].add(*slab(.245,.245,.05,.004,.001),at(-.375+i*.25,-.375+j*.25,z+R.uniform(-.004,.004)))
+def wall_(): # one cell of a city wall: it joins its like on every side; its parapet is a piece of its own
+    P=new(*K); a=.43
+    for x0,y0,x1,y1 in((-.5,a,.5,a),(-.5,-a,.5,-a),(-a,-.5,-a,.5),(a,-.5,a,.5)): wall(P,x0,y0,x1,y1,.84,0,.14,.14,.25)
+    flags_(P,.84); return P
+def parapet_(): # stands on whichever side of a cell looks outward (here: toward the eye)
+    P=new(*K); wall(P,-.5,-.45,.5,-.45,.12,.86,.10,.12,.25); merlons(P,-.5,-.45,.5,-.45,.98,.25); return P
+def gate_(): # four stout piers, a vault between them and the bars drawn up
+    P=new(*K); a=.40
+    for x in(-a,a):
+        for y in(-a,a):
+            for j in range(7): P['stone'].add(*slab(.20,.20,.135,.012,.002),at(x,y,(j+.5)*.14,0,0,R.gauss(0,.03)))
+    for s in(-1,1):
+        P['wood'].add(*box(1.0,.16,.12,.01),at(0,s*a,1.03)); P['wood'].add(*box(.16,1.0,.12,.01),at(s*a,0,1.03))
+        for i in range(4): P['iron'].add(*box(.022,.022,.26,.003),at(-.21+i*.14,s*a,.86)); P['iron'].add(*box(.022,.022,.26,.003),at(s*a,-.21+i*.14,.86))
+        P['iron'].add(*box(.58,.018,.022,.003),at(0,s*a,.82)); P['iron'].add(*box(.018,.58,.022,.003),at(s*a,0,.82))
+    flags_(P,1.11)
+    flag(P,0,0,1.12,.8,1.); return P
 def range_():
     P=new(*K); timber(P,-.84,.84,.34,.80,.52); gable(P,-.84,.84,.34,.80,.52,.32,rows=5); door(P,0,.32)
     for x in(-.58,0,.58):
@@ -198,4 +218,4 @@ def college():
     wall(P,-.72,.72,.72,.72,.27,0,.16); [P['wood'].add(*box(.118,1.24,.03,.004),at(-.65+i*.118,.08,.27)) for i in range(12)]
     timber(P,-.54,.54,-.14,.62,.52,.28); [P['wood'].add(*tube([(x,-.44,.28),(x,-.44,.84)],.036,10)) for x in(-.60,-.20,.20,.60)]; P['wood'].add(*box(1.36,.07,.07,.01),at(0,-.44,.84)); gable(P,-.64,.64,-.46,.66,.84,.42,rows=8); door(P,0,-.17,.32,.46)
     P['wood'].add(*box(.7,.05,.16,.01),at(0,-.50,.74)); [P['burlap'].add(*tube([(-.40+.09*i,-.24,.32),(-.40+.09*i,-.24,.52)],.030,7)) for i in range(3)]; P['iron'].add(*tube([(.40,-.56,.30),(.40,-.56,.33),(.40,-.56,.42)],lambda t:.05+.05*t,12)); P['ember'].add(*box(.1,.1,.02,.01),at(.40,-.56,.42)); return P
-tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n!='range' else 'range_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)
+tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)

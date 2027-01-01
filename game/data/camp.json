@@ -15,6 +15,8 @@
   "college": {"hp": 800, "cost": [0, 140, 40], "secs": 26, "half": 1.0, "age": 1},
   "shop": {"hp": 900, "cost": [0, 220, 80], "secs": 32, "half": 1.2, "age": 3},
   "tower": {"hp": 800, "cost": [0, 110, 30], "secs": 24, "half": 0.6, "age": 2, "shot": [5.6, 8, 1.3]},
+  "wall": {"hp": 520, "cost": [0, 10, 0], "secs": 3, "half": 0.5, "age": 2},
+  "gate": {"hp": 760, "cost": [0, 25, 5], "secs": 5, "half": 0.5, "age": 2},
   "castle": {"hp": 2400, "cost": [0, 420, 360], "secs": 70, "half": 1.5, "age": 3, "shot": [6.6, 12, 0.9]}
  },
  "units": {
@@ -38,19 +40,19 @@
   "ember": [[{"id": "ember_2a", "gift": {"till": 0.12, "build": 0.2}}, {"id": "ember_2b", "gift": {"torch": 0.5, "blast": 0.1}}], [{"id": "ember_3a", "gift": {"edge": 0.14}, "men": ["shield", 1]}, {"id": "ember_3b", "gift": {"mail": 0.14}}], [{"id": "ember_4a", "gift": {"torch": 1.0, "blast": 0.25}}, {"id": "ember_4b", "gift": {}, "men": ["engine", 3]}]]
  },
  "factions": {
-  "iron": {"gift": {"stone": 0.15}, "cheap": {"tower": 0.75}, "lines": {
+  "iron": {"gift": {"stone": 0.15, "mail": 0.05}, "cheap": {"tower": 0.75, "wall": 0.6, "gate": 0.6}, "lines": {
    "war": [{"id": "iron_w1", "gift": {"edge": 0.1}}, {"id": "iron_w2", "gift": {"mail": 0.12}}, {"id": "iron_w3", "gift": {"edge": 0.15}}, {"id": "iron_w4", "gift": {"mail": 0.2}}],
    "folk": [{"id": "iron_f1", "gift": {"till": 0.12}}, {"id": "iron_f2", "gift": {"build": 0.3}}, {"id": "iron_f3", "gift": {"till": 0.18}}, {"id": "iron_f4", "gift": {"cost": 0.1}}],
    "own": [{"id": "iron_o1", "gift": {"lee": 0.15}}, {"id": "iron_o2", "gift": {"watch": 0.2}}, {"id": "iron_o3", "gift": {"stone": 0.3}}, {"id": "iron_o4", "gift": {"lee": 0.2, "watch": 0.25}}]}},
-  "wolf": {"gift": {"haste": 0.08, "horse": 0.1, "drill": 0.08, "stone": -0.06}, "cheap": {"stable": 0.7}, "lines": {
+  "wolf": {"gift": {"haste": 0.06, "drill": 0.04, "stone": -0.1}, "cheap": {"stable": 0.7}, "lines": {
    "war": [{"id": "wolf_w1", "gift": {"edge": 0.1}}, {"id": "wolf_w2", "gift": {"haste": 0.08}}, {"id": "wolf_w3", "gift": {"edge": 0.18}}, {"id": "wolf_w4", "gift": {"drill": 0.25}}],
    "folk": [{"id": "wolf_f1", "gift": {"till": 0.1}}, {"id": "wolf_f2", "gift": {"drill": 0.15}}, {"id": "wolf_f3", "gift": {"till": 0.15}}, {"id": "wolf_f4", "gift": {"cost": 0.1}}],
    "own": [{"id": "wolf_o1", "gift": {"loot": 0.5}}, {"id": "wolf_o2", "gift": {"horse": 0.15}}, {"id": "wolf_o3", "gift": {"loot": 0.5}}, {"id": "wolf_o4", "gift": {"horse": 0.25}}]}},
-  "jiang": {"gift": {"trade": 1.0, "bow": 0.08, "mail": -0.06}, "cheap": {"store": 0.6}, "lines": {
+  "jiang": {"gift": {"trade": 1.0, "bow": 0.05, "mail": -0.06}, "cheap": {"store": 0.6}, "lines": {
    "war": [{"id": "jiang_w1", "gift": {"edge": 0.1}}, {"id": "jiang_w2", "gift": {"haste": 0.06}}, {"id": "jiang_w3", "gift": {"edge": 0.15}}, {"id": "jiang_w4", "gift": {"mail": 0.18}}],
    "folk": [{"id": "jiang_f1", "gift": {"till": 0.12}}, {"id": "jiang_f2", "gift": {"cost": 0.06}}, {"id": "jiang_f3", "gift": {"till": 0.15}}, {"id": "jiang_f4", "gift": {"drill": 0.2}}],
    "own": [{"id": "jiang_o1", "gift": {"trade": 0.6}}, {"id": "jiang_o2", "gift": {"bow": 0.15}}, {"id": "jiang_o3", "gift": {"trade": 0.8}}, {"id": "jiang_o4", "gift": {"bow": 0.25}}]}},
-  "ember": {"gift": {"torch": 1.0, "blast": 0.1, "edge": 0.08}, "cheap": {"shop": 0.7}, "lines": {
+  "ember": {"gift": {"torch": 1.0, "blast": 0.1, "edge": 0.08, "mail": 0.05}, "cheap": {"shop": 0.7}, "lines": {
    "war": [{"id": "ember_w1", "gift": {"edge": 0.12}}, {"id": "ember_w2", "gift": {"mail": 0.08}}, {"id": "ember_w3", "gift": {"edge": 0.18}}, {"id": "ember_w4", "gift": {"drill": 0.2}}],
    "folk": [{"id": "ember_f1", "gift": {"till": 0.1}}, {"id": "ember_f2", "gift": {"build": 0.25}}, {"id": "ember_f3", "gift": {"till": 0.15}}, {"id": "ember_f4", "gift": {"cost": 0.1}}],
    "own": [{"id": "ember_o1", "gift": {"torch": 0.5}}, {"id": "ember_o2", "gift": {"blast": 0.2}}, {"id": "ember_o3", "gift": {"torch": 0.8}}, {"id": "ember_o4", "gift": {"blast": 0.3}}]}}

@@ -68,4 +68,20 @@ func _init() -> void:
 	var c66 := Camp.new(JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")), JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json")), {"size": "small", "seed": 3, "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "jiang", "team": 1, "level": 1}]})
 	var h66 := 0; while c66.clock() < 240.0: c66.step(); c66.events.clear(); c66.notes.clear(); h66 = maxi(h66, c66.squads_of(1).filter(func(id: int) -> bool: return c66.squads[id].get("hid", false)).size())
 	ok("REQ-365-an-even-foe-lies-in-wait-too", h66 > 0, str(h66)); var f66 := Camp.thaw(c66.freeze(), JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")), JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json"))); ok("REQ-365-kept-with-the-war", f66 != null and f66.veil == c66.veil and f66.map.reeds == c66.map.reeds)
+	var b67: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/realm.json")); var d67: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/camp.json"))
+	var c67 := Camp.new(b67, d67, {"size": "small", "seed": 3, "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "jiang", "team": 1, "level": -1}]}); c67.players[0].age = 2; c67.players[0].stock = [0.0, 900.0, 900.0]
+	var s67: Vector2 = c67.map.starts[0]; var ring67: Array = []; for e67: Array in [[Vector2(-5, -5), Vector2(5, -5)], [Vector2(5, -4), Vector2(5, 5)], [Vector2(4, 5), Vector2(-5, 5)], [Vector2(-5, 4), Vector2(-5, -4)]]: ring67.append(c67.line_of(0, s67 + e67[0], s67 + e67[1]))
+	ok("REQ-366-a-long-wall-has-a-gate", ring67[0].filter(func(w: Array) -> bool: return w[0] == "gate").size() == 2 and ring67[0].size() > 4, str(ring67[0].size()))
+	var w67: float = c67.players[0].stock[1]; var hands67: Array = c67.squads_of(0, false); ok("REQ-366-laid-in-one-go", c67.build_line(0, ring67[0], hands67) and c67.players[0].stock[1] == w67 - c67.line_price(0, ring67[0])[1]); for k8 in 60 * 60: c67.step()
+	ok("REQ-366-and-all-of-it-goes-up", c67.halls.filter(func(h: Dictionary) -> bool: return h.k in Camp.WALLS and h.built >= 1.0).size() == ring67[0].size())
+	for l67: Array in ring67.slice(1): for o67: Array in l67: if c67.can_place(0, o67[0], o67[1]): c67.raise(0, o67[0], o67[1], true)
+	var in67 := func(id: int) -> bool: var v: Vector2 = c67.centre(c67.squads[id]) - s67; return maxf(absf(v.x), absf(v.y)) < 4.6
+	var out67: Vector2 = c67.map.near_open(s67 + (c67.map.mid - s67).normalized() * 10.0); var our67 := c67.muster(0, "spear", s67 + Vector2(0, 3)); c67.send(our67, out67); for k8 in 60 * 15: c67.step()
+	ok("REQ-366-our-own-go-through", not in67.call(our67) and c67.centre(c67.squads[our67]).distance_to(out67) < 2.5, str(c67.centre(c67.squads[our67]) - out67)); c67.send(our67, s67 + Vector2(0, 3)); for k8 in 60 * 15: c67.step()
+	var foe67 := c67.muster(1, "horse", out67); var gate67 := [c67.halls_of(0, "gate").size(), c67.halls_of(0, "wall").size()]; c67.storm(foe67, c67.halls_of(0, "keep")[0]); var early := false
+	for k8 in 60 * 6: c67.step(); early = early or in67.call(foe67)
+	ok("REQ-366-theirs-do-not", not early); for a67 in 3: c67.storm(c67.muster(1, "shield", out67), c67.halls_of(0, "keep")[0])
+	for k8 in 60 * 90: c67.step()
+	ok("REQ-366-until-they-have-broken-it", c67.halls_of(0, "gate").size() < gate67[0] or c67.halls_of(0, "wall").size() < gate67[1], str([gate67, c67.halls_of(0, "gate").size(), c67.halls_of(0, "wall").size()]))
+	var t67 := Camp.thaw(c67.freeze(), b67, d67); ok("REQ-366-kept-with-the-war", t67 != null and t67.map.gates.size() == c67.map.gates.size())
 	print("CAMP failed ", bad); quit(mini(bad, 1))

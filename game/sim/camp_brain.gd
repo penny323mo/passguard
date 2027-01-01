@@ -1,7 +1,7 @@
 class_name CampBrain extends RefCounted
 ## Another player of the free camp: it keeps its people at work, builds, learns and goes out to war by the rules everybody has (PG-REQ-357). Level 0 is slow, 1 plays evenly, 2 is quick.
 const PLAN := {"iron": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "range"], "own": "ironwall", "road": ["folk", "own", "war"], "army": 9}, "wolf": {"men": ["horse", "spear", "bow"], "halls": ["barracks", "stable"], "own": "wolfrider", "road": ["war", "folk", "own"], "army": 7}, "jiang": {"men": ["bow", "spear", "shield"], "halls": ["barracks", "range"], "own": "repeater", "road": ["own", "folk", "war"], "army": 9}, "ember": {"men": ["spear", "shield", "bow"], "halls": ["barracks", "shop"], "own": "oiler", "road": ["own", "war", "folk"], "army": 8}}
-var p := 0; var level := 1; var wait := 0.0; var bold := false; var turn := 0; var target := -1; var told := 0.0; var den := Vector2.ZERO ## the high grass before its own door, where two squads lie in wait
+var p := 0; var level := 1; var wait := 0.0; var bold := false; var turn := 0; var target := -1; var told := 0.0; var walled := false; var den := Vector2.ZERO ## the high grass before its own door, where two squads lie in wait
 func _init(p_: int, l: int) -> void: p = p_; level = l; wait = 0.5 + p_ * 0.13
 func step(c: Camp) -> void:
 	if c.players[p].out or c.clock() < wait: return
@@ -40,6 +40,10 @@ func _build(c: Camp) -> void:
 	elif P.age >= 3 and has.call("castle") < 1: k = "castle"; from = 6.0
 	elif P.age >= 3 and has.call("shop") < 1: k = "shop"
 	elif P.age >= 2 and has.call("barracks") < 2 and P.stock[1] > 350.0: k = "barracks"
+	if k == "" and P.faction == "iron" and level > 0 and P.age >= 2 and not walled and P.stock[1] > 260.0:
+		var u := (c.map.mid - home).normalized(); var at2 := home + u * 8.0; var v := (Vector2(1, 0) if absf(u.y) > absf(u.x) else Vector2(0, 1)) * 7.0; var l := c.line_of(p, at2 - v, at2 + v)
+		if l.any(func(w: Array) -> bool: return w[0] == "gate") and c.build_line(p, l, _builders(c, at2, 2)): walled = true
+		return
 	if k == "" or not c.can_pay(p, c.price(p, c.C.buildings[k].cost, k)): return
 	var at_ := _place(c, k, near_, from); if at_ != Vector2.INF: c.build(p, k, at_, _builders(c, at_, 1 if k in ["house", "store"] else 2))
 func _spend(c: Camp) -> void:
