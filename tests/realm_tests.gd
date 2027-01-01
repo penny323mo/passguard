@@ -431,6 +431,10 @@ func _caravan() -> void: ## the merchant's wagon (PG-REQ-218)
 	var prey8 := creep8.muster(1, Sim.Kind.ARCHER); for i8: int in creep8.squads[prey8].m: creep8.x[i8] = spot8.x + 1.6; creep8.d[i8] = spot8.y
 	creep8.notes.clear(); for t8 in 12: creep8._lurk(); creep8.tick += 1
 	ok("REQ-351-and-falls-on-him", float(creep8.squads[rider8].amb) > 2.0 and creep8.notes.any(func(n8: Dictionary) -> bool: return n8.type == "ambush" and n8.dim))
+	ok("REQ-352-he-knows-where", creep8.raided.distance_to(creep8.centre(rider8)) < 1.0); creep8.brain.level = 1; creep8.side[1].stock[1] = 300.0; creep8.brain.lit_at = Vector2.INF
+	var hands8 := [creep8.muster(1, Sim.Kind.PEASANT), creep8.muster(1, Sim.Kind.PEASANT), creep8.muster(1, Sim.Kind.PEASANT)]; for h8: int in hands8: creep8.squads[h8].node = 0
+	creep8.raided = creep8.lie.open(creep8.keep_at(1) + Vector2(0, -6.0)); put8.call(spot8 + Vector2(0, -12.0)); creep8.brain._stake(creep8); creep8.brain.stake_t = 0.0; creep8.brain._stake(creep8)
+	ok("REQ-352-and-lights-it", creep8.squads.any(func(q8: Dictionary) -> bool: return q8.side == 1 and q8.has("pale") and (q8.pale as Vector2).distance_to(creep8.raided) < 1.0), str(creep8.raided))
 	var noon8 := Wars.raise(conf, "G2", "", 5); ok("REQ-351-only-by-night", not noon8.night() and creep8.night() and not Wars.raise(conf, "S3", "", 5).night())
 	var shut8 := dark8.unseen().has(lord8); dark8.brain.hunt_out = true; ok("REQ-350-a-riding-lord-is-seen", shut8 and not dark8.unseen().has(lord8)); dark8.brain.hunt_out = false
 	ok("REQ-348-the-dark-hides-him", dark8.unseen().has(thief8)); for i8: int in dark8.squads[thief8].m: dark8.x[i8] = dark8.keep_at(0).x; dark8.d[i8] = dark8.keep_at(0).y + 5.0

@@ -215,6 +215,7 @@ func _blaze() -> void:
 		for j in n: if alive[j] and Vector2(x[j], d[j]).distance_to(Vector2(bush[i][0], bush[i][1])) < float(bush[i][2]): hurt(j, float(B.dmg), x[j], d[j] - 0.1, -2, 0.0, true); scorched += int(foe[j] and not alive[j])
 	if goal.type == "scorch" and scorched >= int(goal.n): _end(0, "scorch")
 ## The night raid (PG-REQ-351): after dark our foot and horse go unseen where no fire shines, and fall upon him as they would out of the high grass. Engines, giants and commanders are too easily heard. He has his own advantage: the page does not show him to us.
+var raided := Vector2.INF ## where we last fell upon him by night (PG-REQ-352)
 var dark_from := -1.0 ## when it is dark enough, -1 not yet asked, 1e9 never
 func night() -> bool:
 	if dark_from < 0.0:
@@ -251,6 +252,7 @@ func _lurk() -> void:
 				if not alive[j] or int(foe[j]) == q.side or kind[j] == Kind.PEASANT or Vector2(x[j], d[j]).distance_to(c) >= float(W.spring) + 0.8: continue
 				q.amb = float(W.window); notes.append({"type": "ambush", "side": q.side, "id": id, "dim": dimmed})
 				if not dimmed: _recall(1 - q.side, c)
+				elif q.side == 0: raided = c
 				break
 		q.hid = hid
 		for i: int in q.m: veil[i] = int(hid) + int(hid and q.get("dim", false))

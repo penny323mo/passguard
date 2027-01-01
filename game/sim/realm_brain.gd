@@ -92,13 +92,20 @@ func _ride(r: Realm) -> void:
 	r.notes.append({"type": "ride", "side": s, "x": z.x, "d": z.d})
 ## A ring of his that lies towards us he has staked off when there is wood to spare (PG-REQ-340).
 var stake_t := 110.0
+var stung := Vector2.INF; var lit_at := Vector2.INF
 func _stake(r: Realm) -> void:
-	if level < 1 or r.clock() < stake_t or not r.R.has("fence"): return
+	if level < 1 or not r.R.has("fence"): return
+	var sting := r.raided if s == 1 else Vector2.INF ## stakes with torches go up where he was fallen upon in the dark, if that is on his own side (PG-REQ-352)
+	if sting != Vector2.INF and sting != stung: stung = sting; stake_t = minf(stake_t, r.clock() + 6.0)
+	if r.clock() < stake_t: return
 	stake_t = r.clock() + 8.0; if _pressed(r) or r.side[s].stock[1] < 90.0 or r.count(s, Sim.Kind.PEASANT) < 3 or r.pales.filter(func(f: Dictionary) -> bool: return f.s == s).size() >= 2: return
 	var at_ := Vector2.INF; var bv := 1e9
 	for z: Dictionary in r.sites: var v := Vector2(z.x, z.d).distance_to(r.keep_at(1 - s)); if z.own == s and not z.has("ash") and v < bv: bv = v; at_ = Vector2(z.x, z.d)
+	var lit_ := stung != Vector2.INF and stung != lit_at and stung.distance_to(r.keep_at(s)) < 16.0 and r.lie != null
+	if lit_: at_ = stung
 	if at_ == Vector2.INF or _near(r, at_, 5.0, 1 - s) > 0: return
-	at_ = r.lie.open(at_ + (r.keep_at(1 - s) - at_).normalized() * 1.7) if r.lie else at_; if not r.can_fence(s, at_): return
+	if lit_: lit_at = stung
+	at_ = r.lie.open(at_ if lit_ else at_ + (r.keep_at(1 - s) - at_).normalized() * 1.7) if r.lie else at_; if not r.can_fence(s, at_): return
 	for id in r.squads.size():
 		var q: Dictionary = r.squads[id]; if not q.dead and q.side == s and q.kind == Sim.Kind.PEASANT and q.node >= 0: r.send(id, at_); stake_t = r.clock() + 100.0; return
 var foiler := -1; var foiled := 0
