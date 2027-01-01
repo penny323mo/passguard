@@ -646,7 +646,8 @@ class Lanes extends Control: ## the five columns seen from above, brighter where
 			var r := Rect2(i * 152 + 6, 6, 140, 178); var k := clampf(float(v[i]) / 5.0, 0.0, 1.0); Ui.plate(self, r, Color("38404c").lerp(Color("2f6f86") if ours else Color("c23a2a"), k), Color("191d24").lerp(Color("123a4a") if ours else Color("5a1512"), k), Color(Ui.GOLD, 0.45), 16.0, 3.0, false); Ui.text(self, Ui.sans, str(v[i]), r.get_center() + Vector2(0, -22), 66, Ui.PAPER if v[i] > 0 else Color(Ui.MUTED, 0.5))
 			if v[i] > 0: var c := r.get_center() + Vector2(0, 50); var up := -1.0 if ours else 1.0; draw_colored_polygon(PackedVector2Array([c + Vector2(-24, -14 * up), c + Vector2(24, -14 * up), c + Vector2(0, 18 * up)]), Color("ffe3a0") if ours else Color("ffb09a"))
 # ---------------------------------------------------------------- the free camp (PG-REQ-360): the one mode the player puts together himself
-var free_how := {"mine": "iron", "foe": "any", "level": 0, "seed": 0}
+var free_how := {"mine": "iron", "foe": "any", "level": 0, "seed": 0, "many": 2, "size": "small", "pact": false}
+const LANDS := {2: ["small", "middle"], 4: ["middle", "large"], 6: ["large"]} ## how much land so many players need
 class MapPic extends Control: ## the land as it will be, with the places of the players
 	var m: CampMap; var pic: ImageTexture
 	func _init(c: CampMap, s: float) -> void: m = c; custom_minimum_size = Vector2(s, s * c.deep / c.size); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE; pic = ImageTexture.create_from_image(CampHud.Small.picture(m))
@@ -661,17 +662,24 @@ func free_setup(C: Dictionary, kept: String) -> void:
 	for f: String in C.factions: r1.add_child(_tile(Tx.t("fc_" + f), "", "hall_keep_" + f, func() -> void: H.mine = f; again_.call(), "main" if H.mine == f else "plain", Vector2(500, 290)))
 	box.add_child(Ui.label(Tx.t("fc_%s_d" % H.mine), 38, Ui.PAPER))
 	box.add_child(Ui.label(Tx.t("fc_foe"), 46, Ui.GOLD, true)); var r2 := _row(14)
+	if not LANDS[int(H.many)].has(H.size): H.size = LANDS[int(H.many)][0]
 	for f: String in ["any"] + C.factions.keys(): r2.add_child(_btn(Tx.t("fc_" + f), func() -> void: H.foe = f; again_.call(), "main" if H.foe == f else "plain", Vector2(330, 120), 50))
 	var r3 := _row(14); for l in 3: r3.add_child(_btn(Tx.t("fc_l%d" % l), func() -> void: H.level = l; again_.call(), "main" if int(H.level) == l else "plain", Vector2(330, 120), 50))
-	split = box.get_child_count(); var best: float = app.save.body.get("free_won", {}).get("%s_%d" % [H.mine, int(H.level)], 0.0)
-	box.add_child(Ui.label(Tx.t("fc_map") + "　" + Tx.t("fc_size"), 46, Ui.GOLD, true)); box.add_child(MapPic.new(CampMap.new(C.maps.small, 2, int(H.seed)), 760.0)); box.add_child(Ui.label(Tx.t("fc_wide"), 36, Ui.MUTED))
+	split = box.get_child_count(); var best: float = app.save.body.get("free_won", {}).get("%s_%d" % [H.mine, int(H.level)] + ("" if int(H.many) == 2 else "_%d" % int(H.many)), 0.0)
+	box.add_child(Ui.label(Tx.t("fc_map"), 46, Ui.GOLD, true)); var r5 := _row(14); var r6 := _row(14)
+	for n: int in LANDS: r5.add_child(_btn(Tx.t("fc_n%d" % n), func() -> void: H.many = n; again_.call(), "main" if int(H.many) == n else "plain", Vector2(330, 110), 48))
+	for z: String in LANDS[int(H.many)]: r6.add_child(_btn(Tx.t("fc_" + z), func() -> void: H.size = z; again_.call(), "main" if H.size == z else "plain", Vector2(244, 110), 46))
+	if int(H.many) > 2: for z: bool in [false, true]: r6.add_child(_btn(Tx.t("fc_pact" if z else "fc_alone"), func() -> void: H.pact = z; again_.call(), "main" if H.pact == z else "plain", Vector2(244, 110), 46))
+	var m := CampMap.new(C.maps[H.size], int(H.many), int(H.seed)); box.add_child(MapPic.new(m, 640.0 if m.size > m.deep else 430.0)); box.add_child(Ui.label(Tx.t("fc_wide"), 36, Ui.MUTED))
 	if best > 0.0: box.add_child(Ui.label(Tx.t("fc_best", Tx.clock(int(best))), 40, Ui.GOLD))
 	var r4 := _row(18); r4.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(240, 140), 52)); r4.add_child(_btn(Tx.t("fc_other"), func() -> void: H.seed = randi() % 999983 + 1; again_.call(), "plain", Vector2(300, 140), 52)); r4.add_child(_btn(Tx.t("fc_go"), free_go.bind(C), "main", Vector2(460, 140), 64))
 func _row(sep: int) -> HBoxContainer: var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", sep); box.add_child(h); return h
 func free_go(C: Dictionary) -> void:
-	var H := free_how; var foe: String = H.foe if H.foe != "any" else C.factions.keys().pick_random(); app.go_free_war({"size": "small", "seed": int(H.seed), "players": [{"faction": H.mine, "team": 0, "level": -1}, {"faction": foe, "team": 1, "level": int(H.level)}]})
+	var H := free_how; var n := int(H.many); var l := [{"faction": H.mine, "team": 0, "level": -1}]
+	for p in range(1, n): var near_ := mini(p, n - p) * 4 < n if n == 6 else p == 1; l.append({"faction": H.foe if H.foe != "any" else C.factions.keys().pick_random(), "team": (0 if near_ else 1) if H.pact and n > 2 else p, "level": int(H.level)}) # friends are neighbours
+	app.go_free_war({"size": H.size, "seed": int(H.seed), "players": l})
 func free_paused() -> void:
-	_new(0.66); back = app.field.resume; _head(Tx.t("paused")); var c: Camp = app.field.r; box.add_child(Ui.label("%s　對　%s" % [Tx.t("fc_" + c.players[0].faction), Tx.t("fc_" + c.players[1].faction)], 60, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("fc_l%d" % int(c.setup.players[1].level)) + "　" + Tx.clock(int(c.clock())), 46, Ui.GOLD)); gap(20)
+	_new(0.66); back = app.field.resume; _head(Tx.t("paused")); var c: Camp = app.field.r; var n := c.players.size(); box.add_child(Ui.label("%s　對　%s" % [Tx.t("fc_" + c.players[0].faction), Tx.t("fc_" + c.players[1].faction)] if n == 2 else Tx.t("fc_" + c.players[0].faction) + "　" + Tx.t("fc_n%d" % n) + "　" + Tx.t("fc_pact" if c.players[-1].team == 0 or c.players[1].team == 0 else "fc_alone"), 60, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("fc_l%d" % int(c.setup.players[1].level)) + "　" + Tx.clock(int(c.clock())), 46, Ui.GOLD)); gap(20)
 	for b: Array in [["resume", app.field.resume, "main"], ["restart", app.go_free_war.bind(c.setup), "plain"], ["quit", app.go_free, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 func free_result(c: Camp) -> void:
 	var win := c.out == Camp.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 30); back = app.go_free; var l := Ui.label(Tx.t("fc_" + end), 190, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("fc_why_" + end), 56, Ui.PAPER))

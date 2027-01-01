@@ -61,7 +61,7 @@ func _war(c: Camp) -> void:
 		if c.clock() > told: told = c.clock() + 3.0; for id: int in l: c.send(id, Vector2(c.x[thief], c.d[thief]))
 		return
 	var need: int = 4 if level == 0 else int(PLAN[c.players[p].faction].army) + [0, 0, -1][level] + c.players[p].age - 1; if bold and l.size() < 3: bold = false; for id: int in l: c.send(id, home + (c.map.mid - home).normalized() * 5.0)
-	if c.clock() < [480.0, 270.0, 0.0][level]: return # the first march of a gentle neighbour comes late
+	if c.clock() < [480.0, 270.0, 120.0][level] + 50.0 * (c.players.size() - 2): return # the first march of a gentle neighbour comes late
 	if not bold and (l.size() >= need or c.heads(p) + 6 > c.cap(p) and l.size() > 5 and c.clock() > 240.0): bold = true; target = -1
 	if not bold: return
 	if target < 0 or c.players[target].out: target = _prey(c, c.centre(c.squads[l[0]]))

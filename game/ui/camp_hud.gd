@@ -135,6 +135,12 @@ func _draw() -> void:
 	if me.up > 0.0: var b := Rect2(x + wide - part * 0.88, top + 72.0 * k, part * 0.8, 16.0 * k); draw_rect(b, Color(0, 0, 0, 0.6)); draw_rect(Rect2(b.position, Vector2(b.size.x * (1.0 - float(me.up) / float(r.C.ages[me.age].secs)), b.size.y)), Ui.GOLD)
 	if hint != "" and line_t <= 0.0: # what may be done next, just above the keys
 		var fs := int(36 * minf(k, 1.5)); var l := Ui.sans.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0 * k; var m := size.x * 0.5; var y := panel().position.y - 84.0 * k if not turned else top + 140.0 * k; l = minf(l, size.x - 30.0); draw_style_box(_soft(), Rect2(m - l * 0.5, y, l, 62.0 * k)); Ui.text(self, Ui.sans, hint, Vector2(m, y + 31.0 * k), fs, Ui.PAPER)
+	if r.players.size() > 2: # who is still standing
+		var at_ := Vector2(size.x - 24.0 - edge.y - 30.0 * k, maxf(btn.position.y + 150.0 * k, quick.position.y + 124.0 * k))
+		for p in r.players.size():
+			var P: Dictionary = r.players[p]; var c := Color(Ink[p]) if not P.out else Color(0.3, 0.3, 0.33); Ui.diamond(self, at_, 24.0 * k, Color(0, 0, 0, 0.65)); Ui.diamond(self, at_, 17.0 * k, c)
+			var t := Tx.t("fc_me") if p == 0 else Tx.t("fc_friend") if r.ally(p, 0) else ""; if t != "": draw_string_outline(Ui.sans, at_ + Vector2(-64.0, 11.0) * k, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(30 * k), int(8 * k), Color(0, 0, 0, 0.7)); draw_string(Ui.sans, at_ + Vector2(-64.0, 11.0) * k, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(30 * k), Ui.PAPER if not P.out else Ui.MUTED)
+			at_.y += 54.0 * k
 	_about()
 func _about() -> void: ## who or what is chosen, and the line of those in training
 	if w.laying != "": return

@@ -55,7 +55,7 @@ func _lost(p: int) -> void:
 	for q: Dictionary in squads: if q.own == p and not q.dead: for i: int in q.m: if alive[i]: alive[i] = 0; _state(i, St.DEAD)
 	for h: Dictionary in halls.duplicate(): if h.own == p: halls.erase(h); map.block(Vector2(h.x, h.d), float(C.buildings[h.k].half), false)
 	var left := {}; for w: Dictionary in players: if not w.out: left[w.team] = true
-	if not left.has(players[0].team): out = Out.LOSE
+	if players[0].out: out = Out.LOSE
 	elif left.size() == 1: out = Out.WIN
 ## Training, learning and the ages. A hall has one line in which all of it waits.
 func why_not(p: int, h: Dictionary, u: String) -> String:
@@ -167,11 +167,17 @@ func _men() -> void:
 		var c := centre(q); if c == Vector2.INF: q.dead = true; continue
 		if not q.road.is_empty() and c.distance_to(q.road[0]) < (1.1 if q.road.size() > 1 else 0.5): q.road.pop_front()
 		if q.has("siege") and not halls.has(q.siege): q.erase("siege"); q.gx = c.x; q.gd = c.y; q.road = []
+		if (tick + id) % 60 == 0 and q.get("aim", -1) < 0: # a squad that has stopped on its way: whoever is caught behind a corner leads it round
+			if not q.road.is_empty() and c.distance_to(q.get("seen", Vector2.INF)) < 0.25: _round(q)
+			q.seen = c
 		if q.u == "hands": _hands(q, c); continue
 		if (tick + id) % 12 == 0: q.aim = foe_near(q.own, c, 6.0 if q.road.is_empty() else 4.2)
 		if (tick + id) % 90 == 0 and not q.has("siege") and q.aim < 0 and q.road.is_empty(): # idle men beside an enemy wall do not look on
 			for h: Dictionary in halls: if not ally(h.own, q.own) and Vector2(h.x, h.d).distance_to(c) < 5.0: q.siege = h; break
 		for k in q.m.size(): var i: int = q.m[k]; if alive[i]: _soldier(i, q, k)
+func _round(q: Dictionary) -> void:
+	for i: int in q.m:
+		if alive[i] and not map.free_line(Vector2(x[i], d[i]), q.road[0]): q.road = map.path(Vector2(x[i], d[i]), Vector2(q.gx, q.gd)); return
 func _hands(q: Dictionary, c: Vector2) -> void:
 	if q.has("hall"):
 		var h: Dictionary = q.hall

@@ -18,7 +18,7 @@ uniform float lift = 0.0; // seen from far above, men need more light and a clea
 uniform float calm = 0.0; // setting "less flashing": a hit lights only the outline, dimly
 uniform sampler2D plate : filter_linear_mipmap, repeat_disable; uniform sampler2D dusk : filter_linear_mipmap, repeat_disable; uniform mat4 lens; uniform float in_field = 0.0;
 varying flat vec4 spot; // rgb = light the ground here throws back up, a = 1 in the sun, 0 under the painted trees
-const vec3 TRADES[5] = { vec3(0.0), vec3(0.46, 0.20, 0.045), vec3(0.09, 0.28, 0.16), vec3(0.075, 0.080, 0.105), vec3(0.27, 0.30, 0.35) }; varying flat float trade; // fire, repeating bows, shock troops, bulwark: only the cloth and the shields are dyed
+const vec3 TRADES[9] = { vec3(0.0), vec3(0.46, 0.20, 0.045), vec3(0.09, 0.28, 0.16), vec3(0.075, 0.080, 0.105), vec3(0.27, 0.30, 0.35), vec3(0.46, 0.31, 0.055), vec3(0.10, 0.27, 0.085), vec3(0.23, 0.095, 0.33), vec3(0.055, 0.29, 0.30) }; varying flat float trade; // fire, repeating bows, shock troops, bulwark, then the third to the sixth player of a free camp: only the cloth and the shields are dyed
 varying flat vec2 flash;
 varying flat vec4 tint; varying flat float who; varying flat float turned; uniform sampler2D wear : filter_linear_mipmap, repeat_enable; varying vec2 rest; varying vec2 ring; varying float high; // height above the ground, in cells
 void bone_row(int b, int row, out vec4 a, out vec4 c, out vec4 d) { a = texelFetch(bones, ivec2(b * 3, row), 0); c = texelFetch(bones, ivec2(b * 3 + 1, row), 0); d = texelFetch(bones, ivec2(b * 3 + 2, row), 0); }

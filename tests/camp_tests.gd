@@ -39,4 +39,6 @@ func _init() -> void:
 	c7.map.nodes[k7].left = 1.0; for id7: int in c7.squads_of(0, false): c7.gather(id7, k7)
 	for k8 in 60 * 30: c7.step()
 	ok("REQ-360-a-field-is-sown-again", c7.players[0].mined > 20.0 and c7.map.nodes[k7].left >= 1.0, str(c7.players[0].mined))
+	var c6 := mk(4, "middle", 0, 977); for k8 in 60 * 300: c6.step() # the map on which a gang once stood for ever behind a corner
+	ok("REQ-361-no-site-stands-still", range(4).all(func(p: int) -> bool: return c6.halls_of(p).size() >= 5), str(range(4).map(func(p: int) -> int: return c6.halls_of(p).size())))
 	print("CAMP failed ", bad); quit(mini(bad, 1))

@@ -61,13 +61,14 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		if s.used[i]: an.update(s, i, dt)
 	var bodies := 0
 	var t1 := Time.get_ticks_usec(); var cnt := []; cnt.resize(SLOTS); cnt.fill(0); var fcnt := cnt.duplicate()
+	var camp: Camp = s as Camp
 	for i in s.n:
 		if not s.used[i] or s.kind[i] == Sim.Kind.CATAPULT or s.veil[i] and s.foe[i] or not murk.is_empty() and murk.has(s.squad[i]): continue # the enemy in the high grass is not seen
 		var k := s.kind[i]
 		if an.skin.has(i): k = int(an.skin[i].kind)
 		elif k == Sim.Kind.HERO: k += int(s.squads[s.squad[i]].el) + 1
 		elif k == Sim.Kind.PEASANT: k = 12
-		var tc: Color = an.skin[i].tint if an.skin.has(i) and an.skin[i].has("tint") else tint[k]; var way := int(s.squads[s.squad[i]].get("way", 0)) if s.squad[i] >= 0 and not s.foe[i] else 0
+		var tc: Color = an.skin[i].tint if an.skin.has(i) and an.skin[i].has("tint") else tint[k]; var way := int(s.squads[s.squad[i]].get("way", 0)) if s.squad[i] >= 0 and not s.foe[i] else 0; var red: bool = s.foe[i] == 1; if camp and camp.own[i] > 1: way = camp.own[i] + 3; red = false # players beyond the second wear the blue cloth, dyed anew
 		if s.slow_t[i] > 0.0 and s.slow_k[i] < 0.0: tc = Color(1.14, 1.05, 0.84) # the war drum
 		elif s.slow_t[i] > 0.0: tc = Color(0.55, 0.85, 1.45)
 		elif s.burn_n[i] > 0: tc = Color(1.30, 0.80, 0.55)
@@ -102,7 +103,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		b[o+8] = -n; b[o+9] = -c * sp; b[o+10] = c * cp; b[o+11] = -lerpf(s.pd[i], s.d[i], alpha) + h3 * loose + oz
 		var up := clampf(1.0 - py * 1.8, 0.0, 1.0); _patch(bodies, b[o+3], b[o+11], sc * (0.95 if st != Sim.St.DEAD else 1.25), 0.80 * up * (1.0 if st != Sim.St.DEAD else clampf(1.0 - (s.st_t[i] - Sim.CORPSE) / 0.5, 0.0, 1.0))); bodies += 1
 		var v := 0.80 + 0.32 * fmod(h * 7.1, 1.0); b[o+12] = v * tc.r + 4.0 * way; b[o+13] = v * tc.g; b[o+14] = v * tc.b; b[o+15] = an.row[i] - floorf(an.row[i])
-		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and (s.kind[i] < Sim.Kind.LIGHT or s.kind[i] == Sim.Kind.HERO) == (s.foe[i] == 1) else 0.0)); b[o+19] = minf(0.99, s.flash[i])
+		b[o+16] = floorf(an.row[i]); b[o+17] = roundf(an.prev_row[i]); b[o+18] = an.fade[i] + 2.0 * (floorf(fmod(h * 5.7, 1.0) * 8.0) + (8.0 if mixed and (s.kind[i] < Sim.Kind.LIGHT or s.kind[i] == Sim.Kind.HERO) == red else 0.0)); b[o+19] = minf(0.99, s.flash[i])
 	_riders(cnt)
 	under.visible_instance_count = bodies
 	if bodies > 0: under.buffer = ub
