@@ -26,7 +26,7 @@ static func equip(D: Dictionary, st: Dictionary, gear: Array, purse: int) -> int
 static func full(D: Dictionary, conf: Dictionary, officers: Dictionary, u: String) -> int: ## how many a squad has when nobody is missing
 	if not u.begins_with("o_"): return int(conf.units[u].n)
 	var w := u.substr(2); return int(D.lords[w].get("n", officers[w].n)) + 1
-static func hard(D: Dictionary, st: Dictionary, node: Dictionary) -> float: var h: Array = D.route.hard; return float(h[0]) + float(h[1]) * int(st.row) + float(h[2]) * (int(st.tier) - 1) + (float(D.route.elite) if node.elite else 0.0)
+static func hard(D: Dictionary, st: Dictionary, node: Dictionary) -> float: var h: Array = D.route.hard; return float(h[0]) + float(h[1]) * int(st.row) + float(h[2]) * (int(st.tier) - 1) + (float(D.route.elite) if node.elite else 0.0) + (float(D.route.last) if D.stops[node.id].task == "last" else 0.0) # the last host is large already
 static func _fill(a: Dictionary, by: int, tops: Callable) -> void: a.n = mini(int(tops.call(a.u)), int(a.n) + by)
 static func settle(D: Dictionary, st: Dictionary, army: Array, won: bool, col: int, tops: Callable, kills := 0) -> void: ## a battle is over; written down at once
 	var node: Dictionary = st.road[int(st.row)][col]; st.kills += kills; st.news = {"lost": 0, "gone": [], "up": [], "new": []}

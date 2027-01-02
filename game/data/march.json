@@ -389,7 +389,7 @@
 			"task": "last",
 			"face": [0, 1],
 			"foes": ["bu"],
-			"officers": {"bu": {"hp": 1700, "n": 10, "flee": 0.15, "home": [0, 92]}},
+			"officers": {"bu": {"hp": 1500, "n": 8, "flee": 0.15, "home": [0, 92]}},
 			"land": {
 				"shape": [84, 100],
 				"starts": [[0, 11], [0, 86]],
@@ -404,7 +404,7 @@
 				"props": [["hall_prop_wreck", -6, 46, 30, 0], ["hall_prop_wreck", 16, 47, 200, 0], ["hall_prop_ruin", -16, 32, 0, 1.6]]
 			},
 			"camp": [["keep", 0, 9, "camp", 3600], ["house", -6, 9], ["house", 6, 9], ["tower", -8, 18], ["tower", 8, 18]],
-			"pass": [["keep", 0, 88, "hall", 99000], ["tower", -16, 68], ["tower", -3, 69], ["house", -7, 88], ["house", 7, 88], ["barracks", 10, 82]],
+			"pass": [["keep", 0, 88, "hall", 99000], ["tower", -3, 69], ["house", -7, 88], ["house", 7, 88], ["barracks", 10, 82]],
 			"walls": [["yuan", -10, 7, 58, 900]],
 			"men": [
 				[1, "bow", -14, 60, "wall"],
@@ -417,8 +417,8 @@
 				[1, "spear", 8, 44, "round", -12, 46]
 			],
 			"beats": [
-				{"id": "open", "when": {"after": 1}, "do": [["men", 0, "engine", 0, 19], ["say", "tan", "m_last_a"], ["say", "bu", "m_last_b"], ["goal", "m_g_last", 0, 78]]},
-				{"id": "sally", "when": {"after": 70}, "do": [["men", 1, "horse", 20, 68, "hunt"], ["men", 1, "spear", 18, 69, "hunt"]]},
+				{"id": "open", "when": {"after": 1}, "do": [["men", 0, "engine", 0, 19], ["men", 0, "spear", -4, 17], ["men", 0, "shield", 4, 17], ["say", "tan", "m_last_a"], ["say", "bu", "m_last_b"], ["goal", "m_g_last", 0, 78]]},
+				{"id": "sally", "when": {"after": 110}, "do": [["men", 1, "horse", 20, 68, "hunt"], ["men", 1, "spear", 18, 69, "hunt"]]},
 				{"id": "out", "when": {"broken": ["yuan_gate", 1]}, "do": [["say", "bu", "m_last_c"], ["hunt", "bu"], ["look", 0, 76]]},
 				{"id": "out2", "when": {"after": 210, "not": "out"}, "do": [["say", "bu", "m_last_c"], ["hunt", "bu"], ["look", 0, 76]]},
 				{"id": "more", "when": {"after": 280}, "do": [["men", 1, "shield", 0, 80, "hunt"], ["men", 1, "bow", 3, 82, "hunt"], ["men", 1, "horse", -3, 82, "hunt"]]},
@@ -431,7 +431,7 @@
 		"rows": 8,
 		"most": 8,
 		"hard": [-0.42, 0.085, 0.14],
-		"elite": 0.14,
+		"elite": 0.14, "last": -0.12,
 		"back": 1,
 		"men": {
 			"yun": ["spear", "spear", "shield", "bow", "horse"],

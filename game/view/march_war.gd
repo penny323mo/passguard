@@ -6,7 +6,7 @@ func _told(won: bool) -> void: app.march_told(r, won)
 func keep() -> void: snap = 0.0; remember(); if r.out == Camp.Out.RUN: app.save.body.march_on = r.freeze(); app._store()
 func _mark() -> void: due = false
 func _process(dt: float) -> void: ## ?all=1 is for tests: the battle is decided after a few breaths
-	if app.arg.has("all") and not app.arg.has("play") and r.clock() > 4.0 and r.out == Camp.Out.RUN: r.out = Camp.Out.WIN
+	if app.arg.has("all") and not app.arg.has("play") and not (app.arg.has("ally") and int(app.save.body.get("march", {}).get("row", 0)) == 7) and r.clock() > 4.0 and r.out == Camp.Out.RUN: r.out = Camp.Out.WIN
 	super(dt)
 func _note(e: Dictionary) -> void:
 	match String(e.type):
