@@ -27,10 +27,16 @@ func _init() -> void:
 		for guard in 2:
 			t0.threat = {"city": c, "by": "wolf"} if guard else {}; var b := Grand.battle(D, t0, c); var g := Saga.new(bal, conf.duplicate(true), b); for i in 180: g.step()
 			var far: Array = g.map.path(g.map.starts[0], g.map.starts[1])
+			var at_store: Array = g.posts.filter(func(o: Dictionary) -> bool: return o.k == "store"); var lit: Array = g.posts.filter(func(o: Dictionary) -> bool: return o.k == "fire")
+			if at_store.size() != 2 or lit.size() != 1 or lit[0].own != (0 if guard else -1 if t0.own[c] == "" else 1): fine = false; why += c + str(guard) + " posts %d %d " % [at_store.size(), lit.size()]
 			if g.out != Camp.Out.RUN or g.halls_of(0, "keep").is_empty() or g.halls_of(1, "keep").is_empty() or g.squads_of(0).is_empty() or far.is_empty() or guard and g.halls_of(0, "tower").size() != 2: fine = false; why += c + str(guard) + " "
 	ok("REQ-400-every-ground", fine, why)
 	var f := Grand.begin(D, "iron", 3); f.seat.erase("wolf"); f.seat.erase("jiang"); var fb := Grand.battle(D, f, "chengdu"); var fg := Saga.new(bal, conf.duplicate(true), fb); for i in 180: fg.step()
 	ok("REQ-402-four-armies", fb.players.size() == 4 and fg.ally(0, 1) and fg.ally(2, 3) and not fg.ally(0, 2) and fg.out == Camp.Out.RUN and Grand.battle(D, f, "hanzhong").players.size() == 2 and range(4).all(func(p: int) -> bool: return not fg.halls_of(p, "keep").is_empty()))
+	ok("REQ-425-four-armies-five-places", fg.posts.size() == 5 and fg.posts[0].k == "fire" and fg.posts[0].own == 2, str(fg.posts.size()))
+	var gs := Saga.new(bal, conf.duplicate(true), Grand.battle(D, Grand.begin(D, "iron", 3), "xiangyang")); for p in 2: gs.brains[p] = null
+	gs.posts[1].own = 0; gs.posts[1].t = 1.0; var b4: Array = gs.players[0].stock.duplicate(); for i in 600: Posts.step(gs, 0.5 if i % 30 == 0 else 0.0)
+	ok("REQ-425-sends-what-the-city-grows", gs.players[0].stock[1] - b4[1] > 3.0 * (gs.players[0].stock[0] - b4[0]) and gs.players[0].stock[0] > b4[0], str([b4, gs.players[0].stock]))
 	for c: String in ["luoyang", "xiapi", "xiangyang", "tianshui"]: f.own[c] = "iron"
 	ok("REQ-402-more-cities-more-men", Grand.battle(D, f, "hanzhong").players[0].men == ["spear"] and Grand.battle(D, Grand.begin(D, "iron", 3), "xiapi").players[0].men.is_empty(), str(Grand.held(f, "iron").size()))
 	var w1 := Grand.begin(D, "ember", 9); var l0 := Grand.level(D, w1, "changan"); Grand.settle(D, w1, "changan", false); ok("REQ-402-worn-down", l0 == 1 and (w1.own.changan != "wolf" or Grand.level(D, w1, "changan") == 0))

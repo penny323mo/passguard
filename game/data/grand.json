@@ -1,6 +1,6 @@
 {
  "powers": {"iron": {"lord": "cao", "seat": "xuchang"}, "ember": {"lord": "bei", "seat": "chengdu"}, "jiang": {"lord": "zhou", "seat": "jianye"}, "wolf": {"lord": "bu", "seat": "changan"}},
- "rules": {"goods": {"food": [70, 0, 0], "wood": [0, 70, 0], "gold": [0, 0, 50]}, "hold": 420, "threat_from": 3, "threat_gap": 3, "bold": 0.6, "men": ["spear", "bow"]},
+ "rules": {"goods": {"food": [70, 0, 0], "wood": [0, 70, 0], "gold": [0, 0, 50]}, "give": {"food": [1.05, 0.25, 0.15], "wood": [0.25, 1.05, 0.15], "gold": [0.25, 0.25, 0.75]}, "hold": 420, "threat_from": 3, "threat_gap": 3, "bold": 0.6, "men": ["spear", "bow"]},
  "roads": [["wuwei", "tianshui"], ["tianshui", "changan"], ["tianshui", "hanzhong"], ["changan", "hanzhong"], ["changan", "luoyang"], ["hanzhong", "chengdu"], ["hanzhong", "xiangyang"], ["chengdu", "yongan"], ["yongan", "jiangling"], ["jiangling", "xiangyang"], ["jiangling", "changsha"], ["jiangling", "chaisang"], ["xiangyang", "luoyang"], ["xiangyang", "xuchang"], ["luoyang", "xuchang"], ["luoyang", "yecheng"], ["yecheng", "xuchang"], ["yecheng", "xiapi"], ["xuchang", "xiapi"], ["xiapi", "jianye"], ["jianye", "chaisang"], ["jianye", "kuaiji"], ["chaisang", "kuaiji"], ["chaisang", "changsha"]],
  "cities": {
   "wuwei": {"x": 0.13, "y": 0.13, "of": "wolf", "goods": "food", "size": "small", "lie": "plain", "seed": 811},

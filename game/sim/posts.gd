@@ -18,11 +18,13 @@ static func _fits(m: CampMap, v: Vector2, broad: int) -> bool:
 	return m.path(m.starts[0] + (m.mid - m.starts[0]).normalized() * 3.0, v)[-1].distance_to(v) < 1.5
 static func lay(c: Camp) -> void:
 	for o: Array in places(c.map, c.players.size()): c.posts.append({"k": o[0], "x": o[1].x, "d": o[1].y, "own": -1, "by": -1, "t": 0.0, "held": false})
+	var lit := int(c.setup.get("lit", -1)); if lit >= 0: for o: Dictionary in c.posts: if o.k == "fire": o.own = lit; o.by = lit; o.t = 1.0 # the defenders of a city have it from the first day
 	block(c)
 static func block(c: Camp) -> void: for o: Dictionary in c.posts: c.map.block(Vector2(o.x, o.d), 0.7)
 static func clear_of(c: Camp, v: Vector2, r: float) -> bool: return c.posts.all(func(o: Dictionary) -> bool: return Vector2(o.x, o.d).distance_to(v) > r + 1.9) ## nobody builds on them
 static func step(c: Camp, dt: float) -> void: ## twice a second
 	var P: Dictionary = c.C.posts; var r2 := float(P.r) * float(P.r)
+	var give: Array = c.setup.get("give", P.give) ## a city of the grand map sends what it grows
 	for o: Dictionary in c.posts:
 		if o.own >= 0 and c.players[o.own].out: o.own = -1; o.by = -1; o.t = 0.0
 		var men := {}; var at_ := Vector2(o.x, o.d)
@@ -30,7 +32,7 @@ static func step(c: Camp, dt: float) -> void: ## twice a second
 		var who := -1; for p: int in men: if who < 0 or men[p] > men[who]: who = p
 		o.held = who >= 0 and men.keys().any(func(p: int) -> bool: return not c.ally(p, who))
 		if not o.held: _flag(c, o, who, int(men.get(who, 0)), dt / float(P.secs))
-		if o.own >= 0 and o.k == "store": for k in 3: c.players[o.own].stock[k] += float(P.give[k]) * dt
+		if o.own >= 0 and o.k == "store": for k in 3: c.players[o.own].stock[k] += float(give[k]) * dt
 static func _flag(c: Camp, o: Dictionary, who: int, men: int, v: float) -> void:
 	if who < 0: o.t = minf(1.0, o.t + v * 0.5) if o.own >= 0 else maxf(0.0, o.t - v * 0.5); return
 	v *= 0.6 + 0.4 * minf(men, 12) / 6.0

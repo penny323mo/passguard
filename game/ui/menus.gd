@@ -821,11 +821,11 @@ func grand_page(D: Dictionary, st: Dictionary, kept: String, pick: String) -> vo
 	else:
 		var his: String = st.own[pick]; var guard: bool = st.threat.get("city", "") == pick; box.add_child(Ui.label(Tx.t("gc_" + pick), 96, Color("f7dc94"), true))
 		box.add_child(Ui.label((Tx.t("gp_" + his) if his != "" else Tx.t("gm_free")) + ("　" + Tx.t("gm_seat") if st.seat.get(his, "") == pick else "") + "　" + Tx.t("fc_lie_" + String(D.cities[pick].lie)) + "　" + Tx.t("gg_" + String(D.cities[pick].goods)), 42, Ui.PAPER))
-		if guard: _said(Tx.t("gm_threat", Tx.t("gp_" + String(st.threat.by)))); box.add_child(_btn(Tx.t("gm_guard"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
+		if guard: _said(Tx.t("gm_threat", Tx.t("gp_" + String(st.threat.by)))); box.add_child(Ui.label(Tx.t("gm_lit_ours"), 38, Ui.GOLD)); box.add_child(_btn(Tx.t("gm_guard"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
 		elif Grand.may_march(D, st, pick):
 			if Grand.last(st, pick): _said(Tx.t("gm_last"))
 			if Grand.worn(st, pick) > 0: _said(Tx.t("gm_worn"))
-			box.add_child(Ui.label(Tx.t("fc_" + Grand.people(D, st, pick)) + "　" + Tx.t("fc_l%d" % Grand.level(D, st, pick)), 42, Ui.MUTED)); box.add_child(_btn(Tx.t("gm_march"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
+			box.add_child(Ui.label(Tx.t("fc_" + Grand.people(D, st, pick)) + "　" + Tx.t("fc_l%d" % Grand.level(D, st, pick)), 42, Ui.MUTED)); box.add_child(Ui.label(Tx.t("gm_lit_free" if his == "" else "gm_lit_his"), 38, Ui.GOLD)); box.add_child(_btn(Tx.t("gm_march"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
 		else: _said(Tx.t("gm_ours" if his == st.me else "gm_first" if not st.threat.is_empty() else "gm_far"))
 	var r := _row(16); r.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 116), 50)); r.add_child(_btn(Tx.t("gm_anew"), _grand_sure, "plain", Vector2(380, 116), 46))
 func _said(t: String) -> void: var l := Ui.label(t, 40, Ui.PAPER); l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; l.custom_minimum_size.x = 860; l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(l)
