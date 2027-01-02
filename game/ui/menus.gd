@@ -125,7 +125,7 @@ func title(can_resume: bool) -> void:
 	for l: Array in rows:
 		var r := _line(16); for q: Array in l: var fn: Callable = q[2]; var w := Way.new(Tx.t(q[0]), q[1], func() -> void: app.sfx.play("page"); fn.call(), Vector2((1076.0 - 16.0 * (l.size() - 1)) / l.size(), 170)); w.mark = q[3]; r.add_child(w)
 	var foot := _line(0); for q: Array in [["merits", app.go_merits], ["book", book.bind(false)], ["records", app.go_replays], ["settings", app.go_settings]]: var fn: Callable = q[1]; var w := Link.new(Tx.t(q[0]), func() -> void: app.sfx.play("tap"); fn.call(), Vector2(269, 112)); w.mark = q[0] == "merits" and Merits.waiting(B) > 0; foot.add_child(w)
-	box.add_child(Ui.label(Tx.t("gold_have", int(app.war.s.gold)) + "　　" + Tx.t("version", ProjectSettings.get_setting("application/config/version")), 28, Color(Ui.MUTED, 0.75)))
+	box.add_child(Ui.label(Tx.t("gold_have", int(app.war.s.gold)) + "      " + Tx.t("version", ProjectSettings.get_setting("application/config/version")), 28, Color(Ui.MUTED, 0.75)))
 func _line(sep: int) -> HBoxContainer: var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", sep); box.add_child(r); return r
 
 # ---------------------------------------------------------------- the two old modes under one roof (PG-REQ-406, docs/specs/MARCH.md)
