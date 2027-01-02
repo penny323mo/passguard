@@ -13,14 +13,33 @@ func _ready() -> void:
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(Land.now != null); app.litter.bend(Land.now != null); if Land.now: chart = ImageTexture.create_from_image(Land.now.chart()); RenderingServer.global_shader_parameter_set("land_map", chart); RenderingServer.global_shader_parameter_set("land_box", Vector4(Land.now.x0, Land.now.d0, Land.now.inch, 0.0))
 	app.litter.clear(); app.litter.ground(land.noise); app.litter.attack = false; app.machines.clear(); _reach(land.whole())
 	app.crowd.mixed = true; app.crowd.an.cheer = false; app.crowd.stand_on({"in_field": 0.0}); app.crowd.lift(0.75); app.sfx.muted = false; app.sfx.song("field"); app.scrim.visible = false
-	hud = _face(); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
-	for h: Dictionary in r.halls: if h.built >= 1.0: land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
+	_misty(); hud = _face(); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
+	for h: Dictionary in r.halls: if h.built >= 1.0 and seen_hall(h): land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
 	for z: Dictionary in r.map.nodes: land.tread(Vector2(z.x, z.d), 2.2, 0.55)
 	focus = r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * (5.0 if _vs().x > _vs().y else 1.0); tall = 25.0 if _vs().y > _vs().x else 21.0; _look(); app.sfx.play("start"); if r.clock() < 1.0 and not r is Saga: hud.say(Tx.t("fc_start" if _vs().x > _vs().y else "fc_turn"), 5.0)
 func _face() -> CampHud: return CampHud.new(self)
+# ---------------------------------------------------------------- what is in sight (PG-REQ-403)
+var mist: Mist; var murk := {}; var mist_t := 0.0; var sheets: Array = []; const GLANCE := 0.3
+func _misty() -> void:
+	if not r.setup.get("fog", false): return
+	mist = Mist.new(r, String(r.setup.get("known", "")), r.setup.get("met", [])); land.mist = mist; for k in 2: sheets.append(ImageTexture.create_from_image(_sheet()))
+	RenderingServer.global_shader_parameter_set("mist_box", Vector4(-r.map.half, 0.0, 1.0 / r.map.size, 1.0 / r.map.deep)); _lay_mist(0.0); _hide(); land.show_halls()
+func _sheet() -> Image: return Image.create_from_data(r.map.size, r.map.deep, false, Image.FORMAT_L8, mist.now)
+func _lay_mist(k: float) -> void: RenderingServer.global_shader_parameter_set("mist_was", sheets[0]); RenderingServer.global_shader_parameter_set("mist_now", sheets[1]); RenderingServer.global_shader_parameter_set("mist_on", Vector2(1.0, k))
+func _hide() -> void: murk = mist.lost(); app.crowd.murk = murk; app.machines.murk = murk
+func _glance(dt: float) -> void:
+	if mist == null: return
+	if at == At.OVER: _clear_up(); return
+	mist_t += dt; if mist_t < GLANCE: RenderingServer.global_shader_parameter_set("mist_on", Vector2(1.0, mist_t / GLANCE)); return
+	mist_t = 0.0; var old := mist.met.size(); mist.look(); sheets.reverse(); sheets[1].update(_sheet()); _lay_mist(0.0); _hide()
+	if mist.met.size() > old: for h: Dictionary in r.halls: if h.built >= 1.0 and not r.ally(h.own, 0) and mist.sees(Vector2(h.x, h.d)): land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 1.8, 0.85)
+func _clear_up() -> void: mist = null; land.mist = null; murk = {}; app.crowd.murk = {}; app.machines.murk = {}; RenderingServer.global_shader_parameter_set("mist_on", Vector2.ZERO)
+func seen_hall(h: Dictionary) -> bool: return mist == null or mist.knows(h)
+func sees(p: Vector2) -> bool: return mist == null or mist.sees(p)
 func _result() -> void: app.menus.free_result(r)
 func _told(won: bool) -> void: app.save.body.erase("free"); app.free_won(r, won) ## what is remembered when it is over
 func _exit_tree() -> void:
+	_clear_up()
 	Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0)
 	app.sfx.still(); _reach(AABB()); app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.crowd.mixed = false; app.crowd.an.cheer = false; app.cam.h_offset = 0.0; app.cam.v_offset = 0.0; if is_instance_valid(hud): hud.queue_free()
 func _reach(b: AABB) -> void: ## what is drawn in one piece must not be left out because its box lies elsewhere
@@ -47,7 +66,7 @@ func _process(dt: float) -> void:
 		if n >= 4 * speed: acc = 0.0
 	if to_ != Vector2.INF: focus = focus.lerp(to_, minf(1.0, dt * 9.0)); if focus.distance_to(to_) < 0.05: to_ = Vector2.INF
 	_hold(dt); _look(); var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats, app.lamps_for(get_viewport().scaling_3d_scale)); _rings(a); land.haul()
+	app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats, app.lamps_for(get_viewport().scaling_3d_scale)); _rings(a); land.haul(); _glance(dt * float(run))
 	beat -= dt; if beat <= 0.0: beat = 0.15; land.show_halls(); _noise(); _alive(0.15 * float(run))
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.06 if app.opt.shake else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
 	if at == At.PLAY: snap += dt; if snap > 15.0: keep()
@@ -60,6 +79,7 @@ func _step() -> void:
 	r.step(); var near_ := tall * 1.1
 	for e: Array in r.events:
 		if e.size() > 2 and (e[1] is float or e[1] is int) and (e[2] is float or e[2] is int) and Vector2(e[1], e[2]).distance_to(focus) > near_ and e[0] in [Sim.Ev.HIT, Sim.Ev.SHOT, Sim.Ev.DEATH, Sim.Ev.STEEL]: continue
+		if mist and e[0] in [Sim.Ev.HIT, Sim.Ev.SHOT, Sim.Ev.DEATH, Sim.Ev.STEEL] and not mist.sees(Vector2(e[1], e[2])): continue
 		app.fx.event(e); app.litter.event(e); app.machines.event(e); if e[0] != Sim.Ev.DROP: app.sfx.event(e)
 	r.events.clear()
 	for e: Dictionary in r.notes: _note(e)
@@ -68,6 +88,7 @@ var alarm := -99.0
 func _note(e: Dictionary) -> void:
 	var mine: bool = int(e.own) == 0
 	if e.get("k", "") == "wall" or e.get("k", "") == "gate" and e.type == "built": return
+	if not mine and mist and e.has("x") and not mist.sees(Vector2(e.x, e.d)) and int(e.get("by", -1)) != 0 and int(e.get("on", -1)) != 0: return # nobody of ours was there to see it
 	match e.type:
 		"lurk": if mine: hud.say(Tx.t("fc_lurk"), 2.2); app.sfx.play("place")
 		"trade": if mine: _sign(Vector2(e.x, e.d)); app.sfx.play("pick", -8.0)
@@ -94,11 +115,11 @@ var calm := 99.0 ## how long the field on the screen has been quiet; the war dru
 func _noise() -> void:
 	if r.out != Camp.Out.RUN and at == At.PLAY: _end()
 	var men := 0; var walk := 0.0
-	if at == At.PLAY: for i in r.n: if r.alive[i] and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)
+	if at == At.PLAY: for i in r.n: if r.alive[i] and not murk.has(r.squad[i]) and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall: men += int(r.st[i] in [Sim.St.ATTACK, Sim.St.HIT, Sim.St.BLOCK] and r.kind[i] != Sim.Kind.PEASANT); walk += 0.02 * int(r.st[i] == Sim.St.MOVE)
 	if at == At.PLAY: calm = 0.0 if men >= 10 else calm + 0.15; app.sfx.song("war" if calm < 12.0 else "field")
 	var ride := 0; var poles := 0
 	if at == At.PLAY:
-		for i in r.n: ride += int(r.alive[i] and r.kind[i] in [Sim.Kind.LANCER, Sim.Kind.GENERAL] and r.st[i] == Sim.St.MOVE and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall)
+		for i in r.n: ride += int(r.alive[i] and not murk.has(r.squad[i]) and r.kind[i] in [Sim.Kind.LANCER, Sim.Kind.GENERAL] and r.st[i] == Sim.St.MOVE and Vector2(r.x[i], r.d[i]).distance_to(focus) < tall)
 		for h: Dictionary in r.halls: poles += int(Vector2(h.x, h.d).distance_to(focus) < tall * 0.7)
 	app.sfx.layer("hooves", clampf(ride / 14.0, 0.0, 1.0), 0.15); app.sfx.layer("drums", clampf((men - 14) / 40.0, 0.0, 1.0), 0.15); app.sfx.layer("flags", 0.8 * float(poles > 0) * (1.0 - Sfx.heat(men)), 0.15)
 	app.sfx.rumble(Sfx.heat(men), 0.15); app.sfx.tramp(minf(1.0, sqrt(walk)), 0.15)
@@ -107,13 +128,13 @@ func _alive(v: float) -> void: ## smoke where it burns, chips where they build a
 	if v <= 0.0: return
 	for k: int in r.fires: # the grass alight
 		var g := r.map.spot(Vector2i(k % r.map.size, k / r.map.size)); var t: float = r.fires[k]; if t > 2.4: land.char_(k)
-		if g.distance_to(focus) > tall * 1.2: continue
+		if g.distance_to(focus) > tall * 1.2 or not sees(g): continue
 		var o2 := Vector3(g.x + randf_range(-0.5, 0.5), 0.0, -g.y + randf_range(-0.5, 0.5)); if randf() < 0.55: app.fx.stand(o2 + Vector3(0, Land.up(o2.x, o2.z), 0), 0.55, 0.7 * gust, 1.3 * gust * (1.0 if t < 3.0 else 0.6), Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
 		if randf() < 0.10: app.fx.billow(o2 + Vector3(0, 0.8, 0), 1, 0.3, 1.5, Color(0.10, 0.09, 0.08, 0.5), 1.6)
 	for k: int in r.ash: if land.blades.has(k): land.char_(k)
 	for h: Dictionary in r.halls:
 		var p := Vector2(h.x, h.d); var o := Vector3(h.x, 0.0, -float(h.d)); var half := float(r.C.buildings[h.k].half); if h.own == 0 and h.has("hit") and r.tick - int(h.hit) < 20 and r.clock() - alarm > 14.0: alarm = r.clock(); hud.say(Tx.t("fc_attacked"), 2.4, true); app.sfx.play("horn", -5.0, 0.8); hud.ping(p)
-		if p.distance_to(focus) > tall: continue
+		if p.distance_to(focus) > tall or not r.ally(h.own, 0) and not sees(p): continue
 		if h.built < 1.0:
 			if randf() < 0.5: app.fx.chips(o + Vector3(randf_range(-half, half), land.tall(h) * float(h.built), randf_range(-half, half)), 2, 0.7)
 		elif h.get("fire", 0.0) > 0.0:
@@ -123,7 +144,7 @@ func _alive(v: float) -> void: ## smoke where it burns, chips where they build a
 			var hurt_ := 1.0 - float(h.hp) / float(h.full); var w := o + Vector3(randf_range(-half, half) * 0.6, land.tall(h) * randf_range(0.35, 0.7), randf_range(-half, half) * 0.5); if randf() < hurt_: app.fx.billow(w, 1, 0.2, 1.1 + hurt_, Color(0.10, 0.09, 0.08, 0.6), 1.5)
 			if h.hp < h.full * 0.4 and randf() < 0.8: app.fx.stand(w, 0.5, 0.7, 1.0, Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
 	for id in r.squads.size():
-		var q: Dictionary = r.squads[id]; if q.dead or q.u != "hands" or q.node < 0 or randf() > 0.3: continue
+		var q: Dictionary = r.squads[id]; if q.dead or q.u != "hands" or q.node < 0 or murk.has(id) or randf() > 0.3: continue
 		var c: Vector2 = r.centre(q); if c.distance_to(focus) > tall: continue
 		for i: int in q.m: if r.alive[i] and r.st[i] == Sim.St.ATTACK and randf() < 0.4: app.fx.chips(Vector3(r.x[i] + sin(r.yaw[i]) * 0.4, 0.25, -r.d[i] + cos(r.yaw[i]) * 0.4), 1, 0.5)
 func lain(s: float, x: float, d: float) -> Transform3D: ## a ring on the ground, leaning as the ground leans
@@ -189,12 +210,12 @@ func _mine(_id: int) -> bool: return true ## whether a squad of our side takes o
 func near_squad(p: Vector2, side: int, reach: float) -> int: ## the squad under the finger, measured on the screen; side 0 = ours, 1 = theirs
 	var best := -1; var bv := reach
 	for i in r.n:
-		if not r.alive[i] or side == 0 and r.squads[r.squad[i]].u == "cart" or r.veil[i] and side == 1 or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0) or side == 0 and not _mine(r.squad[i]): continue
+		if not r.alive[i] or murk.has(r.squad[i]) or side == 0 and r.squads[r.squad[i]].u == "cart" or r.veil[i] and side == 1 or (r.own[i] == 0) != (side == 0) or side == 1 and r.ally(r.own[i], 0) or side == 0 and not _mine(r.squad[i]): continue
 		var v := spot(Vector2(r.x[i], r.d[i]), 0.4).distance_to(p) * (1.25 if r.kind[i] == Sim.Kind.PEASANT else 1.0); if v < bv: bv = v; best = r.squad[i]
 	return best
 func hall_at(g: Vector2, p: Vector2) -> Dictionary:
-	for h: Dictionary in r.halls: if maxf(absf(h.x - g.x), absf(h.d - g.y)) < float(r.C.buildings[h.k].half) + 0.2: return h
-	for h: Dictionary in r.halls: if not h.k in Camp.WALLS and spot(Vector2(h.x, h.d), land.tall(h) * 0.5).distance_to(p) < 70.0 * hud.k: return h
+	for h: Dictionary in r.halls: if seen_hall(h) and maxf(absf(h.x - g.x), absf(h.d - g.y)) < float(r.C.buildings[h.k].half) + 0.2: return h
+	for h: Dictionary in r.halls: if seen_hall(h) and not h.k in Camp.WALLS and spot(Vector2(h.x, h.d), land.tall(h) * 0.5).distance_to(p) < 70.0 * hud.k: return h
 	return {}
 func order(g: Vector2, p: Vector2) -> void: ## those who are chosen are sent: what it means depends on what is there
 	var foe := near_squad(p, 1, 60.0 * hud.k); var h := hall_at(g, p); var hands := sel.filter(func(id: int) -> bool: return r.squads[id].u == "hands"); var men := sel.filter(func(id: int) -> bool: return r.squads[id].u != "hands")
@@ -273,7 +294,8 @@ func _take(b: Rect2) -> void:
 	for id in r.squads.size(): var q: Dictionary = r.squads[id]; if q.own == 0 and not q.dead and q.u != "cart" and q.m.any(func(i: int) -> bool: return b.has_point(spot(Vector2(r.x[i], r.d[i]), 0.4))): (hands if q.u == "hands" else men).append(id)
 	choose(men if not men.is_empty() else hands)
 # ---------------------------------------------------------------- pause and keeping
-func keep() -> void: snap = 0.0; if r.out == Camp.Out.RUN and not app.arg.has("tour"): app.save.body.free = r.freeze(); app._store()
+func remember() -> void: if mist: r.setup["known"] = mist.pack(); r.setup["met"] = mist.met.keys()
+func keep() -> void: snap = 0.0; remember(); if r.out == Camp.Out.RUN and not app.arg.has("tour"): app.save.body.free = r.freeze(); app._store()
 func pause() -> void: if at == At.PLAY: down.clear(); boxing = false; lay(""); at = At.PAUSE; keep(); app.menus.free_paused()
 func resume() -> void: app.menus.close(); at = At.PLAY
 func faster() -> void: speed = speed % 3 + 1; app.opt.speed = speed; app.save.body.settings = app.opt.duplicate(); app._store(); app.sfx.play("tap")

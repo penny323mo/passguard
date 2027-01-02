@@ -3,7 +3,7 @@ class_name FreeWar extends SagaWar
 var look_t := 0.0
 func _result() -> void: app.menus.free_result(r)
 func _told(won: bool) -> void: app.save.body.erase("free"); app.free_won(r, won)
-func keep() -> void: snap = 0.0; if r.out == Camp.Out.RUN and not app.arg.has("tour"): app.save.body.free = r.freeze(); app._store()
+func keep() -> void: snap = 0.0; remember(); if r.out == Camp.Out.RUN and not app.arg.has("tour"): app.save.body.free = r.freeze(); app._store()
 func _process(dt: float) -> void:
 	look_t -= dt
 	if look_t <= 0.0: # his body is fetched while he is still on his way

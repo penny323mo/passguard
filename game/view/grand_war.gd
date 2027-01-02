@@ -5,4 +5,4 @@ func _process(dt: float) -> void: ## ?all=1 is for tests: the battle is decided 
 	super(dt)
 func _result() -> void: app.menus.grand_result(r)
 func _told(won: bool) -> void: app.grand_told(r, won)
-func keep() -> void: snap = 0.0; if r.out == Camp.Out.RUN: app.save.body.grand_on = r.freeze(); app._store()
+func keep() -> void: snap = 0.0; remember(); if r.out == Camp.Out.RUN: app.save.body.grand_on = r.freeze(); app._store()

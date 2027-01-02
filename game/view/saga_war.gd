@@ -9,7 +9,7 @@ func _exit_tree() -> void: app.crowd.an.skin.clear(); super()
 func _face() -> CampHud: return SagaHud.new(self)
 func _result() -> void: app.menus.saga_result(s)
 func _told(won: bool) -> void: app.saga_told(s, won)
-func keep() -> void: snap = 0.0; if r.out == Camp.Out.RUN: app.save.body.saga_on = r.freeze(); app._store()
+func keep() -> void: snap = 0.0; remember(); if r.out == Camp.Out.RUN: app.save.body.saga_on = r.freeze(); app._store()
 func _bodies() -> void:
 	var l: Dictionary = app.crowd.an.skin; l.clear()
 	for w: String in s.officers:

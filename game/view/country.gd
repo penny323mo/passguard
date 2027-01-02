@@ -6,6 +6,7 @@ const COLS := {"stone": Color(0.36, 0.33, 0.28), "wood": Color(0.165, 0.112, 0.0
 const DYES: Array[Color] = [Color(0.045, 0.125, 0.36), Color(0.40, 0.045, 0.030), Color(0.42, 0.27, 0.035), Color(0.045, 0.22, 0.075), Color(0.20, 0.055, 0.29), Color(0.05, 0.24, 0.25)]
 const MODEL := {"tower": "mark_tower", "store": "mark_market", "shop": "mark_foundry", "barracks": "mark_drill", "range": "hall_range", "stable": "hall_stable", "college": "hall_college", "wall": "hall_wall", "gate": "hall_gate"}
 const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "wall": 1.0, "gate": 1.0, "house": 1.1, "keep": 1.2, "castle": 1.2}
+var mist: Mist ## what we see of it; none = everything
 var r: Camp; var sun: DirectionalLight3D; var air: Environment; var ground: ShaderMaterial; var trees: ShaderMaterial; var stuff: ShaderMaterial; var noise: ImageTexture; var mask: Image; var tex: ImageTexture; var sets := {}; var ring := MultiMesh.new(); var ghost: MeshInstance3D; var N := 0; var D := 0 ## across and deep, the rim with it
 static var baked := {} ## name -> [mesh, how tall]
 func _init(c: Camp) -> void:
@@ -114,10 +115,10 @@ func _lot(n: String) -> MultiMesh:
 	return sets[n]
 func show_halls() -> void: ## a few times a second is enough
 	var cnt := {}; for n: String in sets: if not n.begins_with("wagon") and not n in HULLS: cnt[n] = 0
-	for h: Dictionary in r.halls: _stand(cnt, model(h.k, h.own), Vector2(h.x, h.d), float(SIZE[h.k]) * (1.3 if h.k == "house" and r.tented else 1.0), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
+	for h: Dictionary in r.halls: if mist == null or mist.knows(h): _stand(cnt, model(h.k, h.own), Vector2(h.x, h.d), float(SIZE[h.k]) * (1.3 if h.k == "house" and r.tented else 1.0), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
 	var line := {}; for h: Dictionary in r.halls: if h.k in Camp.WALLS: line[r.map.cell(Vector2(h.x, h.d))] = true
 	for h: Dictionary in r.halls: # a parapet where the wall has an outside
-		if h.k in Camp.WALLS: for q in 4: if not line.has(r.map.cell(Vector2(h.x, h.d)) + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][q]): _stand(cnt, "hall_parapet", Vector2(h.x, h.d), 1.0, Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0), q * PI * 0.5, 0.27 if h.k == "gate" else 0.0)
+		if h.k in Camp.WALLS and (mist == null or mist.knows(h)): for q in 4: if not line.has(r.map.cell(Vector2(h.x, h.d)) + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][q]): _stand(cnt, "hall_parapet", Vector2(h.x, h.d), 1.0, Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0), q * PI * 0.5, 0.27 if h.k == "gate" else 0.0)
 	for z: Dictionary in r.map.nodes: if z.left > 0.0: _stand(cnt, "node_" + String(["food", "wood", "gold"][z.what]), Vector2(z.x, z.d), 0.72 + 0.36 * minf(1.0, float(z.left) / 2200.0), Color(0, 1, 0, 1))
 	for o: Array in r.C.get("plan", {}).get("props", []): _stand(cnt, o[0], Vector2(o[1], o[2]), 1.0, Color(0, 1, 0, 1), deg_to_rad(float(o[3])))
 	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
@@ -162,7 +163,8 @@ func haul() -> void: ## every frame: each cart is drawn along behind its two dri
 		var c := r.centre(q); if c == Vector2.INF: continue
 		if not wagons.has(id): wagons[id] = [c - q.get("face", Vector2(0, 1)) * 1.5, 0.0]
 		var w: Array = wagons[id]; var v: Vector2 = w[0] - c; if v.length() > 1.5: var to := c + v.normalized() * 1.5; w[1] += w[0].distance_to(to); w[0] = to
-		v = c - w[0]; _stand(cnt, bake_wagon(int(w[1] / (CART * 1.35) * 12.0) % 12), w[0], CART, Color(q.own, 1.0, 0.0, 1.0), atan2(v.x, -v.y))
+		v = c - w[0]; if mist and not r.ally(q.own, 0) and not mist.sees(c): continue
+		_stand(cnt, bake_wagon(int(w[1] / (CART * 1.35) * 12.0) % 12), w[0], CART, Color(q.own, 1.0, 0.0, 1.0), atan2(v.x, -v.y))
 	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
 var row: Array[MeshInstance3D] = []; var row_mat: ShaderMaterial
 func plan_line(l: Array, good: bool) -> void: ## a wall as it would run

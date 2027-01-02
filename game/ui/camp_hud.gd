@@ -220,9 +220,12 @@ class Arm extends BaseButton: ## one arm of our army: how many squads, how many 
 		Ui.text(self, Ui.sans, str(n), Vector2(size.x - 30.0 * k, 36.0 * k), int(40 * k), Ui.PAPER, 8); if due > 0: Ui.text(self, Ui.sans, "+%d" % due, Vector2(size.x - 30.0 * k, 72.0 * k), int(28 * k), Ui.GOLD if not on else Color("2a1608"), 8 if not on else 0)
 		if due > 0: draw_rect(Rect2(10.0 * k, size.y - 14.0 * k, (size.x - 20.0 * k) * clampf(part, 0.0, 1.0), 7.0 * k), Ui.GOLD if not on else Color("2a1608"))
 class Small extends Control: ## the whole land in small: touched, the eye goes there
-	var h: CampHud; var pic: ImageTexture
+	var h: CampHud; var pic: ImageTexture; var shade: TextureRect ## what is not in sight is darker, under the marks of men and houses
 	func _init(a: CampHud) -> void:
-		h = a; mouse_filter = Control.MOUSE_FILTER_STOP; pic = ImageTexture.create_from_image(picture(a.r.map))
+		h = a; mouse_filter = Control.MOUSE_FILTER_STOP; pic = ImageTexture.create_from_image(picture(a.r.map)); if a.w.mist == null: return
+		for k in 2:
+			var t := TextureRect.new(); t.show_behind_parent = true; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_SCALE; t.set_anchors_preset(Control.PRESET_FULL_RECT); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.texture = pic; add_child(t)
+			if k == 1: t.flip_v = true; t.texture = a.w.sheets[1]; var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL; t.material = m; shade = t
 	static func picture(m: CampMap) -> Image:
 		var im := Image.create_empty(m.size, m.deep, false, Image.FORMAT_RGB8); for c in m.size * m.deep: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, ([Color("59663a"), Color("2c5a6e"), Color("8a7f6c"), Color("2f3f24")][m.ground[c]] as Color).lerp(Color("c9b878"), 0.13 * m.up(c % m.size + 0.5 - m.half, c / m.size + 0.5)))
 		for c in m.size * m.deep: if m.reeds[c]: im.set_pixel(c % m.size, m.deep - 1 - c / m.size, Color("93a04c"))
@@ -232,9 +235,11 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventScreenTouch and e.pressed or e is InputEventScreenDrag: var m: CampMap = h.r.map; var q: Vector2 = e.position / size; h.w.go(Vector2(q.x * m.size - m.half, (1.0 - q.y) * m.deep)); accept_event()
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size).grow(5.0), Color(0.05, 0.06, 0.08, 0.9)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false); var u := size.x / h.r.map.size
-		for o: Dictionary in h.r.halls: var c := Color(Ink[o.own]); var s := u * 1.1 if o.k in Camp.WALLS else maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
-		for q: Dictionary in h.r.squads: if not q.dead and (not q.get("hid", false) or h.r.ally(q.own, 0)): var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
+		if shade: draw_rect(Rect2(Vector2.ZERO, size).grow(3.0), Color(0.05, 0.06, 0.08, 0.9), false, 5.0); shade.texture = h.w.sheets[1]; shade.visible = h.w.mist != null
+		else: draw_rect(Rect2(Vector2.ZERO, size).grow(5.0), Color(0.05, 0.06, 0.08, 0.9)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false)
+		var u := size.x / h.r.map.size
+		for o: Dictionary in h.r.halls: if h.w.seen_hall(o): var c := Color(Ink[o.own]); var s := u * 1.1 if o.k in Camp.WALLS else maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
+		for id in h.r.squads.size(): var q: Dictionary = h.r.squads[id]; if not q.dead and not h.w.murk.has(id) and (not q.get("hid", false) or h.r.ally(q.own, 0)): var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
 		if h.r is Saga: for b: Dictionary in h.r.fleet: if not b.gone: draw_rect(Rect2(at(Vector2(b.x, b.d)) - Vector2(5, 3) * h.k, Vector2(10, 6) * h.k), Color(Ink[b.own]).lightened(0.25) if b.lit < 0.0 else Color("ffb040"))
 		for g: Array in h.pings: draw_arc(at(g[0]), (4.0 - fmod(g[1] * 1.5, 1.0) * 2.0) * 9.0 * h.k, 0, TAU, 20, Color("ff6a4a"), 4.0)
 		var l := PackedVector2Array(); var vs: Vector2 = h.size; for p: Vector2 in [Vector2(0, 0), Vector2(vs.x, 0), vs, Vector2(0, vs.y), Vector2(0, 0)]: l.append(at(h.w.ground(p)).clamp(Vector2.ZERO, size))
@@ -248,11 +253,12 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 	func _draw() -> void:
 		var r: Camp = h.r; var w: CampWar = h.w; var see := Rect2(Vector2.ZERO, size).grow(60.0); var u: float = size.y / w.tall
 		for o: Dictionary in r.halls:
+			if not w.seen_hall(o): continue
 			var c: Vector2 = w.spot(Vector2(o.x, o.d), w.land.tall(o) + 0.25); if not see.has_point(c): continue
 			if o.built < 1.0: bar(c, 110.0 * h.k, o.built, Color("f0d080"))
 			elif o.hp < o.full * 0.995 or is_same(o, w.pick): bar(c, 120.0 * h.k, o.hp / o.full, Color(Ink[o.own]))
 		for id in r.squads.size():
-			var q: Dictionary = r.squads[id]; if q.dead or q.u == "cart" and q.own == 0 or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
+			var q: Dictionary = r.squads[id]; if q.dead or w.murk.has(id) or q.u == "cart" and q.own == 0 or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue
 			var c: Vector2 = w.spot(p, 1.55 + 0.9 * r.high[q.m[0]]); if not see.has_point(c): continue
 			var s := clampf(u * 0.62, 20.0 * h.k, 44.0 * h.k); var full := 0.0; var now := 0.0; for i: int in q.m: now += r.hp[i]

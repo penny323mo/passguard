@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // The ground of a free camp, drawn as it is needed: grass, bare earth, fallen leaves, living rock and water, run into one another by what the map says.
+#include "res://shaders/mist.gdshaderinc"
 uniform sampler2D map : filter_linear, repeat_disable; // r = wood, g = cliff, b = water, a = trodden
 uniform sampler2D grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D earth : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D leaves : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable; uniform vec4 box; // where the map begins (x, z) and what one step of the world is on it
@@ -18,5 +19,5 @@ void fragment() {
 	c = mix(c, e * 0.62, wet * (1.0 - pool)); vec3 nn = wn; ROUGHNESS = 0.96; SPECULAR = 0.18;
 	if (pool > 0.0) { vec2 a = vec2(texture(noise, p * 0.16 + vec2(TIME * 0.011, TIME * 0.008)).r, texture(noise, p * 0.19 + vec2(-TIME * 0.009, TIME * 0.012) + 0.5).r) - 0.5; float foam = smoothstep(0.06, 0.0, abs(m.b + rough * 0.16 - 0.455 + 0.012 * sin(TIME * 0.9 + big * 30.0))) * smoothstep(-0.1, 0.25, a.x + fine);
 		vec3 w = mix(vec3(0.150, 0.170, 0.120), vec3(0.052, 0.098, 0.104), deep) * (1.0 + a.x * 0.5) + vec3(0.050, 0.065, 0.080) * smoothstep(-0.15, 0.45, a.x + a.y * 0.7); c = mix(c, w, pool); c = mix(c, vec3(0.42, 0.44, 0.40), foam * 0.35 * pool); nn = normalize(mix(wn, vec3(a.x * 0.5, 1.0, a.y * 0.5), pool)); ROUGHNESS = mix(0.96, 0.42, pool); SPECULAR = mix(0.18, 0.4, pool); }
-	ALBEDO = c; NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
+	ALBEDO = mist_over(c, p); NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 }

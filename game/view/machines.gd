@@ -113,6 +113,7 @@ func clear() -> void:
 	for c: Node3D in cells: c.visible = false
 	for l: Array in live: l[0].visible = false
 	live.clear(); column.visible = false
+var murk := {} ## squads that are out of sight (PG-REQ-403)
 func refresh(s: Sim, alpha: float, dt: float) -> void:
 	for k: Vector2 in shaken.keys(): shaken[k] -= dt * 3.0; if shaken[k] <= 0.0: shaken.erase(k)
 	_stand(s.works); if floored != s: _floor(s)
@@ -123,7 +124,7 @@ func refresh(s: Sim, alpha: float, dt: float) -> void:
 		live[w] = l; w += 1
 	live.resize(w); var n := 0
 	for i in s.n:
-		if not s.used[i] or s.kind[i] != Sim.Kind.CATAPULT: continue
+		if not s.used[i] or s.kind[i] != Sim.Kind.CATAPULT or murk.has(s.squad[i]): continue
 		if n >= pool.size(): pool.append(_machine())
 		var p: Dictionary = pool[n]; n += 1; var t := s.st_t[i] + alpha * Sim.DT; var a := 0.06; var st := s.st[i]
 		if st == Sim.St.ATTACK: # winch down, release at 0.65 s, swing and settle

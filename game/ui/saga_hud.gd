@@ -113,7 +113,7 @@ class Talk extends Control: ## the words of the story and the duel, over everyth
 			if b.k == "straw": for q in 2: var v: float = [b.s0, b.s1][q if b.face > 0 else 1 - q]; var r := Rect2(c + Vector2(-u * 0.5, q * 15.0 * k), Vector2(u, 10.0 * k)); draw_rect(r.grow(2.5), Color(0, 0, 0, 0.62)); draw_rect(Rect2(r.position, Vector2(u * v / Fleet.FULL, r.size.y)), Color("ff8a5a") if v - float(b.s0 + b.s1 - v) > Fleet.LEAN - 12.0 and v < Fleet.FULL or v - float(b.s0 + b.s1 - v) > Fleet.LEAN else Ui.GOLD if v >= Fleet.FULL else Color("e8d6a8"))
 			if b.hp < float(Fleet.HULL[b.k]) * 0.98: var r := Rect2(c + Vector2(-u * 0.5, 30.0 * k), Vector2(u, 10.0 * k)); draw_rect(r.grow(2.5), Color(0, 0, 0, 0.62)); draw_rect(Rect2(r.position, Vector2(u * clampf(b.hp / float(Fleet.HULL[b.k]), 0.0, 1.0), r.size.y)), Color("5d9fe0"))
 		for w: String in s.officers: # whose squad it is
-			if not s.here(w): continue
+			if not s.here(w) or h.w.murk.has(s.officers[w].id): continue
 			if not Rect2(Vector2.ZERO, size).grow(40.0).has_point(h.w.spot(s.at_of(w), 0.0)): continue
 			_flag(w, s.officers[w].own != 0, s.masked(s.squads[s.officers[w].id]), h.w.spot(s.at_of(w), 0.0), h.w.spot(s.at_of(w), 1.9))
 		if not s.duel.is_empty(): _fight(); return

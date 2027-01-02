@@ -152,4 +152,14 @@ func _init() -> void:
 	var c98 := Camp.new(bal, conf, {"size": "small", "seed": 5, "players": [{"faction": "jiang", "team": 0, "level": -1}, {"faction": "iron", "team": 1, "level": -1}]}) # a store at the door of the keep
 	var s98: Vector2 = c98.map.starts[0]; c98.raise(0, "store", s98 + (c98.map.mid - s98).normalized().round() * 4.0, true); var g98: float = c98.players[0].stock[2]; for z98 in 60 * 60: c98.step()
 	ok("REQ-398-no-gold-out-of-nothing", c98.players[0].stock[2] - g98 < 30.0, str(c98.players[0].stock[2] - g98))
+	var c03 := Camp.new(bal, conf, {"size": "small", "seed": 7, "fog": true, "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "wolf", "team": 1, "level": -1}]}); var m03 := Mist.new(c03) # what is in sight (PG-REQ-403)
+	var k03: Dictionary = c03.halls_of(1, "keep")[0]; var a03: Vector2 = c03.map.starts[0]; var b03: Vector2 = c03.map.starts[1]; var own03: int = c03.squads_of(0, true)[0]
+	ok("REQ-403-home-seen-foe-not", m03.sees(a03) and not m03.sees(b03) and not m03.knows(k03) and c03.squads_of(1, true).all(func(id: int) -> bool: return m03.lost().has(id)) and not m03.lost().has(own03))
+	for i03: int in c03.squads[own03].m: c03.x[i03] = b03.x; c03.d[i03] = b03.y
+	m03.look(); ok("REQ-403-a-scout-finds-them", m03.sees(b03) and m03.knows(k03) and c03.squads_of(1, true).any(func(id: int) -> bool: return not m03.lost().has(id)))
+	for i03: int in c03.squads[own03].m: c03.x[i03] = a03.x; c03.d[i03] = a03.y
+	m03.look(); ok("REQ-403-known-not-seen", m03.at(b03) == Mist.ONCE and m03.knows(k03) and c03.squads_of(1, true).all(func(id: int) -> bool: return m03.lost().has(id)))
+	var n03 := Mist.new(c03, m03.pack(), m03.met.keys()); ok("REQ-403-kept", n03.base == m03.base and n03.knows(k03)); c03.setup["known"] = m03.pack(); var d03 := Camp.thaw(c03.freeze(), bal, conf); ok("REQ-403-kept-in-the-save", d03 != null and d03.setup.known == m03.pack())
+	var t03 := Time.get_ticks_usec(); for z03 in 20: m03.look()
+	print("INFO one look takes ms ", (Time.get_ticks_usec() - t03) / 20000.0)
 	print("CAMP failed ", bad); quit(mini(bad, 1))
