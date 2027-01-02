@@ -278,7 +278,7 @@ func _hunt() -> void: ## those who were sent out look for the next to fall upon
 		var q: Dictionary = squads[id]; if q.dead or not q.get("hunt", false) or q.has("ring") or q.aim >= 0 or q.has("siege") or not q.road.is_empty(): continue
 		var c := centre(q); if c == Vector2.INF: continue
 		var best := Vector2.INF; var bv := 1e9; for o: Dictionary in squads: if o.own == 0 and not o.dead: var p := centre(o); var l := p.distance_to(c); if p != Vector2.INF and l < bv: bv = l; best = p
-		var near_ := {}; for h: Dictionary in halls: if h.own == 0 and h.k != "wall": var l := Vector2(h.x, h.d).distance_to(c) + 4.0; if l < bv: bv = l; near_ = h
+		var near_ := {}; if S.chapters[chap].get("bait", true): for h: Dictionary in halls: if h.own == 0 and h.k != "wall": var l := Vector2(h.x, h.d).distance_to(c) + 4.0; if l < bv: bv = l; near_ = h
 		if not near_.is_empty(): storm(id, near_)
 		elif best != Vector2.INF: send(id, map.near_open(best))
 func _scorch() -> void: ## a tent in burning grass burns with it (PG-REQ-394)

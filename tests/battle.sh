@@ -10,6 +10,7 @@ $G --headless --path $R/game --script ${R:a}/tests/tale_tests.gd > $T/tale 2>&1 
 $G --headless --path $R/game --script ${R:a}/tests/camp_tests.gd > $T/camp 2>&1 &
 $G --headless --path $R/game --script ${R:a}/tests/saga_tests.gd > $T/saga 2>&1 &
 $G --headless --path $R/game --script ${R:a}/tests/grand_tests.gd > $T/grand 2>&1 &
+$G --headless --path $R/game --script ${R:a}/tests/march_tests.gd > $T/march 2>&1 &
 $G --headless --path $R/game --script ${R:a}/tests/anim_live.gd > $T/live 2>&1 &
 $G --headless --path $R/game --script ${R:a}/tests/battle_tests.gd > $T/rules 2>&1; wait; cat $T/* | grep -vE "^(Godot|$)"
 n=$(cat $T/* | grep -c "^FAIL"); k=$(cat $T/* | grep -c "^PASS"); e=$(cat $T/* | grep -c "SCRIPT ERROR"); print "BATTLE $k passed, $n failed, $e script errors"; (( n == 0 && k >= 575 )) && ! grep -q "SCRIPT ERROR" $T/*

@@ -21,7 +21,7 @@ func run() -> void:
 	Tx.t("title"); var q := {}
 	for k: String in Tx.table.zh: q[k] = String(Tx.table.zh[k]); var re := RegEx.create_from_string("[^\\x00-\\x7f]+"); q[k] = re.sub(q[k], "x", true)
 	Tx.table["qa"] = q; Tx.lang = "qa"; var cjk := RegEx.create_from_string("[\\x{3000}-\\x{9fff}\\x{ff00}-\\x{ffef}]"); var left := []; var seen := 0; app.save.body.progress.unlocked = app.stages.order.A + app.stages.order.B
-	for f: Callable in [app.go_title, app.go_road, app.go_map, app.go_camp, app.go_preview.bind("C04"), app.go_preview.bind("A03"), app.go_preview.bind("B06"), app.go_settings, app.go_replays, app.menus.book.bind(false), app.start_stage.bind("B01"), app.pause_battle, app.paused_menu, app.menus.book.bind(true), app._results]:
+	for f: Callable in [app.go_title, app.go_road, app.go_march, app.go_map, app.go_camp, app.go_preview.bind("C04"), app.go_preview.bind("A03"), app.go_preview.bind("B06"), app.go_settings, app.go_replays, app.menus.book.bind(false), app.start_stage.bind("B01"), app.pause_battle, app.paused_menu, app.menus.book.bind(true), app._results]:
 		f.call(); await process_frame; var t := []; texts(app, t); seen += t.size()
 		for x: String in t: if cjk.search(x): left.append(x)
 	ok("T15-second-language", left.is_empty() and seen > 60, "%d texts, left: %s" % [seen, left.slice(0, 5)]); Tx.lang = "zh"
@@ -55,7 +55,7 @@ func run() -> void:
 			if deep > fld.sun.directional_shadow_max_distance * fld.sun.directional_shadow_fade_start or deep < cm.near + 1.0: short_.append([vs, z, deep])
 	ok("REQ-126-every-soldier-has-a-shadow", short_.is_empty(), str(short_)); cm.free(); fld.free()
 	var bare: Array[String] = []
-	for pg: Array in [["title", app.go_title], ["road", app.go_road], ["preview", app.go_preview.bind("A02")], ["camp", app.go_camp], ["settings", app.go_settings], ["replays", app.go_replays], ["book", app.menus.book.bind(false)], ["run", app.go_run]]: # no page may show the unlit end of the field
+	for pg: Array in [["title", app.go_title], ["road", app.go_road], ["march", app.go_march], ["preview", app.go_preview.bind("A02")], ["camp", app.go_camp], ["settings", app.go_settings], ["replays", app.go_replays], ["book", app.menus.book.bind(false)], ["run", app.go_run]]: # no page may show the unlit end of the field
 		pg[1].call(); if not root.disable_3d or not app.menus.get_children().any(func(c: Node) -> bool: return c is Menus.Backdrop or c is Menus.Vista): bare.append(pg[0])
 	app.go_title(); ok("REQ-129-pages-have-a-picture", bare.is_empty(), str(bare))
 	var hazy: Array[String] = []

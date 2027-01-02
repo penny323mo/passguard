@@ -274,5 +274,5 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 			full = r.whole(q); Ui.disc(self, c, s * 0.62, Color(Ink[q.own]).darkened(0.45) if not q.get("hid", false) else Color("3c5a24")); var face := Ui.art(h.pic_of(q.u))
 			if face: draw_texture_rect(face, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
 			else: Ui.text(self, Ui.serif, Tx.t("who_" + String(q.u).substr(2)).left(1), c + Vector2(0, s * 0.27), int(s * 0.8), Ui.GOLD, 4)
-			bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own]))
+			bar(c + Vector2(0, s * 0.78), s * 1.3, now / full, Color(Ink[q.own])); for j in int(q.get("rank", 0)): Ui.diamond(self, c + Vector2((j - (int(q.rank) - 1) * 0.5) * s * 0.36, -s * 0.78), s * 0.15, Ui.GOLD) # how good they have become on the march
 		if w.boxing: draw_rect(w.box, Color(0.45, 0.75, 1.0, 0.16)); draw_rect(w.box, Color(0.75, 0.92, 1.0, 0.95), false, 4.0)

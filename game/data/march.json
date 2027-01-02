@@ -3,7 +3,14 @@
 	"rank": {"at": [2, 5, 9], "gain": 0.12, "fought": 6},
 	"cart_pace": 0.55,
 	"cart_life": 3.0,
-	"lords": {"yun": {"hp": 760, "n": 6, "proud": false, "dmg": 44, "rate": 1.0, "pace": 1.15}},
+	"lords": {
+		"yun": {"hp": 760, "dmg": 44, "rate": 1.0, "proud": false, "n": 6, "pace": 1.15, "band_pace": 1.0, "feat": {"kind": "sweep", "r": 2.5, "dmg": 74, "cool": 24}},
+		"yu": {"hp": 760, "dmg": 44, "rate": 1.0, "proud": false, "feat": {"kind": "sweep", "r": 2.3, "dmg": 90, "cool": 30}},
+		"fei": {"hp": 820, "dmg": 44, "rate": 1.0, "proud": false, "feat": {"kind": "roar", "r": 5.0, "secs": 4, "cool": 32}},
+		"zhong": {"hp": 700, "dmg": 46, "rate": 1.0, "proud": false, "feat": {"kind": "shot", "r": 9.0, "dmg": 170, "cool": 20}},
+		"ning": {"hp": 760, "dmg": 44, "rate": 1.0, "proud": false, "n": 8, "pace": 1.1, "feat": {"kind": "sweep", "r": 2.4, "dmg": 76, "cool": 26}},
+		"liao": {"hp": 760, "dmg": 44, "rate": 1.0, "proud": false, "band": "lancer", "n": 6, "pace": 1.0, "feat": {"kind": "sweep", "r": 2.4, "dmg": 72, "cool": 26}}
+	},
 	"stops": {
 		"G1": {
 			"task": "hold",
@@ -30,11 +37,7 @@
 				{"id": "w2", "when": {"after": 58}, "do": [["men", 1, "shield", 15, 78, "hunt"], ["men", 1, "bow", 17, 80, "hunt"], ["look", 15, 50]]},
 				{"id": "w3", "when": {"after": 105}, "do": [["say", "tan", "m_hold_b"], ["men", 1, "horse", -16, 78, "hunt"], ["men", 1, "spear", 16, 78, "hunt"]]},
 				{"id": "w4", "when": {"after": 155}, "do": [["men", 1, "shield", -16, 78, "hunt"], ["men", 1, "bow", -14, 80, "hunt"], ["men", 1, "spear", -18, 80, "hunt"]]},
-				{
-					"id": "w5",
-					"when": {"after": 205},
-					"do": [["say", "tan", "m_hold_c"], ["men", 1, "shield", 15, 78, "hunt"], ["men", 1, "horse", -16, 78, "hunt"], ["men", 1, "bow", 18, 80, "hunt"]]
-				},
+				{"id": "w5", "when": {"after": 205}, "do": [["say", "tan", "m_hold_c"], ["men", 1, "shield", 15, 78, "hunt"], ["men", 1, "horse", -16, 78, "hunt"], ["men", 1, "bow", 18, 80, "hunt"]]},
 				{"id": "end", "when": {"ran_out": "hold"}, "do": [["win"]]}
 			]
 		},
@@ -93,6 +96,171 @@
 				{"id": "lost", "when": {"through": 3}, "do": [["lose"]]},
 				{"id": "end", "when": {"on": "c5", "after": 1, "took": 3, "gone": true}, "do": [["win"]]}
 			]
+		},
+		"R1": {
+			"task": "rescue",
+			"face": [0, 1],
+			"land": {
+				"shape": [78, 92],
+				"starts": [[8, 11], [20, 84]],
+				"rivers": [{"d": 36, "thick": 6, "bend": 2, "bridge": 4}],
+				"hills": [[-16, 60, 6.5, 12.5, 3.4, [[-70, 24]]], [22, 54, 5, 10.5, 3.0, [[-120, 22]]]],
+				"crags": [[-34, 44, 4.5], [34, 70, 4], [4, 76, 3]],
+				"woods": [[-18, 18, 5], [26, 20, 4.5], [6, 58, 3], [-34, 78, 4.5], [32, 42, 3.4]],
+				"water": [],
+				"clear": [[4, 28, 4], [4, 44, 5], [-24, 36, 4.2], [-24, 28, 4], [-22, 45, 4.5], [-4, 52, 4.5], [8, 20, 5]],
+				"nodes": [],
+				"reeds": [[-30, 30, 3], [-30, 50, 3], [-3, 45, 2.8], [12, 46, 3], [-4, 64, 3], [-24, 71, 3]],
+				"props": [["hall_prop_bridge", 4, 36, 0, 0], ["hall_prop_wreck", -8, 50, 40, 0], ["hall_prop_wreck", -20, 48, 200, 0]]
+			},
+			"camp": [["keep", 8, 9, "camp", 3000], ["house", 2, 9], ["house", 14, 9]],
+			"pass": [["keep", 20, 86, "hall", 99000], ["house", 14, 86], ["house", 26, 86]],
+			"men": [[1, "shield", 4, 46], [1, "bow", 7, 49]],
+			"beats": [
+				{
+					"id": "open",
+					"when": {"after": 1},
+					"do": [["pin", "shield", -16, 59, 3.2], ["pin", "spear", -18, 62, 3.2, "goes"], ["say", "tan", "m_rescue_a"], ["say", "tan", "m_rescue_b"], ["goal", "m_g_rescue", -16, 60], ["look", -16, 58]]
+				},
+				{"id": "b1", "when": {"after": 8}, "do": [["men", 1, "spear", -10, 80, "hunt"], ["men", 1, "spear", -14, 82, "hunt"]]},
+				{"id": "b2", "when": {"after": 50}, "do": [["men", 1, "bow", -10, 82, "hunt"], ["men", 1, "horse", -6, 82, "hunt"]]},
+				{"id": "b3", "when": {"after": 100, "not": "met"}, "do": [["men", 1, "spear", -12, 82, "hunt"], ["men", 1, "shield", -8, 82, "hunt"]]},
+				{"id": "gone", "when": {"on": "open", "after": 2, "pins_lost": true, "not": "met"}, "do": [["lose"]]},
+				{
+					"id": "met",
+					"when": {"on": "open", "after": 3, "met": 7},
+					"do": [["unpin"], ["rouse"], ["say", "tan", "m_rescue_c"], ["goal", "m_g_rescue2", -10, 70], ["men", 1, "horse", 8, 84, "hunt"], ["men", 1, "spear", 4, 84, "hunt"], ["men", 1, "bow", 6, 86, "hunt"]]
+				},
+				{"id": "end", "when": {"on": "met", "after": 4, "rid": true}, "do": [["win"]]}
+			]
+		},
+		"B1": {
+			"task": "break",
+			"face": [0, 1],
+			"bait": false,
+			"exit": [2, 102, 6.5],
+			"land": {
+				"shape": [72, 110],
+				"starts": [[0, 14], [-28, 98]],
+				"ranges": [{"d": 42, "thick": 8, "bend": 2, "gaps": [[3, 5.5], [-27, 3.2]]}, {"d": 74, "thick": 8, "bend": 2, "gaps": [[-8, 5], [25, 3.6]]}],
+				"hills": [[14, 58, 6, 12, 3.4, [[-120, 22]]]],
+				"crags": [[-33, 18, 4], [33, 26, 4.5], [-34, 60, 4]],
+				"woods": [[-20, 24, 4.5], [20, 22, 4.5], [-18, 58, 3.6], [31, 62, 3.4], [14, 88, 4], [-16, 90, 3.4]],
+				"water": [[18, 36, 2.6]],
+				"clear": [[3, 42, 5], [3, 50, 5], [-27, 42, 3.2], [-27, 50, 4], [-8, 74, 5], [-8, 82, 5], [25, 74, 3.6], [25, 82, 4], [2, 102, 7], [0, 22, 6], [2, 94, 5]],
+				"nodes": [],
+				"reeds": [[-28, 34, 3], [-29, 54, 3], [-6, 62, 3], [25, 67, 3], [27, 86, 3], [9, 38, 2.6], [-13, 68, 3]],
+				"props": [["hall_prop_wreck", -4, 30, 60, 0], ["hall_prop_wreck", 6, 64, 10, 0], ["hall_prop_ruin", -4, 92, 0, 1.6]]
+			},
+			"camp": [["keep", 0, 10, "camp", 99000]],
+			"pass": [["keep", -28, 100, "hall", 99000], ["house", -22, 101]],
+			"men": [[1, "spear", 3, 46], [1, "bow", 5, 49], [1, "shield", -8, 78], [1, "bow", -6, 81], [1, "horse", 10, 66, "round", -16, 64], [1, "spear", 26, 79], [1, "spear", 2, 96]],
+			"beats": [
+				{"id": "open", "when": {"after": 1}, "do": [["say", "tan", "m_break_a"], ["say", "tan", "m_break_b"], ["goal", "m_g_break", 2, 102]]},
+				{"id": "p1", "when": {"after": 40}, "do": [["say", "tan", "m_break_c"], ["men", 1, "horse", -3, 3, "hunt"], ["men", 1, "spear", 3, 3, "hunt"]]},
+				{"id": "p2", "when": {"after": 95}, "do": [["men", 1, "horse", -3, 3, "hunt"], ["men", 1, "horse", 3, 3, "hunt"], ["men", 1, "spear", 0, 4, "hunt"]]},
+				{"id": "p3", "when": {"after": 150}, "do": [["men", 1, "horse", -3, 3, "hunt"], ["men", 1, "shield", 3, 3, "hunt"], ["men", 1, "bow", 0, 4, "hunt"]]},
+				{"id": "p4", "when": {"after": 205}, "do": [["men", 1, "horse", -3, 3, "hunt"], ["men", 1, "horse", 3, 3, "hunt"], ["men", 1, "spear", 0, 4, "hunt"], ["men", 1, "spear", 5, 4, "hunt"]]}
+			]
+		},
+		"K1": {
+			"task": "slay",
+			"face": [0, 1],
+			"foes": ["xiong"],
+			"officers": {"xiong": {"hp": 640, "n": 9}},
+			"land": {
+				"shape": [78, 90],
+				"starts": [[-4, 11], [6, 80]],
+				"hills": [[4, 60, 8, 15, 3.8, [[-100, 20], [10, 18]]], [-24, 38, 5, 10.5, 3.0, [[-70, 22]]]],
+				"crags": [[34, 36, 4.5], [-34, 62, 4.5], [20, 30, 3]],
+				"woods": [[-22, 16, 5], [20, 14, 4.5], [-4, 38, 3], [28, 70, 4.5], [-24, 76, 4.5], [30, 50, 3]],
+				"water": [[8, 30, 2.8]],
+				"clear": [[-4, 20, 5], [2, 46, 4], [12, 46, 4], [-14, 50, 4.5], [22, 60, 4]],
+				"nodes": [],
+				"reeds": [[-14, 44, 3], [14, 42, 3], [24, 54, 3], [-12, 62, 3], [-8, 70, 2.8], [22, 68, 3], [-1, 46, 2.6]],
+				"props": [["hall_prop_wreck", -10, 32, 30, 0], ["hall_prop_ruin", 24, 42, 90, 1.6]]
+			},
+			"camp": [["keep", -4, 9, "camp", 3000], ["house", -10, 9], ["house", 2, 9]],
+			"pass": [["keep", 6, 82, "hall", 99000], ["house", 0, 83], ["house", 12, 83], ["tower", -2, 76]],
+			"men": [[1, "xiong", 4, 61], [1, "bow", 1, 57], [1, "shield", 5, 56], [1, "spear", -14, 48, "round", 12, 46], [1, "horse", 14, 66]],
+			"beats": [
+				{"id": "open", "when": {"after": 1}, "do": [["say", "tan", "m_slay_a"], ["say", "tan", "m_slay_b"], ["goal", "m_g_slay", 4, 60], ["look", 4, 58]]},
+				{"id": "help", "when": {"after": 170}, "do": [["say", "tan", "m_slay_c"], ["men", 1, "spear", 4, 78, "hunt"], ["men", 1, "horse", 8, 78, "hunt"]]},
+				{"id": "help2", "when": {"after": 260}, "do": [["men", 1, "spear", 4, 78, "hunt"], ["men", 1, "bow", 8, 78, "hunt"], ["men", 1, "horse", 0, 78, "hunt"]]},
+				{"id": "end", "when": {"slain": "xiong"}, "do": [["win"]]}
+			]
+		},
+		"F1": {
+			"task": "last",
+			"face": [0, 1],
+			"foes": ["bu"],
+			"officers": {"bu": {"hp": 1700, "n": 10, "flee": 0.15, "home": [0, 92]}},
+			"land": {
+				"shape": [84, 100],
+				"starts": [[0, 11], [0, 86]],
+				"ranges": [{"d": 58, "thick": 9, "bend": 1.5, "gaps": [[-10, 6.5], [20, 5]]}],
+				"hills": [[6, 40, 7, 14, 3.6, [[-90, 24]]], [-26, 44, 5, 10.5, 3.0, [[-60, 22]]], [30, 72, 5, 10.5, 3.0, [[160, 22]]]],
+				"crags": [[-36, 24, 4.5], [36, 28, 4.5], [-34, 72, 4.5]],
+				"woods": [[-20, 16, 5], [22, 16, 5], [-38, 54, 3.4], [34, 50, 3.4], [-24, 82, 4], [20, 88, 4]],
+				"water": [[-8, 26, 2.8]],
+				"clear": [[-10, 58, 6.5], [-10, 50, 5], [-10, 67, 6], [20, 58, 5], [20, 50, 4.5], [20, 67, 5], [0, 20, 6], [0, 76, 7]],
+				"nodes": [],
+				"reeds": [[-18, 51, 3], [-2, 51, 2.8], [13, 50, 2.8], [27, 50, 3], [28, 64, 3], [10, 70, 3], [-20, 70, 3]],
+				"props": [["hall_prop_wreck", -6, 46, 30, 0], ["hall_prop_wreck", 16, 47, 200, 0], ["hall_prop_ruin", -16, 32, 0, 1.6]]
+			},
+			"camp": [["keep", 0, 9, "camp", 3600], ["house", -6, 9], ["house", 6, 9], ["tower", -8, 18], ["tower", 8, 18]],
+			"pass": [["keep", 0, 88, "hall", 99000], ["tower", -16, 68], ["tower", -3, 69], ["house", -7, 88], ["house", 7, 88], ["barracks", 10, 82]],
+			"walls": [["yuan", -10, 7, 58, 900]],
+			"men": [
+				[1, "bow", -14, 60, "wall"],
+				[1, "bow", -6, 60, "wall"],
+				[1, "bu", 0, 78],
+				[1, "shield", 20, 62],
+				[1, "bow", 21, 65],
+				[1, "spear", -8, 70],
+				[1, "horse", 5, 76],
+				[1, "spear", 8, 44, "round", -12, 46]
+			],
+			"beats": [
+				{"id": "open", "when": {"after": 1}, "do": [["men", 0, "engine", 0, 19], ["say", "tan", "m_last_a"], ["say", "bu", "m_last_b"], ["goal", "m_g_last", 0, 78]]},
+				{"id": "sally", "when": {"after": 70}, "do": [["men", 1, "horse", 20, 68, "hunt"], ["men", 1, "spear", 18, 69, "hunt"]]},
+				{"id": "out", "when": {"broken": ["yuan_gate", 1]}, "do": [["say", "bu", "m_last_c"], ["hunt", "bu"], ["look", 0, 76]]},
+				{"id": "out2", "when": {"after": 210, "not": "out"}, "do": [["say", "bu", "m_last_c"], ["hunt", "bu"], ["look", 0, 76]]},
+				{"id": "more", "when": {"after": 280}, "do": [["men", 1, "shield", 0, 80, "hunt"], ["men", 1, "bow", 3, 82, "hunt"], ["men", 1, "horse", -3, 82, "hunt"]]},
+				{"id": "end", "when": {"slain": "bu"}, "do": [["win"]]},
+				{"id": "end2", "when": {"fled": "bu"}, "do": [["win"]]}
+			]
 		}
+	},
+	"route": {
+		"rows": 8,
+		"most": 8,
+		"hard": [-0.42, 0.085, 0.14],
+		"elite": 0.14,
+		"back": 1,
+		"men": {
+			"yun": ["spear", "spear", "shield", "bow", "horse"],
+			"yu": ["shield", "shield", "spear", "bow", "bow"],
+			"fei": ["spear", "spear", "spear", "shield", "bow"],
+			"zhong": ["bow", "bow", "bow", "shield", "spear"],
+			"ning": ["spear", "spear", "bow", "bow", "horse"],
+			"liao": ["horse", "horse", "horse", "spear", "bow"]
+		},
+		"need": {"yun": 0, "yu": 0, "fei": 0, "zhong": 3, "ning": 5, "liao": 8},
+		"arms": ["spear", "shield", "bow", "horse"],
+		"best": ["ironwall", "wolfrider", "repeater", "engine"],
+		"best_from": 4
+	},
+	"relics": {
+		"mail": {"pic": "g_mail", "gift": {"mail": 0.16}},
+		"blade": {"pic": "g_blade", "gift": {"edge": 0.15}},
+		"boots": {"pic": "g_boots", "gift": {"haste": 0.14}},
+		"string": {"pic": "card_archer", "gift": {"bow": 0.28}},
+		"spur": {"pic": "card_cavalry", "gift": {"horse": 0.28}},
+		"flint": {"pic": "el_fire", "gift": {"torch": 1.0}},
+		"herbs": {"pic": "g_cup", "back": 1},
+		"drum": {"pic": "card_drum", "cool": 0.65},
+		"cloak": {"pic": "way_swift", "lurk": 2.3},
+		"scroll": {"pic": "g_jade", "xp": 1}
 	}
 }
