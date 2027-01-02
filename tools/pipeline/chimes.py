@@ -1,7 +1,10 @@
 """Sounds of the interface and the great moments (PG-REQ-420): one zither, one wood block, one gong and one set of drums, all in the key of the music, so that a pressed button belongs to the piece that is playing.
 tools/blender.sh -b --factory-startup --python chimes.py -- <source-assets/audio> <outdir> <dir with the sounds of v1.105.0> """
-import sys,os; D=os.path.dirname(os.path.abspath(__file__)); a_=sys.argv[sys.argv.index('--')+1:]; OLD=a_[2]; sys.argv=['','--',a_[0],a_[1],'none']
+import sys,os,wave; D=os.path.dirname(os.path.abspath(__file__)); a_=sys.argv[sys.argv.index('--')+1:]; OLD=a_[2]; sys.argv=['','--',a_[0],a_[1],'none']
 s1=open(D+'/score.py').read(); __file__=D+'/score.py'; exec(s1[:s1.index('# ---------------------------------------------------------------- the pieces')])
+save_=save
+def save(n,x,p,mono=True): # as many channels as the sound had before; a new one has one
+    f=f'{OLD}/{n}.wav'; save_(n,x,p,not(os.path.exists(f) and wave.open(f).getnchannels()==2))
 def dec(x,a,d): t=np.arange(len(x))/SR; return nz(x*(np.minimum(t/max(a,1e-5),1)*np.exp(-np.maximum(t-a,0)/d))[:,None])
 def noise(s,lo,hi): return band(rng.normal(size=(int(s*SR),2)),lo,hi)
 def pl(k,d=.6,v=.6,tail=.3): return cut(zn.note(deg(k),d,v,tail),d+tail,tail)
@@ -28,7 +31,7 @@ o+=[(nz(erhu(notes([(s,k,d,.9) for s,k,d in fan],12),b)),0,.35)]+[(dagu(v,.78,2.
 save('win',wet(mix(*o),2.2,.30),.92,False)
 b=60/66; save('lose',wet(mix((nz(erhu(notes([(0,10,.75,.9),(.75,9,.25,.7),(1,8,1,.8),(2,7,.5,.7),(2.5,6,.5,.7),(3,5,2.6,.85)]),b)),0,.75),(vc(50,2*b,.5,.5,.1),0,.4),(vc(46,1*b,.5,.5,.1),2*b,.45),(vc(38,2.6*b,.6,.8,.1),3*b,.6),(vla(57,2.6*b,.4,.8,.2),3*b,.3),(hn(50,2.4*b,.5,.8,.1),3*b,.3),(dagu(.9,.66,3.),3*b,1.),(gong(.5,.70)[:int(4*SR)],3*b,.5)),2.6,.38),.85,False)
 # great blows keep their recordings and gain a floor and a crown: the skin of a concert drum, the edge of a cymbal
-def over(name,peak,*xs): x=load(f'{OLD}/{name}.wav'); p=np.abs(x).max(); save(name,mix((x/p,0,1.),*xs),peak,x.shape[1]==1 or name not in('win','lose'))
+def over(name,peak,*xs): x=load(f'{OLD}/{name}.wav'); p=np.abs(x).max(); save(name,mix((x/p,0,1.),*xs),peak)
 def sub(f,s,d): t=np.arange(int(s*SR))/SR; return stereo(np.sin(2*np.pi*np.cumsum(f*(1+1.1*np.exp(-t*22)))/SR)*np.exp(-t/d))
 over('boom',.95,(dec(bd,.001,.5),0,.7),(sub(46,1.,.25),0,.45),(dec(crashes(),.001,.18),0,.28)); over('breach',.95,(dec(bd,.001,.5),.0,.6),(sub(42,1.2,.35),.6,.5)); over('gate',.95,(dec(bd,.001,.5),0,.6),(gong(.9,1.1)[:int(2.*SR)],0,.35))
 for i in('','1','2'): over('slam'+i,.92,(dec(bd,.001,.28),0,.6),(sub(50,.6,.16),0,.4))

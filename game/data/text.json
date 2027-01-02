@@ -890,7 +890,7 @@
   "on": "開",
   "off": "關",
   "perf": "效能測試",
-  "version": "版本 %s",
+  "gold_have": "金 %d", "version": "版本 %s",
   "loading": "整備軍隊",
   "newer_save": "存檔來自較新版本，本版不會改動它",
   "A02": "三路分兵",

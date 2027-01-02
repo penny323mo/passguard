@@ -21,9 +21,9 @@ func _fit() -> void:
 	due = false; var between := self.between if self.between < 900 else int(clampf(get_viewport_rect().size.x * 0.94 / 1.5 - 2160.0, 90.0, 900.0)) # the title page leaves its middle to the picture only where there is room to spare
 	if page == null or not is_instance_valid(page) or page.is_queued_for_deletion(): return
 	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var low := safe.y + 40.0; var edge := Platform.sides() * vs.x; var rim := vs.x * 0.03 if vs.x > vs.y else 20.0; edge = Vector2(maxf(edge.x, rim), maxf(edge.y, rim))
-	if is_instance_valid(air): air.custom_minimum_size.y = clampf(remap(vs.x / vs.y, 0.5, 0.72, 720.0, 430.0), 430.0, 720.0) if vs.x < vs.y else 330.0 # a broad screen spends less of its height on the picture, so the buttons grow
-	for c: Control in box.get_children() + side.get_children():
-		for q in c.get_children(): if q is Poster: q.custom_minimum_size.y = 290.0 if vs.x < vs.y else 570.0; q.focus = 0.58 if vs.x < vs.y else 0.30
+	if is_instance_valid(air): air.custom_minimum_size.y = clampf(remap(vs.x / vs.y, 0.5, 0.72, 720.0, 430.0), 430.0, 720.0) if vs.x < vs.y else 610.0 # a broad screen spends less of its height on the picture, so the buttons grow
+	if is_instance_valid(air): for c: Control in box.get_children() + side.get_children():
+		for q in c.get_children(): if q is Way: q.custom_minimum_size.y = 170.0 if vs.x < vs.y else 290.0
 	var kids := box.get_children() + side.get_children(); var sep := float(box.get_theme_constant("separation")); var hs: Array[float] = []; var ws: Array[float] = []; var wide := 1.0; var sum := -sep
 	for c: Control in kids: var m := c.get_combined_minimum_size() if c.visible else Vector2.ZERO; hs.append(m.y); ws.append(m.x); wide = maxf(wide, m.x); sum += m.y + sep
 	var most := 1.7 if vs.x > 1400.0 and (not again.is_valid() or BattleEnv.turned(vs)) else 1.0; var top := safe.x + 40.0
@@ -79,69 +79,54 @@ class Backdrop extends Control:
 	static func _fade() -> GradientTexture2D: # the lower half darkens under the buttons
 		if fade == null: var g := Gradient.new(); g.colors = [Color(0.03, 0.04, 0.07, 0.0), Color(0.03, 0.04, 0.07, 0.82)]; fade = GradientTexture2D.new(); fade.gradient = g; fade.fill_from = Vector2.ZERO; fade.fill_to = Vector2(0, 1); fade.width = 4
 		return fade
-	var shade: float; var t := 0.0; var sparks: Array = []
-	static func centre(v: Vector2) -> float: return v.x * (0.27 if v.x > v.y else 0.5)
-	func _front(_c: float) -> void: pass
-	func _init(s: float) -> void: shade = s; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true; for i in 34: sparks.append(Vector3(randf(), randf(), randf()))
+	var calm := false; var shade: float; var t := 0.0; var sparks: Array = []
+	static func centre(v: Vector2) -> float: return v.x * (0.225 if v.x > v.y else 0.5)
+	func _init(s: float) -> void: shade = s; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true; for i in (12 if s == 0.0 else 34): sparks.append(Vector3(randf(), randf(), randf()))
 	func _process(d: float) -> void: t += d; queue_redraw()
 	func _draw() -> void:
-		var a := Ui.art("home"); var land := size.x > size.y; var k := maxf(size.x * (1.34 if land else 1.0) / a.get_width(), size.y * (1.0 if land else 0.72) / a.get_height()) * 1.06; var z := a.get_size() * k; var c := centre(size) # the field stands behind them, with its gate over the middle one's shoulder
+		var a := Ui.art("home"); var land := size.x > size.y; var k := maxf(size.x * ((1.56 if calm else 1.34) if land else 1.0) / a.get_width(), size.y * (1.0 if land else 0.72) / a.get_height()) * 1.06; var z := a.get_size() * k; var c := centre(size) # the gate stands under the name
 		var o := Vector2(clampf(c - z.x * 0.5 + sin(t * 0.17) * 10.0 * k, size.x - z.x, 0.0), minf(0.0, size.y * (0.62 if land else 0.60) - z.y * 0.60)); if not land: o.y = -z.y * 0.02
-		draw_rect(Rect2(Vector2.ZERO, size), Color("120a0a")); var flick := 1.0 + 0.05 * sin(t * 7.3) * sin(t * 3.1); draw_texture_rect(a, Rect2(o, z), false, Color(flick, flick * 0.99, flick * 0.97).darkened(shade)); _front(c)
-		if self is Heroes and land: draw_texture_rect(_fade(), Rect2(0, size.y * 0.78, size.x, size.y * 0.22), false)
+		elif calm: o.y = size.y * 0.47 - z.y * 0.35 # held sideways, the roof begins under the name
+		draw_rect(Rect2(Vector2.ZERO, size), Color("120a0a")); var flick := 1.0 + 0.05 * sin(t * 7.3) * sin(t * 3.1); draw_texture_rect(a, Rect2(o, z), false, Color(flick, flick * 0.99, flick * 0.97).darkened(shade))
+		if calm and land: draw_texture_rect(_fade(), Rect2(0, size.y * 0.78, size.x, size.y * 0.22), false)
 		else: draw_texture_rect(_fade(), Rect2(0, size.y * 0.42, size.x, size.y * 0.58), false)
 		for p in sparks: var y := fposmod(p.y - t * (0.02 + 0.05 * p.z), 1.0); Ui.disc(self, Vector2(fposmod(p.x + 0.03 * sin(t * 0.7 + p.z * 9.0), 1.0) * size.x, y * size.y), 3.0 + 4.0 * p.z, Color(1.0, 0.62, 0.25, 0.55 * sin(y * PI) * (0.6 + 0.4 * sin(t * 5.0 + p.x * 30.0)) * (1.0 - shade)))
-class Heroes extends Backdrop: ## the cover itself (PG-REQ-417): three captains before the burning pass, each at his own depth and of his own height
-	static var seen := false
-	var at := 0.0
-	func _init() -> void: super(0.0); at = 9.0 if seen else 0.0; seen = true
-	func _process(d: float) -> void: at += d; super(d)
-	func _front(c: float) -> void:
-		var land := size.x > size.y; var h := minf(size.y * 1.0, size.x * 0.60); var foot := size.y * 1.10
-		if not land and get_parent() is Menus and is_instance_valid(get_parent().air): var q: Rect2 = get_parent().air.get_global_rect(); h = minf(q.size.y * 2.7, size.x * 1.25); foot = q.end.y + h * 0.33 # held upright, the faces look out between the name and the buttons
-		for q: Array in [["yun", -0.37, 0.90, 0.10, 6.0, 0.25], ["fei", 0.37, 0.90, 0.11, 6.0, 0.40], ["yu", 0.0, 1.02, 0.0, 11.0, 0.0]]: # who, how far to the side, how tall, how deep his feet, how much he sways, when he steps in
-			var p := clampf((at - float(q[5])) / 0.9, 0.0, 1.0); p = 1.0 - pow(1.0 - p, 3.0); var a := Ui.art("home_" + q[0]); var s := Vector2(h * float(q[2]) * a.get_width() / a.get_height(), h * float(q[2])); var breathe := 1.0 + 0.004 * sin(t * 1.3 + float(q[1]) * 5.0); s *= breathe
-			draw_texture_rect(a, Rect2(Vector2(c + float(q[1]) * h * 0.72 - s.x * 0.5 + sin(t * 0.17) * float(q[4]) * 1.6 + (1.0 - p) * (signf(float(q[1])) * size.x * 0.10), foot - s.y + float(q[3]) * 0.0 + (1.0 - p) * 60.0), s), false, Color(1, 1, 1, p))
 class Title extends Control: ## the name of the game in beaten gold
 	func _init() -> void: custom_minimum_size = Vector2(1000, 400); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE; var g := Face.new(); g.size = custom_minimum_size; add_child(g)
 	static func each(f: Callable) -> void: for i in 2: var s := "守隘"[i]; var w := Ui.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300).x; f.call(s, Vector2(500.0 + (i - 0.5) * 330.0 - w * 0.5, 285))
 	func _draw() -> void:
 		each(func(s: String, at: Vector2) -> void: draw_string_outline(Ui.serif, at + Vector2(0, 10), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300, 44, Color(0.05, 0.01, 0.0, 0.35)); draw_string_outline(Ui.serif, at + Vector2(0, 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300, 20, Color("2a0d06")))
-		for sx: float in [-1.0, 1.0]: draw_polygon(PackedVector2Array([Vector2(500, 322), Vector2(500 + sx * 420, 322), Vector2(500 + sx * 420, 388), Vector2(500, 388)]), PackedColorArray([Color(0.05, 0.02, 0.02, 0.72), Color(0.05, 0.02, 0.02, 0.0), Color(0.05, 0.02, 0.02, 0.0), Color(0.05, 0.02, 0.02, 0.72)]))
-		for sx: float in [-1.0, 1.0]: draw_polyline_colors(PackedVector2Array([Vector2(500 + sx * 290, 354), Vector2(500 + sx * 470, 354)]), PackedColorArray([Ui.GOLD, Color(Ui.GOLD, 0.0)]), 4.0, true); Ui.diamond(self, Vector2(500 + sx * 290, 354), 9, Ui.GOLD)
 		var t := "PASSGUARD"; for i in 9: Ui.text(self, Ui.sans, t[i], Vector2(500.0 + (i - 4) * 58.0, 355), 42, Color("ffe9bd"), 10)
 	class Face extends Control:
 		func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/gilt.gdshader"); material = m
 		func _draw() -> void: Title.each(func(s: String, at: Vector2) -> void: draw_string(Ui.serif, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300, Color.WHITE))
-class Poster extends Ui.Btn: ## a way into a mode: the captain who stands for it, its name, what it is
-	var sub: String; var pic: String; var mark := ""; var focus := 0.30
-	func _init(t_: String, sub_: String, pic_: String, fn: Callable, sz := Vector2(348, 400)) -> void: super(t_, fn, "plain", sz, 60); sub = sub_; pic = pic_; clip_contents = true
+class Way extends Ui.Btn: ## a way into a mode: its name and what it is, nothing else
+	var sub: String; var mark := false
+	func _init(t_: String, sub_: String, fn: Callable, sz: Vector2) -> void: super(t_, fn, "plain", sz, 60); sub = sub_
 	func _draw() -> void:
-		var d := is_pressed(); var tone := Color(0.72, 0.72, 0.72) if d else Color.WHITE; var a := Ui.art(pic); var r := Rect2(Vector2(7, 7), size - Vector2(14, 14)); var wide := size.x > size.y * 1.6; var z := a.get_size(); var k := maxf(r.size.x / z.x, r.size.y / z.y) * (1.04 if d else 1.0); var v := r.size / k
-		draw_texture_rect_region(a, r, Rect2(Vector2((z.x - v.x) * 0.5, (z.y - v.y) * focus), v), tone); var w := PackedVector2Array([Vector2(r.position.x, size.y * (0.0 if wide else 0.42)), Vector2(r.end.x, size.y * (0.0 if wide else 0.42)), r.end, Vector2(r.position.x, r.end.y)]); var dark := Color(0.035, 0.02, 0.025, 0.96); var none := Color(0.035, 0.02, 0.025, 0.0)
-		draw_polygon(w, PackedColorArray([none, none, dark, dark])); draw_rect(r, Color(0.85, 0.62, 0.30, 0.85 if not d else 1.0), false, 4.0); draw_rect(r.grow(-9), Color(0.85, 0.62, 0.30, 0.28), false, 2.0)
-		var fs := 62 if Ui.serif.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 62).x < size.x - 40.0 else 52; Ui.text(self, Ui.serif, t, Vector2(size.x * 0.5, size.y - 102), fs, Ui.PAPER, 12); Ui.text(self, Ui.sans, sub, Vector2(size.x * 0.5, size.y - 46), 30, Color("e8c98a"), 8)
-		if mark != "": var m := Ui.sans.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 30.0; draw_rect(Rect2(size.x - m - 7, 7, m, 46), Color("a8281a")); Ui.text(self, Ui.sans, mark, Vector2(size.x - m * 0.5 - 7, 30), 30, Ui.PAPER)
+		var d := is_pressed(); var y := size.y * 0.5; draw_style_box(_box(d), Rect2(Vector2.ZERO, size))
+		Ui.text(self, Ui.serif, t, Vector2(size.x * 0.5, y - 20), 60, Ui.PAPER, 0); Ui.text(self, Ui.sans, sub, Vector2(size.x * 0.5, y + 44), 32, Color(Ui.PAPER, 0.62), 0); if mark: Ui.disc(self, Vector2(size.x - 28, 28), 9, Ui.GOLD)
+	static func _box(d: bool) -> StyleBoxFlat: var b := StyleBoxFlat.new(); b.bg_color = Color(0.07, 0.05, 0.07, 0.72 if not d else 0.92); b.set_corner_radius_all(18); return b
+class Link extends Ui.Btn: ## a small page one seldom needs: words only
+	var mark := false
+	func _init(t_: String, fn: Callable, sz: Vector2) -> void: super(t_, fn, "small", sz, 40)
+	func _draw() -> void: Ui.text(self, Ui.sans, t, size * 0.5, 40, Color(Ui.PAPER, 0.55 if is_pressed() else 0.86), 8); if mark: Ui.disc(self, Vector2(size.x - 24, 26), 9, Ui.GOLD)
 func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("page"); fn.call(), kind, sz)
 func title(can_resume: bool) -> void:
 	map_at = NAN; var B: Dictionary = app.save.body
-	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); var f := Heroes.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0; between = 900; split = 3
-	var top := HBoxContainer.new(); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_theme_constant_override("separation", 20); box.add_child(top)
-	var p := Ui.Plate.new(Vector2(330, 112), Color(Ui.GOLD, 0.6)); top.add_child(p); var g := Purse.new(int(app.war.s.gold)); g.size = Vector2(320, 112); p.add_child(g); var sp := Control.new(); sp.custom_minimum_size.x = 50; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_child(sp)
-	top.add_child(_btn(Tx.t("book"), book.bind(false), "small", Vector2(190, 112), 42)); top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
-	box.add_child(Title.new()); gap(640, true); air = box.get_child(-1); var sz := Vector2(348, 400)
-	var mg: Dictionary = B.get("march", {}); var sub := Tx.t("mr_sub") if mg.is_empty() else Tx.t("mr_step", [mini(int(mg.row) + 1, mg.road.size()), mg.road.size()]); var ripe := Merits.waiting(B)
+	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); var f := Backdrop.new(0.0); f.calm = true; f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0; between = 900; split = 2
+	box.add_child(Title.new()); gap(640, true); air = box.get_child(-1)
+	var mg: Dictionary = B.get("march", {}); var sub := Tx.t("mr_sub") if mg.is_empty() else Tx.t("mr_step", [mini(int(mg.row) + 1, mg.road.size()), mg.road.size()])
 	box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.resume_saved, "main", Vector2(1076, 190)) if can_resume else _tile(Tx.t("mr_title"), sub, "ic_run", app.go_march, "main", Vector2(1076, 190)))
 	var on := func(k: String, t: String) -> String: return Tx.t(t) if B.get(k, "") == "" else Tx.t("po_on")
-	var rows := [[["saga", on.call("saga_on", "po_saga"), "card_liang", app.go_saga, B.get("saga", {}).is_empty()], ["free", on.call("free", "po_free"), "card_zhou", app.go_free, B.get("free_won", {}).is_empty()], ["grand", Tx.t("po_grand") if not B.has("grand") else Tx.t("gm_season", int(B.grand.season)), "card_cao", app.go_grand, not B.has("grand") and not B.has("grand_won")]],
-		[["realm", on.call("realm", "po_realm"), "card_bu", app.go_realms, not B.get("realm_seen", false)], ["tale", Tx.t("po_tale"), "card_zhong", app.go_tales, B.get("tales", {}).is_empty()]]]
-	for k in 2:
-		var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 16); box.add_child(r)
-		for q: Array in rows[k]: r.add_child(_poster(Tx.t(q[0]), q[1], q[2], q[3], Tx.t("fc_new") if q[4] else "", sz))
-		if k == 1: r.add_child(_poster(Tx.t("merits"), Tx.t("rank_%d" % Merits.rank(B)), "card_yu", app.go_merits, str(ripe) if ripe > 0 else "", sz) if not can_resume else _poster(Tx.t("mr_title"), sub, "card_yun", app.go_march, "", sz))
-	if can_resume: box.add_child(_btn(Tx.t("merits") + ("（%d）" % ripe if ripe > 0 else ""), app.go_merits, "plain", Vector2(1076, 110), 48))
-	box.add_child(Ui.label(Tx.t("version", ProjectSettings.get_setting("application/config/version")), 28, Color(Ui.MUTED, 0.75)))
-func _poster(t: String, sub: String, pic: String, fn: Callable, mark: String, sz: Vector2) -> Poster: var p := Poster.new(t, sub, pic, func() -> void: app.sfx.play("page"); fn.call(), sz); p.mark = mark; return p
+	var rows := [[["saga", on.call("saga_on", "po_saga"), app.go_saga, B.get("saga", {}).is_empty()], ["free", on.call("free", "po_free"), app.go_free, B.get("free_won", {}).is_empty()], ["grand", Tx.t("po_grand") if not B.has("grand") else Tx.t("gm_season", int(B.grand.season)), app.go_grand, not B.has("grand") and not B.has("grand_won")]],
+		[["realm", on.call("realm", "po_realm"), app.go_realms, not B.get("realm_seen", false)], ["tale", Tx.t("po_tale"), app.go_tales, B.get("tales", {}).is_empty()]]]
+	if can_resume: rows[1].append(["mr_title", sub, app.go_march, false])
+	for l: Array in rows:
+		var r := _line(16); for q: Array in l: var fn: Callable = q[2]; var w := Way.new(Tx.t(q[0]), q[1], func() -> void: app.sfx.play("page"); fn.call(), Vector2((1076.0 - 16.0 * (l.size() - 1)) / l.size(), 170)); w.mark = q[3]; r.add_child(w)
+	var foot := _line(0); for q: Array in [["merits", app.go_merits], ["book", book.bind(false)], ["records", app.go_replays], ["settings", app.go_settings]]: var fn: Callable = q[1]; var w := Link.new(Tx.t(q[0]), func() -> void: app.sfx.play("tap"); fn.call(), Vector2(269, 112)); w.mark = q[0] == "merits" and Merits.waiting(B) > 0; foot.add_child(w)
+	box.add_child(Ui.label(Tx.t("gold_have", int(app.war.s.gold)) + "　　" + Tx.t("version", ProjectSettings.get_setting("application/config/version")), 28, Color(Ui.MUTED, 0.75)))
+func _line(sep: int) -> HBoxContainer: var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", sep); box.add_child(r); return r
 
 # ---------------------------------------------------------------- the two old modes under one roof (PG-REQ-406, docs/specs/MARCH.md)
 func road() -> void:
