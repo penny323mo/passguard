@@ -40,6 +40,13 @@ Owner 在家會聽到這部 Mac 的喇叭。所有 session 及 subagent 的測�
 - 新增啟動方式時，須用 `/usr/bin/log show` 查 `com.apple.coreaudio` 的 `setPlayState Started`，確認沒有紀錄。
 - 只可改測試路徑；玩家版照常有聲。不可更改系統音量或停止其他程式。
 
+## Blender 一次只可以跑一個（Owner 指示，2027-01-02）
+2026-12-28 `try.sh` 同時開了 5 個 Blender，用約 19.6 GB，部機只有 16 GB，令 Mac 死機。所有 session、subagent 及臨時腳本都要遵守：
+- 全機同一時間只可以有一個 Blender。只經 `tools/blender.sh` 啟動，不可直接執行 `Blender.app` 內的程式，也不可另寫繞過它的啟動方式。
+- `tools/blender.sh` 會排隊等鎖（`../tools/blender.lock`）、等其他已開的 Blender 結束，並以 `memory_pressure -Q` 檢查：空閒記憶體少於 40% 就等。不可為了快而調低 `BLENDER_FREE` 或刪除鎖檔。
+- 多個兵種、場景或圖片要逐個製作，不可用 `&` 並行。要限時用 `BLENDER_LIMIT=<秒>`，排隊時間不計。
+- 新增或大改 Blender 腳本時，先用一個項目試跑，期間每 2 秒以 `footprint -p <pid>` 及 `top -l 1 -pid <pid> -stats mem` 記錄最高記憶體用量，正常才做其餘。不可只看 `/usr/bin/time -l` 或 `ps`：它們不計顯示記憶體，會報細。參考值（2027-01-02，弓兵）：最高約 5.4 GB，空閒最低 33%。
+
 ## 開發節奏（Owner 指示，2026-12-28）
 - 直接開發、在本機驗證、commit 及 push。不可為每個細改動開 CI 或試玩。細改動只跑一次快速自動測試（`tests/check_scripts.sh`、`tests/battle.sh`）；全關卡試玩及瀏覽器測試只在出正式版前跑一次。
 - 「記得不要重度測」（2026-12-28）：出正式版前只做快速自動測試及一次瀏覽器輕量試玩；不跑全關卡瀏覽器試玩，除非 Owner 要求。此項取代上文「出正式版前跑一次」全關卡試玩。

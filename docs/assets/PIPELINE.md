@@ -13,7 +13,7 @@
 ```zsh
 W=/tmp/passguard-assets
 tools/pipeline/try.sh $W archer guard light axe giant lancer          # 網格、三級 LOD、貼圖、動作
-/Volumes/Ext/GameProjects/PassGuard/tools/blender/Blender.app/Contents/MacOS/Blender -b --factory-startup \
+tools/blender.sh -b --factory-startup \
   --python tools/pipeline/env.py -- $W/env                            # 樹、石、城牆、樹葉貼圖
 UNITS=$W/out/ tools/check_anim.sh                                      # 動作檢查
 cp $W/out/*_{anim,lod0.mesh,lod1.mesh,lod2.mesh}.* $W/out/*_{albedo,normal,orm}.png game/assets/units/
