@@ -128,7 +128,7 @@
     {"id": "he_near", "when": {"on": "dou", "after": 9}, "do": [["say", "he", "s3_r"]]},
     {"id": "he_flees", "when": {"on": "dou", "fled": "he"}, "do": [["say", "he", "s3_s"], ["scatter", "yun", 11], ["heal", "yun", 0.35]]},
     {"id": "hill", "when": {"on": "dou", "after": 26}, "do": [["say", "cao", "s3_t"], ["say", "tan", "s3_u"], ["say", "cao", "s3_v"], ["flag", "_alive"], ["men", 1, "horse", -14, 72, "hunt"]]},
-    {"id": "more", "when": {"on": "dou", "after": 55}, "do": [["men", 1, "horse", 30, 54, "hunt"], ["men", 1, "spear", -16, 50, "hunt"]]},
+    {"id": "ring", "when": {"on": "dou", "after": 11}, "do": [["men", 1, "horse", 2, 64, "hunt"], ["men", 1, "horse", 16, 56, "hunt"], ["men", 1, "shield", -7, 33]]}, {"id": "ring2", "when": {"on": "dou", "after": 34}, "do": [["men", 1, "horse", -18, 50, "hunt"], ["men", 1, "spear", 4, 38, "hunt"]]}, {"id": "more", "when": {"on": "dou", "after": 55}, "do": [["men", 1, "horse", 30, 54, "hunt"], ["men", 1, "spear", -16, 50, "hunt"]]},
     {"id": "flags", "when": {"on": "dou", "fell": "flag"}, "do": [["feat", "flags"], ["say", "tan", "s3_w"]]},
     {"id": "back", "when": {"on": "dou", "near": ["yun", -6, 26, 4.5]}, "do": [["say", "yun", "s3_x"], ["say", "fei", "s3_y"], ["stay", "yun", -8, 12], ["free", "fei"], ["retire", -4, 46], ["goal", "s3_g7", -6, 25],
       ["men", 1, "shield", -10, 37], ["men", 1, "bow", -6, 39], ["men", 1, "spear", -2, 37], ["men", 1, "horse", 2, 39], ["men", 1, "cao", -6, 42]]},
