@@ -157,6 +157,7 @@ func march_page(D: Dictionary, st: Dictionary, kept: String, pick: int) -> void:
 	var f := _row(16); f.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 116), 50)); f.add_child(_btn(Tx.t("mr_drop"), _march_sure, "plain", Vector2(300, 116), 46)); f.add_child(_btn(Tx.t("road"), app.go_road, "plain", Vector2(300, 116), 46))
 func _march_news(st: Dictionary) -> void:
 	var w: Dictionary = st.news; var l := [Tx.t("mr_lost", int(w.get("lost", 0)))]; if not w.get("gone", []).is_empty(): l.append(Tx.t("mr_gone", "、".join(w.gone.map(RouteUi.name_of))))
+	if w.has("saved"): l.append(Tx.t("mr_saved", RouteUi.name_of(w.saved)))
 	if not w.get("new", []).is_empty(): l.append(Tx.t("mr_new", "、".join(w.new.map(RouteUi.name_of))))
 	if not w.get("up", []).is_empty(): l.append(Tx.t("mr_up", "、".join(w.up.map(RouteUi.name_of))))
 	for t: String in l: _said(t)
@@ -168,7 +169,7 @@ func _march_lords(D: Dictionary) -> void: ## who leads
 	var best: Dictionary = app.save.body.get("march_best", {}); var most := int(best.get("tier", 1)); march_tier = clampi(most if march_tier == 0 else march_tier, 1, most); if not Route.open(D, guide_by, best): guide_by = "yun"
 	_new(0.0, 18); _backdrop(0.66); back = app.go_title; _head(Tx.t("mr_title")); _said(Tx.t("mr_intro")); var wide := get_viewport_rect().size.x > get_viewport_rect().size.y; split = box.get_child_count(); var r := _row(18); var i := 0
 	for w: String in D.lords:
-		if i == 3: r = _row(18)
+		if i == 4: r = _row(18)
 		i += 1; var shut := not Route.open(D, w, best); r.add_child(RouteUi.Lord.new(w, w == guide_by, shut, func() -> void: app.sfx.play("deny" if shut else "place"); guide_by = guide_by if shut else w; _march_lords(D), int(D.route.need[w])))
 	box.add_child(Ui.label(Tx.t("feat_%s_d" % guide_by), 38, Ui.PAPER)); var tops: Callable = app.march_tops(); box.add_child(RouteUi.Army.new(D, ([{"u": "o_" + guide_by, "n": 99, "xp": 0}] + (D.route.men[guide_by] as Array).map(func(u: String) -> Dictionary: return {"u": u, "n": 99, "xp": 0})), tops))
 	var gold := int(app.war.s.gold); var g := _row(16); var bill: int = march_gear.reduce(func(a: int, k: String) -> int: return a + int(D.route.gear[k].cost), 0); if bill > gold: march_gear = []; bill = 0

@@ -9,7 +9,9 @@
 		"fei": {"hp": 820, "dmg": 44, "rate": 1.0, "proud": false, "feat": {"kind": "roar", "r": 5.0, "secs": 4, "cool": 32}},
 		"zhong": {"hp": 700, "dmg": 46, "rate": 1.0, "proud": false, "feat": {"kind": "shot", "r": 9.0, "dmg": 170, "cool": 20}},
 		"ning": {"hp": 760, "dmg": 44, "rate": 1.0, "proud": false, "n": 8, "pace": 1.1, "feat": {"kind": "sweep", "r": 2.4, "dmg": 76, "cool": 26}},
-		"liao": {"hp": 760, "dmg": 44, "rate": 1.0, "proud": false, "band": "lancer", "n": 6, "pace": 1.0, "feat": {"kind": "sweep", "r": 2.4, "dmg": 72, "cool": 26}}
+		"liao": {"hp": 760, "dmg": 44, "rate": 1.0, "proud": false, "band": "lancer", "n": 6, "pace": 1.0, "feat": {"kind": "sweep", "r": 2.4, "dmg": 72, "cool": 26}},
+		"chu": {"hp": 900, "dmg": 46, "rate": 1.0, "proud": false, "n": 7, "pace": 1.0, "feat": {"kind": "roar", "r": 4.6, "secs": 3.5, "cool": 28}},
+		"xun": {"hp": 620, "dmg": 38, "rate": 1.0, "proud": false, "n": 6, "pace": 1.0, "band_pace": 1.0, "feat": {"kind": "rally", "r": 7.5, "heal": 0.3, "secs": 14, "cool": 34}}
 	},
 	"stops": {
 		"G1": {
@@ -463,9 +465,11 @@
 			"fei": ["spear", "spear", "spear", "shield", "bow"],
 			"zhong": ["bow", "bow", "bow", "shield", "spear"],
 			"ning": ["spear", "spear", "bow", "bow", "horse"],
-			"liao": ["horse", "horse", "horse", "spear", "bow"]
+			"liao": ["horse", "horse", "horse", "spear", "bow"],
+			"chu": ["shield", "shield", "shield", "spear", "spear"],
+			"xun": ["spear", "shield", "bow", "bow", "bow", "horse"]
 		},
-		"need": {"yun": 0, "yu": 0, "fei": 0, "zhong": 3, "ning": 5, "liao": 8},
+		"need": {"yun": 0, "yu": 0, "fei": 0, "zhong": 3, "ning": 5, "chu": 6, "liao": 8, "xun": 8},
 		"arms": ["spear", "shield", "bow", "horse"],
 		"best": ["ironwall", "wolfrider", "repeater", "engine"],
 		"best_from": 4,
@@ -481,6 +485,12 @@
 		"herbs": {"pic": "g_cup", "back": 1},
 		"drum": {"pic": "card_drum", "cool": 0.65},
 		"cloak": {"pic": "way_swift", "lurk": 2.3},
-		"scroll": {"pic": "g_jade", "xp": 1}
+		"scroll": {"pic": "g_jade", "xp": 1},
+		"oath": {"pic": "ic_log", "gift": {"edge": 0.32, "mail": -0.14}},
+		"plate": {"pic": "way_wall", "gift": {"mail": 0.32, "haste": -0.1}},
+		"tally": {"pic": "rally", "join": 3},
+		"trophy": {"pic": "ic_elite", "elite": 2},
+		"surgeon": {"pic": "ic_rest", "save": 2},
+		"wine": {"pic": "spoil_chest", "heal": 1.0}
 	}
 }
