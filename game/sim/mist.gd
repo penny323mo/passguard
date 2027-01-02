@@ -16,6 +16,7 @@ func look() -> void:
 	for q: Dictionary in r.squads:
 		if q.dead or not r.ally(q.own, 0): continue
 		var c: Vector2 = r.centre(q); if c != Vector2.INF: _round(c, float(EYE.get(q.u, MAN)), done)
+	for o: Dictionary in r.posts: if o.own >= 0 and r.ally(o.own, 0): _round(Vector2(o.x, o.d), float(r.C.posts.sight), done)
 	for h: Dictionary in r.halls: if not met.has(h.id) and not r.ally(h.own, 0) and sees(Vector2(h.x, h.d)): met[h.id] = true
 func _round(p: Vector2, far: float, done: Dictionary) -> void:
 	var c: Vector2i = r.map.cell(p); var s: int = r.map.size; var R := far + LIFT * r.map.up(p.x, p.y); var key := c.y * s + c.x; if float(done.get(key, 0.0)) >= R: return

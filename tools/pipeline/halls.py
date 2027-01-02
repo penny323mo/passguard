@@ -408,6 +408,28 @@ def prop_altar(): # the altar of the seven stars: three steps of earth, flags of
     P['wood'].add(*box(.62,.30,.05,.008),at(0,.20,.90)); [P['wood'].add(*box(.04,.04,.30,.004),at(x,y,.75)) for x in(-.27,.27) for y in(.09,.31)]; P['iron'].add(*tube([(0,.20,.92),(0,.20,.99),(0,.20,1.05)],lambda t:.05+.03*t,10)); P['ember'].add(*box(.07,.07,.03,.006),at(0,.20,1.06)); P['cloth'].add(*box(.64,.012,.24,.004),at(0,.045,.78)); torch(P,-.95,-1.0,.40,.6); torch(P,.95,-1.0,.40,.6)
     for i in range(3): P['stone'].add(*slab(.62,.18,.20*(3-i)-.02,.01),at(0,-1.72-.17*i,(.20*(3-i)-.02)/2)); 
     return P
+def prop_store(): # what two neighbours quarrel about (PG-REQ-424): sacks and jars under a mat roof, a low fence, one tall flag
+    P=new(*K); ring(P['stone'],1.18,0,.07,26,.16,0)
+    for x in(-.62,.50):
+        for y in(-.10,.66): P['wood'].add(*tube([(x,y,0),(x,y,.92 if y<0 else .74)],.034,7))
+    for i in range(9): P['straw' if 'straw' in P else 'burlap'].add(*box(.15,1.06,.045,.01,.006),at(-.66+i*.15,.28,.86+R.gauss(0,.006),-.21,0,R.gauss(0,.02)))
+    for x,y,z in((-.42,.48,0),(-.12,.52,0),(.20,.48,0),(-.28,.50,.21),(.05,.50,.21),(-.44,.16,0),(-.14,.18,0),(-.28,.18,.20)): P['burlap'].add(*tube([(x,y,z),(x+R.gauss(0,.01),y,z+.10),(x,y,z+.23)],lambda t:.145-.075*abs(t-.42)*1.6,10))
+    for x,y in((.28,.14),(.42,.34)): P['clay'].add(*tube([(x,y,0),(x,y,.16),(x,y,.30),(x,y,.35)],lambda t:.06+.075*math.sin(math.pi*min(1,t*1.1)),12))
+    pales(P,[(-1.0,-.30),(-1.02,.62),(-.55,1.02),(.50,1.02),(1.0,.60),(1.02,-.20)],.34,.11); flag(P,.74,-.52,0,1.75,1.55); torch(P,-.72,-.62); return P
+def prop_fire(): # the beacon in the middle of the land: a stone stand, an iron basket of fire, flags at the corners
+    P=new(*K)
+    for j,(r,h) in enumerate(((.98,.16),(.74,.16))): 
+        for a,b,c,d in((-r,-r,r,-r),(-r,r,r,r),(-r,-r,-r,r),(r,-r,r,r)): wall(P,a,b,c,d,h,.16*j,.13,.08,.22)
+        m=round(r*2/.27)
+        for u in range(m):
+            for v in range(m): P['stone'].add(*slab(r*2/m*.97,r*2/m*.97,.05),at(-r+(u+.5)*r*2/m,-r+(v+.5)*r*2/m,.16*j+h-.02+R.gauss(0,.004),0,0,R.gauss(0,.012))) # flagstones
+    for j in range(5): ring(P['stone'],.36-.03*j,.32+j*.13,.13,10,.13,.5*(j%2))
+    P['iron'].add(*tube([(0,0,.97),(0,0,1.03),(0,0,1.20)],lambda t:.18+.14*t,14))
+    for i in range(8): a=i*math.tau/8; P['iron'].add(*tube([(.20*math.cos(a),.20*math.sin(a),1.0),(.34*math.cos(a),.34*math.sin(a),1.34)],.018,5))
+    for i in range(9): a=i*2.1; P['iron'].add(*tube([(.20*math.cos(a),.20*math.sin(a),1.20),(-.16*math.cos(a+.4),-.16*math.sin(a+.4),1.32+.02*(i%3))],.034,6)) # charred logs
+    for i in range(3): a=i*2.4; P['ember'].add(*box(.07,.07,.05,.015),at(.10*math.cos(a),.10*math.sin(a),1.25,.3,.2,a))
+    for s in(-1,1): flag(P,s*.82,-.82,.16,1.45,1.5); flag(P,s*.82,.82,.16,1.45,1.5)
+    return P
 def prop_tent(): # a soldiers' tent: hemp cloth that sags between ridge and eaves, ropes and pegs, an open mouth, a banner
     P=new(*K); n,m=9,7; l,w,h,e=.62,.56,.84,.20 # half of its length and breadth, the ridge, the eaves
     for s in(-1,1):
@@ -437,4 +459,4 @@ def plain(f): # seen only from afar and many at a time: blocks without rounded e
         finally: globals()['box']=b
     return g
 prop_warship,prop_strawboat,prop_quills,prop_fireboat,prop_guardboat,prop_raft=map(plain,(prop_warship,prop_strawboat,prop_quills,prop_fireboat,prop_guardboat,prop_raft))
-tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('prop_tent','house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet','prop_bridge','prop_ruin','prop_well','prop_wreck','prop_strawboat','prop_quills','prop_fireboat','prop_guardboat','prop_raft','prop_warship','prop_altar')+tuple(f'pride_{f}_{w}' for f in('iron','wolf','jiang','ember') for w in('war','folk')) if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)
+tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('prop_store','prop_fire','prop_tent','house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet','prop_bridge','prop_ruin','prop_well','prop_wreck','prop_strawboat','prop_quills','prop_fireboat','prop_guardboat','prop_raft','prop_warship','prop_altar')+tuple(f'pride_{f}_{w}' for f in('iron','wolf','jiang','ember') for w in('war','folk')) if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)

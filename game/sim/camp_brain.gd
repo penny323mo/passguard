@@ -75,6 +75,11 @@ func _war(c: Camp) -> void:
 	var need: int = 4 if level == 0 else int(PLAN[c.players[p].faction].army) + [0, 0, -1][level] + c.players[p].age - 1; if bold and l.size() < 3: bold = false; for id: int in l: c.send(id, home + (c.map.mid - home).normalized() * 5.0)
 	if not bold:
 		if den == Vector2.ZERO: den = c.map.thicket(home)
+		if turn % 6 == 0 and not c.posts.is_empty() and l.size() >= [4, 3, 2][level] and c.clock() > [300.0, 75.0, 40.0][level]: # somebody goes for the places that feed an army
+			var o := Posts.wanted(c, p, home); var k2 := 0
+			if not o.is_empty(): for id: int in l:
+				var to := Vector2(o.x, o.d); if k2 >= 1 + level or c.squads[id].has("slots") or not c.squads[id].road.is_empty() or c.squads[id].u == "engine": continue
+				k2 += 1; if c.centre(c.squads[id]).distance_to(to) > 2.0: c.send(id, c.map.near_open(to + (home - to).normalized() * 1.4 + Vector2(k2 - 1, 0) * 0.8))
 		if level > 0 and turn % 8 == 0 and den.distance_to(home) < 16.0:
 			var k := 0
 			for id: int in l:

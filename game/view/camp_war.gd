@@ -8,6 +8,8 @@ func _init(a: Node, c: Camp) -> void: app = a; r = c
 func _ready() -> void:
 	if app.arg.has("all") and r.clock() < 1.0: r.players[0].age = 3; r.players[0].stock = [2000.0, 2000.0, 2000.0]; r.muster(0, "bow", r.map.near_open(r.map.starts[0] + Vector2(3.5, -2.5))); if r.players[0].faction in ["jiang", "wolf"]: r.raise(0, "store", r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 9.0), true)
 	if app.arg.has("all") and r.clock() < 1.0: for k in 2: r.raise(0, "house", r.map.near_open(r.map.starts[0] - (r.map.mid - r.map.starts[0]).normalized().rotated(k * 1.4 - 0.7) * 6.0), true)
+	if app.arg.has("all") and app.arg.has("ally") and r.clock() < 1.0: # a landmark that stood and fell
+		var lm: Dictionary = r.halls[r.raise(0, "pride", r.pride_spot(0), true)]; var mk: Dictionary = r.marks(0)[0]; lm["mark"] = mk.id; lm["look"] = mk.look; lm["rank"] = 2; r.strike_hall(lm, 1e6, 1)
 	if app.arg.has("all") and r.clock() < 1.0 and r.players[0].faction == "ember": r.muster(0, "bow", r.map.near_open(r.map.thicket(r.map.starts[0]) + Vector2(0, -5.0))) # ?all=1 is for tests
 	app.get_viewport().disable_3d = false; Land.now = null if r.map.rise.is_empty() else Land.country(r.map, Country.RIM); RenderingServer.global_shader_parameter_set("land_on", 1.0 if Land.now else 0.0); land = Country.new(r); add_child(land); app._sides(false)
 	var fx: Fx = app.fx; fx.P.clear(); fx.segs.clear(); fx.falls.clear(); fx.spikes.clear(); fx.shards.clear(); fx.lamps.clear(); fx.bend(Land.now != null); app.litter.bend(Land.now != null); if Land.now: chart = ImageTexture.create_from_image(Land.now.chart()); RenderingServer.global_shader_parameter_set("land_map", chart); RenderingServer.global_shader_parameter_set("land_box", Vector4(Land.now.x0, Land.now.d0, Land.now.inch, 0.0))
@@ -16,6 +18,7 @@ func _ready() -> void:
 	_misty(); hud = _face(); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
 	for h: Dictionary in r.halls: if h.built >= 1.0 and seen_hall(h): land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
 	for z: Dictionary in r.map.nodes: land.tread(Vector2(z.x, z.d), 2.2, 0.55)
+	for o: Dictionary in r.posts: land.tread(Vector2(o.x, o.d), 3.0, 0.8)
 	focus = r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * (5.0 if _vs().x > _vs().y or r is Saga else 1.0); tall = 25.0 if _vs().y > _vs().x else 21.0; _look(); app.sfx.play("start"); if r.clock() < 1.0 and not r is Saga: hud.say(Tx.t("fc_start" if _vs().x > _vs().y else "fc_turn"), 5.0)
 func _face() -> CampHud: return CampHud.new(self)
 # ---------------------------------------------------------------- what is in sight (PG-REQ-403)
@@ -90,6 +93,11 @@ func _note(e: Dictionary) -> void:
 	if e.get("k", "") == "wall" or e.get("k", "") == "gate" and e.type == "built": return
 	if not mine and mist and e.has("x") and not mist.sees(Vector2(e.x, e.d)) and int(e.get("by", -1)) != 0 and int(e.get("on", -1)) != 0: return # nobody of ours was there to see it
 	match e.type:
+		"post":
+			land.show_halls(); app.fx.billow(Vector3(e.x, 0.3, -float(e.d)), 8, 1.4, 1.2, Color(0.6, 0.54, 0.44, 0.5), 0.8)
+			if mine: hud.say(Tx.t("fc_post_" + String(e.k)), 2.8); hud.ping(Vector2(e.x, e.d)); app.sfx.play("merge"); Platform.vibrate(20)
+			elif not r.ally(e.own, 0): hud.say(Tx.t("fc_post_foe", Tx.t("fc_pn_" + String(e.k))), 2.2, true)
+		"post_lost": land.show_halls(); if mine: hud.say(Tx.t("fc_post_lost", Tx.t("fc_pn_" + String(e.k))), 2.6, true); hud.ping(Vector2(e.x, e.d)); app.sfx.play("horn", -5.0, 0.8)
 		"lurk": if mine: hud.say(Tx.t("fc_lurk"), 2.2); app.sfx.play("place")
 		"trade": if mine: _sign(Vector2(e.x, e.d)); app.sfx.play("pick", -8.0)
 		"robbed":
@@ -130,8 +138,9 @@ func _alive(v: float) -> void: ## smoke where it burns, chips where they build a
 	for k: int in r.fires: # the grass alight
 		var g := r.map.spot(Vector2i(k % r.map.size, k / r.map.size)); var t: float = r.fires[k]; if t > 2.4: land.char_(k)
 		if g.distance_to(focus) > tall * 1.2 or not sees(g): continue
-		var o2 := Vector3(g.x + randf_range(-0.5, 0.5), 0.0, -g.y + randf_range(-0.5, 0.5)); if randf() < 0.55: app.fx.stand(o2 + Vector3(0, Land.up(o2.x, o2.z), 0), 0.55, 0.7 * gust, 1.3 * gust * (1.0 if t < 3.0 else 0.6), Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
+		var o2 := Vector3(g.x + randf_range(-0.5, 0.5), 0.0, -g.y + randf_range(-0.5, 0.5)); if randf() < 0.55: app.fx.stand(o2, 0.55, 0.7 * gust, 1.3 * gust * (1.0 if t < 3.0 else 0.6), Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0)
 		if randf() < 0.10: app.fx.billow(o2 + Vector3(0, 0.8, 0), 1, 0.3, 1.5, Color(0.10, 0.09, 0.08, 0.5), 1.6)
+	for o3: Dictionary in r.posts: if o3.k == "fire" and land.post_own(o3) >= 0 and Vector2(o3.x, o3.d).distance_to(focus) < tall and randf() < 0.6: app.fx.stand(Vector3(o3.x + randf_range(-0.12, 0.12), 1.36, -float(o3.d) + 0.1), 0.55, 0.9, 1.2, Color(1, 0.62, 0.28, 1), Fx.FLAME, 1.0) # lit while somebody holds it
 	for k: int in r.ash: if land.blades.has(k): land.char_(k)
 	for h: Dictionary in r.halls:
 		var p := Vector2(h.x, h.d); var o := Vector3(h.x, 0.0, -float(h.d)); var half := float(r.C.buildings[h.k].half); if h.own == 0 and h.has("hit") and r.tick - int(h.hit) < 20 and r.clock() - alarm > 14.0: alarm = r.clock(); hud.say(Tx.t("fc_attacked"), 2.4, true); app.sfx.play("horn", -5.0, 0.8); hud.ping(p)
@@ -157,6 +166,9 @@ func _rings(a: float) -> void:
 	if not pick.is_empty():
 		var s := float(r.C.buildings[pick.k].half) * 3.1; m.set_instance_transform(n, lain(s, pick.x, pick.d)); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
 		if not pick.k in ["house", "store", "tower", "college", "wall", "gate", "pride"]: m.set_instance_transform(n, lain(0.9, pick.rally.x, pick.rally.y)); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
+	for o: Dictionary in r.posts:
+		if n > 500 or Vector2(o.x, o.d).distance_to(focus) > tall * 1.3: continue
+		var w := land.post_own(o); m.set_instance_transform(n, lain(float(r.C.posts.r) * 1.9, o.x, o.d)); m.set_instance_color(n, Color(Color(CampHud.Ink[w]) if w >= 0 else Color(0.85, 0.82, 0.74), 0.55)); n += 1
 	for g: Array in signs: # where the order was given
 		g[1] -= 1.0 / 60.0; if g[1] > 0.0 and n < 511: var s: float = 0.5 + 1.1 * g[1] / 0.6; m.set_instance_transform(n, lain(s, g[0].x, g[0].y)); m.set_instance_color(n, g[2]); n += 1
 	signs = signs.filter(func(g: Array) -> bool: return g[1] > 0.0); m.visible_instance_count = n

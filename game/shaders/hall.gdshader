@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, cull_disabled;
 // Every building of a free camp, all its stuffs in one piece: COLOR.rgb = the stuff's own colour, COLOR.a = what it is. INSTANCE_CUSTOM: x = whose, y = how much of it stands, z = how badly it is hurt, w = how tall.
 #include "res://shaders/mist.gdshaderinc"
-uniform sampler2D t_stone : source_color, filter_linear_mipmap, repeat_enable; uniform sampler2D t_wood : source_color, filter_linear_mipmap, repeat_enable; uniform vec3 dye[6]; uniform float ghost = 0.0; uniform vec3 ghostly : source_color = vec3(0.3, 0.7, 1.0);
+uniform sampler2D t_stone : source_color, filter_linear_mipmap, repeat_enable; uniform sampler2D t_wood : source_color, filter_linear_mipmap, repeat_enable; uniform vec3 dye[7]; uniform float ghost = 0.0; uniform vec3 ghostly : source_color = vec3(0.3, 0.7, 1.0);
 varying flat vec2 stood; varying vec3 lp; varying vec3 ln; varying flat vec4 own; varying vec4 vc;
 void vertex() { stood = MODEL_MATRIX[3].xz; own = INSTANCE_CUSTOM; lp = VERTEX; ln = NORMAL; vc = COLOR; if (COLOR.a > 0.55 && COLOR.a < 0.65) VERTEX += vec3(0.0, 0.022 * sin(TIME * 3.1 + lp.x * 7.0 + lp.z * 3.0), 0.03 * sin(TIME * 2.3 + lp.x * 6.0)); }
 void fragment() {

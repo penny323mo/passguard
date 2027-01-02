@@ -6,6 +6,8 @@ var C: Dictionary; var map: CampMap; var players: Array = []; var halls: Array =
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); high.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)), C.get("plan", {}), setup.get("lie", ""))
 	for z: Dictionary in map.nodes: map.block(Vector2(z.x, z.d), 0.9)
+	if setup.get("posts", false): for p in l.size(): players.append({"team": int(l[p].team)})
+	if setup.get("posts", false): Posts.lay(self); players.clear()
 	for p in l.size():
 		var P: Dictionary = l[p]; players.append({"faction": P.faction, "team": int(P.team), "stock": (C.start.stock as Array).duplicate(), "age": 1, "up": 0.0, "tech": {}, "gifts": {}, "out": false, "mined": 0.0})
 		for g: String in C.factions[P.faction].gift: _gift(p, g, float(C.factions[P.faction].gift[g]))
@@ -17,6 +19,7 @@ func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 		for u: String in P.get("men", []): muster(p, u, map.starts[p] + ahead * 5.0)
 		for k in int(P.get("towers", 0)): raise(p, "tower", map.near_open(map.starts[p] + ahead.rotated(0.7 - 1.4 * k) * 6.5), true)
 func clock() -> float: return tick * DT
+var posts: Array = [] ## places that belong to whoever stands there: sim/posts.gd
 var tented := false ## the campaign: people live in tents
 func offers(p: int, u: String) -> bool: return u != "cart" and (not C.units[u].has("of") or C.units[u].of == players[p].faction) ## whether these people know this arm at all
 func whole(q: Dictionary) -> float: return life(q.m[0]) * int(C.units[q.u].n) ## the strength of this squad when nobody is hurt
@@ -69,7 +72,7 @@ func _barred(p: int, from: Vector2, to: Vector2) -> Dictionary: ## the gate of s
 	var c := map.cell(to); if not map.gates.has(c) or map.cell(from) == c: return {}
 	var h: Dictionary = map.gates[c]; return {} if h.built < 1.0 or ally(h.own, p) else h
 func can_place(p: int, k: String, at_: Vector2) -> bool:
-	if map.spans.has(map.cell(at_)): return false
+	if map.spans.has(map.cell(at_)) or not Posts.clear_of(self, at_, float(C.buildings[k].half)): return false
 	if k in WALLS: return int(C.buildings[k].age) <= players[p].age and map.inside(at_, 1.0) and not map.shut(at_) and not map.reedy(at_) and not map.gates.has(map.cell(at_))
 	var B: Dictionary = C.buildings[k]; var r := float(B.half) + 0.5; if int(B.age) > players[p].age or not map.inside(at_, r + 0.5): return false
 	if halls.any(func(h: Dictionary) -> bool: return maxf(absf(h.x - at_.x), absf(h.d - at_.y)) < r + float(C.buildings[h.k].half) + 0.4): return false
@@ -184,6 +187,7 @@ func step() -> void:
 	if out != Out.RUN: _bury(); return
 	if tick % 6 == 1: _sort()
 	for b: CampBrain in brains: if b: b.step(self)
+	if not posts.is_empty() and tick % 30 == 0: Posts.step(self, 0.5)
 	_halls(); _flames(); _men(); _jostle(); _projectiles(); _bury()
 func _sort() -> void:
 	cells.clear()
@@ -224,7 +228,7 @@ func _halls() -> void:
 		if t >= 0: _loose(Vector2(h.x, h.d), t, float(S[1]) * (1.0 + gift(h.own, "watch")), 1)
 func _flames() -> void: ## what the people of the kilns have struck burns on for a while; burning men; and the trade of those who live by it
 	for h: Dictionary in halls.duplicate():
-		if h.get("fire", 0.0) > 0.0: h.fire -= DT; h.hp -= float(h.full) * float(C.torch[1]) * gift(h.lit, "torch") * DT; if h.hp <= 0.0: _fell(h, h.lit)
+		if h.get("fire", 0.0) > 0.0: h.fire -= DT; h.hp -= float(h.full) * float(C.torch[1]) * (gift(h.torched, "torch") if h.has("torched") else 1.0) * DT; if h.hp <= 0.0: _fell(h, int(h.get("torched", -1)))
 	if tick % 30 == 0: _traffic()
 	_blaze()
 	for i in n:
@@ -294,7 +298,7 @@ func mark_of(p: int, id: String) -> Dictionary:
 	for l: Array in C.marks[players[p].faction]: for m: Dictionary in l: if m.id == id: return m
 	return {}
 func _boon(h: Dictionary, s: float) -> void: ## what a landmark gives lasts as long as it stands (PG-REQ-404)
-	if (s > 0.0) == h.get("lit", false): return
+	if (s > 0.0) == (h.get("lit", false) is int or bool(h.get("lit", false))): return
 	h["lit"] = s > 0.0; var m := mark_of(h.own, h.mark).get("gift", {}) as Dictionary
 	for g: String in m: _gift(h.own, g, s * float(m[g])); if absf(gift(h.own, g)) < 0.0001: players[h.own].gifts[g] = 0.0
 func pride_spot(p: int) -> Vector2: ## beside the keep, rather behind it than before it
@@ -454,7 +458,7 @@ func _march(i: int, q: Dictionary, k: int) -> void:
 	var goal: Vector2 = q.road[0] if not q.road.is_empty() else Vector2(q.gx, q.gd); var look := goal - Vector2(x[i], d[i]); q["face"] = look.normalized() if not q.road.is_empty() and look.length() > 0.5 else q.get("face", Vector2(0, 1))
 	var to := goal + _place(k, q.m.size(), q.face); if map.shut(to) or not q.road.is_empty() and not map.free_line(Vector2(x[i], d[i]), to): to = goal
 	_step_to(i, q, to, 0.12 if q.road.is_empty() else 0.3)
-func might(i: int, q: Dictionary, t := -1) -> float: return above(i, t) * float(K[kind[i]].dmg) * float(C.units[q.u].get("dmg", 1.0)) * (float(C.lurk.edge) if int(q.get("amb", 0)) > tick else 1.0) * (1.0 + gift(q.own, "edge") + (gift(q.own, "horse") if kind[i] == Kind.LANCER else gift(q.own, "blast") if kind[i] == Kind.CATAPULT or q.u == "oiler" else gift(q.own, "bow") if kind[i] == Kind.ARCHER else 0.0)) * (float(C.beats.get(C.units[q.u].kind, {}).get("peasant" if kind[t] == Kind.PEASANT else NAMES[kind[t]], 1.0)) if t >= 0 else 1.0)
+func might(i: int, q: Dictionary, t := -1) -> float: return above(i, t) * (Posts.bold(self, q.own) if not posts.is_empty() else 1.0) * float(K[kind[i]].dmg) * float(C.units[q.u].get("dmg", 1.0)) * (float(C.lurk.edge) if int(q.get("amb", 0)) > tick else 1.0) * (1.0 + gift(q.own, "edge") + (gift(q.own, "horse") if kind[i] == Kind.LANCER else gift(q.own, "blast") if kind[i] == Kind.CATAPULT or q.u == "oiler" else gift(q.own, "bow") if kind[i] == Kind.ARCHER else 0.0)) * (float(C.beats.get(C.units[q.u].kind, {}).get("peasant" if kind[t] == Kind.PEASANT else NAMES[kind[t]], 1.0)) if t >= 0 else 1.0)
 func _soldier(i: int, q: Dictionary, k: int) -> void:
 	_tend(i); if st[i] == St.HIT: return
 	var P: Dictionary = K[kind[i]]; var reach := float(P.range); var t := tgt[i]
@@ -496,7 +500,7 @@ func _lee(t: int) -> float: ## those who know how stand firmer under their own w
 	return 1.0
 func strike_hall(h: Dictionary, dmg: float, by: int, i := -1) -> void:
 	if not halls.has(h): return
-	h.hp -= dmg * (1.0 if h.built >= 1.0 else 1.6); h.hit = tick; if gift(by, "torch") > 0.0: h["fire"] = float(C.torch[0]); h["lit"] = by
+	h.hp -= dmg * (1.0 if h.built >= 1.0 else 1.6); h.hit = tick; if gift(by, "torch") > 0.0: h["fire"] = float(C.torch[0]); h["torched"] = by
 	if i >= 0: events.append([Ev.HIT, x[i] + sin(yaw[i]) * 0.5, d[i] - cos(yaw[i]) * 0.5, kind[i], 0.0, 1.0, -1])
 	if h.hp <= 0.0: _fell(h, by)
 func _jostle() -> void: ## nobody stands in another
@@ -544,6 +548,7 @@ static func thaw(text: String, balance: Dictionary, conf: Dictionary) -> Camp:
 			if by.has(q[w]): q[w] = by[q[w]]
 			else: q.erase(w)
 	c.map.clear(); for k in o.left.size(): c.map.nodes[k].left = o.left[k]; if o.left[k] > 0.0: c.map.block(Vector2(c.map.nodes[k].x, c.map.nodes[k].d), 0.9)
+	Posts.block(c)
 	for k: int in c.ash: c.map.reeds[k] = 0
 	for k: int in c.fires: c.map.reeds[k] = 2
 	c._fixed(); c.map.gates.clear(); c.map.tops.clear(); for h: Dictionary in c.halls: c._set_down(h)

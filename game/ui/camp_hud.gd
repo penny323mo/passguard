@@ -149,7 +149,7 @@ func _hint() -> String: ## the next good thing to do, as long as there is an obv
 	if rising: return Tx.t("fc_h_mark")
 	if w.pick.has("mark"): return Tx.t("fc_h_pride", [w.called(w.pick), "、".join(brings({"gift": r.mark_of(0, w.pick.mark).gift}))]) if not r.mark_of(0, w.pick.mark).gift.is_empty() else w.called(w.pick)
 	if not w.pick.is_empty(): return Tx.t("fb_%s_d" % w.pick.k)
-	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men" if int(r.clock() / 6.0) % 2 == 0 else "fc_h_reed")
+	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men" if int(r.clock() / 6.0) % 2 == 0 else "fc_h_post" if not r.posts.is_empty() and int(r.clock() / 6.0) % 4 == 1 else "fc_h_reed")
 	if drilling: return Tx.t("fc_h_train")
 	var me: Dictionary = r.players[0]; if r.heads(0) + 3 > r.cap(0) and r.cap(0) < int(r.C.pop.most) and not r.halls_of(0, "house").any(func(h: Dictionary) -> bool: return h.built < 1.0): return Tx.t("fc_h_house")
 	if not w.idle().is_empty(): return Tx.t("fc_h_idle")
@@ -248,6 +248,7 @@ class Small extends Control: ## the whole land in small: touched, the eye goes t
 		else: draw_rect(Rect2(Vector2.ZERO, size).grow(5.0), Color(0.05, 0.06, 0.08, 0.9)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false)
 		var u := size.x / h.r.map.size
 		for o: Dictionary in h.r.halls: if h.w.seen_hall(o): var c := Color(Ink[o.own]); var s := u * 1.1 if o.k in Camp.WALLS else maxf(7.0 * h.k, u * 2.4) * (1.5 if o.k in ["keep", "castle"] else 0.9); draw_rect(Rect2(at(Vector2(o.x, o.d)) - Vector2(s, s) * 0.5, Vector2(s, s)), c)
+		for o: Dictionary in h.r.posts: var w: int = h.w.land.post_own(o); Ui.diamond(self, at(Vector2(o.x, o.d)), 11.0 * h.k, Color(0.05, 0.06, 0.08, 0.9)); Ui.diamond(self, at(Vector2(o.x, o.d)), 8.0 * h.k, Color(Ink[w]) if w >= 0 else Color("e8e0cc"))
 		for id in h.r.squads.size(): var q: Dictionary = h.r.squads[id]; if not q.dead and not h.w.murk.has(id) and (not q.get("hid", false) or h.r.ally(q.own, 0)): var c: Vector2 = h.r.centre(q); if c != Vector2.INF: draw_circle(at(c), 4.0 * h.k, Color(Ink[q.own]).lightened(0.25))
 		if h.r is Saga: for b: Dictionary in h.r.fleet: if not b.gone: draw_rect(Rect2(at(Vector2(b.x, b.d)) - Vector2(5, 3) * h.k, Vector2(10, 6) * h.k), Color(Ink[b.own]).lightened(0.25) if b.lit < 0.0 else Color("ffb040"))
 		for g: Array in h.pings: draw_arc(at(g[0]), (4.0 - fmod(g[1] * 1.5, 1.0) * 2.0) * 9.0 * h.k, 0, TAU, 20, Color("ff6a4a"), 4.0)
@@ -266,6 +267,10 @@ class Over extends Control: ## over the land itself: how the walls stand, who ea
 			var c: Vector2 = w.spot(Vector2(o.x, o.d), w.land.tall(o) + 0.25); if not see.has_point(c): continue
 			if o.built < 1.0: bar(c, 110.0 * h.k, o.built, Color("f0d080"))
 			elif o.hp < o.full * 0.995 or is_same(o, w.pick): bar(c, 120.0 * h.k, o.hp / o.full, Color(Ink[o.own]))
+		for o: Dictionary in r.posts:
+			var c: Vector2 = w.spot(Vector2(o.x, o.d), 2.15); if not see.has_point(c) or not w.sees(Vector2(o.x, o.d)): continue
+			var z := 30.0 * h.k; var p: int = o.own if o.own >= 0 else o.by; if o.t > 0.0 and o.t < 1.0: bar(c, 120.0 * h.k, o.t, Color(Ink[p]) if p >= 0 else Color.WHITE)
+			if o.held: Ui.disc(self, c - Vector2(0, z * 1.3), z * 0.8, Color("7a2418")); draw_texture_rect(Ui.art("ic_war"), Rect2(c - Vector2(z * 0.6, z * 1.9), Vector2(z * 1.2, z * 1.2)), false)
 		for id in r.squads.size():
 			var q: Dictionary = r.squads[id]; if q.dead or w.murk.has(id) or q.u == "cart" and q.own == 0 or q.u == "hands" and not w.sel.has(id) or q.get("hid", false) and not r.ally(q.own, 0): continue
 			var p: Vector2 = r.centre(q); if p == Vector2.INF: continue

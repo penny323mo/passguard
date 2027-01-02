@@ -722,10 +722,13 @@ class Lanes extends Control: ## the five columns seen from above, brighter where
 var free_how := {"mine": "iron", "foe": "any", "level": 0, "seed": 0, "many": 2, "size": "small", "pact": false, "lie": "hills", "fog": true}
 const LANDS := {2: ["small", "middle"], 4: ["middle", "large"], 6: ["large"]} ## how much land so many players need
 class MapPic extends Control: ## the land as it will be, with the places of the players
-	var m: CampMap; var pic: ImageTexture
-	func _init(c: CampMap, s: float) -> void: m = c; custom_minimum_size = Vector2(s, s * c.deep / c.size); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE; pic = ImageTexture.create_from_image(CampHud.Small.picture(m))
+	var m: CampMap; var pic: ImageTexture; var at_ := []
+	func _init(c: CampMap, s: float) -> void:
+		m = c; for z: Dictionary in m.nodes: m.block(Vector2(z.x, z.d), 0.9)
+		at_ = Posts.places(m, m.starts.size()); custom_minimum_size = Vector2(s, s * c.deep / c.size); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE; pic = ImageTexture.create_from_image(CampHud.Small.picture(m))
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size).grow(6.0), Color("d9ac52", 0.7)); draw_texture_rect(pic, Rect2(Vector2.ZERO, size), false)
+		for o: Array in at_: var v := Vector2((o[1].x + m.half) / m.size, 1.0 - o[1].y / m.deep) * size; Ui.diamond(self, v, 15, Color(0, 0, 0, 0.7)); Ui.diamond(self, v, 10, Color("ffb040") if o[0] == "fire" else Color("e8e0cc"))
 		for p in m.starts.size(): var c := Vector2((m.starts[p].x + m.half) / m.size, 1.0 - m.starts[p].y / m.deep) * size; Ui.diamond(self, c, 22, Color(0, 0, 0, 0.7)); Ui.diamond(self, c, 16, Color(CampHud.Ink[p]))
 func free_setup(C: Dictionary, kept: String) -> void:
 	_new(0.0, 20); _backdrop(0.66); back = app.go_title; _head(Tx.t("free")); var H := free_how; if int(H.seed) == 0: H.seed = randi() % 999983 + 1
@@ -754,7 +757,7 @@ func _row(sep: int) -> HBoxContainer: var h := HBoxContainer.new(); h.alignment 
 func free_go(C: Dictionary) -> void:
 	var H := free_how; var n := int(H.many); var l := [{"faction": H.mine, "team": 0, "level": -1}]
 	for p in range(1, n): var near_ := mini(p, n - p) * 4 < n if n == 6 else p == 1; l.append({"faction": H.foe if H.foe != "any" else C.factions.keys().pick_random(), "team": (0 if near_ else 1) if H.pact and n > 2 else p, "level": int(H.level)}) # friends are neighbours
-	app.go_free_war({"size": H.size, "seed": int(H.seed), "lie": H.lie, "fog": H.fog, "players": l})
+	app.go_free_war({"size": H.size, "seed": int(H.seed), "lie": H.lie, "fog": H.fog, "posts": true, "players": l})
 func saga_page(D: Dictionary, kept: String, id: String) -> void: ## the chapters, each with what may be earned in it
 	_new(0.0, 22); var bd := Dusk.new(id); bd.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(bd); move_child(bd, 0); (get_child(1) as ColorRect).color.a = 0.0; back = app.go_title; _head(Tx.t("saga")); var done: Dictionary = app.save.body.get("saga", {})
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_saga_war.bind("", kept), "main", Vector2(1080, 160)))

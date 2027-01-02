@@ -84,7 +84,7 @@ func _hides(q: Dictionary) -> bool: return super(q) or q.own == 0 and S.chapters
 func life(i: int) -> float: var w := who(i) if kind[i] == Kind.GENERAL else ""; return float(S.officers[w].hp) if w != "" else super(i)
 func might(i: int, q: Dictionary, t := -1) -> float:
 	if q.get("away", false): return 0.0 # running, not fighting
-	var v := super(i, q, t) if kind[i] != Kind.GENERAL else above(i, t) * float(S.officers[who(i)].dmg) if who(i) != "" else 20.0
+	var v := super(i, q, t) if kind[i] != Kind.GENERAL else above(i, t) * (Posts.bold(self, q.own) if not posts.is_empty() else 1.0) * float(S.officers[who(i)].dmg) if who(i) != "" else 20.0
 	return v * (1.25 if int(q.get("zeal", 0)) > tick else 1.0) * (0.5 if int(q.get("tired", 0)) > tick else 1.0) * (1.5 if t >= 0 and squad[t] >= 0 and int(squads[squad[t]].get("tired", 0)) > tick else 1.0) * (1.3 if feats.has("sword") and kind[i] == Kind.GENERAL and q.own == 0 and led(squad[i]) == "yun" else 1.0)
 func whole(q: Dictionary) -> float: var w := String(C.units[q.u].get("hero", "")); return super(q) if w == "" else float(S.officers[w].hp) + float(S.officers[w].n) * float(K[q.kind].hp) * float(C.units[q.u].hp)
 func offers(p: int, u: String) -> bool:

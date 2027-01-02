@@ -3,7 +3,7 @@ class_name Country extends Node3D
 const RIM := 12 ## woods beyond the edge of the map, in cells
 const KINDS := ["stone", "clay", "wood", "iron", "roof", "burlap", "cloth", "rope", "straw", "ember", "ore", "hide"]
 const COLS := {"stone": Color(0.36, 0.33, 0.28), "wood": Color(0.165, 0.112, 0.070), "iron": Color(0.10, 0.10, 0.105), "roof": Color(0.20, 0.21, 0.24), "burlap": Color(0.50, 0.42, 0.31), "cloth": Color(0.5, 0.5, 0.5), "rope": Color(0.34, 0.25, 0.13), "straw": Color(0.52, 0.34, 0.09), "ember": Color(1, 0.4, 0.1), "ore": Color(0.78, 0.50, 0.12), "clay": Color(0.34, 0.185, 0.115), "hide": Color(0.06, 0.04, 0.025)}
-const DYES: Array[Color] = [Color(0.045, 0.125, 0.36), Color(0.40, 0.045, 0.030), Color(0.42, 0.27, 0.035), Color(0.045, 0.22, 0.075), Color(0.20, 0.055, 0.29), Color(0.05, 0.24, 0.25)]
+const DYES: Array[Color] = [Color(0.045, 0.125, 0.36), Color(0.40, 0.045, 0.030), Color(0.42, 0.27, 0.035), Color(0.045, 0.22, 0.075), Color(0.20, 0.055, 0.29), Color(0.05, 0.24, 0.25), Color(0.40, 0.37, 0.31)] ## the last for what is nobody's
 const MODEL := {"tower": "mark_tower", "store": "mark_market", "shop": "mark_foundry", "barracks": "mark_drill", "range": "hall_range", "stable": "hall_stable", "college": "hall_college", "wall": "hall_wall", "gate": "hall_gate"}
 const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "wall": 1.0, "gate": 1.0, "house": 1.1, "pride": 1.0, "keep": 1.2, "castle": 1.2}
 var mist: Mist ## what we see of it; none = everything
@@ -122,10 +122,12 @@ func show_halls() -> void: ## a few times a second is enough
 	for h: Dictionary in r.halls: # a parapet where the wall has an outside
 		if h.k in Camp.WALLS and (mist == null or mist.knows(h)): for q in 4: if not line.has(r.map.cell(Vector2(h.x, h.d)) + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][q]): _stand(cnt, "hall_parapet", Vector2(h.x, h.d), 1.0, Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0), q * PI * 0.5, 0.27 if h.k == "gate" else 0.0)
 	for z: Dictionary in r.map.nodes: if z.left > 0.0: _stand(cnt, "node_" + String(["food", "wood", "gold"][z.what]), Vector2(z.x, z.d), 0.72 + 0.36 * minf(1.0, float(z.left) / 2200.0), Color(0, 1, 0, 1))
+	for o: Dictionary in r.posts: _stand(cnt, "hall_prop_" + String(o.k), Vector2(o.x, o.d), 1.15, Color(post_own(o) if post_own(o) >= 0 else 6, 1, 0, 1))
 	for o: Array in r.map.bridges: _stand(cnt, "hall_prop_bridge", o[0], 1.0, Color(0, 1, 0, 1), atan2(-o[1].x, o[1].y), 0.07)
 	for o: Array in r.C.get("plan", {}).get("props", []): _stand(cnt, o[0], Vector2(o[1], o[2]), 1.0, Color(0, 1, 0, 1), deg_to_rad(float(o[3])))
 	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
 	if worn: worn = false; tex.update(mask)
+func post_own(o: Dictionary) -> int: return o.own if o.own < 0 or r.ally(o.own, 0) or mist == null or mist.sees(Vector2(o.x, o.d)) else -1 ## whose we know it to be
 func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color, turn := 0.0, lift := 0.0) -> void:
 	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= _most(n): return
 	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(p.x, lift + r.map.up(p.x, p.y), -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1
