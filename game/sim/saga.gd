@@ -97,7 +97,7 @@ func hurt(i: int, dmg: float, fx: float, fd: float, by: int, push := 0.0, elemen
 	if not alive[i] or not duel.is_empty() and not _inside and apart(i): return
 	if squads[squad[i]].get("held", false): return
 	if kind[i] == Kind.GENERAL and own[i] != 0: # whoever is to get away in the story is never cut down by the blow that should have put him to flight
-		var w_ := who(i); if w_ != "" and S.officers[w_].has("flee") and not feats.has("_mortal"): dmg = minf(dmg, hp[i] - 1.0)
+		var w_ := who(i); if w_ != "" and float(S.officers[w_].get("flee", 0.0)) > 0.0 and not feats.has("_mortal"): dmg = minf(dmg, hp[i] - 1.0)
 		if dmg <= 0.0: return
 	if by == Kind.ARCHER and feats.has("_alive") and own[i] == 0: return # he is to be taken alive: no arrows
 	super(i, dmg * (0.5 if kind[i] == Kind.GENERAL and not _inside and own[i] == 0 and (feats.has("_alive") and who(i) == "yun" or who(i) != "" and calm(who(i))) else 1.0), fx, fd, by, push, elemental)
