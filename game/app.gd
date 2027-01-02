@@ -107,8 +107,9 @@ func close_run() -> void: # paid once, when the page of the finished run is left
 	war.s.gold = int(war.s.gold) + run.reward(); var R: Dictionary = save.body.runs; R.best = maxi(int(R.best), int(run.s.wins))
 	if run.s.end == "won": R.won = int(R.won) + 1; if run.s.daily == "" and int(run.s.tier) == int(R.tier): R.tier = mini(Expedition.TIERS, int(R.tier) + 1)
 	if run.s.daily != "": R.daily = run.s.daily
-	run = null; keep_run(); go_title()
+	run = null; keep_run(); go_road()
 func go_title() -> void: _drop_stale(); _menu(); get_viewport().disable_3d = true; low = 1.0; _frame(); Merits.day(save.body, today()); menus.title(_saved_battle() != "")
+func go_road() -> void: _menu(); get_viewport().disable_3d = true; menus.road()
 func go_map() -> void: _menu(); get_viewport().disable_3d = true; menus.map() # the picture covers everything, so the field behind it rests
 func go_camp(from := "") -> void: _menu(); get_viewport().disable_3d = true; menus.camp(from)
 func go_preview(id: String) -> void: _menu(); get_viewport().disable_3d = true; menus.preview(id)
