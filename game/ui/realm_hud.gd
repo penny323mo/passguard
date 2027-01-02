@@ -15,6 +15,7 @@ func _lay() -> void: # on a foldable the page is nearly square: everything grows
 	if nook.x > 0.0:
 		top = nook.y * size.y; end = nook.x * size.x; streak.corner.y = top + _under() * k
 		if turned: btn.position = Vector2(end - 112.0 * k, top); quick.position = btn.position - Vector2(126.0 * k, 0)
+	elif Platform.hung(size) > 0.0: btn.position = Vector2(size.x - 24.0 - 112.0 * k, top); quick.position = btn.position - Vector2(126.0 * k, 0); end = quick.position.x - 14.0 # both over the clock
 	else: end = btn.position.x - 14.0
 	queue_redraw()
 func _under() -> float: return (285.0 if turned else 262.0) + (285.0 if r.lie and not r is Tale else 0.0)
@@ -94,7 +95,8 @@ func medal(right: bool) -> Rect2:
 func art(i: int) -> Rect2: var q := medal(i == 1); var s := q.size.x * 0.86; return Rect2(q.position + (Vector2((q.size.x - s) * 0.5, -s - 62.0 * k) if not turned else Vector2(q.size.x + 26.0 * k, (q.size.y - s) * 0.5)), Vector2(s, s)) ## the art each landmark brought
 func choice(i: int) -> Rect2: var cw := 520.0 * minf(k, 1.5); var mid := size.x * 0.5 if not turned else minf(size.x * 0.5, card(0).position.x - cw - 50.0); return Rect2(mid + (i - 1) * (cw + 20.0) + 10.0, size.y * 0.40, cw, 400.0 * minf(k, 1.5))
 func post() -> Rect2: ## where the messenger waits: under the pause and the pace, or before them on a wide screen
-	var d := 124.0 * k; return Rect2(Vector2(quick.position.x + 112.0 * k - d, quick.position.y + 100.0 * k) if not turned else Vector2(quick.position.x - d - 18.0 * k, quick.position.y), Vector2(d, d))
+	var d := 124.0 * k; if Platform.hung(size) > 0.0: return Rect2(size.x - 24.0 - d, Platform.hung(size) + 10.0 * k, d, d)
+	return Rect2(Vector2(quick.position.x + 112.0 * k - d, quick.position.y + 100.0 * k) if not turned else Vector2(quick.position.x - d - 18.0 * k, quick.position.y), Vector2(d, d))
 func called() -> bool: return r.news != "" and r.news_took[0] < 0
 func over(p: Vector2) -> String:
 	if reading: for i in 2: if choice(i).has_point(p): return "news_%d" % i
@@ -295,8 +297,8 @@ class Afar extends Badges: ## our squads that are off the screen stand at its ed
 		if h.turned:
 			var x1 := h.card(0).position.x - 62.0 * u; var y1 := h.size.y - h.low - 60.0 * u; var x0 := h.art(1).end.x + 70.0 * u
 			return [[Vector2(e.x + 70.0 * u, m.end.y + 70.0 * u), Vector2(e.x + 70.0 * u, a.position.y - 60.0 * u)], [Vector2(x1, q.y + 80.0 * u), Vector2(x1, y1)], [Vector2(m.end.x + 80.0 * u, h.top + 190.0 * u), Vector2(minf(q.x - 60.0 * u, x1), h.top + 190.0 * u)], [Vector2(x0, y1), Vector2(x1, y1)]][side_]
-		var low_ := h.art(0).position.y - 60.0 * u; var y := h.card(0).position.y - 62.0 * u; var r_ := h.size.x - e.y - 62.0 * u
-		return [[Vector2(e.x + 62.0 * u, m.end.y + 180.0 * u), Vector2(e.x + 62.0 * u, low_)], [Vector2(r_, q.y + 90.0 * u), Vector2(r_, low_)], [Vector2(m.end.x + 80.0 * u, h.top + 250.0 * u), Vector2(q.x - 60.0 * u, h.top + 250.0 * u)], [Vector2(a.end.x + 70.0 * u, y), Vector2(b.position.x - 70.0 * u, y)]][side_]
+		var low_ := h.art(0).position.y - 60.0 * u; var y := h.card(0).position.y - 62.0 * u; var hung := Platform.hung(h.size); var r_ := h.size.x - (e.y if hung <= 0.0 else 0.0) - 62.0 * u
+		return [[Vector2(e.x + 62.0 * u, m.end.y + 180.0 * u), Vector2(e.x + 62.0 * u, low_)], [Vector2(r_, maxf(q.y + 90.0 * u, hung + 70.0 * u)), Vector2(r_, low_)], [Vector2(m.end.x + 80.0 * u, h.top + 250.0 * u), Vector2(q.x - 60.0 * u, h.top + 250.0 * u)], [Vector2(a.end.x + 70.0 * u, y), Vector2(b.position.x - 70.0 * u, y)]][side_]
 	func _process(_dt: float) -> void:
 		var r := h.r; var v := sees(); var on := [[], [], [], []]; at = {}
 		for id in r.squads.size():

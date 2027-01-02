@@ -19,4 +19,10 @@ func run() -> void:
 		ok("REQ-426-clear-of-the-clock-" + p[0], hit == "" and out == "", hit + out)
 		if p[0] in ["title", "merits", "march", "free", "grand", "road"]: ok("REQ-426-in-the-middle-" + p[0], absf((lo + hi) * 0.5 - vs.x * 0.5) < vs.x * 0.02, "%.0f..%.0f of %.0f" % [lo, hi, vs.x])
 		if p[0] == "title": ok("REQ-426-from-side-to-side", hi - lo > vs.x * 0.94)
+	app.save.body.tales = {}; for t: Dictionary in Tale.conf().wars: app.save.body.tales[t.id] = 5
+	for f: Array in [["free", func() -> void: app.go_free_war({"size": "small", "seed": 12, "lie": "hills", "posts": true, "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "wolf", "team": 1, "level": 0}]})], ["tale", app.go_tale.bind("Z3")], ["realm", func() -> void: app.go_war(Wars.front(app._realm_conf(), app.save.body))]] + ["S1", "S2", "S3", "S4", "S5", "S6"].map(func(c: String) -> Array: return [c, app.go_saga_war.bind(c)]):
+		f[1].call(); await rest(25); var h: Control = app.field.hud if f[0] == "free" or f[0][0] == "S" else app.arena.hud; var fine := true; h.queue_redraw(); await rest(3)
+		for c: Control in [h.btn, h.quick]: var r: Rect2 = Rect2(c.position, c.size * c.scale); fine = fine and glass.encloses(r) and not r.intersects(clock) and r.position.x >= h.end
+		if h is SagaHud: fine = fine and not (h as SagaHud).talk.book().intersects(clock)
+		ok("REQ-426-the-field-" + f[0], fine and h.btn.position.x + h.btn.size.x * h.btn.scale.x > vs.x * 0.97, str([h.btn.position, h.quick.position, h.end])); app.go_title(); await rest(4)
 	print("CLOCK failed ", bad); quit(mini(bad, 1))

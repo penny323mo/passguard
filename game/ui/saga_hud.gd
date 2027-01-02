@@ -23,7 +23,7 @@ func _tally(x: float, wide: float) -> void: ## the boats, and what they have gat
 	draw_string(Ui.serif, Vector2(b.position.x, top + 50.0 * k), Tx.t("bo_arrows", str(Fleet.arrows(s) / 1000 * 1000)) if straw else Tx.t("s4_boats", l.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * k), Ui.PAPER); for c_: String in ["mist", "blaze"]: if s.clock_left(c_) > 0.0: draw_string(Ui.serif, Vector2(b.end.x - 200.0 * k, top + 50.0 * k), Tx.clock(ceili(s.clock_left(c_))), HORIZONTAL_ALIGNMENT_RIGHT, 200.0 * k, int(38 * k), Color("ff9a80") if s.clock_left(c_) < 20.0 else Ui.GOLD)
 	draw_rect(b.grow(3.0), Color(0, 0, 0, 0.6)); draw_rect(Rect2(b.position, Vector2(b.size.x * f, b.size.y)), Ui.GOLD if f >= 1.0 and straw else Color("5d9fe0"))
 func _store(x: float, wide: float) -> void:
-	if s.chap == Saga.FREE: super(x, wide); return
+	if not bare: super(x, wide); return # where there is a camp, its store is shown
 	if not (w as SagaWar).boats().is_empty(): _tally(x, wide); return
 	_who(x, wide)
 func _who(x: float, wide: float) -> void: ## a chapter without a camp: who is out there, and how they fare
@@ -97,6 +97,7 @@ class Talk extends Control: ## the words of the story and the duel, over everyth
 	func book() -> Rect2:
 		var k := h.k; var dl := not h.s.duel.is_empty(); var tall := (268.0 if dl else 168.0) * k
 		if h.turned: var wide := minf(size.x - h.edge.x - h.edge.y - 80.0, (1120.0 if dl else 1060.0) * k); return Rect2((size.x + h.edge.x - h.edge.y - wide) * 0.5, h.top + 128.0 * k, wide, tall)
+		var hung := Platform.hung(size); if hung > 0.0: var x1 := h.small.position.x + h.small.size.x + 16.0; return Rect2(20.0, hung, size.x - 40.0, tall) if dl else Rect2(x1, h.top + 130.0 * k, size.x * Platform.HUNG.z - x1, 290.0 * k)
 		if dl: return Rect2(20.0, h.top + 236.0 * k, size.x - 40.0, tall)
 		var x := h.small.position.x + h.small.size.x + 16.0; return Rect2(x, h.top + 236.0 * k, size.x - x - 20.0, 250.0 * k)
 	func face(c: Vector2, r: float, w: String, red: bool) -> void: face_on(self, c, r, w, red)

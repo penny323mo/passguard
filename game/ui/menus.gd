@@ -51,7 +51,7 @@ func _fit() -> void:
 		for i in kids.size(): (box if i < cut else side).add_child(kids[i])
 	side.visible = cut < kids.size(); cols.size_flags_vertical = Control.SIZE_SHRINK_CENTER if side.visible and split > 0 else Control.SIZE_FILL; box.alignment = BoxContainer.ALIGNMENT_CENTER if side.visible else one; cols.add_theme_constant_override("separation", between); page.add_theme_constant_override("margin_left", int(edge.x / k)); page.add_theme_constant_override("margin_right", int(edge.y / k))
 	page.add_theme_constant_override("margin_top", int(top / k)); page.add_theme_constant_override("margin_bottom", int(low / k)); page.scale = Vector2.ONE * k; page.position = Vector2.ZERO; page.size = vs / k
-const CLOCK := Vector2(0.11, 0.245); const CLOCK_X := 0.825 ## how far down the clock of the upright cover begins and ends, of the height; and how far to the right it begins
+const CLOCK := Vector2(Platform.HUNG.x, Platform.HUNG.y); const CLOCK_X := 0.825 ## how far down the clock of the upright cover begins and ends, of the height; and how far to the right it begins
 func _stretch(vs: Vector2, low: float, rim: float) -> void: ## the ways of the title page reach from side to side, also where the height decides how large everything is
 	var row := 1076.0
 	if vs.x < vs.y:

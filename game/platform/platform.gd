@@ -43,6 +43,9 @@ static func nook() -> Vector2: ## where the system writes in the right corner on
 static func sides() -> Vector2: ## the same at the left and right edges, for a phone on its side
 	if web(): var p: JavaScriptObject = JavaScriptBridge.get_interface("PG"); return Vector2(float(p.safeLeft), float(p.safeRight))
 	return Vector2(edges.x, edges.z)
+const HUNG := Vector3(0.11, 0.245, 0.815) ## on the upright cover of the foldable the clock hangs at the right edge: from and to, of the height; and how far to the right a thing beside it may go
+static func hung(v: Vector2) -> float: ## the height under that clock, on a screen of this size; zero where there is none
+	return HUNG.y * v.y if v.x < v.y and sides().y > 0.05 and nook().x <= 0.0 else 0.0
 static func safe() -> Vector2:
 	if web(): var p: JavaScriptObject = JavaScriptBridge.get_interface("PG"); return Vector2(float(p.safeTop), float(p.safeBottom))
 	return Vector2(edges.y, edges.w)

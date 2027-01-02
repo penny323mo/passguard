@@ -26,7 +26,7 @@ func _aim_line() -> String:
 	return Tx.t("t_now_duel", [t_.felled, int(t_.goal.n)]) if t_.goal.type == "duel" else Tx.t("w_goal_rings", aim_of()) if t_.goal.type == "hold" else super()
 func _mid() -> float: return size.x * 0.5 if turned else (map_().end.x + quick.position.x) * 0.5 ## words are said between the small map and the speed button
 func _said() -> float: return top + 150.0 * k
-func _air_at(wide: float) -> Vector2: return Vector2(btn.position.x + 112.0 * k - wide, (btn if turned else quick).position.y + 124.0 * k) ## under the buttons, clear of the words in the middle
+func _air_at(wide: float) -> Vector2: return Vector2(size.x - 24.0 - wide, Platform.hung(size) + 10.0 * k) if Platform.hung(size) > 0.0 else Vector2(btn.position.x + 112.0 * k - wide, (btn if turned else quick).position.y + 124.0 * k) ## under the buttons, clear of the words in the middle
 # ---- where things are
 func disc(i: int) -> Vector2: ## the middle of a skill
 	if turned: return Vector2(size.x - Platform.sides().y * size.x - (130.0 + 230.0 * (1 - i % 2)) * k, size.y - low - (445.0 - 295.0 * (i / 2)) * k)
