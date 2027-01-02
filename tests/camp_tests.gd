@@ -196,4 +196,35 @@ func _init() -> void:
 	var pb := Camp.new(bal9, conf9, {"size": "small", "seed": 977, "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "ember", "team": 1, "level": -1}]}); pb.players[0].stock = [5000.0, 5000.0, 5000.0]; var s0: float = pb.gift(0, "stone"); pb.rise(0, 0); for k in 60 * 60: if pb.players[0].age < 2: pb.step()
 	var pl: Dictionary = pb.halls_of(0, "pride")[0]; var had9: bool = pb.gift(0, "stone") > s0 + 0.1; pl["fire"] = 4.0; pl["torched"] = 1; for k in 60: pb.step()
 	pb.strike_hall(pl, 1e6, 1); ok("REQ-404-burnt-down-it-gives-no-more", had9 and is_equal_approx(pb.gift(0, "stone"), s0), "%.2f %.2f" % [s0, pb.gift(0, "stone")])
+	var two := [{"faction": "iron", "team": 0, "level": -1}, {"faction": "wolf", "team": 1, "level": -1}]; var rg := Camp.new(bal9, conf9, {"size": "small", "seed": 977, "posts": true, "reign": true, "players": two})
+	for o: Dictionary in rg.posts: o.own = 0; o.by = 0; o.t = 1.0
+	for k in 60 * 100: rg.step()
+	var half9: float = rg.reign_t; rg = Camp.thaw(rg.freeze(), bal9, conf9); ok("REQ-427-the-time-runs-and-is-kept", rg != null and rg.reign_by == 0 and absf(rg.reign_t - half9) < 0.01 and absf(half9 - 100.0) < 1.5, str(half9)); rg.posts[1].own = -1
+	for k in 31: rg.step()
+	ok("REQ-427-one-place-lost-and-it-is-over", rg.reign_by == -1 and rg.reign_t == 0.0 and rg.out == Camp.Out.RUN); rg.posts[1].own = 0; for k in 60 * 181: if rg.out == Camp.Out.RUN: rg.step()
+	ok("REQ-427-won-without-a-siege", rg.out == Camp.Out.WIN and not rg.players[1].out, str(rg.reign_t)); rg = Camp.new(bal9, conf9, {"size": "small", "seed": 977, "posts": true, "reign": true, "players": two}); for o: Dictionary in rg.posts: o.own = 1; o.by = 1; o.t = 1.0
+	for k in 60 * 181: if rg.out == Camp.Out.RUN: rg.step()
+	ok("REQ-427-theirs-is-our-end", rg.out == Camp.Out.LOSE); var foe9 := two.duplicate(true); foe9[1].level = 0; rg = Camp.new(bal9, conf9, {"size": "small", "seed": 977, "posts": true, "reign": true, "players": foe9}); rg.muster(1, "spear", rg.map.near_open(rg.map.starts[1] + Vector2(3, 3))); for o: Dictionary in rg.posts: o.own = 0; o.by = 0; o.t = 1.0
+	for k in 60 * 170: if rg.out == Camp.Out.RUN and not rg.posts.any(func(o: Dictionary) -> bool: return o.own != 0): rg.step()
+	ok("REQ-427-even-a-gentle-one-comes-for-it", rg.posts.any(func(o: Dictionary) -> bool: return o.own != 0), "%.0f" % rg.clock()); rg = Camp.new(bal9, conf9, {"size": "small", "seed": 977, "posts": true, "players": two}); for o: Dictionary in rg.posts: o.own = 0
+	for k in 60 * 5: rg.step()
+	var gn := Camp.new(bal9, conf9, {"size": "small", "seed": 977, "posts": true, "reign": true, "players": foe9}); for k in 5: gn.muster(1, "spear", gn.map.near_open(gn.map.starts[1] + Vector2(3, k - 2))); gn.tick = 60 * 310
+	for k in 60 * 150: if gn.reign_by < 0: gn.step()
+	ok("REQ-427-a-gentle-one-leaves-us-a-place", gn.reign_by < 0 and gn.posts.any(func(o: Dictionary) -> bool: return o.own == 1), str(gn.posts.map(func(o: Dictionary) -> int: return o.own)))
+	var late := [] # on these lands one man was caught behind a corner and his whole squad walked to and fro for ever
+	for g9: Array in [["hills", "small", 2], ["hills", "small", 5], ["plain", "small", 2], ["river", "middle", 1]]:
+		var sq := Camp.new(bal9, conf9, {"size": g9[1], "seed": int(g9[2]) * 1313, "lie": g9[0], "posts": true, "players": two}); var i9: int = sq.squads_of(0)[0]
+		for o: Dictionary in sq.posts:
+			var t9 := sq.clock(); sq.send(i9, sq.map.near_open(Vector2(o.x, o.d) + Vector2(0.8, -0.8))); while o.own != 0 and sq.clock() < t9 + 120.0: sq.step()
+			if o.own != 0: late.append(g9)
+	ok("REQ-428-nobody-is-left-behind-a-corner", late.is_empty(), str(late))
+	var gone9 := []
+	for away in [true, false]: # told to go home they break off, told to go through the enemy they fight
+		var sl := Camp.new(bal9, conf9, {"size": "small", "seed": 977, "lie": "plain", "players": two}); var m9: int = sl.squads_of(0)[0]; var at9 := sl.centre(sl.squads[m9]); var to9: Vector2 = sl.map.near_open(at9 + (sl.map.mid - at9).normalized() * 7.0)
+		sl.send(m9, to9); for k in 60 * 12: sl.step()
+		var c9 := sl.centre(sl.squads[m9]); var dir9 := (sl.map.mid - c9).normalized(); sl.muster(1, "shield", sl.map.near_open(c9 + dir9 * 2.5)); for k in 60 * 3: sl.step()
+		var was9 := sl.centre(sl.squads[m9]); var aim9: int = sl.squads[m9].aim; sl.order(m9, sl.map.near_open(was9 - dir9 * 9.0) if away else sl.map.near_open(was9 + dir9 * 9.0)); for k in 60 * 4: sl.step()
+		gone9.append([aim9 >= 0, sl.centre(sl.squads[m9]).distance_to(was9), sl.squads[m9].aim >= 0])
+	ok("REQ-429-called-away-they-break-off", gone9[0][0] and gone9[0][1] > 3.0 and gone9[1][0] and gone9[1][2], str(gone9))
+	ok("REQ-427-only-where-it-was-agreed", rg.reign_by == -1)
 	print("CAMP failed ", bad); quit(mini(bad, 1))

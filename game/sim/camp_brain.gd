@@ -72,10 +72,15 @@ func _war(c: Camp) -> void:
 	if thief >= 0 and not (bold and l.size() > 4 and home.distance_to(c.centre(c.squads[l[0]])) > 20.0):
 		if c.clock() > told: told = c.clock() + 3.0; for id: int in l: c.send(id, Vector2(c.x[thief], c.d[thief]))
 		return
+	if c.reign_by >= 0 and not c.ally(c.reign_by, p): # everything else can wait: one of their places has to fall
+		if c.clock() > told:
+			told = c.clock() + 4.0; var o := Posts.wanted(c, p, c.centre(c.squads[l[0]])); var k0 := 0
+			if not o.is_empty(): for id: int in l: if c.squads[id].u != "engine": c.send(id, c.map.near_open(Vector2(o.x, o.d) + Vector2.from_angle(k0 * 1.1) * 1.6)); k0 += 1
+		return
 	var need: int = 4 if level == 0 else int(PLAN[c.players[p].faction].army) + [0, 0, -1][level] + c.players[p].age - 1; if bold and l.size() < 3: bold = false; for id: int in l: c.send(id, home + (c.map.mid - home).normalized() * 5.0)
 	if not bold:
 		if den == Vector2.ZERO: den = c.map.thicket(home)
-		if turn % 6 == 0 and not c.posts.is_empty() and l.size() >= [4, 3, 2][level] and c.clock() > [300.0, 75.0, 40.0][level]: # somebody goes for the places that feed an army
+		if turn % 6 == 0 and not c.posts.is_empty() and (level > 0 or c.posts.filter(func(o: Dictionary) -> bool: return o.own < 0 or not c.ally(o.own, p)).size() > 1) and l.size() >= [4, 3, 2][level] and c.clock() > [300.0, 75.0, 40.0][level]: # somebody goes for the places that feed an army
 			var o := Posts.wanted(c, p, home); var k2 := 0
 			if not o.is_empty(): for id: int in l:
 				var to := Vector2(o.x, o.d); if k2 >= 1 + level or c.squads[id].has("slots") or not c.squads[id].road.is_empty() or c.squads[id].u == "engine": continue

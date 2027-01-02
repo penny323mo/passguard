@@ -19,6 +19,7 @@ func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
 		for u: String in P.get("men", []): muster(p, u, map.starts[p] + ahead * 5.0)
 		for k in int(P.get("towers", 0)): raise(p, "tower", map.near_open(map.starts[p] + ahead.rotated(0.7 - 1.4 * k) * 6.5), true)
 func clock() -> float: return tick * DT
+var reign_by := -1; var reign_t := 0.0 ## who holds every one of them, and for how long already (PG-REQ-427)
 var posts: Array = [] ## places that belong to whoever stands there: sim/posts.gd
 var tented := false ## the campaign: people live in tents
 func offers(p: int, u: String) -> bool: return u != "cart" and (not C.units[u].has("of") or C.units[u].of == players[p].faction) ## whether these people know this arm at all
@@ -155,8 +156,11 @@ func life(i: int) -> float: var q: Dictionary = squads[squad[i]]; return float(K
 func _place(j: int, n_: int, to: Vector2) -> Vector2: ## the place of the j-th man of a squad that faces that way
 	var w := 3 if n_ > 2 else n_; var gap := 0.42; var r := Vector2((j % w - (w - 1) * 0.5) * gap, -(j / w) * gap); return to.orthogonal() * r.x + to * r.y
 ## Orders.
+func order(id: int, to: Vector2) -> void: ## what the player says: told to go away from whoever they fight, they break off and go (PG-REQ-429)
+	var c := centre(squads[id]); var f := foe_near(squads[id].own, c, 6.0, false, false) if c != Vector2.INF else -1; send(id, to)
+	if f >= 0 and c.distance_to(to) > 2.0 and (to - c).normalized().dot((Vector2(x[f], d[f]) - c).normalized()) < 0.3: squads[id]["slip"] = tick + 360
 func send(id: int, to: Vector2) -> void:
-	var q: Dictionary = squads[id]; q.node = -1; q.erase("hall"); q.aim = -1; q.erase("siege"); q.erase("breach"); q.erase("slots")
+	var q: Dictionary = squads[id]; q.erase("slip"); q.node = -1; q.erase("hall"); q.aim = -1; q.erase("siege"); q.erase("breach"); q.erase("slots")
 	if q.get("on", false): q.road = [q.foot] + map.path(q.foot, to); q.gx = q.road[-1].x; q.gd = q.road[-1].y # down by the way they came
 	else: _go(q, to)
 	q.erase("on")
@@ -322,7 +326,8 @@ func _men() -> void:
 		var q: Dictionary = squads[id]; if q.dead: continue
 		var c := centre(q); if c == Vector2.INF: q.dead = true; if q.u == "cart": _plunder(q)
 		if q.dead: continue
-		if not q.road.is_empty() and c.distance_to(q.road[0]) < (1.1 if q.road.size() > 1 and map.free_line(c, q.road[1]) else 0.5): q.road.pop_front()
+		if not q.road.is_empty():
+			var v := _van(q, c); if v.distance_to(q.road[0]) < (1.1 if q.road.size() > 1 and map.free_line(v, q.road[1]) else 0.5): q.road.pop_front()
 		if q.has("siege") and not halls.has(q.siege): q.erase("siege"); q.gx = c.x; q.gd = c.y; q.road = []
 		if q.has("breach") and not halls.has(q.breach): q.erase("breach"); q.road = map.path(c, Vector2(q.siege.x, q.siege.d) if q.has("siege") else Vector2(q.gx, q.gd))
 		if (tick + id) % 60 == 0 and not q.u in ["hands", "cart"] and not q.has("breach") and (q.has("siege") or not q.road.is_empty()) and c.distance_to(q.get("seen", Vector2.INF)) < 0.25: _pierce(q, c)
@@ -333,7 +338,9 @@ func _men() -> void:
 		if q.u == "cart": _cart(q, c); continue
 		if q.has("slots") and _posted(id, q, c): continue
 		if (tick + id) % 6 == 0: _lurk(id, q, c)
-		if (tick + id) % 12 == 0: q.aim = _eye(q, c)
+		if q.has("slip") and (tick > int(q.slip) or q.road.is_empty()): q.erase("slip")
+		if q.has("slip"): q.aim = -1
+		elif (tick + id) % 12 == 0: q.aim = _eye(q, c)
 		if (tick + id) % 90 == 0 and not q.has("siege") and q.aim < 0 and q.road.is_empty(): # idle men beside an enemy wall do not look on
 			for h: Dictionary in halls: if not ally(h.own, q.own) and Vector2(h.x, h.d).distance_to(c) < 5.0: q.siege = h; break
 		for k in q.m.size(): var i: int = q.m[k]; if alive[i]: high[i] = maxf(0.0, high[i] - DT * 3.0); _soldier(i, q, k)
@@ -395,8 +402,23 @@ func _pierce(q: Dictionary, c: Vector2) -> void: ## stopped short of what they w
 	if q.has("siege") and (q.siege.k in WALLS or Vector2(q.siege.x, q.siege.d).distance_to(c) < float(C.buildings[q.siege.k].half) + 3.0): return
 	var bv := 3.2; for h: Dictionary in halls: if h.k in WALLS and not ally(h.own, q.own): var v := Vector2(h.x, h.d).distance_to(c); if v < bv: bv = v; q["breach"] = h
 func _round(q: Dictionary) -> void:
-	for i: int in q.m:
-		if alive[i] and not map.free_line(Vector2(x[i], d[i]), q.road[0]): q.road = map.path(Vector2(x[i], d[i]), Vector2(q.gx, q.gd)); return
+	var caught: Array = q.m.filter(func(i: int) -> bool: return alive[i] and not map.free_line(Vector2(x[i], d[i]), q.road[0])) # one or two find their own way: see _march
+	if caught.size() * 2 > q.m.filter(func(i: int) -> bool: return alive[i]).size(): q.road = map.path(Vector2(x[caught[0]], d[caught[0]]), Vector2(q.gx, q.gd)); q.erase("lone")
+func _van(q: Dictionary, c: Vector2) -> Vector2: ## the middle of those who keep together: nobody waits at a turning for a man behind a corner
+	if not q.has("lone") or q.lone.is_empty(): return c
+	var v := Vector2.ZERO; var k := 0; for i: int in q.m: if alive[i] and not q.lone.has(i): v += Vector2(x[i], d[i]); k += 1
+	return v / k if k > 0 else c
+func _alone(i: int, q: Dictionary, goal: Vector2) -> Vector2: ## a man who cannot see where his squad is going walks round by himself (PG-REQ-428); INF when he can
+	var at_ := Vector2(x[i], d[i])
+	if (tick + i) % 15 == 0:
+		if map.free_line(at_, goal):
+			if q.has("lone"): q.lone.erase(i)
+		elif not q.has("lone") or not q.lone.has(i) or q.lone[i][1] != goal:
+			if not q.has("lone"): q["lone"] = {}
+			q.lone[i] = [map.path(at_, goal), goal]
+	if not q.has("lone") or not q.lone.has(i): return Vector2.INF
+	var l: Array = q.lone[i][0]; if l.size() > 1 and at_.distance_to(l[0]) < 0.35: l.pop_front()
+	return l[0]
 func _hands(q: Dictionary, c: Vector2) -> void:
 	if q.has("hall"):
 		var h: Dictionary = q.hall
@@ -456,6 +478,7 @@ func _step_to(i: int, q: Dictionary, to: Vector2, near_: float) -> bool:
 	return false
 func _march(i: int, q: Dictionary, k: int) -> void:
 	var goal: Vector2 = q.road[0] if not q.road.is_empty() else Vector2(q.gx, q.gd); var look := goal - Vector2(x[i], d[i]); q["face"] = look.normalized() if not q.road.is_empty() and look.length() > 0.5 else q.get("face", Vector2(0, 1))
+	var own_ := _alone(i, q, goal); if own_ != Vector2.INF: _step_to(i, q, own_, 0.12); return
 	var to := goal + _place(k, q.m.size(), q.face); if map.shut(to) or not q.road.is_empty() and not map.free_line(Vector2(x[i], d[i]), to): to = goal
 	_step_to(i, q, to, 0.12 if q.road.is_empty() else 0.3)
 func might(i: int, q: Dictionary, t := -1) -> float: return above(i, t) * (Posts.bold(self, q.own) if not posts.is_empty() else 1.0) * float(K[kind[i]].dmg) * float(C.units[q.u].get("dmg", 1.0)) * (float(C.lurk.edge) if int(q.get("amb", 0)) > tick else 1.0) * (1.0 + gift(q.own, "edge") + (gift(q.own, "horse") if kind[i] == Kind.LANCER else gift(q.own, "blast") if kind[i] == Kind.CATAPULT or q.u == "oiler" else gift(q.own, "bow") if kind[i] == Kind.ARCHER else 0.0)) * (float(C.beats.get(C.units[q.u].kind, {}).get("peasant" if kind[t] == Kind.PEASANT else NAMES[kind[t]], 1.0)) if t >= 0 else 1.0)

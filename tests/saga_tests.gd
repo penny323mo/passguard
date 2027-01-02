@@ -144,7 +144,11 @@ func _init() -> void:
 		if yto == Vector2.INF: continue
 		for id: int in yc.squads_of(0):
 			if yc.goal in ["s6_g6", "s6_g7", "s6_g8"] and yc.led(id) != "xun": continue
-			var q: Dictionary = yc.squads[id]; if yc.centre(q).distance_to(yto) > (4.0 if yc.goal < "s6_g6" else 0.8) and q.road.is_empty() and (q.aim < 0 or yc.goal == "s6_g5"): yc.send(id, ym.near_open(yto))
+			if yc.led(id) == "xun" and yc.goal == "s6_g4": # as a player would: the commander goes behind his men, and back when he is hurt
+				var me_ := yc.at_of("xun"); var hurt_: bool = yc.hp[yc.officers.xun.i] < 400.0; var van_ := Vector2.INF
+				for o_: int in yc.squads_of(0): if o_ != id and not yc.squads[o_].u in ["hands", "cart"]: var mate_ := yc.centre(yc.squads[o_]); if van_ == Vector2.INF or mate_.distance_to(yto) < van_.distance_to(yto): van_ = mate_
+				if van_ != Vector2.INF and (hurt_ or me_.distance_to(yto) < van_.distance_to(yto) + 5.0): yc.order(id, ym.near_open(me_ + (me_ - yto).normalized() * (8.0 if hurt_ else 2.0))); continue
+			var q: Dictionary = yc.squads[id]; if yc.centre(q).distance_to(yto) > (4.0 if yc.goal < "s6_g6" else 0.8) and (q.road.is_empty() or yc.goal == "s6_g5" and not q.has("slip")) and (q.aim < 0 or yc.goal == "s6_g5"): yc.order(id, ym.near_open(yto))
 			if yc.goal == "s6_g3" and yc.centre(q).distance_to(yto) < 7.0: yc.torch_grass(id)
 		for w: String in ["xun", "tai"]: if yc.may_feat(w) and not yc.foes_by(w, 3.0).is_empty(): yc.feat(w)
 	ok("REQ-394-the-camps-burn", yc.left_of("tun") == 0 and yc.feats.has("blaze6")); ok("REQ-396-yiling-from-end-to-end", yc.out == Camp.Out.WIN and ["night", "driven", "zilong", "old", "out6"].all(func(b: String) -> bool: return yc.done.has(b)), "%d s %s" % [yt / 60, yc.feats.keys()])

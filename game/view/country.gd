@@ -127,7 +127,7 @@ func show_halls() -> void: ## a few times a second is enough
 	for o: Array in r.C.get("plan", {}).get("props", []): _stand(cnt, o[0], Vector2(o[1], o[2]), 1.0, Color(0, 1, 0, 1), deg_to_rad(float(o[3])))
 	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
 	if worn: worn = false; tex.update(mask)
-func post_own(o: Dictionary) -> int: return o.own if o.own < 0 or r.ally(o.own, 0) or mist == null or mist.sees(Vector2(o.x, o.d)) else -1 ## whose we know it to be
+func post_own(o: Dictionary) -> int: return o.own if o.own < 0 or r.reign_by >= 0 or r.ally(o.own, 0) or mist == null or mist.sees(Vector2(o.x, o.d)) else -1 ## whose we know it to be
 func _stand(cnt: Dictionary, n: String, p: Vector2, s: float, c: Color, turn := 0.0, lift := 0.0) -> void:
 	var m := _lot(n); var i: int = cnt.get(n, 0); if i >= _most(n): return
 	c.a = bake(n)[1]; m.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * s), Vector3(p.x, lift + r.map.up(p.x, p.y), -p.y))); m.set_instance_custom_data(i, c); cnt[n] = i + 1

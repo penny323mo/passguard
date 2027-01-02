@@ -59,6 +59,6 @@
    "own": [{"id": "ember_o1", "gift": {"torch": 0.5}}, {"id": "ember_o2", "gift": {"blast": 0.2}}, {"id": "ember_o3", "gift": {"torch": 0.8}}, {"id": "ember_o4", "gift": {"blast": 0.3}}]}}
  },
  "tech": {"cost": [[100, 0, 50], [180, 0, 110], [300, 0, 200], [460, 0, 340]], "secs": [24, 32, 42, 54]},
- "lee": 6.0, "grass": {"reach": 6.0, "secs": 4.5, "burn": 7}, "wall": {"sight": 1.5, "cover": 0.6, "fall": 12}, "lurk": {"eye": 1.8, "wait": 180, "secs": 240, "edge": 1.6}, "trade": [0.2, 4], "cart": {"per": 0.25, "far": 0.015, "spoil": 25, "again": 30}, "posts": {"r": 3.4, "secs": 8, "give": [0.55, 0.55, 0.35], "might": 0.10, "sight": 10.0},
+ "lee": 6.0, "grass": {"reach": 6.0, "secs": 4.5, "burn": 7}, "wall": {"sight": 1.5, "cover": 0.6, "fall": 12}, "lurk": {"eye": 1.8, "wait": 180, "secs": 240, "edge": 1.6}, "trade": [0.2, 4], "cart": {"per": 0.25, "far": 0.015, "spoil": 25, "again": 30}, "posts": {"r": 3.4, "secs": 8, "give": [0.55, 0.55, 0.35], "might": 0.10, "sight": 10.0, "reign": 180},
   "torch": [5.0, 0.0035]
 }

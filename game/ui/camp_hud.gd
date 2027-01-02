@@ -134,7 +134,7 @@ func act(id: String) -> void:
 			else: say(Tx.t("fc_no_stock" if not can(id) else "fc_no_place"), 1.8, true)
 		"burn": ok = w.sel.any(func(q: int) -> bool: return r.torch_grass(q))
 		"halt": for q: int in w.sel: if not r.squads[q].get("on", false): r.send(q, r.centre(r.squads[q]))
-		"home": for q: int in w.sel: r.send(q, r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 3.5))
+		"home": for q: int in w.sel: r.order(q, r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 3.5))
 		"none":
 			if rising: rising = false
 			else: w.drop()
@@ -150,7 +150,7 @@ func _hint() -> String: ## the next good thing to do, as long as there is an obv
 	if rising: return Tx.t("fc_h_mark")
 	if w.pick.has("mark"): return Tx.t("fc_h_pride", [w.called(w.pick), "、".join(brings({"gift": r.mark_of(0, w.pick.mark).gift}))]) if not r.mark_of(0, w.pick.mark).gift.is_empty() else w.called(w.pick)
 	if not w.pick.is_empty(): return Tx.t("fb_%s_d" % w.pick.k)
-	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men" if int(r.clock() / 6.0) % 2 == 0 else "fc_h_post" if not r.posts.is_empty() and int(r.clock() / 6.0) % 4 == 1 else "fc_h_reed")
+	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men" if int(r.clock() / 6.0) % 2 == 0 else "fc_h_post" if not r.posts.is_empty() and int(r.clock() / 6.0) % 4 == 1 else "fc_h_reign" if r.setup.get("reign", false) and int(r.clock() / 6.0) % 8 == 3 else "fc_h_reed")
 	if drilling: return Tx.t("fc_h_train")
 	var me: Dictionary = r.players[0]; if r.heads(0) + 3 > r.cap(0) and r.cap(0) < int(r.C.pop.most) and not r.halls_of(0, "house").any(func(h: Dictionary) -> bool: return h.built < 1.0): return Tx.t("fc_h_house")
 	if not w.idle().is_empty(): return Tx.t("fc_h_idle")
@@ -169,6 +169,9 @@ func _store(x: float, wide: float) -> void: ## what there is, and how many live 
 func _draw() -> void:
 	var me: Dictionary = r.players[0]; var x := 24.0 + edge.x; var wide := minf(end - x, 1010.0 * k); Ui.frame(self, "fr_panel", Rect2(x, top, wide, 112.0 * k));
 	_store(x, wide)
+	if r.reign_by >= 0 and not (r is Saga and not (r as Saga).duel.is_empty()): # the time that is left to those who hold every place
+		var we := r.ally(r.reign_by, 0); var s_ := Tx.t("fc_reign", [Tx.t("fc_side_us") if we else who(r.reign_by), Tx.clock(ceili(float(r.C.posts.reign) - r.reign_t))]); var z := int(44 * minf(k, 1.5)); var wd := Ui.serif.get_string_size(s_, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x + 70.0 * k; var y0 := panel().position.y - 276.0 * k if not turned else top + 216.0 * k; var b0 := Rect2(size.x * 0.5 - wd * 0.5, y0, wd, 76.0 * k)
+		draw_rect(b0, Color(0.05, 0.12, 0.24, 0.86) if we else Color(0.34, 0.06, 0.05, 0.86)); draw_rect(Rect2(b0.position + Vector2(0, b0.size.y - 7.0 * k), Vector2(b0.size.x * r.reign_t / float(r.C.posts.reign), 7.0 * k)), Color(Ink[r.reign_by])); Ui.text(self, Ui.serif, s_, b0.get_center() - Vector2(0, 3.0 * k), z, Color("f7dc94") if we else Color("ffd0c0"), 6)
 	if hint != "" and line_t <= 0.0: # what may be done next, just above the keys
 		var fs := int(36 * minf(k, 1.5)); var l := Ui.sans.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60.0 * k; var m := size.x * 0.5; var y := panel().position.y - 84.0 * k if not turned else top + 140.0 * k; l = minf(l, size.x - 30.0); draw_style_box(_soft(), Rect2(m - l * 0.5, y, l, 62.0 * k)); Ui.text(self, Ui.sans, hint, Vector2(m, y + 31.0 * k), fs, Ui.PAPER)
 	if r.players.size() > 2: # who is still standing

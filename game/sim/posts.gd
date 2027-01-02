@@ -33,6 +33,14 @@ static func step(c: Camp, dt: float) -> void: ## twice a second
 		o.held = who >= 0 and men.keys().any(func(p: int) -> bool: return not c.ally(p, who))
 		if not o.held: _flag(c, o, who, int(men.get(who, 0)), dt / float(P.secs))
 		if o.own >= 0 and o.k == "store": for k in 3: c.players[o.own].stock[k] += float(give[k]) * dt
+	if c.setup.get("reign", false) and not c.posts.is_empty(): _reign(c, dt)
+static func _reign(c: Camp, dt: float) -> void: ## whoever holds them all, and keeps them all, has won without storming a single wall
+	var lord: int = c.posts[0].own; if c.posts.size() < 3 or not c.posts.all(func(o: Dictionary) -> bool: return lord >= 0 and o.own >= 0 and c.ally(o.own, lord)): lord = -1
+	if c.reign_by >= 0 and (lord < 0 or not c.ally(lord, c.reign_by)): c.notes.append({"type": "reign_off", "own": c.reign_by}); c.reign_by = -1; c.reign_t = 0.0
+	if lord < 0: return
+	if c.reign_by < 0: c.reign_by = lord; c.reign_t = 0.0; c.notes.append({"type": "reign", "own": lord})
+	if not c.posts.any(func(o: Dictionary) -> bool: return o.held): c.reign_t += dt # fought over, it stands still
+	if c.reign_t >= float(c.C.posts.reign): c.out = Camp.Out.WIN if c.ally(lord, 0) else Camp.Out.LOSE
 static func _flag(c: Camp, o: Dictionary, who: int, men: int, v: float) -> void:
 	if who < 0: o.t = minf(1.0, o.t + v * 0.5) if o.own >= 0 else maxf(0.0, o.t - v * 0.5); return
 	v *= 0.6 + 0.4 * minf(men, 12) / 6.0

@@ -97,6 +97,9 @@ func _note(e: Dictionary) -> void:
 			land.show_halls(); app.fx.billow(Vector3(e.x, 0.3, -float(e.d)), 8, 1.4, 1.2, Color(0.6, 0.54, 0.44, 0.5), 0.8)
 			if mine: hud.say(Tx.t("fc_post_" + String(e.k)), 2.8); hud.ping(Vector2(e.x, e.d)); app.sfx.play("merge"); Platform.vibrate(20)
 			elif not r.ally(e.own, 0): hud.say(Tx.t("fc_post_foe", Tx.t("fc_pn_" + String(e.k))), 2.2, true)
+		"reign":
+			var we := r.ally(e.own, 0); hud.say(Tx.t("fc_reign_us") if we else Tx.t("fc_reign_foe", hud.who(e.own)), 5.0, not we); app.sfx.play("horn", -2.0, 1.0 if we else 0.8); Platform.vibrate(40)
+		"reign_off": hud.say(Tx.t("fc_reign_off"), 2.6, r.ally(e.own, 0)); app.sfx.play("horn", -6.0, 0.9)
 		"post_lost": land.show_halls(); if mine: hud.say(Tx.t("fc_post_lost", Tx.t("fc_pn_" + String(e.k))), 2.6, true); hud.ping(Vector2(e.x, e.d)); app.sfx.play("horn", -5.0, 0.8)
 		"lurk": if mine: hud.say(Tx.t("fc_lurk"), 2.2); app.sfx.play("place")
 		"trade": if mine: _sign(Vector2(e.x, e.d)); app.sfx.play("pick", -8.0)
@@ -248,7 +251,7 @@ func order(g: Vector2, p: Vector2) -> void: ## those who are chosen are sent: wh
 	var l: Array = men + hands; if l.is_empty(): return
 	app.sfx.play("place"); Platform.vibrate(15); var c := Vector2.ZERO; for id: int in l: c += r.centre(r.squads[id]) / l.size()
 	var way := (g - c).normalized() if g.distance_to(c) > 0.5 else Vector2(0, 1); var wide := ceili(sqrt(l.size() * 1.8)); l.sort_custom(func(a: int, b: int) -> bool: return RANK.find(r.squads[a].u) < RANK.find(r.squads[b].u)) # those who hold go in front
-	for k in l.size(): var row := k / wide; var n_ := mini(wide, l.size() - row * wide); var to: Vector2 = g + way.orthogonal() * ((k % wide) - (n_ - 1) * 0.5) * 1.5 - way * row * 1.5; r.send(l[k], r.map.near_open(to) if r.map.inside(to, 0.6) else g)
+	for k in l.size(): var row := k / wide; var n_ := mini(wide, l.size() - row * wide); var to: Vector2 = g + way.orthogonal() * ((k % wide) - (n_ - 1) * 0.5) * 1.5 - way * row * 1.5; r.order(l[k], r.map.near_open(to) if r.map.inside(to, 0.6) else g)
 const RANK := ["ironwall", "shield", "spear", "wolfrider", "horse", "oiler", "repeater", "bow", "engine", "hands"]
 func tap(p: Vector2) -> void:
 	var g := ground(p); if laying == "wall": var d2 := (lay_at - wall_from) * 0.5; _draw_wall(g - d2, g + d2); app.sfx.play("tap"); return
