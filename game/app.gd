@@ -19,7 +19,7 @@ func _ready() -> void:
 	_scene("forest"); crowd = CrowdR3.new(UnitAssets.all()); add_child(crowd); fx = Fx.new(); add_child(fx); litter = Litter.new(fx.ar.mesh); add_child(litter); machines = Machines.new(); add_child(machines); sfx = Sfx.new(); add_child(sfx); sfx.options(opt.sound, opt.music); Platform.vibration = opt.vibrate
 	if arg.has("calm"): opt.flash = true # pictures for FX-03
 	_calm()
-	cam = Camera3D.new(); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); get_viewport().scaling_3d_scale = clampf(float(arg.scale), 0.3, 1.0)
+	cam = Camera3D.new(); cam.keep_aspect = Camera3D.KEEP_HEIGHT; cam.near = 1.0; cam.far = 60.0; add_child(cam); sfx.cam = cam; cam.current = true; fx.cam = cam; get_viewport().size_changed.connect(_frame); get_viewport().scaling_3d_scale = clampf(float(arg.scale), 0.3, 1.0)
 	layer = CanvasLayer.new(); add_child(layer); scrim = TextureRect.new(); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = [Color(0.04, 0.05, 0.07, 0.0), Color(0.04, 0.05, 0.07, 0.94)]; gt.gradient = gr; gt.fill_to = Vector2(0, 1); scrim.texture = gt; scrim.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); scrim.offset_top = -640; scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(scrim)
 	herald = Herald.new(); layer.add_child(herald); menus = Menus.new(self); layer.add_child(menus); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	go_title(); Platform.ready(ProjectSettings.get_setting("application/config/version"), RenderingServer.get_current_rendering_method())
@@ -74,7 +74,7 @@ func _menu() -> void:
 	if hud: hud.queue_free(); hud = null
 	_sides(false); _frame()
 	if show_bot == null: _attract()
-	sfx.muted = true; sfx.song("menu"); scrim.visible = false
+	sfx.muted = true; sfx.ear = Vector3.ZERO; sfx.song("menu"); scrim.visible = false
 func _sides(attack: bool) -> void: env.sides(attack); crowd.sides(attack); machines.sides(attack); sfx.attack = attack
 func _attract() -> void: # a quiet battle runs behind the menus
 	var st: Dictionary = stages.B01.duplicate(true); st.gate = 999; st.seed = 7; st.start = [["archer", "R2"], ["archer", "R4"], ["guard", "F2"], ["guard", "F4"], ["catapult", "R3"]]; b = Battle.new(conf, "B01", st); show_bot = Bot.new("line", 1.2); machines.clear()

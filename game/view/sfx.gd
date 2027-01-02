@@ -10,12 +10,30 @@ func _init() -> void:
 		for i in 7: if ResourceLoader.exists("res://assets/audio/%s%d.wav" % [n, i]): v.append(load("res://assets/audio/%s%d.wav" % [n, i]))
 		bank[n] = v
 	for i in 28: var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
+	for i in 20: var p := AudioStreamPlayer2D.new(); p.attenuation = 0.0001; p.max_distance = 1e6; p.panning_strength = 2.0; add_child(p); placed.append(p)
 	add_child(music); din.stream = load("res://assets/audio/din.wav"); add_child(din); boots.stream = load("res://assets/audio/march.wav"); add_child(boots); shower.stream = load("res://assets/audio/rain.wav"); shower.volume_db = -17.0; add_child(shower); add_child(breeze)
+## A blow is heard from where it falls (PG-REQ-423): to the left or the right as the eye sees it, and fainter the farther it is from the middle of the picture.
+var placed: Array[AudioStreamPlayer2D] = []; var next := 0; var cam: Camera3D; var side := NAN ## -1 the left edge of the screen, 1 the right, NAN for sounds that have no place
+var ear := Vector3.ZERO ## on open lands: where the eye rests, and how much of the land it takes in
+func _side(e: Array) -> float:
+	if cam == null or not cam.is_inside_tree() or e.size() < 3 or e[0] in NEAR or not (e[1] is float or e[1] is int) or not (e[2] is float or e[2] is int): return NAN
+	var p := Vector3(e[1], 0.5, -float(e[2])); if cam.is_position_behind(p): return NAN
+	var w := cam.get_viewport().get_visible_rect().size.x; return clampf(cam.unproject_position(p).x / maxf(w, 1.0) * 2.0 - 1.0, -1.0, 1.0)
+func _from(n: String, s: AudioStream, db: float, pitch: float) -> bool: ## false when every voice is busy
+	for i in placed.size():
+		var q := placed[(next + i) % placed.size()]; if q.playing: continue
+		next = (next + i + 1) % placed.size(); var v := get_viewport().get_visible_rect().size; q.position = v * 0.5 + Vector2(side * WIDE * v.x, 0); q.stream = s; q.volume_db = db + 6.0; q.pitch_scale = pitch; q.play(); return true
+	return false
+const WIDE := 0.5 ## how far apart the edges of the screen are heard
 func play(n: String, vol := 0.0, pitch := 1.0) -> void:
 	if not sound_on or bank.get(n, []).is_empty(): return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - float(last.get(n, -9.0)) < float(GAP.get(n, 0.0)): return
 	last[n] = now; duck = maxf(duck, float(HEAVY.get(n, 0.0))); var p: AudioStreamPlayer = null
+	if not is_nan(side):
+		var l: int = bank[n].size(); var k := randi() % l
+		if l > 1 and k == int(before.get(n, -1)): k = (k + 1 + randi() % (l - 1)) % l
+		if _from(n, bank[n][k], float(VOL[n]) + vol, pitch * (randf_range(0.94, 1.07) if n in GAP else 1.0)): before[n] = k; return
 	for i in pool.size(): var q := pool[(turn + i) % pool.size()]; if not q.playing: p = q; turn = (turn + i + 1) % pool.size(); break
 	if p == null: # steal only for sounds that matter
 		if n in GAP and n != "boom" and n != "slam" and n != "cheer": return
@@ -75,7 +93,9 @@ func tramp(want: float, dt: float) -> void:
 ## What one walking man adds, by his distance from the listener.
 static func step_of(away: float) -> float: return 1.0 / (18.0 * (1.0 + maxf(0.0, away) * 0.18))
 ## A blow at the far end of the field is fainter than one under the wall: up to 8 dB.
-func far(e: Array) -> float: return 0.0 if e.size() < 3 or e[0] in NEAR else -clampf((float(e[2]) + 1.0 if not attack else 10.2 - float(e[2])) - 3.0, 0.0, 10.0) * 0.8
+func far(e: Array) -> float:
+	if ear.z > 0.0 and e.size() > 2 and not e[0] in NEAR and (e[1] is float or e[1] is int) and (e[2] is float or e[2] is int): return -8.0 * clampf(Vector2(e[1], e[2]).distance_to(Vector2(ear.x, ear.y)) / ear.z, 0.0, 1.2) - clampf((ear.z - 20.0) * 0.25, 0.0, 4.0)
+	return 0.0 if e.size() < 3 or e[0] in NEAR else -clampf((float(e[2]) + 1.0 if not attack else 10.2 - float(e[2])) - 3.0, 0.0, 10.0) * 0.8
 const NEAR := [Sim.Ev.GATE, Sim.Ev.MERGE, Sim.Ev.DROP, Sim.Ev.LIFT, Sim.Ev.ENCHANT, Sim.Ev.DRUM, Sim.Ev.MEND, Sim.Ev.BUILD, Sim.Ev.BOND, Sim.Ev.PROMOTE, Sim.Ev.WARN, Sim.Ev.REFUSE, Sim.Ev.DREAD]
 ## How loud a fight of this many men is: the first dozen count most.
 static func heat(men: int) -> float: return minf(sqrt(men / 30.0), 1.0) if men > 2 else 0.0
@@ -100,7 +120,8 @@ func options(sound: bool, mus: bool) -> void:
 	if was != mus or not mus: song(tune)
 func event(e: Array) -> void:
 	if muted: return
-	var o := far(e)
+	var o := far(e); side = _side(e); _heard(e, o); side = NAN
+func _heard(e: Array, o: float) -> void:
 	match e[0]:
 		Sim.Ev.SHOT: play("bow", o + (3.0 if e.size() > 4 and e[4] >= 0 else 0.0))
 		Sim.Ev.HIT: play("hit", o + (4.0 if e[3] == Sim.Kind.LANCER else 0.0))

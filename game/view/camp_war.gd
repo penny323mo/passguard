@@ -16,7 +16,7 @@ func _ready() -> void:
 	_misty(); hud = _face(); app.layer.add_child(hud); app.layer.move_child(hud, 1); speed = clampi(int(app.opt.speed), 1, 3)
 	for h: Dictionary in r.halls: if h.built >= 1.0 and seen_hall(h): land.tread(Vector2(h.x, h.d), float(r.C.buildings[h.k].half) + 2.4, 0.9)
 	for z: Dictionary in r.map.nodes: land.tread(Vector2(z.x, z.d), 2.2, 0.55)
-	focus = r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * (5.0 if _vs().x > _vs().y else 1.0); tall = 25.0 if _vs().y > _vs().x else 21.0; _look(); app.sfx.play("start"); if r.clock() < 1.0 and not r is Saga: hud.say(Tx.t("fc_start" if _vs().x > _vs().y else "fc_turn"), 5.0)
+	focus = r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * (5.0 if _vs().x > _vs().y or r is Saga else 1.0); tall = 25.0 if _vs().y > _vs().x else 21.0; _look(); app.sfx.play("start"); if r.clock() < 1.0 and not r is Saga: hud.say(Tx.t("fc_start" if _vs().x > _vs().y else "fc_turn"), 5.0)
 func _face() -> CampHud: return CampHud.new(self)
 # ---------------------------------------------------------------- what is in sight (PG-REQ-403)
 var mist: Mist; var murk := {}; var mist_t := 0.0; var sheets: Array = []; const GLANCE := 0.3
@@ -49,7 +49,7 @@ func _vs() -> Vector2: return get_viewport().get_visible_rect().size
 func _look() -> void:
 	var cam: Camera3D = app.cam; var a := deg_to_rad(PITCH); var m: CampMap = r.map; focus = Vector2(clampf(focus.x, -m.half + 2.0, m.half - 2.0), clampf(focus.y, 1.0, m.deep - 2.0)); var far_ := tall * sin(a) / (2.0 * tan(deg_to_rad(FOV * 0.5))); var low: float = hud.shade() if hud else 0.0
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.frustum_offset = Vector2.ZERO; cam.fov = FOV; cam.rotation = Vector3(-a, 0, 0); cam.position = Vector3(focus.x, Land.up(focus.x, -focus.y), -focus.y) + Vector3(0, sin(a), cos(a)) * far_ + Vector3(0, 0, low * tall * 0.5); cam.near = far_ * 0.35; cam.far = far_ * 2.2 + 20.0
-	land.air.fog_depth_begin = far_ * 1.02; land.air.fog_depth_end = far_ * 1.55
+	app.sfx.ear = Vector3(focus.x, focus.y, tall); land.air.fog_depth_begin = far_ * 1.02; land.air.fog_depth_end = far_ * 1.55
 	land.sun.directional_shadow_max_distance = far_ + tall * 0.8; app.crowd.far_from = -99.0 if tall > 27.0 else 999.0
 func spot(p: Vector2, h := 0.0) -> Vector2: return app.cam.unproject_position(Vector3(p.x, h + Land.up(p.x, -p.y), -p.y))
 func ground(p: Vector2) -> Vector2: return app.ground(p)

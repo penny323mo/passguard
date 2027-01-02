@@ -93,6 +93,8 @@ func run() -> void:
 	fx.airy = 0.0; fx.dust(Vector3.ZERO, 9); var none := fx.P.size(); fx.spark(Vector3.ZERO, Vector3.UP, 4, Color.WHITE); ok("REQ-228-only-dust-is-thinned", none == 0 and fx.P.size() == 5, "%d %d" % [none, fx.P.size()]); fx.airy = 1.0; fx.P.clear()
 	ok("REQ-122-every-sound-has-a-recording", Sfx.VOL.keys().all(func(k: String) -> bool: return not app.sfx.bank[k].is_empty()) and Sfx.VOL.has("mend") and Sfx.VOL.has("dread"))
 	var sx: Sfx = app.sfx; var one_shot := ["slam", "sweep", "zap", "fire", "ice", "arcane"]; ok("REQ-165-skills-have-three-recordings", one_shot.all(func(k: String) -> bool: return sx.bank[k].size() >= 3))
+	var was_ear := sx.ear; sx.ear = Vector3(0, 40, 21); ok("REQ-423-loud-where-he-looks", is_zero_approx(sx.far([Sim.Ev.HIT, 0.0, 40.0, 0]) + 0.25) and sx.far([Sim.Ev.HIT, 0.0, 60.0, 0]) < -7.0, str(sx.far([Sim.Ev.HIT, 0.0, 40.0, 0]))); sx.ear = was_ear
+	ok("REQ-423-left-and-right", sx.cam == app.cam and sx._side([Sim.Ev.HIT, -1.5, 5.0, 0]) < sx._side([Sim.Ev.HIT, 1.5, 5.0, 0]) and is_nan(sx._side([Sim.Ev.GATE, 1.0, 1.0, 0])) and sx.placed.size() == 20)
 	var drags := []; for k: String in Sfx.GAP: for w: AudioStream in sx.bank.get(k, []): if w.get_length() > 5.0: drags.append(k)
 	ok("REQ-165-no-blow-holds-a-voice-for-long", drags.is_empty(), str(drags))
 	sx.weather("night"); var crickets: AudioStream = sx.breeze.stream; sx.weather("rain"); var wetted := sx.raining and sx.breeze.stream == null; sx.weather("day"); ok("REQ-165-every-hour-has-its-air", wetted and crickets != null and sx.breeze.stream != null and sx.breeze.stream != crickets)
