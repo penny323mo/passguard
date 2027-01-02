@@ -535,7 +535,7 @@ func _plain(q: Dictionary) -> Dictionary:
 static func thaw(text: String, balance: Dictionary, conf: Dictionary) -> Camp:
 	var raw := Marshalls.base64_to_raw(text).decompress_dynamic(8 << 20, FileAccess.COMPRESSION_DEFLATE); if raw.is_empty(): return null
 	var o: Variant = bytes_to_var(raw); if not o is Dictionary or o.get("v") != 1 or not o.get("sim") is Dictionary or not o.sim.get("setup") is Dictionary: return null
-	var c: Camp = Saga.new(balance, conf, o.sim.setup) if o.sim.setup.has("saga") else Camp.new(balance, conf, o.sim.setup)
+	var c: Camp = March.new(balance, conf, o.sim.setup) if o.sim.setup.has("army") else Saga.new(balance, conf, o.sim.setup) if o.sim.setup.has("saga") else Camp.new(balance, conf, o.sim.setup)
 	if o.left.size() != c.map.nodes.size(): return null
 	Battle._put(c, o.sim); c.squads = o.squads; var by := {}; for h: Dictionary in c.halls: by[h.id] = h
 	for q: Dictionary in c.squads:

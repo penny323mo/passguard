@@ -7,9 +7,10 @@ var fleet: Array = [] ## boats on the water, see sim/fleet.gd
 var done := {} ## beat -> the tick it came to pass
 var clocks := {}; var feats := {}; var goal := ""; var goal_at := Vector2.INF; var duel := {}; var daze := {}; var quiet := 0; var cries := {}; var _wide := false; var _inside := false
 static func data() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://data/saga.json"))
+func _book() -> Dictionary: return data()
 static func begin(balance: Dictionary, conf: Dictionary, id: String, seed_ := 1) -> Saga: return Saga.new(balance, conf, {"saga": id, "size": "saga", "seed": seed_, "players": [{"faction": data().chapters[id].sides[0], "team": 0, "level": -1}, {"faction": data().chapters[id].sides[1], "team": 1, "level": -1}]})
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
-	S = data(); chap = how.saga
+	S = _book(); chap = how.saga
 	if chap == FREE: _levy(conf); super(balance, conf, how); return
 	tented = true; var T: Dictionary = S.chapters[chap]; for w: String in T.get("officers", {}): (S.officers[w] as Dictionary).merge(T.officers[w], true)
 	conf = conf.duplicate(true); conf.maps["saga"] = T.land.shape; conf["plan"] = T.land; conf.start = {"stock": T.stock, "hands": 0, "men": []}; conf.pop.merge(S.pop, true)
@@ -49,7 +50,7 @@ func _wall(o: Array) -> void: ## [what it is called, the middle of the gap, half
 	for row in 2:
 		for a in range(-int(o[2]), int(o[2]) + 1):
 			var p := Vector2(float(o[1]) + a + 0.5, float(o[3]) + row + 0.5); var leaf := a == 0 or a == -1; if map.shut(p) or leaf and row == 1: continue
-			var h: Dictionary = halls[raise(1, "gate" if leaf else "wall", p, true)]; h["tag"] = o[0] + ("_gate" if leaf else "_wall"); if leaf: h.full = float(o[4]); h.hp = h.full
+			var h: Dictionary = halls[raise(int(o[5]) if o.size() > 5 else 1, "gate" if leaf else "wall", p, true)]; h["tag"] = o[0] + ("_gate" if leaf else "_wall"); if leaf: h.full = float(o[4]); h.hp = h.full
 func _men_at(o: Array) -> void: ## [whose, what, x, d, "wall" or "hunt" or nothing]
 	var id := enlist(o[1], int(o[0]), Vector2(o[2], o[3])) if S.officers.has(o[1]) else muster(int(o[0]), o[1], map.near_open(Vector2(o[2], o[3]))); var how: String = o[4] if o.size() > 4 else ""
 	if how == "wall":
@@ -120,7 +121,7 @@ func _captains() -> void:
 			if here(w): hp[officers[w].i] *= 0.6; notes.append({"type": "risen", "own": o.own, "who": w})
 		elif o.state == "in" and (o.own == 0 or chap == FREE) and tick % 60 == 0: # wounds close at the tents, and the ranks fill again
 			var home_ := at_of(w).distance_to(map.starts[o.own]) < (18.0 if S.chapters[chap].get("bare", false) else 9.0); hp[o.i] = minf(float(D.hp), hp[o.i] + float(D.hp) * (0.03 if home_ else 0.0 if S.chapters[chap].get("bare", false) else 0.003)); var q: Dictionary = squads[o.id]
-			if home_ and tick % 240 == 0 and q.m.size() < int(D.n) + 1 and not D.get("calm", false): var p := map.near_open(map.starts[o.own] + Vector2(0, 2.4)); var k := spawn(q.kind, false, p.x, p.y, o.id, q.m.size()); if k >= 0: own[k] = o.own; veil[k] = 0; high[k] = 0.0; hp[k] = life(k); q.m.append(k)
+			if home_ and not setup.has("army") and tick % 240 == 0 and q.m.size() < int(D.n) + 1 and not D.get("calm", false): var p := map.near_open(map.starts[o.own] + Vector2(0, 2.4)); var k := spawn(q.kind, false, p.x, p.y, o.id, q.m.size()); if k >= 0: own[k] = o.own; veil[k] = 0; high[k] = 0.0; hp[k] = life(k); q.m.append(k)
 			if o.own != 0 and tick % 720 == 0 and duel.is_empty() and foes_by(w, 1.9 if D.feat.kind != "shot" else 8.0).size() > 3: feat(w)
 		elif o.state == "in" and o.own != 0:
 			if D.has("flee") and not feats.has("_mortal") and part(w) < float(D.flee): _flees(w)
@@ -277,7 +278,7 @@ func _hunt() -> void: ## those who were sent out look for the next to fall upon
 		var q: Dictionary = squads[id]; if q.dead or not q.get("hunt", false) or q.has("ring") or q.aim >= 0 or q.has("siege") or not q.road.is_empty(): continue
 		var c := centre(q); if c == Vector2.INF: continue
 		var best := Vector2.INF; var bv := 1e9; for o: Dictionary in squads: if o.own == 0 and not o.dead: var p := centre(o); var l := p.distance_to(c); if p != Vector2.INF and l < bv: bv = l; best = p
-		var near_ := {}; for h: Dictionary in halls: if h.own == 0: var l := Vector2(h.x, h.d).distance_to(c) + 4.0; if l < bv: bv = l; near_ = h
+		var near_ := {}; for h: Dictionary in halls: if h.own == 0 and h.k != "wall": var l := Vector2(h.x, h.d).distance_to(c) + 4.0; if l < bv: bv = l; near_ = h
 		if not near_.is_empty(): storm(id, near_)
 		elif best != Vector2.INF: send(id, map.near_open(best))
 func _scorch() -> void: ## a tent in burning grass burns with it (PG-REQ-394)
