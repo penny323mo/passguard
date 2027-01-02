@@ -765,7 +765,8 @@ func free_setup(C: Dictionary, kept: String) -> void:
 	var again_ := func() -> void: free_setup(C, kept)
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_free_war.bind({}, kept), "main", Vector2(1080, 160)))
 	box.add_child(Ui.label(Tx.t("fc_mine"), 46, Ui.GOLD, true)); var r1 := _row(12)
-	for f: String in C.factions: r1.add_child(_tile(Tx.t("fc_" + f), "", "hall_keep_" + f, func() -> void: H.mine = f; again_.call(), "main" if H.mine == f else "plain", Vector2(258, 262)))
+	for f: String in C.factions:
+		var tl := _tile(Tx.t("fc_" + f), "", "hall_keep_" + f, func() -> void: H.mine = f; again_.call(), "main" if H.mine == f else "plain", Vector2(258, 262)); r1.add_child(tl); var pips := Pips.new(); pips.won = Merits.beaten(app.save.body.get("free_won", {}), f); pips.position = Vector2(206, 14); pips.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(pips)
 	box.add_child(Ui.label(Tx.t("fc_%s_d" % H.mine), 38, Ui.PAPER))
 	var r0 := _row(18); r0.add_child(Ui.label(Tx.t("fc_lords"), 36, Ui.MUTED))
 	for w: String in Saga.data().free.lords[H.mine]: var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); var pic := TextureRect.new(); pic.texture = Ui.art("off_" + w); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.custom_minimum_size = Vector2(104, 104); v.add_child(pic); v.add_child(Ui.label(Tx.t("who_" + w), 30, Ui.PAPER)); r0.add_child(v)
@@ -784,6 +785,10 @@ func free_setup(C: Dictionary, kept: String) -> void:
 	if best > 0.0: box.add_child(Ui.label(Tx.t("fc_best", Tx.clock(int(best))), 40, Ui.GOLD))
 	var r4 := _row(18); r4.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(240, 140), 52)); r4.add_child(_btn(Tx.t("fc_other"), func() -> void: H.seed = randi() % 999983 + 1; again_.call(), "plain", Vector2(300, 140), 52)); r4.add_child(_btn(Tx.t("fc_go"), free_go.bind(C), "main", Vector2(460, 140), 64))
 func _row(sep: int) -> HBoxContainer: var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", sep); box.add_child(h); return h
+class Pips extends Control: ## one for each strength of foe this house has beaten
+	var won: Array
+	func _draw() -> void:
+		for l in 3: var p := Vector2(20, 20 + l * 34); var d := PackedVector2Array([p + Vector2(0, -14), p + Vector2(14, 0), p + Vector2(0, 14), p + Vector2(-14, 0)]); draw_colored_polygon(d, Color("f2cf73") if won[2 - l] else Color(0.03, 0.05, 0.09, 0.6)); d.append(d[0]); draw_polyline(d, Color(0.95, 0.85, 0.6, 0.9 if won[2 - l] else 0.35), 2.5, true)
 func free_go(C: Dictionary) -> void:
 	var H := free_how; var n := int(H.many); var l := [{"faction": H.mine, "team": 0, "level": -1}]
 	for p in range(1, n): var near_ := mini(p, n - p) * 4 < n if n == 6 else p == 1; l.append({"faction": H.foe if H.foe != "any" else C.factions.keys().pick_random(), "team": (0 if near_ else 1) if H.pact and n > 2 else p, "level": int(H.level)}) # friends are neighbours
@@ -894,6 +899,7 @@ class GrandMap extends Control: ## the land from above, its roads and its cities
 func free_result(c: Camp) -> void:
 	var win := c.out == Camp.Out.WIN; var end := "win" if win else "lose"; _new(0.70, 30); back = app.go_free; var l := Ui.label(Tx.t("fc_" + end), 190, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l); box.add_child(Ui.Rule.new(700)); box.add_child(Ui.label(Tx.t("fc_why_" + ("reign_" if c.reign_by >= 0 and c.reign_t >= float(c.C.posts.reign) else "") + end), 56, Ui.PAPER))
 	if win: l.add_child(Glory.new())
+	if win and not app.free_news.is_empty(): box.add_child(Ui.label(Tx.t("fc_first", [Tx.t("fc_" + String(c.players[0].faction)), Tx.t("fc_l%d" % int(c.setup.players[1].level))]) if app.free_news[0] == "first" else Tx.t("fc_faster", Tx.clock(int(app.free_news[1]))), 52, Ui.GOLD))
 	var p := Ui.Plate.new(Vector2(1000, 190)); box.add_child(p); var i := 0
 	for v: Array in [["time", Tx.clock(int(c.clock()))], ["kills", str(c.kills)], ["fc_mined", str(int(c.players[0].mined))]]: var a := Ui.label(v[1], 74, Ui.PAPER); a.size = Vector2(333, 90); _put(a, Vector2(i * 333, 24), p); var q := Ui.label(Tx.t(v[0]), 38, Ui.MUTED); q.size = Vector2(333, 50); _put(q, Vector2(i * 333, 120), p); i += 1
 	gap(20); for b: Array in [["again", app.go_free_war.bind(c.setup), "main"], ["fc_setup", app.go_free, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))

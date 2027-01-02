@@ -98,3 +98,8 @@ static func waiting(b: Dictionary) -> int: ## how many rewards lie ready
 	if b.get("orders") is Dictionary:
 		for i in 3: c += int(not ended(b, i) and done(b, i) >= int(ORDERS[int(b.orders.pick[i])][1]))
 	return c
+## Which of the three strengths of foe a house has beaten in a free camp, whatever the number of sides (PG-REQ-430).
+static func beaten(won: Dictionary, house: String) -> Array:
+	return range(3).map(func(l: int) -> bool: return won.keys().any(func(k: String) -> bool: return k == "%s_%d" % [house, l] or k.begins_with("%s_%d_" % [house, l])))
+## What a victory adds to what was known: "first", "faster" with the old time, or nothing.
+static func news(won: Dictionary, k: String, t: float) -> Array: return ["first", 0.0] if not won.has(k) else ["faster", float(won[k])] if t < float(won[k]) else []

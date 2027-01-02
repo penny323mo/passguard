@@ -72,4 +72,6 @@ func _init() -> void:
 		for b: Dictionary in M.stops[id].beats: for a: Array in b.do: if a[0] == "say" and not T.has(a[2]) or a[0] == "goal" and not T.has(a[1]): miss.append(a)
 	for r: String in M.relics: if not T.has("mx_" + r) or not T.has("mx_%s_d" % r): miss.append(r)
 	for t_: String in ["march", "camp"]: for m: Array in Merits.LIST[t_]: if not T.has("m_" + m[1]): miss.append(m[1])
+	var fw := {"n": 5, "iron_0": 300.0, "iron_2_4": 800.0, "wolf_1": 500.0}; ok("REQ-430-which-foes-a-house-has-beaten", Merits.beaten(fw, "iron") == [true, false, true] and Merits.beaten(fw, "wolf") == [false, true, false] and Merits.beaten({}, "iron") == [false, false, false])
+	ok("REQ-430-first-faster-or-nothing", Merits.news(fw, "iron_1", 400.0) == ["first", 0.0] and Merits.news(fw, "iron_0", 200.0) == ["faster", 300.0] and Merits.news(fw, "iron_0", 400.0).is_empty())
 	ok("REQ-411-words", miss.is_empty(), str(miss)); quit()

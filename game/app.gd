@@ -156,8 +156,9 @@ func go_free_war(setup: Dictionary, from := "") -> void:
 	var c: Camp = Camp.thaw(from, _realm_conf(), _free_conf()) if from != "" else Saga.new(_realm_conf(), _free_conf(), setup.merged({"saga": Saga.FREE}))
 	if c == null: save.body.erase("free"); _store(); go_free(); return # begun under older rules
 	_menu(); show_bot = null; low = 0.0; menus.close(); remove_child(env); field = FreeWar.new(self, c as Saga) if c is Saga else CampWar.new(self, c); add_child(field)
+var free_news := [] ## what the last victory added
 func free_won(c: Camp, won: bool) -> void: ## what is remembered of it
-	Merits.field(save.body, "camp", won, c.kills); var o: Dictionary = save.body.get("free_won", {}); var k := "%s_%d" % [c.players[0].faction, int(c.setup.players[1].level)] + ("" if c.players.size() == 2 else "_%d" % c.players.size()); o["n"] = int(o.get("n", 0)) + 1; if won: o[k] = minf(float(o.get(k, 99999.0)), c.clock())
+	Merits.field(save.body, "camp", won, c.kills); var o: Dictionary = save.body.get("free_won", {}); var k := "%s_%d" % [c.players[0].faction, int(c.setup.players[1].level)] + ("" if c.players.size() == 2 else "_%d" % c.players.size()); o["n"] = int(o.get("n", 0)) + 1; free_news = Merits.news(o, k, c.clock()) if won else []; if won: o[k] = minf(float(o.get(k, 99999.0)), c.clock())
 	save.body.free_won = o; _store()
 # ------------------------------------------------------------ the grand map: sim/grand.gd, view/grand_war.gd (PG-REQ-399 to 401)
 func go_grand(pick := "") -> void: _menu(); get_viewport().disable_3d = true; menus.grand_page(Grand.data(), save.body.get("grand", {}), String(save.body.get("grand_on", "")), pick)
