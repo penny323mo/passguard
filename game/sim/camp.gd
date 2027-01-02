@@ -501,15 +501,18 @@ func strike_hall(h: Dictionary, dmg: float, by: int, i := -1) -> void:
 	if h.hp <= 0.0: _fell(h, by)
 func _jostle() -> void: ## nobody stands in another
 	if tick % 2 == 1: return
-	for c: Vector2i in cells:
-		var l: Array = cells[c]
-		for a in l.size():
-			var i: int = l[a]; if not alive[i]: continue
-			for b in range(a + 1, l.size()):
-				var j: int = l[b]; if not alive[j] or high[i] > 0.0 or high[j] > 0.0: continue
-				var v := Vector2(x[j] - x[i], d[j] - d[i]); var r := float(K[kind[i]].radius) + float(K[kind[j]].radius); var s := v.length(); if s >= r or s < 0.0001: continue
-				var w := v / s * (r - s) * 0.35; if not map.shut(Vector2(x[i], d[i]) - w) and _barred(own[i], Vector2(x[i], d[i]), Vector2(x[i], d[i]) - w).is_empty(): x[i] -= w.x; d[i] -= w.y
-				if not map.shut(Vector2(x[j], d[j]) + w) and _barred(own[j], Vector2(x[j], d[j]), Vector2(x[j], d[j]) + w).is_empty(): x[j] += w.x; d[j] += w.y
+	var wide := PackedFloat32Array(); for o: Dictionary in K: wide.append(float(o.radius))
+	for l: Array in cells.values():
+		var many := l.size(); if many < 2: continue
+		for a in many - 1:
+			var i: int = l[a]; if not alive[i] or high[i] > 0.0: continue
+			var ri := wide[kind[i]]; var xi := x[i]; var di := d[i]
+			for b in range(a + 1, many):
+				var j: int = l[b]; var vx := x[j] - xi; var vd := d[j] - di; var r := ri + wide[kind[j]]; var ss := vx * vx + vd * vd
+				if ss >= r * r or ss < 0.00000001 or not alive[j] or high[j] > 0.0: continue
+				var gap := sqrt(ss); var w := Vector2(vx, vd) / gap * (r - gap) * 0.35; var pi_ := Vector2(xi, di); var pj := Vector2(x[j], d[j])
+				if not map.shut(pi_ - w) and _barred(own[i], pi_, pi_ - w).is_empty(): x[i] -= w.x; d[i] -= w.y; xi = x[i]; di = d[i]
+				if not map.shut(pj + w) and _barred(own[j], pj, pj + w).is_empty(): x[j] += w.x; d[j] += w.y
 func _bury() -> void:
 	live_foe = 0; live_friend = 0
 	for i in n:
