@@ -43,4 +43,17 @@ func _init() -> void:
 	t0.threat = {"city": "luoyang", "by": "wolf"}; var h := Saga.new(bal, conf.duplicate(true), Grand.battle(D, t0, "luoyang")); h.brains[1] = null; for i in 60 * 200: h.step()
 	var k := Camp.thaw(h.freeze(), bal, conf.duplicate(true)) as Saga; ok("REQ-400-kept", k != null and k.setup.grand == "luoyang" and k.out == Camp.Out.RUN); k.brains[1] = null; for i in 60 * 221: k.step()
 	ok("REQ-400-held-long-enough", k.out == Camp.Out.WIN and k.clock() < 422.0, str(k.clock()))
+	var pl := Grand.begin(D, "ember", 9); var plain: Dictionary = Grand.battle(D, pl, "changan").players[0]
+	ok("REQ-434-a-season-for-a-plan", Grand.plan(D, pl, "farm") and pl.season == 2 and Grand.stored(pl, "farm") == 1)
+	pl.threat = {}; Grand.plan(D, pl, "draft"); pl.threat = {}; var more: Dictionary = Grand.battle(D, pl, Grand.data().cities.keys().filter(func(c: String) -> bool: return Grand.may_march(D, pl, c))[0]).players[0]
+	ok("REQ-434-ready-for-the-next-war", more.men.size() >= plain.men.size() + 2 and more.add[0] >= plain.add[0] + 100, str([plain, more]))
+	pl.ready = {"farm": 2, "draft": 2}; ok("REQ-434-not-without-end", not Grand.plan(D, pl, "farm") and not Grand.plan(D, pl, "draft")); var goes: String = D.cities.keys().filter(func(c: String) -> bool: return Grand.may_march(D, pl, c))[0]; Grand.settle(D, pl, goes, false); ok("REQ-434-used-up", Grand.stored(pl, "farm") == 0 and Grand.stored(pl, "draft") == 0)
+	var sw := Grand.begin(D, "ember", 9); var l1 := Grand.level(D, sw, "changan"); ok("REQ-434-sown", l1 == 1 and Grand.plan(D, sw, "sow", "changan") and (sw.own.changan != "wolf" or Grand.level(D, sw, "changan") == 0) and not Grand.may_plan(D, sw, "sow", "chengdu"))
+	var wl := Grand.begin(D, "ember", 9); ok("REQ-434-walled", Grand.plan(D, wl, "wall", "hanzhong") and not Grand.may_plan(D, wl, "wall", "hanzhong") and not Grand.may_plan(D, wl, "wall", "xuchang")); wl.threat = {"city": "hanzhong", "by": "wolf"}; var wb := Grand.battle(D, wl, "hanzhong"); ok("REQ-434-four-towers", wb.players[0].towers == 4); wb["saga"] = Saga.FREE; var wg := Saga.new(bal, conf.duplicate(true), wb); ok("REQ-434-they-stand", wg.halls_of(0, "tower").size() == 4, str(wg.halls_of(0, "tower").size())); Grand.settle(D, wl, "hanzhong", false); ok("REQ-434-lost-with-the-city", not Grand.walled(wl, "hanzhong"))
+	var came := 0
+	for sd in 30:
+		var pc := Grand.begin(D, "ember", sd * 77 + 1); var wolf: String = pc.seat.wolf; if not Grand.plan(D, pc, "peace", wolf): came += 100
+		for n9 in 3: if pc.threat.get("by", "") == "wolf": came += 1
+		for n9 in 3: pc.threat = {}; Grand.rest(D, pc); if pc.threat.get("by", "") == "wolf": came += 1
+	ok("REQ-434-the-peace-is-kept", came == 0, str(came)); var br := Grand.begin(D, "ember", 9); Grand.plan(D, br, "peace", "changan"); ok("REQ-434-one-at-a-time", not Grand.may_plan(D, br, "peace", "xuchang") and Grand.truce(br, "wolf") == 4); br.threat = {}; br.own.changan = "wolf"; Grand.settle(D, br, "changan", false); ok("REQ-434-broken-by-the-sword", Grand.truce(br, "wolf") == 0)
 	print("GRAND failed ", bad); quit(int(bad > 0))

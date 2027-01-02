@@ -164,6 +164,9 @@ func free_won(c: Camp, won: bool) -> void: ## what is remembered of it
 func go_grand(pick := "") -> void: _menu(); get_viewport().disable_3d = true; menus.grand_page(Grand.data(), save.body.get("grand", {}), String(save.body.get("grand_on", "")), pick)
 func grand_begin(me: String) -> void: save.body.erase("grand_on"); save.body.grand = Grand.begin(Grand.data(), me, randi()); _store(); go_grand()
 func grand_rest() -> void: Grand.rest(Grand.data(), save.body.grand); _store(); go_grand()
+func grand_plan(what: String, c := "") -> void:
+	if Grand.plan(Grand.data(), save.body.grand, what, c): sfx.play("place"); _store()
+	go_grand()
 func grand_drop() -> void: save.body.erase("grand"); save.body.erase("grand_on"); _store(); go_grand()
 func go_grand_war(city: String, from := "") -> void:
 	var c: Saga = Camp.thaw(from, _realm_conf(), _free_conf()) as Saga if from != "" else Saga.new(_realm_conf(), _free_conf(), Grand.battle(Grand.data(), save.body.grand, city))

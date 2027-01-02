@@ -21,19 +21,22 @@ static func last(st: Dictionary, c: String) -> bool: return st.threat.is_empty()
 static func battle(D: Dictionary, st: Dictionary, c: String) -> Dictionary: ## the free camp that decides this city
 	var G: Dictionary = D.cities[c]; var add := [0, 0, 0]; for o: String in held(st, st.me): for k in 3: add[k] += int(D.rules.goods[D.cities[o].goods][k])
 	var us := {"faction": st.me, "team": 0, "level": -1, "add": add}; var guard: bool = st.threat.get("city", "") == c; var foe := {"team": 1, "faction": st.threat.by if guard else people(D, st, c), "level": mini(2, 1 + int(held(st, st.me).size() >= 7)) if guard else level(D, st, c)}
-	us["men"] = levy(st)
-	if guard: us["men"] += D.rules.men; us["towers"] = 2; foe["men"] = D.rules.men + ["spear"]; foe["add"] = [200, 100, 60]
+	us["men"] = levy(st); for n in stored(st, "draft"): us["men"] += D.rules.plans.draft
+	for n in stored(st, "farm"): for k in 3: add[k] += int(D.rules.plans.farm[k])
+	if guard: us["men"] += D.rules.men; us["towers"] = 2 + (int(D.rules.plans.towers) if walled(st, c) else 0); foe["men"] = D.rules.men + ["spear"]; foe["add"] = [200, 100, 60]
 	elif st.own[c] == "": foe["bare"] = true
 	elif st.seat[st.own[c]] == c: foe["men"] = D.rules.men; foe["towers"] = 2; foe["add"] = [200, 150, 80]
 	var s := {"saga": Saga.FREE, "size": G.size, "seed": int(G.seed), "lie": G.lie, "players": [us, {"faction": st.me, "team": 0, "level": 2, "men": D.rules.men}, foe, {"faction": foe.faction, "team": 1, "level": 0}] if last(st, c) else [us, foe], "grand": c, "posts": true, "give": D.rules.give[G.goods], "lit": 0 if guard else -1 if st.own[c] == "" else 2 if last(st, c) else 1}; if guard: s["hold"] = int(D.rules.hold)
 	return s
 static func _take(D: Dictionary, st: Dictionary, c: String, p: String) -> void:
 	var old: String = st.own[c]; st.own[c] = p; if st.has("worn"): st.worn.erase(c)
+	if st.has("forts"): st.forts.erase(c)
 	st.news = st.news.filter(func(e: Array) -> bool: return e[0] != "took" or e[2] != c); st.news.append(["took", p, c]); if st.seat.get(old, "") != c: return
 	var left := held(st, old); if old == st.me and not left.is_empty(): st.seat[old] = left[0]; return
 	st.seat.erase(old); st.news.append(["fell", old, c]); for o: String in left: st.own[o] = ""
 static func settle(D: Dictionary, st: Dictionary, c: String, won: bool) -> void: ## a battle of ours is over
-	var guard: bool = st.threat.get("city", "") == c; st.news = []; st.wins += int(won)
+	var guard: bool = st.threat.get("city", "") == c; st.news = []; st.wins += int(won); st.erase("ready")
+	if not guard and st.has("truce"): st.truce.erase(st.own[c]) # whoever strikes first has broken it
 	if guard:
 		var by: String = st.threat.by; st.threat = {}
 		if won: st.news.append(["kept", st.me, c])
@@ -44,6 +47,34 @@ static func settle(D: Dictionary, st: Dictionary, c: String, won: bool) -> void:
 			st.news.append(["back", st.me, c]); if not st.has("worn"): st["worn"] = {}
 			st.worn[c] = worn(st, c) + 1
 		season(D, st)
+## What a season can be spent on instead of a war (PG-REQ-434). farm and draft are for the next battle, whoever begins it; the others are for one city or one lord.
+static func stored(st: Dictionary, what: String) -> int: return int(st.get("ready", {}).get(what, 0))
+static func truce(st: Dictionary, p: String) -> int: return maxi(0, int(st.get("truce", {}).get(p, 0)) - int(st.season)) ## how many seasons he still keeps the peace
+static func walled(st: Dictionary, c: String) -> bool: return c in st.get("forts", [])
+static func may_plan(D: Dictionary, st: Dictionary, what: String, c := "") -> bool:
+	if not st.threat.is_empty() or end(st) != "": return false
+	match what:
+		"farm", "draft": return stored(st, what) < int(D.rules.plans.most)
+		"wall": return st.own.get(c, "") == st.me and not walled(st, c)
+		"sow": return may_march(D, st, c) and st.own[c] != "" and level(D, st, c) > 0
+		"peace": return st.seat.has(st.own.get(c, "")) and st.own[c] != st.me and truce(st, st.own[c]) == 0 and st.seat.size() > 2 and st.seat.keys().all(func(p: String) -> bool: return truce(st, p) == 0)
+	return false
+static func plan(D: Dictionary, st: Dictionary, what: String, c := "") -> bool:
+	if not may_plan(D, st, what, c): return false
+	match what:
+		"farm", "draft":
+			if not st.has("ready"): st["ready"] = {}
+			st.ready[what] = stored(st, what) + 1
+		"wall":
+			if not st.has("forts"): st["forts"] = []
+			st.forts.append(c)
+		"sow":
+			if not st.has("worn"): st["worn"] = {}
+			st.worn[c] = worn(st, c) + 1
+		"peace":
+			if not st.has("truce"): st["truce"] = {}
+			st.truce[st.own[c]] = int(st.season) + 1 + int(D.rules.plans.truce)
+	st.news = [["did_" + what, st.own.get(c, ""), c]]; season(D, st); return true
 static func rest(D: Dictionary, st: Dictionary) -> void: if st.threat.is_empty(): st.news = []; season(D, st)
 static func season(D: Dictionary, st: Dictionary) -> void: ## the others move: each may fall upon one city beside its own
 	st.season += 1
@@ -53,7 +84,7 @@ static func season(D: Dictionary, st: Dictionary) -> void: ## the others move: e
 		if l.is_empty(): continue
 		var t: String = l[int(_roll(st) * l.size()) % l.size()]; var his: String = st.own[t]
 		if his == st.me:
-			if st.threat.is_empty() and int(st.season) >= int(D.rules.threat_from) and int(st.season) - int(st.last) >= int(D.rules.threat_gap): st.threat = {"city": t, "by": p}; st.last = st.season
+			if truce(st, p) == 0 and st.threat.is_empty() and int(st.season) >= int(D.rules.threat_from) and int(st.season) - int(st.last) >= int(D.rules.threat_gap): st.threat = {"city": t, "by": p}; st.last = st.season
 			continue
 		var odds := 0.55 if his == "" else 0.34 + 0.05 * (held(st, p).size() - held(st, his).size()) - (0.16 if st.seat[his] == t else 0.0)
 		if _roll(st) < odds: _take(D, st, t, p)

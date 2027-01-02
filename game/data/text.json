@@ -106,7 +106,7 @@
 "sa_beaten": "%s大將%s敗下陣來！",
 "sa_came": "%s來投，願效死力！",
 "feat_bu": "無雙", "feat_bu_d": "橫掃身邊敵軍", "feat_miao": "急襲", "feat_miao_d": "橫掃身邊敵軍", "fc_lords": "名將（第二時代起，三選一）",
-"grand": "逐鹿天下", "grand_sub": "十六座城，四方爭雄，逐城攻取", "gm_season": "第 %d 季", "gm_have": "據有 %d 城", "gm_choose": "點選發亮的城池出征；每季只可用兵一次", "gm_rest": "休養一季", "gm_free": "無主之城", "gm_seat": "都城", "gm_march": "出征", "fb_pride": "地標", "fb_pride_d": "地標：屹立期間全軍受惠，倒下即失效", "fc_pride": "地標「%s」落成，守住佢先有加成", "fc_mend": "重建「%s」", "fc_h_pride": "%s：%s，倒下即失效", "road": "舊戰役", "road_sub": "攻城、闖關、死守，合為一路", "road_run": "征途",
+"grand": "逐鹿天下", "grand_sub": "十六座城，四方爭雄，逐城攻取", "gs_or": "或以一季施一策，期間不出兵", "gs_farm": "屯田", "gs_farm_d": "下一戰開局多物資", "gs_draft": "募兵", "gs_draft_d": "下一戰多盾騎各一隊", "gs_sow": "離間守將", "gs_sow_d": "用一季，守軍弱一級", "gs_peace": "與%s休兵", "gs_peace_d": "四季不來犯，我先動手則作廢", "gs_wall": "築城", "gs_wall_d": "用一季，守此城時多兩座箭塔", "gs_has_farm": "屯糧 ×%d", "gs_has_draft": "新兵 ×%d", "gs_kept": "休兵之約：尚餘 %d 季，出征即毀約", "gs_walled": "城防已固：守此城時多兩座箭塔", "gn_did_farm": "屯田有成，糧草待發", "gn_did_draft": "新兵入營，下一戰隨軍", "gn_did_sow": "%s守將生疑，軍心已動", "gn_did_peace": "與%s立約休兵", "gn_did_wall": "%s城防加固", "gm_season": "第 %d 季", "gm_have": "據有 %d 城", "gm_choose": "點選發亮的城池出征；每季只可用兵一次", "gm_rest": "休養一季", "gm_free": "無主之城", "gm_seat": "都城", "gm_march": "出征", "fb_pride": "地標", "fb_pride_d": "地標：屹立期間全軍受惠，倒下即失效", "fc_pride": "地標「%s」落成，守住佢先有加成", "fc_mend": "重建「%s」", "fc_h_pride": "%s：%s，倒下即失效", "road": "舊戰役", "road_sub": "攻城、闖關、死守，合為一路", "road_run": "征途",
 "mr_intro": "選一位主將，帶一支軍連闖八站。不採集、不起屋；陣亡的兵不會回來，活下來的會越戰越強。",
 "mr_begin": "起行",
 "mr_go": "出戰",

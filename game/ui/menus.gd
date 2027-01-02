@@ -841,6 +841,7 @@ func free_paused() -> void:
 	_new(0.66); back = app.field.resume; _head(Tx.t("paused")); var c: Camp = app.field.r; var n := c.players.size(); box.add_child(Ui.label("%s　對　%s" % [Tx.t("fc_" + c.players[0].faction), Tx.t("fc_" + c.players[1].faction)] if n == 2 else Tx.t("fc_" + c.players[0].faction) + "　" + Tx.t("fc_n%d" % n) + "　" + Tx.t("fc_pact" if c.players[-1].team == 0 or c.players[1].team == 0 else "fc_alone"), 60, Ui.PAPER, true)); box.add_child(Ui.label(Tx.t("fc_l%d" % int(c.setup.players[1].level)) + "　" + Tx.clock(int(c.clock())), 46, Ui.GOLD)); gap(20)
 	for b: Array in [["resume", app.field.resume, "main"], ["restart", app.go_free_war.bind(c.setup), "plain"], ["quit", app.go_free, "plain"]]: box.add_child(_btn(Tx.t(b[0]), b[1], b[2], Vector2(760, 160), 64))
 # ---------------------------------------------------------------- the grand map (PG-REQ-399 to 401)
+const PLANS := {"farm": "res_food", "draft": "ic_camp", "sow": "ic_event", "peace": "g_jade", "wall": "way_wall"}
 func grand_page(D: Dictionary, st: Dictionary, kept: String, pick: String) -> void:
 	_new(0.0, 18); _backdrop(0.78); back = app.go_title; if st.is_empty(): _grand_lords(D); return
 	var over := Grand.end(st); if kept != "": pick = ""
@@ -851,16 +852,26 @@ func grand_page(D: Dictionary, st: Dictionary, kept: String, pick: String) -> vo
 		box.add_child(Ui.label(Tx.t("gm_" + over), 110, Color("f7dc94") if over == "win" else Color("e08a78"), true)); _said(Tx.t("gm_%s_d" % over)); box.add_child(_btn(Tx.t("gm_anew"), app.grand_drop, "main", Vector2(700, 150), 60)); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 120), 52)); return
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_grand_war.bind("", kept), "main", Vector2(900, 160)))
 	elif pick == "":
-		for e: Array in (st.news as Array).slice(-4): box.add_child(Ui.label(Tx.t("gn_" + String(e[0]), [Tx.t("gp_" + String(e[1])), Tx.t("gc_" + String(e[2]))] if e[0] in ["took", "fell"] else Tx.t("gc_" + String(e[2]))), 38, Ui.PAPER))
-		_said(Tx.t("gm_choose")); box.add_child(_btn(Tx.t("gm_rest"), app.grand_rest, "plain", Vector2(700, 130), 52))
+		for e: Array in (st.news as Array).slice(-4): box.add_child(Ui.label(Tx.t("gn_" + String(e[0]), [Tx.t("gp_" + String(e[1])), Tx.t("gc_" + String(e[2]))] if e[0] in ["took", "fell"] else Tx.t("gp_" + String(e[1])) if e[0] == "did_peace" else Tx.t("gc_" + String(e[2]))) if not e[0] in ["did_farm", "did_draft"] else Tx.t("gn_" + String(e[0])), 38, Ui.PAPER))
+		_said(Tx.t("gm_choose")); var has := ["farm", "draft"].filter(func(w: String) -> bool: return Grand.stored(st, w) > 0); if not has.is_empty(): box.add_child(Ui.label("　".join(has.map(func(w: String) -> String: return Tx.t("gs_has_" + w, Grand.stored(st, w)))), 40, Ui.GOLD))
+		box.add_child(Ui.label(Tx.t("gs_or"), 38, Ui.MUTED))
+		for w: String in ["farm", "draft"]: if Grand.may_plan(D, st, w): box.add_child(_tile(Tx.t("gs_" + w), Tx.t("gs_%s_d" % w), PLANS[w], app.grand_plan.bind(w), "plain", Vector2(840, 150)))
+		box.add_child(_btn(Tx.t("gm_rest"), app.grand_rest, "plain", Vector2(440, 110), 46))
 	else:
 		var his: String = st.own[pick]; var guard: bool = st.threat.get("city", "") == pick; box.add_child(Ui.label(Tx.t("gc_" + pick), 96, Color("f7dc94"), true))
 		box.add_child(Ui.label((Tx.t("gp_" + his) if his != "" else Tx.t("gm_free")) + ("　" + Tx.t("gm_seat") if st.seat.get(his, "") == pick else "") + "　" + Tx.t("fc_lie_" + String(D.cities[pick].lie)) + "　" + Tx.t("gg_" + String(D.cities[pick].goods)), 42, Ui.PAPER))
+		if guard and Grand.walled(st, pick): box.add_child(Ui.label(Tx.t("gs_walled"), 38, Ui.GOLD))
 		if guard: _said(Tx.t("gm_threat", Tx.t("gp_" + String(st.threat.by)))); box.add_child(Ui.label(Tx.t("gm_lit_ours"), 38, Ui.GOLD)); box.add_child(_btn(Tx.t("gm_guard"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
 		elif Grand.may_march(D, st, pick):
 			if Grand.last(st, pick): _said(Tx.t("gm_last"))
 			if Grand.worn(st, pick) > 0: _said(Tx.t("gm_worn"))
 			box.add_child(Ui.label(Tx.t("fc_" + Grand.people(D, st, pick)) + "　" + Tx.t("fc_l%d" % Grand.level(D, st, pick)), 42, Ui.MUTED)); box.add_child(Ui.label(Tx.t("gm_lit_free" if his == "" else "gm_lit_his"), 38, Ui.GOLD)); box.add_child(_btn(Tx.t("gm_march"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
+			for w: String in ["sow", "peace"]: if Grand.may_plan(D, st, w, pick): box.add_child(_tile(Tx.t("gs_" + w, Tx.t("gp_" + his)) if w == "peace" else Tx.t("gs_" + w), Tx.t("gs_%s_d" % w), PLANS[w], app.grand_plan.bind(w, pick), "plain", Vector2(840, 156)))
+			if Grand.truce(st, his) > 0: box.add_child(Ui.label(Tx.t("gs_kept", Grand.truce(st, his)), 38, Ui.GOLD))
+		elif his == st.me and st.threat.is_empty():
+			_said(Tx.t("gs_walled" if Grand.walled(st, pick) else "gm_ours"))
+			if Grand.may_plan(D, st, "wall", pick): box.add_child(_tile(Tx.t("gs_wall"), Tx.t("gs_wall_d"), PLANS.wall, app.grand_plan.bind("wall", pick), "main", Vector2(840, 166)))
+		elif Grand.may_plan(D, st, "peace", pick): _said(Tx.t("gm_far")); box.add_child(_tile(Tx.t("gs_peace", Tx.t("gp_" + his)), Tx.t("gs_peace_d"), PLANS.peace, app.grand_plan.bind("peace", pick), "plain", Vector2(840, 156)))
 		else: _said(Tx.t("gm_ours" if his == st.me else "gm_first" if not st.threat.is_empty() else "gm_far"))
 	var r := _row(16); r.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 116), 50)); r.add_child(_btn(Tx.t("gm_anew"), _grand_sure, "plain", Vector2(380, 116), 46))
 func _said(t: String) -> void: var l := Ui.label(t, 40, Ui.PAPER); l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; l.custom_minimum_size.x = 860; l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(l)
