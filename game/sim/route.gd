@@ -10,9 +10,9 @@ static func begin(D: Dictionary, lord: String, tier: int, seed_: int) -> Diction
 	var all_: Array = D.stops.keys().filter(func(k: String) -> bool: return D.stops[k].task != "last"); var old := []; var ends: Array = D.stops.keys().filter(func(k: String) -> bool: return D.stops[k].task == "last")
 	for row in int(R.rows):
 		if row == int(R.rows) - 1: st.road.append([{"id": _pick(st, ends, 1)[0], "pay": "glory", "elite": false}]); break
-		var n := 3 if row in [2, 5] else 2; var fresh := all_.filter(func(k: String) -> bool: return not k in old); var l := []; var tasks := []
+		var n := 3 if row in [2, 5] else 2; var fresh := all_.filter(func(k: String) -> bool: return not D.stops[k].task in old); var l := []; var tasks := []
 		for k: String in _pick(st, fresh, fresh.size()): if l.size() < n and not D.stops[k].task in tasks: l.append(k); tasks.append(D.stops[k].task)
-		var pay := _pick(st, ["men", "squad", "relic"], n); st.road.append(range(l.size()).map(func(i: int) -> Dictionary: return {"id": l[i], "pay": pay[i], "elite": false})); old = l
+		var pay := _pick(st, ["men", "squad", "relic"], n); st.road.append(range(l.size()).map(func(i: int) -> Dictionary: return {"id": l[i], "pay": pay[i], "elite": false})); old = tasks
 		if row >= 2 and _roll(st) < 0.6: st.road[-1][int(_roll(st) * l.size()) % l.size()].elite = true
 	return st
 static func full(D: Dictionary, conf: Dictionary, officers: Dictionary, u: String) -> int: ## how many a squad has when nobody is missing

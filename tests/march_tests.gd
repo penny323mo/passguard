@@ -8,7 +8,7 @@ func play(c: March, plan: Callable, most := 600.0) -> void:
 		if c.tick % 90 == 0: plan.call(c)
 		c.step(); c.notes.clear(); c.events.clear()
 func goal_of(T: Dictionary) -> Vector2:
-	for a: Array in T.beats[0]["do"]: if a[0] == "goal": return {"storm": Vector2(4, 56), "last": Vector2(-10, 54)}.get(T.task, Vector2(a[2], a[3]))
+	for a: Array in T.beats[0]["do"]: if a[0] == "goal": return {"storm": Vector2(4, 56) if T.has("walls") and not T.walls.is_empty() else Vector2(0, 46), "last": Vector2(-10, 54)}.get(T.task, Vector2(a[2], a[3]))
 	return Vector2.INF
 func men(c: March, p: int) -> int:
 	var k := 0; for q: Dictionary in c.squads: if q.own == p and not q.dead: k += q.m.size()
@@ -18,15 +18,15 @@ func nearest(c: March, from: Vector2, carts := false) -> Vector2:
 	var b := Vector2.INF; var bv := 1e9; for q: Dictionary in c.squads: if q.own == 1 and not q.dead and (not carts or q.u == "cart"): var v := c.centre(q); var l := v.distance_to(from); if v != Vector2.INF and l < bv: bv = l; b = v
 	return b
 func hold(c: March) -> void: var f := nearest(c, c.map.starts[0]); all(c, f if f.y < 44.0 else Vector2(0, 30))
-func loot(c: March) -> void: var f := nearest(c, Vector2(-34, 53), true); all(c, f if f.y < 200.0 else Vector2(-2, 46))
+func loot(c: March) -> void: var f := nearest(c, Vector2(-34, 53) if c.chap == "L1" else Vector2(38, 50), true); all(c, f if f.y < 200.0 else Vector2(-2, 46))
 func storm(c: March) -> void:
 	for h: Dictionary in c.halls: if h.get("tag", "") == ("zhai_gate" if c.left_of("zhai_gate") > 1 else "hall"): for id: int in c.squads_of(0): if c.squads[id].aim < 0 and not c.squads[id].has("siege"): c.storm(id, h)
 func wise(c: March) -> void: ## archers on the hill, the others before its foot, all upon whoever comes
 	var f := nearest(c, c.map.starts[0]); var l := f.x < 0.0
 	for id: int in c.squads_of(0): var q: Dictionary = c.squads[id]; var to := (Vector2(-7, 35) if l else Vector2(4, 35)) if q.u == "bow" else f if f.distance_to(Vector2(0, 30)) < 17.0 else Vector2(-9, 36) if l else Vector2(8, 36); if q.aim < 0 and c.centre(q).distance_to(to) > 2.0: c.send(id, c.map.near_open(to))
-func rescue(c: March) -> void: var f := nearest(c, c.centre(c.squads[c.squads_of(0)[0]]) if not c.squads_of(0).is_empty() else Vector2.ZERO); all(c, Vector2(-15, 58) if not c.done.has("met") else f if f != Vector2.INF else Vector2(-10, 66))
-func flee(c: March) -> void: all(c, Vector2(2, 102))
-func slay(c: March) -> void: all(c, c.at_of("xiong") if c.here("xiong") else Vector2(4, 60))
+func rescue(c: March) -> void: var f := nearest(c, c.centre(c.squads[c.squads_of(0)[0]]) if not c.squads_of(0).is_empty() else Vector2.ZERO); all(c, c.goal_at if not c.done.has("met") and c.goal_at != Vector2.INF else f if f != Vector2.INF else Vector2(-10, 66))
+func flee(c: March) -> void: all(c, Vector2(c.S.chapters[c.chap].exit[0], c.S.chapters[c.chap].exit[1]))
+func slay(c: March) -> void: all(c, c.at_of(c.S.chapters[c.chap].foes[0]) if c.here(c.S.chapters[c.chap].foes[0]) else Vector2(4, 50))
 func last(c: March) -> void:
 	if c.left_of("yuan_gate") > 1: for h: Dictionary in c.halls: if h.get("tag", "") == "yuan_gate": for id: int in c.squads_of(0): if c.squads[id].aim < 0 and not c.squads[id].has("siege"): c.storm(id, h)
 	if c.left_of("yuan_gate") <= 1: all(c, c.at_of("bu") if c.here("bu") else Vector2(0, 76))
