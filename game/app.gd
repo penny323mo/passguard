@@ -570,7 +570,7 @@ func _probe() -> Dictionary: # positions are fractions of the screen; tests touc
 		if n is WarUi.Boon and n.disabled: continue
 		var nm: String = n.t if n.t != "" else String(n.name); if o.buttons.has(nm): o.buttons["1 " + nm] = o.buttons[nm] # the first of two that say the same
 		o.buttons[nm] = f.call(n.get_global_rect().get_center())
-	for m: Menus.GrandMap in menus.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Menus.GrandMap): o.cities = {}; for c: String in m.D.cities: o.cities[c] = f.call(m.get_global_rect().position + m.at(c) * m.get_global_rect().size / m.size) + [m.st.own[c], int(m.fn.is_valid() and Grand.may_march(m.D, m.st, c))]
+	for m: Menus.GrandMap in menus.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Menus.GrandMap): o.cities = {}; for c: String in m.D.cities: o.cities[c] = f.call(m.get_global_rect().position + m.at(c) * m.get_global_rect().size / m.size) + [m.st.own[c], int(m.fn.is_valid() and Grand.may_march(m.D, m.st, c)), int(Grand.dug(m.st, c))]
 	o.cut = menus.find_children("*", "BaseButton", true, false).filter(func(n: Control) -> bool: return n.get_parent().get("room") == null and not Rect2(Vector2.ZERO, vs).grow(1.0).encloses(n.get_global_rect())).map(func(n: Ui.Btn) -> String: return n.t if n.t != "" else String(n.name))
 	return o
 func _probe_free() -> Dictionary: ## for the browser tests: where everything is that a finger may want

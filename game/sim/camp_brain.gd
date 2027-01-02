@@ -59,9 +59,10 @@ func _spend(c: Camp) -> void:
 			var u2: String = free_[(p * 5 + int(c.map.starts[p].length()) + int(c.clock() / 30.0)) % free_.size()]; for h: Dictionary in c.halls_of(p, "keep"): if c.train(p, h, u2): return
 			if army >= 5 and turn % 5 != 0: return
 	for h: Dictionary in c.halls_of(p, "college"): if h.line.is_empty(): for l: String in F.road: if c.learn(p, h, l): break
+	var who: Array = c.setup.get("players", []); var extra := int(who[p].get("extra", 0)) if p < who.size() else 0 # squads given on top of what it may keep (PG-REQ-435)
 	for h: Dictionary in c.halls_of(p):
 		var due := 0; if level == 0: for o: Dictionary in c.halls_of(p): due += o.line.filter(func(e: Dictionary) -> bool: return e.get("u", "hands") != "hands").size()
-		if h.line.size() > 1 or h.k == "keep" or army + due >= [4 + int(c.clock() / 420.0), 99, 99][level]: continue # a gentle neighbour keeps a small army
+		if h.line.size() > 1 or h.k == "keep" or army + due >= [4 + int(c.clock() / 420.0) + extra, 99, 99][level]: continue # a gentle neighbour keeps a small army
 		if h.k == "castle": c.train(p, h, F.own)
 		elif h.k == "shop" and c.squads_of(p).filter(func(id: int) -> bool: return c.squads[id].u == "engine").size() < 3: c.train(p, h, "engine")
 		else: var l: Array = F.men.filter(func(u: String) -> bool: return c.C.units[u].at == h.k and int(c.C.units[u].age) <= P.age); if not l.is_empty(): c.train(p, h, l[turn % l.size()])

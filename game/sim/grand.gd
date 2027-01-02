@@ -26,7 +26,7 @@ static func battle(D: Dictionary, st: Dictionary, c: String) -> Dictionary: ## t
 	if guard: us["men"] += D.rules.men; us["towers"] = 2 + (int(D.rules.plans.towers) if walled(st, c) else 0); foe["men"] = D.rules.men + ["spear"]; foe["add"] = [200, 100, 60]
 	elif st.own[c] == "": foe["bare"] = true
 	elif st.seat[st.own[c]] == c: foe["men"] = D.rules.men; foe["towers"] = 2; foe["add"] = [200, 150, 80]
-	if not guard and dug(st, c): foe["towers"] = int(foe.get("towers", 0)) + 2; foe["men"] = foe.get("men", []) + ["shield"]
+	if not guard and dug(st, c): foe["towers"] = int(foe.get("towers", 0)) + 2; foe["men"] = foe.get("men", []) + ["shield"]; foe["extra"] = 1
 	var s := {"saga": Saga.FREE, "size": G.size, "seed": int(G.seed), "lie": G.lie, "players": [us, {"faction": st.me, "team": 0, "level": 2, "men": D.rules.men}, foe, {"faction": foe.faction, "team": 1, "level": 0}] if last(st, c) else [us, foe], "grand": c, "posts": true, "give": D.rules.give[G.goods], "lit": 0 if guard else -1 if st.own[c] == "" else 2 if last(st, c) else 1}; if guard: s["hold"] = int(D.rules.hold)
 	return s
 static func _take(D: Dictionary, st: Dictionary, c: String, p: String) -> void:

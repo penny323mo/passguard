@@ -64,4 +64,10 @@ func _init() -> void:
 	ok("REQ-435-they-dig-in", seen9 > 20 and wrong9 == 0, "%d %d" % [seen9, wrong9])
 	var d5 := Grand.begin(D, "ember", 9); d5["dug"] = ["changan"]; var b5 := Grand.battle(D, d5, "changan"); var g5 := Saga.new(bal, conf.duplicate(true), b5); ok("REQ-435-stronger", b5.players[1].towers == 4 and b5.players[1].men.has("shield") and g5.halls_of(1, "tower").size() == 4)
 	ok("REQ-435-sown-apart", Grand.plan(D, d5, "sow", "changan") and not Grand.dug(d5, "changan"))
+	var had: Array = []
+	for how: Array in [[], ["tianshui"]]: # the same gentle city, as it is and strengthened: one squad more stands there, not one trained less
+		var d6 := Grand.begin(D, "ember", 9); d6["dug"] = how; var g6 := Saga.new(bal, conf.duplicate(true), Grand.battle(D, d6, "tianshui"))
+		for i6 in 60 * 300: g6.step()
+		had.append(g6.squads_of(1).size())
+	ok("REQ-435-one-squad-more", had[1] == had[0] + 1, str(had))
 	print("GRAND failed ", bad); quit(int(bad > 0))
