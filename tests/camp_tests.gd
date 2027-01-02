@@ -174,4 +174,16 @@ func _init() -> void:
 	var c05 := Camp.new(bal, conf, {"size": "small", "seed": 9, "lie": "hills", "players": [{"faction": "iron", "team": 0, "level": -1}, {"faction": "iron", "team": 1, "level": -1}]}); var at05 := c05.pride_spot(0); var id05: int = c05.muster(0, "spear" if conf.units.has("spear") else conf.units.keys()[1], at05)
 	c05._mark(0); var away05: Vector2 = c05.map.near_open(at05 + (c05.map.mid - at05).normalized() * 8.0); c05.send(id05, away05); for y05 in 60 * 20: c05.step()
 	ok("REQ-404-nobody-walled-in", c05.centre(c05.squads[id05]).distance_to(away05) < 3.0, str(c05.centre(c05.squads[id05]).distance_to(away05)))
+	for w06: Array in [[2, "small"], [2, "middle"], [4, "middle"], [6, "large"]]: # the river (PG-REQ-405)
+		var dry06 := 0; var back06 := true; var bad06 := []
+		for s06 in 12:
+			var m06 := CampMap.new(conf.maps[w06[1]], w06[0], s06 + 1, {}, "river"); var n06: int = w06[0]; for c06 in m06.ground.size(): if m06.ground[c06] == CampMap.G.WATER: dry06 += 1
+			for a06 in n06:
+				var to06: Vector2 = m06.starts[(a06 + 1) % n06]; if m06.path(m06.starts[a06], to06)[-1].distance_to(to06) > 1.5: bad06.append([s06, "way"])
+				var b06: Vector2 = m06.bridges[a06][0]; var u06: Vector2 = m06.bridges[a06][1] * 4.0; if m06.shut(b06) or m06.path(b06 - u06, b06 + u06).size() > 3 or m06.shut(b06 - u06) or m06.shut(b06 + u06): bad06.append([s06, "bridge"])
+			for z06: Dictionary in m06.nodes: back06 = back06 and m06.at(Vector2(z06.x, z06.d)) == CampMap.G.GRASS and not m06.spans.has(m06.cell(Vector2(z06.x, z06.d)))
+		ok("REQ-405-%d-%s-all-may-cross" % w06, bad06.is_empty() and back06 and dry06 > 12 * 60, str([bad06.slice(0, 4), back06, dry06]))
+	var l06 := []; for p06 in 2: l06.append({"faction": ["iron", "wolf"][p06], "team": p06, "level": 1})
+	var r06 := Camp.new(bal, conf, {"size": "small", "seed": 5, "lie": "river", "players": l06}); var t06 := 0; var over06 := 0; while r06.out == Camp.Out.RUN and t06 < 60 * 600: r06.step(); t06 += 1; if t06 % 60 == 0: for q06: int in r06.squads_of(1): over06 += int(r06.map.spans.has(r06.map.cell(r06.centre(r06.squads[q06]))))
+	ok("REQ-405-armies-use-the-bridges", over06 > 0 and not r06.can_place(0, "house", r06.map.bridges[0][0]), str([over06, t06 / 60]))
 	print("CAMP failed ", bad); quit(mini(bad, 1))

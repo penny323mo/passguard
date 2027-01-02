@@ -13,11 +13,11 @@
   "yecheng": {"x": 0.68, "y": 0.175, "of": "iron", "goods": "food", "size": "small", "lie": "plain", "seed": 52},
   "xuchang": {"x": 0.675, "y": 0.41, "of": "iron", "goods": "gold", "size": "middle", "lie": "plain", "seed": 61},
   "xiapi": {"x": 0.83, "y": 0.34, "of": "", "goods": "food", "size": "small", "lie": "plain", "seed": 73},
-  "jianye": {"x": 0.875, "y": 0.52, "of": "jiang", "goods": "gold", "size": "middle", "lie": "plain", "seed": 82},
-  "chaisang": {"x": 0.735, "y": 0.655, "of": "jiang", "goods": "wood", "size": "small", "lie": "plain", "seed": 91},
+  "jianye": {"x": 0.875, "y": 0.52, "of": "jiang", "goods": "gold", "size": "middle", "lie": "river", "seed": 82},
+  "chaisang": {"x": 0.735, "y": 0.655, "of": "jiang", "goods": "wood", "size": "small", "lie": "river", "seed": 91},
   "kuaiji": {"x": 0.9, "y": 0.72, "of": "jiang", "goods": "food", "size": "small", "lie": "hills", "seed": 17},
   "xiangyang": {"x": 0.56, "y": 0.515, "of": "", "goods": "wood", "size": "small", "lie": "hills", "seed": 29},
-  "jiangling": {"x": 0.525, "y": 0.655, "of": "", "goods": "food", "size": "small", "lie": "plain", "seed": 37},
+  "jiangling": {"x": 0.525, "y": 0.655, "of": "", "goods": "food", "size": "small", "lie": "river", "seed": 37},
   "changsha": {"x": 0.585, "y": 0.825, "of": "", "goods": "wood", "size": "small", "lie": "hills", "seed": 46}
  }
 }

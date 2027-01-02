@@ -4,7 +4,7 @@ enum Out { RUN, WIN, LOSE }
 var C: Dictionary; var map: CampMap; var players: Array = []; var halls: Array = []; var own := PackedByteArray(); var out := Out.RUN; var notes: Array = []; var brains: Array = []; var fires := {}; var ash: Array = []; var cells := {}; var high := PackedFloat32Array(); var setup := {}
 ## setup: {size, seed, players: [{faction, team, level}]}; the first is the one at the screen, level -1 means nobody thinks for him
 func _init(balance: Dictionary, conf: Dictionary, how: Dictionary) -> void:
-	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); high.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)), C.get("plan", {}), setup.get("lie", "") == "hills")
+	setup = how; super(balance, int(setup.get("seed", 1))); K.append(balance.kinds.peasant); C = conf; even = true; own.resize(MAXU); high.resize(MAXU); var l: Array = setup.players; map = CampMap.new(C.maps[setup.size], l.size(), int(setup.get("seed", 1)), C.get("plan", {}), setup.get("lie", ""))
 	for z: Dictionary in map.nodes: map.block(Vector2(z.x, z.d), 0.9)
 	for p in l.size():
 		var P: Dictionary = l[p]; players.append({"faction": P.faction, "team": int(P.team), "stock": (C.start.stock as Array).duplicate(), "age": 1, "up": 0.0, "tech": {}, "gifts": {}, "out": false, "mined": 0.0})
@@ -69,10 +69,11 @@ func _barred(p: int, from: Vector2, to: Vector2) -> Dictionary: ## the gate of s
 	var c := map.cell(to); if not map.gates.has(c) or map.cell(from) == c: return {}
 	var h: Dictionary = map.gates[c]; return {} if h.built < 1.0 or ally(h.own, p) else h
 func can_place(p: int, k: String, at_: Vector2) -> bool:
+	if map.spans.has(map.cell(at_)): return false
 	if k in WALLS: return int(C.buildings[k].age) <= players[p].age and map.inside(at_, 1.0) and not map.shut(at_) and not map.reedy(at_) and not map.gates.has(map.cell(at_))
 	var B: Dictionary = C.buildings[k]; var r := float(B.half) + 0.5; if int(B.age) > players[p].age or not map.inside(at_, r + 0.5): return false
 	if halls.any(func(h: Dictionary) -> bool: return maxf(absf(h.x - at_.x), absf(h.d - at_.y)) < r + float(C.buildings[h.k].half) + 0.4): return false
-	for j in range(floori(at_.y - r), ceili(at_.y + r)): for i in range(floori(at_.x - r), ceili(at_.x + r)): if map.shut(Vector2(i + 0.5, j + 0.5)) or map.reedy(Vector2(i + 0.5, j + 0.5)): return false
+	for j in range(floori(at_.y - r), ceili(at_.y + r)): for i in range(floori(at_.x - r), ceili(at_.x + r)): if map.shut(Vector2(i + 0.5, j + 0.5)) or map.spans.has(map.cell(Vector2(i + 0.5, j + 0.5))) or map.reedy(Vector2(i + 0.5, j + 0.5)): return false
 	if not map.rise.is_empty(): # a house wants level ground
 		var h0 := map.up(at_.x, at_.y); for q: Vector2 in [Vector2(-r, -r), Vector2(r, -r), Vector2(-r, r), Vector2(r, r)]: if absf(map.up(at_.x + q.x, at_.y + q.y) - h0) > 0.35: return false
 	return true

@@ -676,9 +676,9 @@ func free_setup(C: Dictionary, kept: String) -> void:
 	for n: int in LANDS: r5.add_child(_btn(Tx.t("fc_n%d" % n), func() -> void: H.many = n; again_.call(), "main" if int(H.many) == n else "plain", Vector2(330, 110), 48))
 	for z: String in LANDS[int(H.many)]: r6.add_child(_btn(Tx.t("fc_" + z), func() -> void: H.size = z; again_.call(), "main" if H.size == z else "plain", Vector2(244, 110), 46))
 	if int(H.many) > 2: for z: bool in [false, true]: r6.add_child(_btn(Tx.t("fc_pact" if z else "fc_alone"), func() -> void: H.pact = z; again_.call(), "main" if H.pact == z else "plain", Vector2(244, 110), 46))
-	var r7 := _row(14); for z: bool in [true, false]: r7.add_child(_btn(Tx.t("fc_fog" if z else "fc_clear"), func() -> void: H.fog = z; again_.call(), "main" if H.fog == z else "plain", Vector2(330, 110), 46))
-	for z: String in ["plain", "hills"]: r6.add_child(_btn(Tx.t("fc_lie_" + z), func() -> void: H.lie = z; again_.call(), "main" if H.lie == z else "plain", Vector2(200, 110), 46))
-	var m := CampMap.new(C.maps[H.size], int(H.many), int(H.seed), {}, H.lie == "hills"); box.add_child(MapPic.new(m, 640.0 if m.size > m.deep else 430.0)); box.add_child(Ui.label(Tx.t("fc_lie_d" if H.lie == "hills" else "fc_wide"), 36, Ui.MUTED))
+	var r7 := _row(14); for z: bool in [true, false]: r7.add_child(_btn(Tx.t("fc_fog" if z else "fc_clear"), func() -> void: H.fog = z; again_.call(), "main" if H.fog == z else "plain", Vector2(208, 110), 42))
+	for z: String in ["plain", "hills", "river"]: r7.add_child(_btn(Tx.t("fc_lie_" + z), func() -> void: H.lie = z; again_.call(), "main" if H.lie == z else "plain", Vector2(200, 110), 46))
+	var m := CampMap.new(C.maps[H.size], int(H.many), int(H.seed), {}, H.lie); box.add_child(MapPic.new(m, 640.0 if m.size > m.deep else 430.0)); box.add_child(Ui.label(Tx.t({"hills": "fc_lie_d", "river": "fc_lie_w"}.get(H.lie, "fc_wide")), 36, Ui.MUTED))
 	if best > 0.0: box.add_child(Ui.label(Tx.t("fc_best", Tx.clock(int(best))), 40, Ui.GOLD))
 	var r4 := _row(18); r4.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(240, 140), 52)); r4.add_child(_btn(Tx.t("fc_other"), func() -> void: H.seed = randi() % 999983 + 1; again_.call(), "plain", Vector2(300, 140), 52)); r4.add_child(_btn(Tx.t("fc_go"), free_go.bind(C), "main", Vector2(460, 140), 64))
 func _row(sep: int) -> HBoxContainer: var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", sep); box.add_child(h); return h

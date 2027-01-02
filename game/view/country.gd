@@ -122,6 +122,7 @@ func show_halls() -> void: ## a few times a second is enough
 	for h: Dictionary in r.halls: # a parapet where the wall has an outside
 		if h.k in Camp.WALLS and (mist == null or mist.knows(h)): for q in 4: if not line.has(r.map.cell(Vector2(h.x, h.d)) + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][q]): _stand(cnt, "hall_parapet", Vector2(h.x, h.d), 1.0, Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0), q * PI * 0.5, 0.27 if h.k == "gate" else 0.0)
 	for z: Dictionary in r.map.nodes: if z.left > 0.0: _stand(cnt, "node_" + String(["food", "wood", "gold"][z.what]), Vector2(z.x, z.d), 0.72 + 0.36 * minf(1.0, float(z.left) / 2200.0), Color(0, 1, 0, 1))
+	for o: Array in r.map.bridges: _stand(cnt, "hall_prop_bridge", o[0], 1.0, Color(0, 1, 0, 1), atan2(-o[1].x, o[1].y), 0.07)
 	for o: Array in r.C.get("plan", {}).get("props", []): _stand(cnt, o[0], Vector2(o[1], o[2]), 1.0, Color(0, 1, 0, 1), deg_to_rad(float(o[3])))
 	for n: String in cnt: sets[n].visible_instance_count = cnt[n]
 	if worn: worn = false; tex.update(mask)

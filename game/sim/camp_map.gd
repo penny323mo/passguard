@@ -20,6 +20,17 @@ func _heave(l: Array, f: FastNoiseLite) -> void: ## [x, d, how broad the top, ho
 			var open := (o[5] as Array).any(func(w: Array) -> bool: return absf(angle_difference(deg_to_rad(float(w[0])), (p - Vector2(o[0], o[1])).angle())) < deg_to_rad(float(w[1]) + (f.get_noise_2d(p.x * 2.0, p.y * 2.0) * 8.0 if o.size() < 7 else 0.0)))
 			if open or t < 0.22: ground[c] = G.GRASS
 			elif t < 0.80: ground[c] = G.CLIFF
+var bridges := [] ## [where, which way the road over it runs]
+func _stream(players: int, seed_: int) -> void: ## a river between all neighbours, the same for every player: a bridge over each arm, a ford where the arms meet (PG-REQ-405)
+	var f := FastNoiseLite.new(); f.seed = seed_ + 71; f.frequency = 0.09; var w := minf(half, deep * 0.5); var far_ := w * 0.60
+	var off := func(l: float) -> float: return f.get_noise_1d(l) * 5.0 * smoothstep(3.0, 9.0, l)
+	for p in players:
+		var out := (starts[p] - mid).rotated(PI / players).normalized(); var n := out.orthogonal(); var b: Vector2 = mid + out * far_ + n * float(off.call(far_)); bridges.append([b, n])
+		for i in 5: _clear(b + n * 2.2 * (i - 2), 3.6)
+		for c in size * deep:
+			var v := spot(Vector2i(c % size, c / size)) - mid; var l := v.dot(out); if l < 0.0 or v.length() > 9.0 and absf(v.angle_to(out)) > PI / players: continue
+			var a := v.dot(n) - float(off.call(l)); if absf(a) > 2.1 + f.get_noise_1d(l * 2.0 + 500.0) * 0.8: continue
+			ground[c] = G.WATER; if absf(l - far_) < 1.9: ground[c] = G.GRASS; spans[Vector2i(c % size, c / size)] = true
 func _mounds(players: int, turn: float) -> Array: ## the same for every player when the land is turned: one in the middle with a way up for each, and on wide land one behind what two neighbours quarrel about
 	var w := minf(half, deep * 0.5); var foot := minf(14.0, w * 0.42 - 1.0); var l := []; var ways := []
 	for p in players: ways.append([rad_to_deg(-(turn + TAU * p / players)), 26.0 if players == 2 else 20.0 if players < 5 else 13.0])
@@ -30,15 +41,17 @@ func _mounds(players: int, turn: float) -> Array: ## the same for every player w
 func _flank(p: Vector2, o: Array, f: FastNoiseLite) -> float:
 	if o.size() > 6: var v := p - Vector2(o[0], o[1]); return (v.length() * (1.0 + 0.05 * cos((v.angle() - float(o[6])) * int(o[7]))) - float(o[2])) / (float(o[3]) - float(o[2]))
 	return (p.distance_to(Vector2(o[0], o[1])) * (1.0 + f.get_noise_2d(p.x * 0.5 + 70.0, p.y * 0.5) * 0.35) - float(o[2])) / (float(o[3]) - float(o[2])) ## below 0 on the top, 1 at the foot
-func _init(shape: Array, players: int, seed_: int, plan := {}, hilly := false) -> void:
+func _init(shape: Array, players: int, seed_: int, plan := {}, lie := "") -> void:
 	size = int(shape[0]); deep = int(shape[1]); half = size * 0.5; mid = Vector2(0, deep * 0.5); ground.resize(size * deep)
 	way.region = Rect2i(0, 0, size, deep); way.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; way.update()
 	if not plan.is_empty(): _drawn(plan, seed_); return
 	var turn: float = [PI, PI - 0.5, PI + 0.5, 0.0, 0.5, -0.5][absi(seed_ * 7 + seed_ / 6) % 6] if players == 2 else PI * 0.5 # two players: on any side of the land, never both near the same rim
 	for p in players: var a: float = turn + TAU * p / players; starts.append(mid + Vector2(cos(a), -sin(a)) * half * (0.60 if players == 2 else 0.66 if players < 5 else 0.74))
-	_paint(players, seed_); if hilly: _heave(_mounds(players, turn), null)
-	_sow(players); _open()
+	_paint(players, seed_); if lie == "hills": _heave(_mounds(players, turn), null)
+	if lie == "river": _stream(players, seed_)
+	_sow(players, lie == "river"); _open()
 	clear(); _reed(players, seed_)
+	for o: Array in bridges: for c in reeds.size(): if reeds[c] == 1: var v: Vector2 = spot(Vector2i(c % size, c / size)) - o[0]; if absf(v.dot(o[1])) < 6.0 and absf(v.dot(o[1].orthogonal())) < 3.0: reeds[c] = 0 # the road over a bridge is trodden
 	for c in reeds.size(): if reeds[c] == 1 and ramps.any(func(w: Array) -> bool: return Geometry2D.get_closest_point_to_segment(spot(Vector2i(c % size, c / size)), w[0], w[1]).distance_to(spot(Vector2i(c % size, c / size))) < 2.2): reeds[c] = 0 # the way up is seen from afar
 func _drawn(P: Dictionary, seed_: int) -> void: ## a land that was thought out and not grown (PG-REQ-371): ranges with gaps in them, woods, water and high grass where the story wants them
 	var f := FastNoiseLite.new(); f.seed = seed_; f.frequency = 0.13; f.fractal_octaves = 3; for o: Array in P.starts: starts.append(Vector2(o[0], o[1]))
@@ -97,19 +110,26 @@ func reedy(p: Vector2) -> bool: return inside(p) and reeds[cell(p).y * size + ce
 func _clear(p: Vector2, r: float) -> void:
 	for j in range(floori(p.y - r), ceili(p.y + r) + 1):
 		for i in range(floori(p.x - r), ceili(p.x + r) + 1): var q := Vector2(i, j) + Vector2(0.5, 0.5); if inside(q) and q.distance_to(p) < r: ground[cell(q).y * size + cell(q).x] = G.GRASS
-func _sow(players: int) -> void:
+func _sow(players: int, wet := false) -> void:
 	for p in players:
 		var s := starts[p]; var u := (mid - s).normalized(); var v := u.orthogonal(); _clear(s, 9.0)
 		for l: Array in [[0, 0.5, 5.4, 3200], [0, 0.5, -5.4, 3200], [1, -4.6, 2.8, 2400], [1, -4.6, -2.8, 2400], [2, 6.0, 3.2, 2200]]: _put(l[0], s + u * l[1] + v * l[2], l[3])
 		var far_ := minf(half, deep * 0.5) * 0.42; var out := (s - mid).rotated(PI / players).normalized() # between two neighbours lies what they will quarrel about
-		for l: Array in [[2, far_, 0.0, 3600], [0, far_ + 4.0, 2.4, 4200], [1, far_ + 4.0, -2.4, 3000]]: var q: Vector2 = mid + out * l[1] + out.orthogonal() * l[2]; _clear(q, 3.0); _put(l[0], q, l[3])
+		for l: Array in [[2, far_, 0.0, 3600], [0, far_ + 4.0, 2.4, 4200], [1, far_ + 4.0, -2.4, 3000]]:
+			var q: Vector2 = mid + out * l[1] + out.orthogonal() * l[2]
+			if wet: q += out.orthogonal() * signf((s - mid).dot(out.orthogonal())) * 7.5 # not in the river but on a bank
+			_clear(q, 3.0); _put(l[0], q, l[3])
 func _put(what: int, p: Vector2, left: int) -> void: var c := cell(p); nodes.append({"what": what, "x": spot(c).x, "d": spot(c).y, "left": float(left)})
-func _open() -> void: ## nobody is walled in: where a start cannot be reached a pass is cut to the middle
-	_clear(mid, 4.0); var seen := {}; var line: Array[Vector2i] = [cell(mid)]; seen[cell(mid)] = true; var k := 0
+func _open() -> void: ## nobody is walled in: where a start cannot be reached a pass is cut to the middle, or to the bridges where two have a river between them
+	var two := starts.size() == 2 and not bridges.is_empty(); var hub: Vector2 = bridges[0][0] if two else mid; if not two: _clear(mid, 4.0)
+	var seen := {}; var line: Array[Vector2i] = [cell(hub)]; seen[cell(hub)] = true; var k := 0
 	while k < line.size():
 		var c := line[k]; k += 1
 		for w: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var e := c + w; if e.x >= 0 and e.y >= 0 and e.x < size and e.y < deep and not seen.has(e) and ground[e.y * size + e.x] == G.GRASS: seen[e] = true; line.append(e)
-	if starts.all(func(s: Vector2) -> bool: return seen.has(cell(s))): return
+	if starts.all(func(s: Vector2) -> bool: return seen.has(cell(s))) and (not two or seen.has(cell(bridges[1][0]))): return
+	if two:
+		for s in starts: for o: Array in bridges: var h: Vector2 = o[0] + o[1] * 4.4 * signf((s - o[0]).dot(o[1])); for i in int(s.distance_to(h)) + 1: _clear(s.move_toward(h, i), 2.2)
+		return
 	for s in starts: for i in int(s.distance_to(mid)): _clear(s.move_toward(mid, i), 2.2)
 func clear() -> void: for c in size * deep: way.set_point_solid(Vector2i(c % size, c / size), ground[c] != G.GRASS)
 func block(p: Vector2, r: float, on := true) -> void: ## what stands on the ground is walked round

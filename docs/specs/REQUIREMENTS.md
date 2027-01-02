@@ -322,6 +322,7 @@
 | PG-REQ-402 | grand_tests REQ-402；free.test.mjs CITY=late | 最後一個對手的都城為四軍決戰，各有盟友 | GRAND-MAP.md | UNVERIFIED |
 | PG-REQ-403 | camp_tests REQ-403；free.test.mjs war | 自創戰營可選戰爭迷霧：視野外的敵軍及未發現的建築不顯示、不能點選；已探索範圍隨存檔保留 | FREE-CAMP.md | UNVERIFIED |
 | PG-REQ-404 | camp_tests REQ-404；free.test.mjs war | 自創戰營升時代所選的地標在地圖上落成；屹立時才有長期加成，被攻陷即失去，可重建；隨存檔保留 | FREE-CAMP.md | UNVERIFIED |
+| PG-REQ-405 | camp_tests REQ-405；free.test.mjs war（PICK=大河；CITY=jiangling） | 自創戰營可選「大河」：河道分隔各方，所有起點可經橋互通，兩方時必須過橋；橋上不可起建築 | FREE-CAMP.md | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |
