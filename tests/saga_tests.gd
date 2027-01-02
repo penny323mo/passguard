@@ -154,4 +154,19 @@ func _init() -> void:
 	ok("REQ-394-the-camps-burn", yc.left_of("tun") == 0 and yc.feats.has("blaze6")); ok("REQ-396-yiling-from-end-to-end", yc.out == Camp.Out.WIN and ["night", "driven", "zilong", "old", "out6"].all(func(b: String) -> bool: return yc.done.has(b)), "%d s %s" % [yt / 60, yc.feats.keys()])
 	var yg := Saga.begin(bal, conf, "S6"); yg.guide = "tai"; yg.enlist("tai", 0, Vector2(18, 60)); var yh := yg.part("xun"); for yz in 120: yg.step()
 	ok("REQ-395-lost-without-a-guide", yg.part("xun") < yh and yg.feats.has("_cut"), str(yg.part("xun")))
+	for pn: String in ["S1", "S2"]: # places in the story (PG-REQ-436)
+		var pc := Saga.begin(bal, conf, pn); var good: bool = pc.posts.size() == 2
+		for o: Dictionary in pc.posts: var v := Vector2(o.x, o.d); good = good and pc.halls.all(func(h: Dictionary) -> bool: return Vector2(h.x, h.d).distance_to(v) > 5.0) and pc.map.path(pc.map.starts[0] + Vector2(0, 5), v)[-1].distance_to(v) < 2.2
+		ok("REQ-436-in-reach-" + pn, good, str(pc.posts.size()))
+		var st0: float = pc.players[0].stock[2]; var sq := pc.muster(0, "spear", Vector2(pc.posts[0].x, pc.posts[0].d - 1.5)); for z5 in 60 * 14: pc.step()
+		ok("REQ-436-ours-who-stand-there-" + pn, pc.posts[0].own == 0 and pc._came({"post": "store"}) and not pc._came({"post": "fire"}), str([pc.posts[0].own, st0]))
+		for q5: Dictionary in pc.squads: if q5.own == 1: q5["stay"] = true
+		pc._vanish(sq); pc._men_at([1, "spear", pc.posts[0].x + 5.0, pc.posts[0].d + 8.0, "seize"]); var sz: int = pc.squads.size() - 1
+		for z5 in 60 * 40: pc.step()
+		ok("REQ-436-they-take-it-back-" + pn, pc.posts[0].own == 1 or pc.squads[sz].dead, str([pc.posts[0].own, pc.squads[sz].dead])); var pb := Camp.thaw(pc.freeze(), bal, conf) as Saga; ok("REQ-436-kept-" + pn, pb != null and pb.posts.size() == 2 and pb.posts[0].own == pc.posts[0].own)
+		pc.posts.clear(); ok("REQ-436-old-saves-" + pn, not pc._came({"places": true}) and not pc._came({"post": "store"}))
+	var kept_up := 0 # a captain is never held up by his own men who stand about (PG-REQ-437): the way on which a squad of bows used to stop him for good
+	for off_ in 3:
+		var ph := mk(); ph._do(["men", 0, "fei", 0, 30]); ph._do(["men", 0, "bei", 2, 30]); run(ph, 2.0 + off_ * 0.5); ph.send(ph.officers.yu.id, ph.at_of("xiong")); run(ph, 12.0); kept_up += int(ph.at_of("yu").y < 28.0)
+	ok("REQ-437-not-held-by-his-own", kept_up == 0, str(kept_up))
 	print("SAGA failed ", bad); quit(mini(bad, 1))

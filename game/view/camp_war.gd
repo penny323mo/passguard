@@ -42,6 +42,7 @@ func sees(p: Vector2) -> bool: return mist == null or mist.sees(p)
 func _result() -> void: app.menus.free_result(r)
 func _told(won: bool) -> void: app.save.body.erase("free"); app.free_won(r, won) ## what is remembered when it is over
 func _exit_tree() -> void:
+	app.fx.hearths = [] # the other modes have their own fires
 	_clear_up()
 	Land.now = null; RenderingServer.global_shader_parameter_set("land_on", 0.0)
 	app.sfx.still(); _reach(AABB()); app.crowd.far_from = 7.0; app.crowd.lift(0.0); app.crowd.mixed = false; app.crowd.an.cheer = false; app.cam.h_offset = 0.0; app.cam.v_offset = 0.0; if is_instance_valid(hud): hud.queue_free()
@@ -69,7 +70,7 @@ func _process(dt: float) -> void:
 		if n >= 4 * speed: acc = 0.0
 	if to_ != Vector2.INF: focus = focus.lerp(to_, minf(1.0, dt * 9.0)); if focus.distance_to(to_) < 0.05: to_ = Vector2.INF
 	_hold(dt); _look(); var a := acc / Sim.DT if run else 1.0; var v := dt * rate if run else 0.0
-	app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); app.fx.shine(app.crowd.mats, app.lamps_for(get_viewport().scaling_3d_scale)); _rings(a); land.haul(); _glance(dt * float(run))
+	app.crowd.refresh(r, a, v); app.fx.refresh(r, a, v); app.litter.refresh(r, v); app.machines.refresh(r, a, v); land.hearth.refresh(dt, focus, tall, sees); app.fx.hearths = land.hearth.lit; app.fx.shine(app.crowd.mats + land.lit_by(), app.lamps_for(get_viewport().scaling_3d_scale)); _rings(a); land.haul(); _glance(dt * float(run))
 	beat -= dt; if beat <= 0.0: beat = 0.15; land.show_halls(); _noise(); _alive(0.15 * float(run))
 	jolt = maxf(0.0, jolt - dt * 3.2); var j := jolt * jolt * 0.06 if app.opt.shake else 0.0; var t := Time.get_ticks_msec() * 0.001; app.cam.h_offset = j * sin(t * 61.0); app.cam.v_offset = j * sin(t * 73.0)
 	if at == At.PLAY: snap += dt; if snap > 15.0: keep()

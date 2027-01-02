@@ -16,7 +16,15 @@ func _init(c: Camp) -> void:
 	_ground(); _wild(); _reeds()
 	stuff = ShaderMaterial.new(); stuff.shader = load("res://shaders/hall.gdshader"); stuff.set_shader_parameter("t_stone", load("res://assets/env/rock_wall_08_diff_1k.jpg")); stuff.set_shader_parameter("t_wood", load("res://assets/env/dead_tree_trunk_diff.jpg")); stuff.set_shader_parameter("dye", DYES.map(func(v: Color) -> Vector3: return Vector3(v.r, v.g, v.b)))
 	var q := PlaneMesh.new(); q.size = Vector2.ONE; ring.transform_format = MultiMesh.TRANSFORM_3D; ring.use_colors = true; ring.mesh = q; ring.instance_count = 512; ring.visible_instance_count = 0; var rn := MultiMeshInstance3D.new(); rn.multimesh = ring; var rm := ShaderMaterial.new(); rm.shader = load("res://shaders/foot.gdshader"); rm.render_priority = -1; rn.material_override = rm; rn.custom_aabb = whole(); rn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(rn)
-	show_halls()
+	show_halls(); hearth = Hearth.new(self); add_child(hearth); _dusk()
+	var cl := CanvasLayer.new(); cl.layer = -1; var vr := ColorRect.new(); vr.set_anchors_preset(Control.PRESET_FULL_RECT); vr.mouse_filter = Control.MOUSE_FILTER_IGNORE; var vm := ShaderMaterial.new(); vm.shader = load("res://shaders/veil.gdshader"); vr.material = vm; cl.add_child(vr); add_child(cl)
+var hearth: Hearth; var reeds_: ShaderMaterial
+func lit_by() -> Array: return [ground, stuff, trees, reeds_].filter(func(m: Variant) -> bool: return m != null) ## whatever takes the light of a fire
+func _dusk() -> void: ## the last hour of the day (PG-REQ-438): a low warm sun, a cold sky, and fires that count
+	sun.rotation_degrees = Vector3(-27, 62, 0); sun.light_color = Color(1.0, 0.66, 0.40); sun.light_energy = 2.5; sun.shadow_opacity = 0.84
+	air.ambient_light_color = Color(0.44, 0.54, 0.84); air.ambient_light_energy = 0.66; air.fog_light_color = Color(0.20, 0.20, 0.31); air.fog_density = 0.62; air.tonemap_exposure = 1.32; air.adjustment_contrast = 1.08; air.adjustment_saturation = 0.96
+	air.glow_enabled = true; air.glow_intensity = 0.5; air.glow_strength = 1.0; air.glow_bloom = 0.04; air.glow_hdr_threshold = 0.95; air.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	trees.set_shader_parameter("hour", Vector3(0.74, 0.64, 0.66)); if reeds_: reeds_.set_shader_parameter("hour", Vector3(0.92, 0.84, 0.86))
 func whole() -> AABB: return AABB(Vector3(-N * 0.5, -2, -r.map.deep - RIM), Vector3(N, 12, D))
 # ---------------------------------------------------------------- the ground
 var high := PackedFloat32Array()
@@ -82,7 +90,7 @@ func _reeds() -> void: ## the high grass, in pieces of sixteen cells so that wha
 		var a := g.randf() * TAU; var o := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.0, 0.19); var lean := Vector3(cos(a), 0, sin(a)) * g.randf_range(0.06, 0.26); var h := g.randf_range(0.42, 0.74); var w := Vector3(-sin(a + 0.6), 0, cos(a + 0.6)) * 0.024
 		var p := [o - w, o + w, o + lean * 0.35 + Vector3(0, h * 0.6, 0) - w * 0.8, o + lean * 0.35 + Vector3(0, h * 0.6, 0) + w * 0.8, o + lean + Vector3(0, h, 0)]; var u := [0.0, 0.0, 0.6, 0.6, 1.0]
 		for j: int in [0, 1, 2, 2, 1, 3, 2, 3, 4]: st.set_uv(Vector2(0, u[j])); st.set_normal(Vector3.UP); st.add_vertex(p[j])
-	var s := ShaderMaterial.new(); s.shader = load("res://shaders/reed.gdshader"); s.set_shader_parameter("root", Color(0.20, 0.23, 0.11)); s.set_shader_parameter("tip", Color(0.41, 0.42, 0.22)); var blade := st.commit(); var lots := {}
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/reed.gdshader"); reeds_ = s; s.set_shader_parameter("root", Color(0.20, 0.23, 0.11)); s.set_shader_parameter("tip", Color(0.41, 0.42, 0.22)); var blade := st.commit(); var lots := {}
 	for c in r.map.reeds.size():
 		if r.map.reeds[c] == 0: continue
 		var at_ := Vector2i(c % r.map.size, c / r.map.size); var key := at_ / 16; if not lots.has(key): lots[key] = []

@@ -62,6 +62,7 @@ func camp(n: String, off: int) -> Saga:
 			elif g == "s2_g4" and (who in ["chu", "liao"] or c.masked(c.squads[id])):
 				if c.centre(c.squads[id]).distance_to(Vector2(24, 76)) > 9.0: go(c, id, Vector2(24, 74))
 				else: hit(c, id, "wuchao")
+			elif OS.get_environment("POSTS") != "" and not c.posts.is_empty() and who == "" and not eng and g in ["s1_g2", "s1_g3", "s1_g4", "s2_g2", "s2_g3", "s2_g4"] and men.find(id) % 5 in [1, 2]: var o: Dictionary = c.posts[men.find(id) % 5 - 1]; go(c, id, Vector2(o.x, o.d - 1.5), 2.5)
 			else: go(c, id, home)
 	note(c); log_.append("end %s n%d" % [low.values(), c.squads_of(0).size()]); return c
 func river(off: int) -> Saga:

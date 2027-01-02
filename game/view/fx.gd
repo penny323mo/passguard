@@ -56,9 +56,11 @@ func lay(p: Vector3, life: float, s0: float, s1: float, c: Color, shape: float, 
 var settled := PackedByteArray(); var lamps: Array = []; var lamps_on := -1; var hush := 1.0
 func lamp(p: Vector3, c: Color, reach: float, power: float, life: float, beat := 0.0) -> void:
 	if lamps.size() < 40: lamps.append([Land.on(p), c, reach, power * 0.5, 0.0, life, beat, rng.randf() * 9.0])
+var hearths: Array = [] ## fires that burn on: [where, colour, reach, power], the nearest first
 func shine(mats: Array, most := 8) -> void: # the eight strongest, handed to every material that can take light
 	var now: Array = []
 	for z: Array in lamps: var u: float = z[4] / z[5]; now.append([z[3] * minf(1.0, z[4] * 30.0 + 0.4) * (1.0 - u) * (1.0 - z[6] * (0.5 + 0.5 * sin(clock * 31.0 + z[7]) * sin(clock * 19.0 + z[7] * 2.0))) * hush, z])
+	for z: Array in hearths: now.append([z[3], [z[0], z[1], z[2]]])
 	now.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0]); var n := mini(most, now.size())
 	if n == 0 and lamps_on == 0: return
 	var at := PackedVector4Array(); var col := PackedVector4Array(); at.resize(8); col.resize(8); lamps_on = n
