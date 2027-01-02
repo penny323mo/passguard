@@ -99,7 +99,8 @@ func _note(e: Dictionary) -> void:
 		"kindle": app.sfx.play("fire", -4.0); if mine: hud.say(Tx.t("fc_kindled"), 2.0)
 		"ambush": if mine or int(e.on) == 0: hud.say(Tx.t("fc_sprung" if mine else "r_amb_foe"), 2.4, not mine); app.sfx.play("horn", -4.0, 1.15); app.fx.chips(Vector3(e.x, 0.4, -e.d), 10, 1.0)
 		"built":
-			land.tread(Vector2(e.x, e.d), float(r.C.buildings[e.k].half) + 1.8, 0.85); if mine: hud.say(Tx.t("fc_built", Tx.t("fb_" + name_of(e.k, 0))), 2.0); app.sfx.play("merge")
+			land.tread(Vector2(e.x, e.d), float(r.C.buildings[e.k].half) + 1.8, 0.85); if mine: hud.say(Tx.t("fc_built", called(e)), 2.0); app.sfx.play("merge")
+		"pride": land.tread(Vector2(e.x, e.d), 3.0, 0.85); app.fx.billow(Vector3(e.x, 0.2, -float(e.d)), 10, 1.8, 1.4, Color(0.55, 0.49, 0.41, 0.6), 0.8); if mine: hud.say(Tx.t("fc_pride", Tx.t("fm_" + String(e.mark))), 3.4); hud.ping(Vector2(e.x, e.d))
 		"ready":
 			if mine: app.sfx.play("card", -4.0)
 			if mine and e.u == "hands": _first_work(int(e.id))
@@ -107,7 +108,7 @@ func _note(e: Dictionary) -> void:
 		"age": hud.say(Tx.t("fc_age_us" if mine else "fc_age_foe", Tx.t("fc_age%d" % int(e.age))), 3.0, not mine); app.sfx.play("horn", -3.0 if mine else -9.0)
 		"fell":
 			app.fx.breach(Vector3(e.x, 0.4, -float(e.d))); app.fx.billow(Vector3(e.x, 0.2, -float(e.d)), 12, 2.2, 1.6, Color(0.55, 0.49, 0.41, 0.7), 0.8); jolt = 1.0 if Vector2(e.x, e.d).distance_to(focus) < tall else 0.2; app.sfx.play("breach", 0.0 if jolt > 0.5 else -14.0)
-			hud.say(Tx.t("fc_lost" if mine else "fc_took", Tx.t("fb_" + name_of(e.k, e.own))), 2.6, mine)
+			hud.say(Tx.t("fc_lost" if mine else "fc_took", called(e)), 2.6, mine)
 		"out": if r.out == Camp.Out.RUN and not mine: hud.say(Tx.t("fc_out", hud.who(e.own)), 3.5)
 func _end() -> void:
 	at = At.OVER; over = 0.0; drop(); var won := r.out == Camp.Out.WIN; _told(won); app.sfx.song(""); app.sfx.play("win" if won else "lose"); app.sfx.play("cheer" if won else "fall"); app.crowd.an.cheer = won
@@ -155,12 +156,13 @@ func _rings(a: float) -> void:
 	for id: int in sel: for i: int in r.squads[id].m: if r.alive[i] and n < 500: var s := 0.62 if r.kind[i] != Sim.Kind.LANCER else 1.0; m.set_instance_transform(n, lain(s, lerpf(r.px[i], r.x[i], a), lerpf(r.pd[i], r.d[i], a))); m.set_instance_color(n, Color(0.55, 0.85, 1.0, 0.95)); n += 1
 	if not pick.is_empty():
 		var s := float(r.C.buildings[pick.k].half) * 3.1; m.set_instance_transform(n, lain(s, pick.x, pick.d)); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
-		if not pick.k in ["house", "store", "tower", "college", "wall", "gate"]: m.set_instance_transform(n, lain(0.9, pick.rally.x, pick.rally.y)); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
+		if not pick.k in ["house", "store", "tower", "college", "wall", "gate", "pride"]: m.set_instance_transform(n, lain(0.9, pick.rally.x, pick.rally.y)); m.set_instance_color(n, Color(1.0, 0.82, 0.42, 0.9)); n += 1
 	for g: Array in signs: # where the order was given
 		g[1] -= 1.0 / 60.0; if g[1] > 0.0 and n < 511: var s: float = 0.5 + 1.1 * g[1] / 0.6; m.set_instance_transform(n, lain(s, g[0].x, g[0].y)); m.set_instance_color(n, g[2]); n += 1
 	signs = signs.filter(func(g: Array) -> bool: return g[1] > 0.0); m.visible_instance_count = n
 var signs: Array = []
 func _sign(p: Vector2, bad := false) -> void: signs.append([p, 0.6, Color(1.0, 0.35, 0.2) if bad else Color(0.5, 1.0, 0.6)])
+func called(h: Dictionary) -> String: return Tx.t("fm_" + String(h.mark)) if h.get("mark", "") != "" else Tx.t("fb_" + name_of(h.k, h.own)) ## a building by its name
 func name_of(k: String, p: int) -> String: return k + "_" + String(r.players[p].faction) if k == "castle" or k == "keep" else "tent" if k == "house" and r.tented else k
 # ---------------------------------------------------------------- orders
 func workers(what: int) -> int: return r.squads_of(0, false).filter(func(id: int) -> bool: var k: int = r.squads[id].node; return k >= 0 and int(r.map.nodes[k].what) == what).size()
@@ -251,7 +253,7 @@ func tap(p: Vector2) -> void:
 		order(g, p); return
 	if q >= 0: choose([q]); return
 	var h := hall_at(g, p); if not h.is_empty() and h.own == 0: sel = []; pick = h; app.sfx.play("tap"); return
-	if not pick.is_empty() and h.is_empty() and r.map.inside(g, 0.5) and not pick.k in ["house", "store", "tower", "college", "wall", "gate"]: 
+	if not pick.is_empty() and h.is_empty() and r.map.inside(g, 0.5) and not pick.k in ["house", "store", "tower", "college", "wall", "gate", "pride"]: 
 		pick.rally = r.map.near_open(g); pick.erase("work"); for k in r.map.nodes.size(): if pick.k == "keep" and Vector2(r.map.nodes[k].x, r.map.nodes[k].d).distance_to(g) < 1.6: pick["work"] = k
 		_sign(g); app.sfx.play("place"); hud.say(Tx.t("fc_rally"), 1.4); return
 	drop()

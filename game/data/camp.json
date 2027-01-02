@@ -14,7 +14,7 @@
   "stable": {"hp": 900, "cost": [0, 170, 0], "secs": 26, "half": 1.1, "age": 2},
   "college": {"hp": 800, "cost": [0, 140, 40], "secs": 26, "half": 1.0, "age": 1},
   "shop": {"hp": 900, "cost": [0, 220, 80], "secs": 32, "half": 1.2, "age": 3},
-  "tower": {"hp": 800, "cost": [0, 110, 30], "secs": 24, "half": 0.6, "age": 2, "shot": [5.6, 8, 1.3]},
+  "pride": {"hp": 1300, "cost": [0, 220, 140], "secs": 36, "half": 1.1, "age": 1}, "tower": {"hp": 800, "cost": [0, 110, 30], "secs": 24, "half": 0.6, "age": 2, "shot": [5.6, 8, 1.3]},
   "wall": {"hp": 520, "cost": [0, 10, 0], "secs": 3, "half": 0.5, "age": 2},
   "gate": {"hp": 760, "cost": [0, 25, 5], "secs": 5, "half": 0.5, "age": 2},
   "castle": {"hp": 2400, "cost": [0, 420, 360], "secs": 70, "half": 1.5, "age": 3, "shot": [6.6, 12, 0.9]}
@@ -35,10 +35,10 @@
  "beats": {"light": {"lancer": 2.0}, "archer": {"light": 1.5, "guard": 0.55}, "lancer": {"archer": 1.9, "catapult": 2.2, "peasant": 1.4}, "guard": {"light": 1.35}, "catapult": {"light": 1.3, "archer": 1.3}},
  "raze": {"light": 0.5, "guard": 0.8, "lancer": 0.5, "archer": 0.2, "catapult": 6.0, "peasant": 0.2},
  "marks": {
-  "iron": [[{"id": "iron_2a", "gift": {"stone": 0.25, "watch": 0.2}}, {"id": "iron_2b", "gift": {"till": 0.15}}], [{"id": "iron_3a", "gift": {"edge": 0.12}, "men": ["shield", 2]}, {"id": "iron_3b", "gift": {"build": 0.3, "cost": 0.08}}], [{"id": "iron_4a", "gift": {"lee": 0.2, "watch": 0.3}}, {"id": "iron_4b", "gift": {"horse": 0.3}, "men": ["horse", 3]}]],
-  "wolf": [[{"id": "wolf_2a", "gift": {"till": 0.12, "haste": 0.05}}, {"id": "wolf_2b", "gift": {"horse": 0.08}, "men": ["horse", 2]}], [{"id": "wolf_3a", "gift": {"drill": 0.25}}, {"id": "wolf_3b", "gift": {"loot": 0.5, "edge": 0.08}}], [{"id": "wolf_4a", "gift": {"edge": 0.18, "haste": 0.08}}, {"id": "wolf_4b", "gift": {"mail": 0.2}, "men": ["wolfrider", 2]}]],
-  "jiang": [[{"id": "jiang_2a", "gift": {"trade": 0.8}}, {"id": "jiang_2b", "gift": {"bow": 0.1}, "men": ["bow", 2]}], [{"id": "jiang_3a", "gift": {"haste": 0.08, "drill": 0.15}}, {"id": "jiang_3b", "gift": {"cost": 0.1, "stone": 0.15}}], [{"id": "jiang_4a", "gift": {"bow": 0.25, "watch": 0.3}}, {"id": "jiang_4b", "gift": {"trade": 1.0}, "stock": [0, 0, 900]}]],
-  "ember": [[{"id": "ember_2a", "gift": {"till": 0.12, "build": 0.2}}, {"id": "ember_2b", "gift": {"torch": 0.5, "blast": 0.1}}], [{"id": "ember_3a", "gift": {"edge": 0.14}, "men": ["shield", 1]}, {"id": "ember_3b", "gift": {"mail": 0.14}}], [{"id": "ember_4a", "gift": {"torch": 1.0, "blast": 0.25}}, {"id": "ember_4b", "gift": {}, "men": ["engine", 3]}]]
+  "iron": [[{"id": "iron_2a", "look": "war", "gift": {"stone": 0.25, "watch": 0.2}}, {"id": "iron_2b", "look": "folk", "gift": {"till": 0.15}}], [{"id": "iron_3a", "look": "war", "gift": {"edge": 0.12}, "men": ["shield", 2]}, {"id": "iron_3b", "look": "folk", "gift": {"build": 0.3, "cost": 0.08}}], [{"id": "iron_4a", "look": "war", "gift": {"lee": 0.2, "watch": 0.3}}, {"id": "iron_4b", "look": "folk", "gift": {"horse": 0.3}, "men": ["horse", 3]}]],
+  "wolf": [[{"id": "wolf_2a", "look": "folk", "gift": {"till": 0.12, "haste": 0.05}}, {"id": "wolf_2b", "look": "war", "gift": {"horse": 0.08}, "men": ["horse", 2]}], [{"id": "wolf_3a", "look": "folk", "gift": {"drill": 0.25}}, {"id": "wolf_3b", "look": "war", "gift": {"loot": 0.5, "edge": 0.08}}], [{"id": "wolf_4a", "look": "war", "gift": {"edge": 0.18, "haste": 0.08}}, {"id": "wolf_4b", "look": "folk", "gift": {"mail": 0.2}, "men": ["wolfrider", 2]}]],
+  "jiang": [[{"id": "jiang_2a", "look": "folk", "gift": {"trade": 0.8}}, {"id": "jiang_2b", "look": "war", "gift": {"bow": 0.1}, "men": ["bow", 2]}], [{"id": "jiang_3a", "look": "folk", "gift": {"haste": 0.08, "drill": 0.15}}, {"id": "jiang_3b", "look": "war", "gift": {"cost": 0.1, "stone": 0.15}}], [{"id": "jiang_4a", "look": "war", "gift": {"bow": 0.25, "watch": 0.3}}, {"id": "jiang_4b", "look": "folk", "gift": {"trade": 1.0}, "stock": [0, 0, 900]}]],
+  "ember": [[{"id": "ember_2a", "look": "folk", "gift": {"till": 0.12, "build": 0.2}}, {"id": "ember_2b", "look": "war", "gift": {"torch": 0.5, "blast": 0.1}}], [{"id": "ember_3a", "look": "war", "gift": {"edge": 0.14}, "men": ["shield", 1]}, {"id": "ember_3b", "look": "folk", "gift": {"mail": 0.14}}], [{"id": "ember_4a", "look": "war", "gift": {"torch": 1.0, "blast": 0.25}}, {"id": "ember_4b", "look": "folk", "gift": {}, "men": ["engine", 3]}]]
  },
  "factions": {
   "iron": {"gift": {"stone": 0.15, "mail": 0.05}, "cheap": {"tower": 0.75, "wall": 0.6, "gate": 0.6}, "lines": {

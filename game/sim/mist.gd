@@ -2,7 +2,7 @@ class_name Mist extends RefCounted
 ## What our side can see of a free camp (PG-REQ-403): nothing, what was seen once, and what is in sight now. It only reads the war and never changes it. Holds no nodes.
 const DARK := 0; const ONCE := 110; const SEEN := 255
 const EYE := {"hands": 7.0, "cart": 6.0, "horse": 12.0, "wolfrider": 12.0, "bow": 10.5, "repeater": 10.5, "engine": 6.0}; const MAN := 9.5
-const POST := {"keep": 12.0, "castle": 13.0, "tower": 14.0, "wall": 5.0, "gate": 6.0}; const HOUSE := 7.5; const RAW := 3.5; const LIFT := 1.6 ## what each step of height adds
+const POST := {"keep": 12.0, "castle": 13.0, "pride": 11.0, "tower": 14.0, "wall": 5.0, "gate": 6.0}; const HOUSE := 7.5; const RAW := 3.5; const LIFT := 1.6 ## what each step of height adds
 var r: Camp; var base := PackedByteArray(); var now := PackedByteArray(); var met := {} ## buildings of others that we know of
 func _init(c: Camp, kept := "", known: Array = []) -> void:
 	r = c; base.resize(r.map.size * r.map.deep)

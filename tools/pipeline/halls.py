@@ -218,6 +218,78 @@ def college():
     wall(P,-.72,.72,.72,.72,.27,0,.16); [P['wood'].add(*box(.118,1.24,.03,.004),at(-.65+i*.118,.08,.27)) for i in range(12)]
     timber(P,-.54,.54,-.14,.62,.52,.28); [P['wood'].add(*tube([(x,-.44,.28),(x,-.44,.84)],.036,10)) for x in(-.60,-.20,.20,.60)]; P['wood'].add(*box(1.36,.07,.07,.01),at(0,-.44,.84)); gable(P,-.64,.64,-.46,.66,.84,.42,rows=8); door(P,0,-.17,.32,.46)
     P['wood'].add(*box(.7,.05,.16,.01),at(0,-.50,.74)); [P['burlap'].add(*tube([(-.40+.09*i,-.24,.32),(-.40+.09*i,-.24,.52)],.030,7)) for i in range(3)]; P['iron'].add(*tube([(.40,-.56,.30),(.40,-.56,.33),(.40,-.56,.42)],lambda t:.05+.05*t,12)); P['ember'].add(*box(.1,.1,.02,.01),at(.40,-.56,.42)); return P
+# the landmarks of the free camp (PG-REQ-404): two for each people, one for war and one for its daily bread
+def pride_iron_war(): # a watch tower on a stepped foot, a fire on top of it
+    P=new(*K)
+    for j,(a,h) in enumerate(((.96,.26),(.74,.30))):
+        z=.0 if j==0 else .26
+        for x0,y0,x1,y1 in((-a,a,a,a),(-a,-a,-a,a),(a,-a,a,a),(-a,-a,a,-a)): wall(P,x0,y0,x1,y1,h,z,.18)
+        for i in range(12): P['stone'].add(*slab(a*2/12*.98,a*2,.04,.002),at(-a+(i+.5)*a*2/12,0,z+h-.02))
+    for x0,y0,x1,y1 in((-.74,.74,.74,.74),(-.74,-.74,-.74,.74),(.74,-.74,.74,.74),(-.74,-.74,-.24,-.74),(.24,-.74,.74,-.74)): merlons(P,x0,y0,x1,y1,.56)
+    T={k:Part() for k in K}; turret(T,0,.08,.44,1.70,False)
+    for k in K:
+        if T[k].F: P[k].add(T[k].V,T[k].F,at(0,0,.54))
+    steps(P,-.98,.52,.5,4); P['iron'].add(*tube([(0,.08,2.28),(0,.08,2.34),(0,.08,2.52)],lambda t:.14+.16*t,14)); P['ember'].add(*box(.34,.34,.10,.03),at(0,.08,2.52,0,0,.4)); [P['cloth'].add(*box(.26,.02,.72,.004),at(x,-.45,1.60)) for x in(0,)]
+    for x in(-.84,.84): flag(P,x,-.84,.26,1.05,1.3)
+    return P
+def pride_iron_folk(): # two stone barns about a yard, sacks and a crane
+    P=new(*K)
+    for y0,y1 in((.22,.92),):
+        wall(P,-.94,y0,.94,y0,.40); wall(P,-.94,y1,.94,y1,.40); wall(P,-.94,y0,-.94,y1,.40); wall(P,.94,y0,.94,y1,.40); timber(P,-.94,.94,y0,y1,.34,.40); gable(P,-.94,.94,y0,y1,.74,.46,rows=7)
+    wall(P,-.94,-.90,-.94,-.04,.34); wall(P,-.36,-.90,-.36,-.04,.34); wall(P,-.94,-.90,-.36,-.90,.34); timber(P,-.94,-.36,-.90,-.04,.26,.34)
+    hip(P,-.65,-.47,.46,.60,.60,.46,.95,5); door(P,0,.18,.44,.52); door(P,-.65,-.96,.26,.34)
+    for i,(x,y) in enumerate(((.20,-.30),(.40,-.34),(.30,-.50),(.56,-.16),(.50,-.54))): P['burlap'].add(*tube([(x,y,0),(x,y,.20+.03*(i%2))],lambda t:.11-.03*abs(t-.5),10))
+    for x in(.74,.92): P['wood'].add(*tube([(x,-.60,0),(.83,-.60,1.05)],.03,7))
+    P['wood'].add(*tube([(.83,-.60,1.02),(.40,-.60,1.22)],.03,7)); P['rope'].add(*tube([(.42,-.60,1.2),(.42,-.60,.56)],.010,5)); P['stone'].add(*box(.22,.2,.16,.01),at(.42,-.60,.48)); flag(P,-.94,-.98,0,1.,1.3); return P
+def pride_wolf_war(): # a mound ringed with stakes, and the great standard with its horse tails
+    P=new(*K)
+    for j,(r,z) in enumerate(((.96,.0),(.70,.16),(.46,.32))): P['clay'].add(*tube([(0,0,z),(0,0,z+.10),(0,0,z+.17)],lambda t,r=r:r*(1.0-.07*t),30))
+    pales(P,[(.98*math.cos(a),.98*math.sin(a)) for a in[-math.pi/2+.34+i*(math.tau-.68)/14 for i in range(15)]],.34,.11)
+    P['wood'].add(*tube([(0,0,.45),(0,0,2.55)],lambda t:.065-.025*t,10)); P['wood'].add(*tube([(-.46,0,2.10),(.46,0,2.10)],.032,8)); P['iron'].add(*tube([(0,0,2.52),(0,0,2.62),(0,0,2.92)],lambda t:.085*(1-t)+.004,8)); P['iron'].add(*tube([(.20*math.cos(i*math.tau/22),0,2.34+.20*math.sin(i*math.tau/22)) for i in range(23)],.022,6))
+    P['cloth'].add(*box(.74,.02,.86,.004),at(0,-.03,1.64))
+    for x in(-.44,-.30,.30,.44): P['rope'].add(*tube([(x,-.02,2.08),(x*1.05,-.04,1.72),(x*1.02,-.03,1.30)],lambda t:.030+.030*math.sin(t*3.1),7))
+    for s in(-1,1):
+        torch(P,s*.36,-.40,.30,.60); flag(P,s*.74,.34,.1,1.05,1.3); drum(P,s*.56,-.30,.17,.20,.24,'hide' if 'hide' in P else 'burlap',2)
+    steps(P,-.66,.42,.42,4); return P
+def pride_wolf_folk(): # the great pasture: a broad felt hall, a pen, racks where hides and meat dry
+    P=new(*K); drum(P,-.28,.34,.58,.44,.96,bands=4); door(P,-.28,-.24,.28,.38); drum(P,.62,.58,.32,.28,.56)
+    pales(P,[(.16,-.20),(.94,-.20),(.94,-.94),(.10,-.94),(.10,-.36)],.26,.13)
+    for z in(.14,): [P['wood'].add(*tube([(a,b,z),(c,d,z)],.018,6)) for a,b,c,d in((.16,-.20,.94,-.20),(.94,-.20,.94,-.94),(.94,-.94,.10,-.94))]
+    P['burlap'].add(*box(.34,.24,.20,.04),at(.66,-.44,.10,0,0,.3)); P['burlap'].add(*box(.28,.22,.18,.04),at(.34,-.72,.09,0,0,1.1))
+    for y in(-.48,-.82): 
+        for x in(-.90,-.34): P['wood'].add(*tube([(x,y,0),(x,y,.50)],.020,6))
+        P['wood'].add(*tube([(-.94,y,.48),(-.30,y,.48)],.016,6)); [P['burlap' if i%2 else 'clay'].add(*box(.14,.016,.26,.003),at(-.80+i*.18,y,.34)) for i in range(3)]
+    flag(P,-.28,.34,.94,1.2,1.1); return P
+def pride_jiang_war(): # a slender tower of four storeys from which the whole river is seen
+    P=new(*K); a=.82
+    for x0,y0,x1,y1 in((-a,a,a,a),(-a,-a,-a,a),(a,-a,a,a),(-a,-a,a,-a)): wall(P,x0,y0,x1,y1,.30,0,.16)
+    for i in range(11): P['wood'].add(*box(.146,1.60,.04,.004),at(-.73+i*.146,0,.30))
+    steps(P,-.86,.30,.42,3); z=.32
+    for h_,h,r_,up,t in((.50,.44,.80,.32,.40),(.41,.38,.68,.30,.40),(.32,.34,.57,.28,.40),(.24,.30,.47,.52,.96)): storey(P,0,.05,h_,h_*.9,z,h); hip(P,0,.05,r_,r_*.92,z+h-.03,up,t,4); z+=h+up*.70
+    P['iron'].add(*tube([(0,.05,z+.08),(0,.05,z+.20),(0,.05,z+.50)],lambda t:.05*(1-t)+.006,8))
+    for s in(-1,1): flag(P,s*.76,-.76,.30,1.0,1.2); torch(P,s*.30,-.84,.30,.44)
+    return P
+def pride_jiang_folk(): # the market hall on its piles, goods under the eaves
+    P=new(*K); stilts(P,.90,.72,.28,5,4)
+    for i in range(13): P['wood'].add(*box(.146,1.64,.05,.005),at(-.88+i*.146,0,.29))
+    storey(P,0,.20,.66,.42,.32,.48); hip(P,0,.20,1.02,.78,.78,.34,.44,5); storey(P,0,.20,.34,.24,1.02,.30); hip(P,0,.20,.60,.48,1.30,.42,.95,5); steps(P,-.84,.3,.5,3)
+    for s in(-1,1): hip(P,s*.64,-.58,.30,.26,.74,.24,1.,3); [P['wood'].add(*tube([(s*.64+a,-.58+b,.3),(s*.64+a,-.58+b,.76)],.022,6)) for a in(-.2,.2) for b in(-.16,.16)]
+    for i,(x,y) in enumerate(((-.70,-.60),(-.56,-.52),(.58,-.62),(.74,-.54),(.66,-.48))): P['burlap'].add(*tube([(x,y,.32),(x,y,.50)],lambda t:.085-.03*abs(t-.5),9))
+    [P['ember'].add(*box(.07,.07,.10,.02),at(x,-.40,.70)) for x in(-.34,0,.34)]; flag(P,0,.20,1.72,.9,1.1); return P
+def pride_ember_war(): # a smelter: one great furnace fed by two lesser, pipes of iron between them
+    P=new(*K); a=.92
+    for x0,y0,x1,y1 in((-a,a,a,a),(-a,-a,-a,a),(a,-a,a,a),(-a,-a,-.34,-a),(.34,-a,a,-a)): wall(P,x0,y0,x1,y1,.34,0,.22,.17,.32,'clay')
+    kiln(P,0,.20,.58,2.05); kiln(P,-.64,-.34,.30,1.10); kiln(P,.64,-.34,.30,1.10)
+    for s in(-1,1): P['iron'].add(*tube([(s*.58,-.28,.80),(s*.56,-.02,1.02),(s*.34,.12,1.16)],.055,8)); flag(P,s*.84,.80,.34,1.2,1.35)
+    P['iron'].add(*tube([(.60*math.cos(i*math.tau/28),.20+.60*math.sin(i*math.tau/28),.30) for i in range(29)],.035,6)); return P
+def pride_ember_folk(): # the charcoal yard: a long shed, smouldering heaps and stacked logs
+    P=new(*K)
+    for x0,y0,x1,y1 in((-.92,.24,.92,.24),(-.92,.90,.92,.90),(-.92,.24,-.92,.90),(.92,.24,.92,.90)): wall(P,x0,y0,x1,y1,.52,0,.16,.15,.30,'clay')
+    gable(P,-.92,.92,.24,.90,.52,.40,rows=6); door(P,0,.15,.40,.44); kiln(P,.62,.58,.20,1.35,mouth=False)
+    for x,y,r in((-.58,-.34,.34),(.10,-.52,.28)): P['clay'].add(*tube([(x,y,0),(x,y,r*.5),(x,y,r*.95)],lambda t,r=r:r*math.sqrt(max(.02,1-t*t*.96)),20)); P['ember'].add(*tube([(x,y,r*.90),(x,y,r*.98)],r*.20,10)); P['ember'].add(*box(.10,.05,.07,.01),at(x,y-r*.97,.06))
+    for j in range(4):
+        for i in range(6-j): P['wood'].add(*tube([(.52+.0,-.84+i*.12+.06*j,.06+j*.105),(.94,-.84+i*.12+.06*j,.06+j*.105)],.054,7))
+    flag(P,-.86,-.84,0,1.1,1.3); return P
 def prop_bridge(): # planks on trestles over the water, four men broad; y runs along the road
     P=new(*K); L=8.4; n=44
     for i in range(n): P['wood'].add(*box(4.0+R.uniform(-.12,.12),L/n*.90,.07,.010,.004),at(R.gauss(0,.02),-L/2+(i+.5)*L/n,-.035,0,0,R.gauss(0,.012)))
@@ -365,4 +437,4 @@ def plain(f): # seen only from afar and many at a time: blocks without rounded e
         finally: globals()['box']=b
     return g
 prop_warship,prop_strawboat,prop_quills,prop_fireboat,prop_guardboat,prop_raft=map(plain,(prop_warship,prop_strawboat,prop_quills,prop_fireboat,prop_guardboat,prop_raft))
-tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('prop_tent','house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet','prop_bridge','prop_ruin','prop_well','prop_wreck','prop_strawboat','prop_quills','prop_fireboat','prop_guardboat','prop_raft','prop_warship','prop_altar') if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)
+tail=s2[s2.index('for name,make in'):].replace("(('tower',tower),('market',market),('foundry',foundry),('drill',drill))"," tuple((n,globals()[n if n not in('range','wall','gate','parapet') else n+'_']) for n in ('prop_tent','house_iron','house_wolf','keep_iron','keep_wolf','castle_iron','castle_wolf','house_jiang','keep_jiang','castle_jiang','house_ember','keep_ember','castle_ember','range','stable','college','wall','gate','parapet','prop_bridge','prop_ruin','prop_well','prop_wreck','prop_strawboat','prop_quills','prop_fireboat','prop_guardboat','prop_raft','prop_warship','prop_altar')+tuple(f'pride_{f}_{w}' for f in('iron','wolf','jiang','ember') for w in('war','folk')) if not os.environ.get('ONLY') or any(x in n for x in os.environ['ONLY'].split(',')))").replace('mark_{name}','hall_{name}'); exec(tail)

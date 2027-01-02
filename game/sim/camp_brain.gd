@@ -40,6 +40,7 @@ func _build(c: Camp) -> void:
 	elif P.age >= 3 and has.call("castle") < 1: k = "castle"; from = 6.0
 	elif P.age >= 3 and has.call("shop") < 1: k = "shop"
 	elif P.age >= 2 and has.call("barracks") < 2 and P.stock[1] > 350.0: k = "barracks"
+	if k == "" and not c.lost_marks(p).is_empty() and P.stock[1] > 320.0 and P.stock[2] > 260.0: c.restore(p, _builders(c, home, 2)); return
 	if k == "" and P.faction == "iron" and level > 0 and P.age >= 2 and not walled and P.stock[1] > 260.0:
 		var u := (c.map.mid - home).normalized(); var at2 := home + u * 8.0; var v := (Vector2(1, 0) if absf(u.y) > absf(u.x) else Vector2(0, 1)) * 7.0; var l := c.line_of(p, at2 - v, at2 + v)
 		if l.any(func(w: Array) -> bool: return w[0] == "gate") and c.build_line(p, l, _builders(c, at2, 2)): walled = true

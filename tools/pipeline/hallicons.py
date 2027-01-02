@@ -3,7 +3,7 @@ import bpy,math,sys,os
 from mathutils import Vector
 A=sys.argv[sys.argv.index('--')+1:]
 C={'stone':(.36,.34,.31),'wood':(.24,.13,.065),'roof':(.09,.13,.22),'iron':(.14,.14,.15),'cloth':(.03,.10,.34),'burlap':(.60,.51,.39),'rope':(.42,.32,.18),'ember':(1,.35,.05),'clay':(.36,.16,.09)}
-for n in ['hall_keep_iron','hall_keep_wolf','hall_castle_iron','hall_castle_wolf','hall_house_iron','hall_house_wolf','hall_range','hall_stable','hall_college','mark_tower','mark_market','mark_foundry','mark_drill']+[f'hall_{a}_{b}' for b in('jiang','ember') for a in('keep','castle','house')]+['hall_wall']:
+for n in ['hall_keep_iron','hall_keep_wolf','hall_castle_iron','hall_castle_wolf','hall_house_iron','hall_house_wolf','hall_range','hall_stable','hall_college','mark_tower','mark_market','mark_foundry','mark_drill']+[f'hall_{a}_{b}' for b in('jiang','ember') for a in('keep','castle','house')]+['hall_wall']+[f'hall_pride_{a}_{b}' for a in('iron','wolf','jiang','ember') for b in('war','folk')]:
     if not any(x in n for x in os.environ.get('ONLY','').split(',')): continue
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; bpy.ops.import_scene.gltf(filepath=f'{A[0]}/{n}.glb'); ob=[o for o in sc.objects if o.type=='MESH']
     for o in ob:

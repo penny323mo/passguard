@@ -5,7 +5,7 @@ const KINDS := ["stone", "clay", "wood", "iron", "roof", "burlap", "cloth", "rop
 const COLS := {"stone": Color(0.36, 0.33, 0.28), "wood": Color(0.165, 0.112, 0.070), "iron": Color(0.10, 0.10, 0.105), "roof": Color(0.20, 0.21, 0.24), "burlap": Color(0.50, 0.42, 0.31), "cloth": Color(0.5, 0.5, 0.5), "rope": Color(0.34, 0.25, 0.13), "straw": Color(0.52, 0.34, 0.09), "ember": Color(1, 0.4, 0.1), "ore": Color(0.78, 0.50, 0.12), "clay": Color(0.34, 0.185, 0.115), "hide": Color(0.06, 0.04, 0.025)}
 const DYES: Array[Color] = [Color(0.045, 0.125, 0.36), Color(0.40, 0.045, 0.030), Color(0.42, 0.27, 0.035), Color(0.045, 0.22, 0.075), Color(0.20, 0.055, 0.29), Color(0.05, 0.24, 0.25)]
 const MODEL := {"tower": "mark_tower", "store": "mark_market", "shop": "mark_foundry", "barracks": "mark_drill", "range": "hall_range", "stable": "hall_stable", "college": "hall_college", "wall": "hall_wall", "gate": "hall_gate"}
-const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "wall": 1.0, "gate": 1.0, "house": 1.1, "keep": 1.2, "castle": 1.2}
+const SIZE := {"tower": 1.05, "store": 0.95, "shop": 1.25, "barracks": 1.25, "range": 1.15, "stable": 1.15, "college": 1.1, "wall": 1.0, "gate": 1.0, "house": 1.1, "pride": 1.0, "keep": 1.2, "castle": 1.2}
 var mist: Mist ## what we see of it; none = everything
 var r: Camp; var sun: DirectionalLight3D; var air: Environment; var ground: ShaderMaterial; var trees: ShaderMaterial; var stuff: ShaderMaterial; var noise: ImageTexture; var mask: Image; var tex: ImageTexture; var sets := {}; var ring := MultiMesh.new(); var ghost: MeshInstance3D; var N := 0; var D := 0 ## across and deep, the rim with it
 static var baked := {} ## name -> [mesh, how tall]
@@ -106,7 +106,9 @@ static func bake(n: String) -> Array: ## a model of many stuffs made into one pi
 	g.free(); for p in v: tall = maxf(tall, p.y)
 	var B := []; B.resize(Mesh.ARRAY_MAX); B[Mesh.ARRAY_VERTEX] = v; B[Mesh.ARRAY_NORMAL] = nn; B[Mesh.ARRAY_COLOR] = c; B[Mesh.ARRAY_INDEX] = ix; var r_ := ArrayMesh.new(); r_.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, B); baked[n] = [r_, tall]; return baked[n]
 func model(k: String, p: int) -> String: return "hall_prop_tent" if k == "house" and r.tented else MODEL[k] if MODEL.has(k) else "hall_%s_%s" % [k, r.C.factions[r.players[p].faction].get("look", r.players[p].faction)]
-func tall(h: Dictionary) -> float: return float(bake(model(h.k, h.own))[1]) * float(SIZE[h.k])
+func body(h: Dictionary) -> String: return "hall_pride_%s_%s" % [r.C.factions[r.players[h.own].faction].get("look", r.players[h.own].faction), h.look] if h.k == "pride" else model(h.k, h.own)
+func big(h: Dictionary) -> float: return float(SIZE[h.k]) * (0.80 + 0.10 * float(h.get("rank", 2)) if h.k == "pride" else 1.0) ## a later age builds higher
+func tall(h: Dictionary) -> float: return float(bake(body(h))[1]) * big(h)
 func _most(n: String) -> int: return {"hall_wall": 420, "hall_parapet": 900}.get(n, 128)
 func _lot(n: String) -> MultiMesh:
 	if not sets.has(n):
@@ -115,7 +117,7 @@ func _lot(n: String) -> MultiMesh:
 	return sets[n]
 func show_halls() -> void: ## a few times a second is enough
 	var cnt := {}; for n: String in sets: if not n.begins_with("wagon") and not n in HULLS: cnt[n] = 0
-	for h: Dictionary in r.halls: if mist == null or mist.knows(h): _stand(cnt, model(h.k, h.own), Vector2(h.x, h.d), float(SIZE[h.k]) * (1.3 if h.k == "house" and r.tented else 1.0), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
+	for h: Dictionary in r.halls: if mist == null or mist.knows(h): _stand(cnt, body(h), Vector2(h.x, h.d), big(h) * (1.3 if h.k == "house" and r.tented else 1.0), Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0))
 	var line := {}; for h: Dictionary in r.halls: if h.k in Camp.WALLS: line[r.map.cell(Vector2(h.x, h.d))] = true
 	for h: Dictionary in r.halls: # a parapet where the wall has an outside
 		if h.k in Camp.WALLS and (mist == null or mist.knows(h)): for q in 4: if not line.has(r.map.cell(Vector2(h.x, h.d)) + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][q]): _stand(cnt, "hall_parapet", Vector2(h.x, h.d), 1.0, Color(h.own, h.built, clampf(1.0 - h.hp / h.full, 0.0, 1.0) * float(h.built >= 1.0), 1.0), q * PI * 0.5, 0.27 if h.k == "gate" else 0.0)

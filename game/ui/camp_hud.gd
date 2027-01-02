@@ -54,7 +54,7 @@ func _keys() -> void:
 	if w.laying != "" or not w.sel.is_empty() or not w.pick.is_empty(): drilling = false
 	if w.laying != "" or not w.sel.is_empty() or w.pick.is_empty() or w.pick.k != "keep" or me.up > 0.0: rising = false
 	if w.laying != "": now = "lay" + w.laying; l = [["lay_ok", "ok", "", []], ["lay_no", "no", "", []]]
-	elif rising: now = "rising%d" % me.age; l = [["m_0", "", "fm_" + r.marks(0)[0].id, []], ["m_1", "", "fm_" + r.marks(0)[1].id, []]]
+	elif rising: now = "rising%d" % me.age; l = range(2).map(func(q: int) -> Array: return ["m_%d" % q, "hall_pride_%s_%s" % [me.faction, r.marks(0)[q].look], "fm_" + r.marks(0)[q].id, []])
 	elif hands or building: now = "hands%d" % me.age; for b: String in r.builds(): l.append(["b_" + b, pic(b), "fb_" + w.name_of(b, 0), r.price(0, r.C.buildings[b].cost, b) if b != "wall" else []])
 	elif not w.sel.is_empty(): now = "men"; l = [["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]] if r.gift(0, "torch") <= 0.0 else [["burn", "way_fire", "fc_burn", []], ["halt", "way_wall", "fc_halt", []], ["home", "g_boots", "fc_home", []]]
 	elif not w.pick.is_empty():
@@ -62,6 +62,7 @@ func _keys() -> void:
 		for u: String in r.C.units: if r.C.units[u].at == h.k and r.offers(0, u): l.append(["u_" + u, pic_of(u), "fu_" + u, r.price(0, r.C.units[u].cost, h.k)])
 		now += str(l.size())
 		if h.k == "keep" and me.age < 4 and not r.tented: l.append(["rise", "card_general", "fc_rise", r.price(0, r.C.ages[me.age].cost)])
+		if h.k == "keep" and not r.lost_marks(0).is_empty(): var m: Array = r.lost_marks(0)[-1]; now += "l" + String(m[0]); l.append(["mend", "hall_pride_%s_%s" % [me.faction, m[1]], "fm_" + String(m[0]), r.price(0, r.C.buildings.pride.cost, "pride")])
 		if r.may_pack(0, h): now += "p"; l.append(["pack", "way_swift", "fc_pack", []])
 		if h.k in Camp.WALLS: l.append(["pull", "no", "fc_pull", []])
 		if h.k == "college": for road: String in ["war", "folk", "own"]: var T := r.tech(0, road); if not T.is_empty(): l.append(["t_" + road, PICS[road], "ft_" + T.id, T.cost])
@@ -88,6 +89,7 @@ func can(id: String) -> bool:
 	if id.begins_with("u_"): var at_ := hall_for(id.substr(2)); return not at_.is_empty() and r.why_not(0, at_, id.substr(2)) == ""
 	if id.begins_with("t_"): var T := r.tech(0, id.substr(2)); return not T.is_empty() and T.age <= r.players[0].age and r.can_pay(0, T.cost) and not w.pick.line.any(func(e: Dictionary) -> bool: return e.get("tech", "") == T.id)
 	if id == "rise" or id.begins_with("m_"): return r.can_rise(0)
+	if id == "mend": return r.can_pay(0, r.price(0, r.C.buildings.pride.cost, "pride"))
 	if id == "idle": return not w.idle().is_empty()
 	if id == "burn": return w.sel.any(func(q: int) -> bool: return not r.squads[q].dead and r.tinder(r.centre(r.squads[q]), float(r.C.grass.reach)) != Vector2.INF)
 	if id == "army": return not r.squads_of(0).is_empty()
@@ -125,6 +127,10 @@ func act(id: String) -> void:
 			var l: Array = w.idle(); if l.is_empty(): l = r.squads_of(0, false)
 			ok = not l.is_empty(); if ok: w.choose([l[0]])
 		"keep": for h: Dictionary in r.halls_of(0, "keep"): w.sel = []; w.pick = h; w.go(Vector2(h.x, h.d)); break
+		"mend":
+			var at_ := Vector2(w.pick.x, w.pick.d); var who_: Array = w.idle(); if who_.is_empty(): who_ = r.squads_of(0, false); who_.sort_custom(func(a: int, b: int) -> bool: return r.centre(r.squads[a]).distance_to(at_) < r.centre(r.squads[b]).distance_to(at_))
+			var h := r.restore(0, who_.slice(0, 2)); ok = not h.is_empty(); if ok: w.pick = {}; w.go(Vector2(h.x, h.d)); say(Tx.t("fc_mend", w.called(h)), 2.4)
+			else: say(Tx.t("fc_no_stock" if not can(id) else "fc_no_place"), 1.8, true)
 		"burn": ok = w.sel.any(func(q: int) -> bool: return r.torch_grass(q))
 		"halt": for q: int in w.sel: if not r.squads[q].get("on", false): r.send(q, r.centre(r.squads[q]))
 		"home": for q: int in w.sel: r.send(q, r.map.near_open(r.map.starts[0] + (r.map.mid - r.map.starts[0]).normalized() * 3.5))
@@ -141,6 +147,7 @@ func _hint() -> String: ## the next good thing to do, as long as there is an obv
 	if not w.moving.is_empty(): return Tx.t("fc_h_pack")
 	if w.laying != "": return Tx.t("fc_h_lay") if w.laying != "wall" else Tx.t("fc_h_wall", int(r.line_price(0, w.run)[1]))
 	if rising: return Tx.t("fc_h_mark")
+	if w.pick.has("mark"): return Tx.t("fc_h_pride", [w.called(w.pick), "、".join(brings({"gift": r.mark_of(0, w.pick.mark).gift}))]) if not r.mark_of(0, w.pick.mark).gift.is_empty() else w.called(w.pick)
 	if not w.pick.is_empty(): return Tx.t("fb_%s_d" % w.pick.k)
 	if not w.sel.is_empty(): return Tx.t("fc_h_hands" if r.squads[w.sel[0]].u == "hands" else "fc_h_men" if int(r.clock() / 6.0) % 2 == 0 else "fc_h_reed")
 	if drilling: return Tx.t("fc_h_train")
@@ -192,10 +199,11 @@ class Act extends BaseButton: ## one thing that can be done: its picture, its na
 	func _draw() -> void:
 		var k := size.x / 222.0; var o := Vector2(0, 5 if is_pressed() else 0); var tone := Color(0.46, 0.47, 0.52) if not ok else Color(0.74, 0.74, 0.74) if is_pressed() else Color.WHITE; Ui.frame(self, "fr_gold" if id in ["lay_ok", "rise"] and ok else "fr_small", Rect2(o, size), tone, 34.0)
 		if id.begins_with("m_"):
-			k = size.y / 226.0; var b: Array = h.brings(h.r.marks(0)[int(id.right(1))]); Ui.text(self, Ui.serif, Tx.t(t), o + size * Vector2(0.5, 0.25), int(50 * k), Ui.GOLD if ok else Ui.MUTED, 6)
+			k = size.y / 226.0; var b: Array = h.brings(h.r.marks(0)[int(id.right(1))]); var s := size.y * 0.74; var cx := (size.x + s) * 0.5; var a := Ui.art(pic); if a: draw_texture_rect(a, Rect2(o + Vector2(8.0, size.y * 0.13), Vector2(s, s)), false, tone)
+			Ui.text(self, Ui.serif, Tx.t(t), o + Vector2(cx, size.y * 0.25), int(50 * k), Ui.GOLD if ok else Ui.MUTED, 6)
 			for i in b.size():
-				var f := int(36 * k); while f > 18 and Ui.sans.get_string_size(b[i], HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > size.x - 30.0: f -= 2
-				Ui.text(self, Ui.sans, b[i], o + Vector2(size.x * 0.5, size.y * (0.64 if b.size() == 1 else 0.54 + i * 0.24)), f, Ui.PAPER if ok else Ui.MUTED, 5)
+				var f := int(36 * k); while f > 18 and Ui.sans.get_string_size(b[i], HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > size.x - s - 26.0: f -= 2
+				Ui.text(self, Ui.sans, b[i], o + Vector2(cx, size.y * (0.64 if b.size() == 1 else 0.54 + i * 0.24)), f, Ui.PAPER if ok else Ui.MUTED, 5)
 			return
 		if pic == "ok" or pic == "no":
 			var c := o + size * Vector2(0.5, 0.42 if id != "none" else 0.5); var s := size.y * 0.2; if id == "none": k *= 1.3

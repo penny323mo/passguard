@@ -85,13 +85,15 @@ func build(p: int, k: String, at_: Vector2, who: Array) -> bool: ## villagers go
 	return true
 func help(id: int, h: Dictionary) -> void: var q: Dictionary = squads[id]; if q.u == "hands": q.was = q.get("node", -1); q.node = -1; q.hall = h; q.foe = -1; _go(q, Vector2(h.x, h.d))
 func _fell(h: Dictionary, by: int) -> void:
-	halls.erase(h); _set_down(h, false); notes.append({"type": "fell", "own": h.own, "k": h.k, "x": h.x, "d": h.d, "by": by})
+	halls.erase(h); _set_down(h, false); notes.append({"type": "fell", "own": h.own, "k": h.k, "x": h.x, "d": h.d, "by": by, "mark": h.get("mark", "")})
 	for z: Dictionary in map.nodes: if z.left > 0.0: map.block(Vector2(z.x, z.d), 0.9)
+	if h.has("mark"): _boon(h, -1.0); var P: Dictionary = players[h.own]; if not P.has("lost"): P["lost"] = []
+	if h.has("mark"): players[h.own].lost.append([h.mark, h.look, h.rank])
 	if by >= 0 and gift(by, "loot") > 0.0: for i in 3: players[by].stock[i] += float(C.buildings[h.k].cost[i]) * 0.5 * gift(by, "loot")
 	_ruined(h.own)
 func _ruined(p: int) -> void: ## a castle on its wagon still counts
 	if halls_of(p, "keep").is_empty() and halls_of(p, "castle").is_empty() and not squads.any(func(q: Dictionary) -> bool: return q.own == p and not q.dead and q.has("pack") and q.pack.k == "castle"): _lost(p)
-func may_pack(p: int, h: Dictionary) -> bool: return gift(p, "pack") > 0.0 and h.own == p and h.built >= 1.0 and h.k != "keep" and not h.k in WALLS and h.line.is_empty() and halls.has(h)
+func may_pack(p: int, h: Dictionary) -> bool: return gift(p, "pack") > 0.0 and h.own == p and h.built >= 1.0 and h.k != "keep" and h.k != "pride" and not h.k in WALLS and h.line.is_empty() and halls.has(h)
 func pack(p: int, h: Dictionary, to: Vector2) -> bool: ## the people of the steppe strike a building, load it on a wagon and set it up elsewhere (PG-REQ-370)
 	if not may_pack(p, h) or not can_place(p, h.k, to): return false
 	var at_ := Vector2(h.x, h.d); halls.erase(h); _set_down(h, false); for z: Dictionary in map.nodes: if z.left > 0.0: map.block(Vector2(z.x, z.d), 0.9)
@@ -284,8 +286,26 @@ func _flee(q: Dictionary) -> void: ## whoever has no orders gets out of the fire
 		var e := map.cell(v); if map.reeds[e.y * map.size + e.x] == 0: _go(q, v); return
 func _mark(p: int) -> void: ## what the way that was chosen brings
 	var m: Dictionary = marks(p)[int(players[p].get("mark", 0))]; for g: String in m.gift: _gift(p, g, float(m.gift[g]))
+	var v := pride_spot(p); if v != Vector2.INF: var h: Dictionary = halls[raise(p, "pride", v, true)]; h["mark"] = m.id; h["look"] = m.look; h["rank"] = players[p].age; h["lit"] = true; notes.append({"type": "pride", "own": p, "mark": m.id, "x": v.x, "d": v.y})
 	if m.has("stock"): for i in 3: players[p].stock[i] += float(m.stock[i])
 	if m.has("men"): for h: Dictionary in halls_of(p, "keep").slice(0, 1): for i in int(m.men[1]): muster(p, m.men[0], h.rally)
+func mark_of(p: int, id: String) -> Dictionary:
+	for l: Array in C.marks[players[p].faction]: for m: Dictionary in l: if m.id == id: return m
+	return {}
+func _boon(h: Dictionary, s: float) -> void: ## what a landmark gives lasts as long as it stands (PG-REQ-404)
+	if (s > 0.0) == h.get("lit", false): return
+	h["lit"] = s > 0.0; var m := mark_of(h.own, h.mark).get("gift", {}) as Dictionary
+	for g: String in m: _gift(h.own, g, s * float(m[g])); if absf(gift(h.own, g)) < 0.0001: players[h.own].gifts[g] = 0.0
+func pride_spot(p: int) -> Vector2: ## beside the keep, rather behind it than before it
+	if tented or not C.get("plan", {}).is_empty() or halls_of(p, "keep").is_empty(): return Vector2.INF
+	var o := Vector2(halls_of(p, "keep")[0].x, halls_of(p, "keep")[0].d); var out_ := (map.mid - o).angle() + PI * 0.5
+	for ring in 9: for a in 16: var v := (o + Vector2.from_angle(out_ + (a + 1) / 2 * (1 if a % 2 else -1) * 0.39) * (4.6 + ring * 1.3)).round(); if can_place(p, "pride", v) and not map.nodes.any(func(z: Dictionary) -> bool: return z.left > 0.0 and Vector2(z.x, z.d).distance_to(v) < 2.8): return v
+	return Vector2.INF
+func lost_marks(p: int) -> Array: return players[p].get("lost", [])
+func restore(p: int, who: Array) -> Dictionary: ## a landmark that fell is put up again, the last one first
+	var l := lost_marks(p); var v := pride_spot(p) if not l.is_empty() else Vector2.INF; var cost := price(p, C.buildings.pride.cost, "pride"); if v == Vector2.INF or who.is_empty() or not can_pay(p, cost): return {}
+	_pay(p, cost); var m: Array = l.pop_back(); var h: Dictionary = halls[raise(p, "pride", v)]; h["mark"] = m[0]; h["look"] = m[1]; h["rank"] = m[2]; h["lit"] = false; for id: int in who: help(id, h)
+	return h
 func _call(h: Dictionary) -> void: ## a site that nobody works at any more: the nearest hands finish it
 	var b := -1; var bv := 1e9; var at_ := Vector2(h.x, h.d)
 	for id: int in squads_of(h.own, false): var v := centre(squads[id]).distance_to(at_); if v < bv and not squads[id].has("hall"): bv = v; b = id
@@ -385,7 +405,8 @@ func _hands(q: Dictionary, c: Vector2) -> void:
 			q.road = []; var part: float = DT * q.m.size() / 3.0 * (1.0 + gift(q.own, "build")) / float(C.buildings[h.k].secs)
 			if h.built < 1.0:
 				h.built = minf(1.0, h.built + part); h.hp = minf(h.full, h.hp + h.full * 0.9 * part)
-				if h.built >= 1.0: notes.append({"type": "built", "own": h.own, "k": h.k, "x": h.x, "d": h.d})
+				if h.built >= 1.0 and h.has("mark"): _boon(h, 1.0)
+				if h.built >= 1.0: notes.append({"type": "built", "own": h.own, "k": h.k, "x": h.x, "d": h.d, "mark": h.get("mark", "")})
 			else: h.hp = minf(h.full, h.hp + h.full * part * 0.6)
 			_toil(q, Vector2(h.x, h.d)); return
 	elif q.node >= 0:
