@@ -134,7 +134,7 @@ func go_merits(tab := "day") -> void: _menu(); get_viewport().disable_3d = true;
 func claim(id: String, tab: String) -> void: _reward(Merits.claim(save.body, id), tab)
 func obey(i: int) -> void: _reward(Merits.obey(save.body, i), "day")
 func _reward(g: int, tab: String) -> void:
-	if g > 0: war.s.gold = int(war.s.gold) + g; sfx.muted = false; sfx.play("enchant"); _store()
+	if g > 0: war.s.gold = int(war.s.gold) + g; sfx.muted = false; sfx.play("coin"); _store()
 	menus.merits(tab)
 func reign_begin() -> void: save.body.reign = Reign.begin(_realm_conf(), randi() & 0xffffff, realm_creed(), Reign.can_great(save.body)); _store(); go_reign()
 func reign_take(i: int) -> void: Reign.take(save.body.reign, i); _store(); go_reign()

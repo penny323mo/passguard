@@ -122,7 +122,7 @@ class Poster extends Ui.Btn: ## a way into a mode: the captain who stands for it
 		draw_polygon(w, PackedColorArray([none, none, dark, dark])); draw_rect(r, Color(0.85, 0.62, 0.30, 0.85 if not d else 1.0), false, 4.0); draw_rect(r.grow(-9), Color(0.85, 0.62, 0.30, 0.28), false, 2.0)
 		var fs := 62 if Ui.serif.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 62).x < size.x - 40.0 else 52; Ui.text(self, Ui.serif, t, Vector2(size.x * 0.5, size.y - 102), fs, Ui.PAPER, 12); Ui.text(self, Ui.sans, sub, Vector2(size.x * 0.5, size.y - 46), 30, Color("e8c98a"), 8)
 		if mark != "": var m := Ui.sans.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 30.0; draw_rect(Rect2(size.x - m - 7, 7, m, 46), Color("a8281a")); Ui.text(self, Ui.sans, mark, Vector2(size.x - m * 0.5 - 7, 30), 30, Ui.PAPER)
-func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("tap"); fn.call(), kind, sz)
+func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("page"); fn.call(), kind, sz)
 func title(can_resume: bool) -> void:
 	map_at = NAN; var B: Dictionary = app.save.body
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); var f := Heroes.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0; between = 900; split = 3
@@ -141,7 +141,7 @@ func title(can_resume: bool) -> void:
 		if k == 1: r.add_child(_poster(Tx.t("merits"), Tx.t("rank_%d" % Merits.rank(B)), "card_yu", app.go_merits, str(ripe) if ripe > 0 else "", sz) if not can_resume else _poster(Tx.t("mr_title"), sub, "card_yun", app.go_march, "", sz))
 	if can_resume: box.add_child(_btn(Tx.t("merits") + ("（%d）" % ripe if ripe > 0 else ""), app.go_merits, "plain", Vector2(1076, 110), 48))
 	box.add_child(Ui.label(Tx.t("version", ProjectSettings.get_setting("application/config/version")), 28, Color(Ui.MUTED, 0.75)))
-func _poster(t: String, sub: String, pic: String, fn: Callable, mark: String, sz: Vector2) -> Poster: var p := Poster.new(t, sub, pic, func() -> void: app.sfx.play("tap"); fn.call(), sz); p.mark = mark; return p
+func _poster(t: String, sub: String, pic: String, fn: Callable, mark: String, sz: Vector2) -> Poster: var p := Poster.new(t, sub, pic, func() -> void: app.sfx.play("page"); fn.call(), sz); p.mark = mark; return p
 
 # ---------------------------------------------------------------- the two old modes under one roof (PG-REQ-406, docs/specs/MARCH.md)
 func road() -> void:
@@ -187,7 +187,7 @@ func _march_lords(D: Dictionary) -> void: ## who leads
 		i += 1; var shut := not Route.open(D, w, best); r.add_child(RouteUi.Lord.new(w, w == guide_by, shut, func() -> void: app.sfx.play("deny" if shut else "place"); guide_by = guide_by if shut else w; _march_lords(D), int(D.route.need[w])))
 	box.add_child(Ui.label(Tx.t("feat_%s_d" % guide_by), 38, Ui.PAPER)); var tops: Callable = app.march_tops(); box.add_child(RouteUi.Army.new(D, ([{"u": "o_" + guide_by, "n": 99, "xp": 0}] + (D.route.men[guide_by] as Array).map(func(u: String) -> Dictionary: return {"u": u, "n": 99, "xp": 0})), tops))
 	var gold := int(app.war.s.gold); var g := _row(16); var bill: int = march_gear.reduce(func(a: int, k: String) -> int: return a + int(D.route.gear[k].cost), 0); if bill > gold: march_gear = []; bill = 0
-	for k: String in D.route.gear: g.add_child(RouteUi.Gear.new(k, D.route.gear[k], k in march_gear, not k in march_gear and bill + int(D.route.gear[k].cost) > gold, func() -> void: app.sfx.play("place"); (march_gear.erase(k) if k in march_gear else march_gear.append(k)); _march_lords(D)))
+	for k: String in D.route.gear: g.add_child(RouteUi.Gear.new(k, D.route.gear[k], k in march_gear, not k in march_gear and bill + int(D.route.gear[k].cost) > gold, func() -> void: app.sfx.play("coin"); (march_gear.erase(k) if k in march_gear else march_gear.append(k)); _march_lords(D)))
 	box.add_child(Ui.label(Tx.t("mg_purse", [gold, bill]), 36, Ui.GOLD if bill > 0 else Ui.MUTED))
 	if most > 1: var h := _row(20); var dn := _btn("－", func() -> void: march_tier -= 1; _march_lords(D), "small", Vector2(130, 110), 60); dn.disabled = march_tier <= 1; h.add_child(dn); var tl := Ui.label(Tx.t("tier_n", march_tier), 46, Ui.GOLD, true); tl.custom_minimum_size.x = 360; h.add_child(tl); var up := _btn("＋", func() -> void: march_tier += 1; _march_lords(D), "small", Vector2(130, 110), 60); up.disabled = march_tier >= most; h.add_child(up)
 	var q := _row(20); q.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 150), 56)); q.add_child(_btn(Tx.t("mr_begin"), func() -> void: app.march_begin(guide_by, march_tier, march_gear); march_gear = [], "main", Vector2(560, 150), 68)); q.add_child(_btn(Tx.t("road"), app.go_road, "plain", Vector2(300, 150), 50))

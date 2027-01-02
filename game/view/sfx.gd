@@ -1,7 +1,7 @@
 class_name Sfx extends Node
 ## Sound for battle and interface. A volley or a melee is played as a few voices, not one per soldier.
 const GAP := {"splash": 0.08, "bow": 0.05, "hit": 0.06, "clang": 0.07, "fall": 0.09, "slam": 0.15, "ice": 0.12, "zap": 0.09, "fire": 0.12, "arcane": 0.10, "boom": 0.10, "ram": 0.12, "mend": 0.6, "dread": 0.8, "volley": 0.22, "cheer": 2.0, "chop": 0.16, "mine": 0.18, "reap": 0.16}
-const VOL := {"bow": -13.0, "hit": -13.0, "clang": -15.0, "fall": -12.0, "slam": -8.0, "ice": -12.0, "zap": -7.0, "fire": -11.0, "arcane": -12.0, "boom": -11.0, "hoof": -6.5, "throw": -7.0, "wind": -3.0, "splash": -5.0, "gate": -3.0, "ram": -4.0, "breach": -7.0, "sweep": -5.0, "tap": -8.0, "pick": -8.0, "place": -4.0, "card": -8.0, "deny": -6.0, "merge": -3.0, "enchant": -5.0, "count": -4.0, "start": -3.0, "win": -3.0, "lose": -3.0, "horn": -9.0, "mend": -4.0, "dread": -3.0, "drum": -7.0, "volley": -4.0, "cheer": -3.0, "roar": -5.0, "thunder": -13.0, "chop": -21.0, "mine": -23.0, "reap": -24.0}
+const VOL := {"bow": -13.0, "hit": -13.0, "clang": -15.0, "fall": -12.0, "slam": -8.0, "ice": -12.0, "zap": -7.0, "fire": -11.0, "arcane": -12.0, "boom": -11.0, "hoof": -6.5, "throw": -7.0, "wind": -3.0, "splash": -5.0, "gate": -3.0, "ram": -4.0, "breach": -7.0, "sweep": -5.0, "tap": -8.0, "page": -7.0, "coin": -6.0, "pick": -8.0, "place": -4.0, "card": -8.0, "deny": -6.0, "merge": -3.0, "enchant": -5.0, "count": -4.0, "start": -3.0, "win": -3.0, "lose": -3.0, "horn": -9.0, "mend": -4.0, "dread": -3.0, "drum": -7.0, "volley": -4.0, "cheer": -3.0, "roar": -5.0, "thunder": -13.0, "chop": -21.0, "mine": -23.0, "reap": -24.0}
 var bank := {}; var before := {}; var pool: Array[AudioStreamPlayer] = []; var last := {}; var turn := 0; var music := AudioStreamPlayer.new(); var tune := ""; var sound_on := true; var music_on := true; var muted := false; var din := AudioStreamPlayer.new(); var swell := 0.0; var attack := false ## the gate on the field is the enemy's
 func _init() -> void:
 	for n: String in VOL:
@@ -81,7 +81,7 @@ const NEAR := [Sim.Ev.GATE, Sim.Ev.MERGE, Sim.Ev.DROP, Sim.Ev.LIFT, Sim.Ev.ENCHA
 static func heat(men: int) -> float: return minf(sqrt(men / 30.0), 1.0) if men > 2 else 0.0
 var coming: AudioStream ## the warlord's piece, read before the battle so that his entrance does not stutter
 var leaving := AudioStreamPlayer.new(); var turnover: Tween ## the piece that is dying away under the new one
-const LOUD := {"menu": -2.0, "field": -4.0, "war": -4.5} ## what each piece is turned to; the older ones were recorded louder
+const LOUD := {"menu": -2.0, "field": -4.0, "war": -4.5, "battle": -4.5, "siege": -4.5, "boss": -4.5} ## what each piece is turned to
 func song(n: String) -> void:
 	if n == tune and music.playing and music_on: return
 	tune = n
