@@ -21,22 +21,45 @@ func _fit() -> void:
 	due = false; var between := self.between if self.between < 900 else int(clampf(get_viewport_rect().size.x * 0.94 / 1.5 - 2160.0, 90.0, 900.0)) # the title page leaves its middle to the picture only where there is room to spare
 	if page == null or not is_instance_valid(page) or page.is_queued_for_deletion(): return
 	var vs := get_viewport_rect().size; var safe := Platform.safe() * vs.y; var low := safe.y + 40.0; var edge := Platform.sides() * vs.x; var rim := vs.x * 0.03 if vs.x > vs.y else 20.0; edge = Vector2(maxf(edge.x, rim), maxf(edge.y, rim))
-	if is_instance_valid(air): air.custom_minimum_size.y = clampf(remap(vs.x / vs.y, 0.5, 0.72, 720.0, 430.0), 430.0, 720.0) if vs.x < vs.y else 610.0 # a broad screen spends less of its height on the picture, so the buttons grow
+	if is_instance_valid(air): air.custom_minimum_size.y = clampf(remap(vs.x / vs.y, 0.5, 0.72, 720.0, 430.0), 430.0, 720.0) if vs.x < vs.y else 840.0 # a broad screen spends less of its height on the picture, so the buttons grow
 	if is_instance_valid(air): for c: Control in box.get_children() + side.get_children():
 		for q in c.get_children(): if q is Way: q.custom_minimum_size.y = 170.0 if vs.x < vs.y else 290.0
+	if is_instance_valid(air): _stretch(vs, low, rim)
 	var kids := box.get_children() + side.get_children(); var sep := float(box.get_theme_constant("separation")); var hs: Array[float] = []; var ws: Array[float] = []; var wide := 1.0; var sum := -sep
-	for c: Control in kids: var m := c.get_combined_minimum_size() if c.visible else Vector2.ZERO; hs.append(m.y); ws.append(m.x); wide = maxf(wide, m.x); sum += m.y + sep
+	for c: Control in kids: var m := c.get_combined_minimum_size() if c.visible else Vector2.ZERO; hs.append(m.y); ws.append(m.x if not c is Title else 680.0); wide = maxf(wide, m.x); sum += m.y + sep
 	var most := 1.7 if vs.x > 1400.0 and (not again.is_valid() or BattleEnv.turned(vs)) else 1.0; var top := safe.x + 40.0
 	var got := _size_up(vs, top, low, edge, kids, hs, wide, sum, sep, most); var k: float = got[0]; var cut: int = got[1]; var nook := Platform.nook()
 	if nook.x > 0.0: # the clock stands in the corner alone: a page may begin beside it, where nothing of the page reaches into that corner
 		var hi := nook.y * vs.y; var e2 := edge if vs.x < vs.y else Vector2(edge.x, maxf(edge.y, (1.0 - nook.x) * vs.x)); var g2 := _size_up(vs, hi, low, e2, kids, hs, wide, sum, sep, most); var k2: float = g2[0]
 		if vs.x < vs.y: var y := hi; for i in kids.size(): if y < safe.x and ws[i] > 0.0: k2 = minf(k2, (2.0 * nook.x - 1.0) * vs.x / ws[i]); y += (hs[i] + sep) * k2
 		if k2 >= k * 0.95: k = k2; cut = g2[1]; top = hi; edge = e2
+	elif vs.x < vs.y and edge.y > rim * 2.0: # the cover of the foldable, upright: the clock is a small thing at the right, a little under the top; only what stands beside it has to make room
+		var e3 := Vector2(rim, rim); var free := func(z: float, r: float) -> bool: ## whether a page drawn this large, with this much kept free at the right, leaves the clock alone
+			var y := top + (maxf(0.0, vs.y - top - low - sum * z) * 0.5 if one == BoxContainer.ALIGNMENT_CENTER else 0.0); var mid := (rim + vs.x - r) * 0.5
+			for i in kids.size():
+				if kids[i] != air and mid + ws[i] * z * 0.5 > CLOCK_X * vs.x and y < CLOCK.y * vs.y and y + hs[i] * z > CLOCK.x * vs.y: return false
+				y += (hs[i] + sep) * z
+			return wide * z <= vs.x - rim - r + 1.0
+		var k3: float = _size_up(vs, top, low, e3, kids, hs, wide, sum, sep, most)[0]; for go in 30: if not free.call(k3, rim): k3 *= 0.985
+		var k4: float = _size_up(vs, CLOCK.y * vs.y, low, e3, kids, hs, wide, sum, sep, most)[0] # or all of it under the clock
+		if k3 >= k * 0.97 and k3 >= k4 and free.call(k3, rim): k = k3; edge = e3
+		elif k4 >= k * 0.97: k = k4; edge = e3; top = CLOCK.y * vs.y
+		else: # as large as it was, and aside no further than it must
+			var most_ := edge.y; for go in 21: var r := lerpf(rim, most_, go / 20.0); if free.call(k, r): edge.y = r; break
 	if box.get_child_count() != cut:
 		for c: Control in kids: c.get_parent().remove_child(c)
 		for i in kids.size(): (box if i < cut else side).add_child(kids[i])
 	side.visible = cut < kids.size(); cols.size_flags_vertical = Control.SIZE_SHRINK_CENTER if side.visible and split > 0 else Control.SIZE_FILL; box.alignment = BoxContainer.ALIGNMENT_CENTER if side.visible else one; cols.add_theme_constant_override("separation", between); page.add_theme_constant_override("margin_left", int(edge.x / k)); page.add_theme_constant_override("margin_right", int(edge.y / k))
 	page.add_theme_constant_override("margin_top", int(top / k)); page.add_theme_constant_override("margin_bottom", int(low / k)); page.scale = Vector2.ONE * k; page.position = Vector2.ZERO; page.size = vs / k
+const CLOCK := Vector2(0.11, 0.245); const CLOCK_X := 0.825 ## how far down the clock of the upright cover begins and ends, of the height; and how far to the right it begins
+func _stretch(vs: Vector2, low: float, rim: float) -> void: ## the ways of the title page reach from side to side, also where the height decides how large everything is
+	var row := 1076.0
+	if vs.x < vs.y:
+		var sum := -16.0; for c: Control in box.get_children() + side.get_children(): sum += c.get_combined_minimum_size().y + 16.0
+		var t := (Platform.nook().y if Platform.nook().x > 0.0 else Platform.safe().x) * vs.y + (0.0 if Platform.nook().x > 0.0 else 40.0); row = clampf((vs.x - 2.0 * rim) * sum / maxf(vs.y - t - low, 1.0), 1076.0, 1400.0)
+	for c: Control in box.get_children() + side.get_children():
+		if c is Ui.Tile: c.custom_minimum_size.x = row
+		var l := c.get_children().filter(func(q: Node) -> bool: return q is Way or q is Link); for q: Control in l: q.custom_minimum_size.x = (row - float(c.get_theme_constant("separation")) * (l.size() - 1)) / l.size()
 var uneven := false ## a page whose first column is a picture much broader than what stands beside it
 func _broad(l: Array) -> float: return l.reduce(func(a: float, c: Control) -> float: return maxf(a, c.get_combined_minimum_size().x if c.visible else 0.0), 1.0)
 ## How large a page can be drawn in the given room, and after which piece it parts. On a screen turned on its side a page may stand in two columns: it does when that lets everything be drawn larger.
@@ -75,28 +98,35 @@ class Vista extends Control:
 		if n != shown: shown = n; pic = BattleEnv._pic(n); low = BattleEnv._pic(n + "_s"); material.set_shader_parameter("plate", pic); material.set_shader_parameter("dusk", low)
 		var r := pic.get_size(); var k := maxf(size.x / r.x, size.y / r.y); var p := size / (r * k); material.set_shader_parameter("part", Vector4((1.0 - p.x) * 0.5, (1.0 - p.y) * 0.5, p.x, p.y)); draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 class Backdrop extends Control:
+	const DARK := Color(0.062, 0.045, 0.055)
+	static var melt: GradientTexture2D
+	static func _melt() -> GradientTexture2D:
+		if melt == null: var g := Gradient.new(); g.colors = [Color(DARK, 0.0), DARK]; melt = GradientTexture2D.new(); melt.gradient = g; melt.fill_from = Vector2.ZERO; melt.fill_to = Vector2(0, 1); melt.width = 4; melt.height = 256
+		return melt
 	static var fade: GradientTexture2D
 	static func _fade() -> GradientTexture2D: # the lower half darkens under the buttons
 		if fade == null: var g := Gradient.new(); g.colors = [Color(0.03, 0.04, 0.07, 0.0), Color(0.03, 0.04, 0.07, 0.82)]; fade = GradientTexture2D.new(); fade.gradient = g; fade.fill_from = Vector2.ZERO; fade.fill_to = Vector2(0, 1); fade.width = 4
 		return fade
-	var calm := false; var shade: float; var t := 0.0; var sparks: Array = []
+	var over: Control; var calm := false; var shade: float; var t := 0.0; var sparks: Array = []
 	static func centre(v: Vector2) -> float: return v.x * (0.225 if v.x > v.y else 0.5)
 	func _init(s: float) -> void: shade = s; mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true; for i in (12 if s == 0.0 else 34): sparks.append(Vector3(randf(), randf(), randf()))
 	func _process(d: float) -> void: t += d; queue_redraw()
 	func _draw() -> void:
-		var a := Ui.art("home"); var land := size.x > size.y; var k := maxf(size.x * ((1.56 if calm else 1.34) if land else 1.0) / a.get_width(), size.y * (1.0 if land else 0.72) / a.get_height()) * 1.06; var z := a.get_size() * k; var c := centre(size) # the gate stands under the name
+		var a := Ui.art("home"); var land := size.x > size.y; var k := maxf(size.x * ((1.56 if calm else 1.34) if land else 1.0) / a.get_width(), size.y * (1.0 if land else 0.72) / a.get_height()) * 1.06; var z := a.get_size() * k; var c: float = (over.get_global_transform() * (over.size * 0.5)).x if is_instance_valid(over) else centre(size) # the gate stands under the name
 		var o := Vector2(clampf(c - z.x * 0.5 + sin(t * 0.17) * 10.0 * k, size.x - z.x, 0.0), minf(0.0, size.y * (0.62 if land else 0.60) - z.y * 0.60)); if not land: o.y = -z.y * 0.02
 		elif calm: o.y = size.y * 0.47 - z.y * 0.35 # held sideways, the roof begins under the name
 		draw_rect(Rect2(Vector2.ZERO, size), Color("120a0a")); var flick := 1.0 + 0.05 * sin(t * 7.3) * sin(t * 3.1); draw_texture_rect(a, Rect2(o, z), false, Color(flick, flick * 0.99, flick * 0.97).darkened(shade))
-		if calm and land: draw_texture_rect(_fade(), Rect2(0, size.y * 0.78, size.x, size.y * 0.22), false)
+		if not land: # the foot of the picture melts into the dark before it ends
+			var foot := minf(size.y, o.y + z.y); draw_texture_rect(_melt(), Rect2(0, size.y * 0.42, size.x, foot - size.y * 0.42), false); draw_rect(Rect2(0, foot - 1.0, size.x, size.y - foot + 1.0), DARK)
+		elif calm and land: draw_texture_rect(_fade(), Rect2(0, size.y * 0.78, size.x, size.y * 0.22), false)
 		else: draw_texture_rect(_fade(), Rect2(0, size.y * 0.42, size.x, size.y * 0.58), false)
 		for p in sparks: var y := fposmod(p.y - t * (0.02 + 0.05 * p.z), 1.0); Ui.disc(self, Vector2(fposmod(p.x + 0.03 * sin(t * 0.7 + p.z * 9.0), 1.0) * size.x, y * size.y), 3.0 + 4.0 * p.z, Color(1.0, 0.62, 0.25, 0.55 * sin(y * PI) * (0.6 + 0.4 * sin(t * 5.0 + p.x * 30.0)) * (1.0 - shade)))
 class Title extends Control: ## the name of the game in beaten gold
-	func _init() -> void: custom_minimum_size = Vector2(1000, 400); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE; var g := Face.new(); g.size = custom_minimum_size; add_child(g)
-	static func each(f: Callable) -> void: for i in 2: var s := "守隘"[i]; var w := Ui.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300).x; f.call(s, Vector2(500.0 + (i - 0.5) * 330.0 - w * 0.5, 285))
+	func _init() -> void: custom_minimum_size = Vector2(720, 400); size_flags_horizontal = Control.SIZE_SHRINK_CENTER; mouse_filter = Control.MOUSE_FILTER_IGNORE; var g := Face.new(); g.size = custom_minimum_size; add_child(g)
+	static func each(f: Callable) -> void: for i in 2: var s := "守隘"[i]; var w := Ui.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300).x; f.call(s, Vector2(360.0 + (i - 0.5) * 330.0 - w * 0.5, 285))
 	func _draw() -> void:
 		each(func(s: String, at: Vector2) -> void: draw_string_outline(Ui.serif, at + Vector2(0, 10), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300, 44, Color(0.05, 0.01, 0.0, 0.35)); draw_string_outline(Ui.serif, at + Vector2(0, 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300, 20, Color("2a0d06")))
-		var t := "PASSGUARD"; for i in 9: Ui.text(self, Ui.sans, t[i], Vector2(500.0 + (i - 4) * 58.0, 355), 42, Color("ffe9bd"), 10)
+		var t := "PASSGUARD"; for i in 9: Ui.text(self, Ui.sans, t[i], Vector2(360.0 + (i - 4) * 58.0, 355), 42, Color("ffe9bd"), 10)
 	class Face extends Control:
 		func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/gilt.gdshader"); material = m
 		func _draw() -> void: Title.each(func(s: String, at: Vector2) -> void: draw_string(Ui.serif, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 300, Color.WHITE))
@@ -106,7 +136,7 @@ class Way extends Ui.Btn: ## a way into a mode: its name and what it is, nothing
 	func _draw() -> void:
 		var d := is_pressed(); var y := size.y * 0.5; draw_style_box(_box(d), Rect2(Vector2.ZERO, size))
 		Ui.text(self, Ui.serif, t, Vector2(size.x * 0.5, y - 20), 60, Ui.PAPER, 0); Ui.text(self, Ui.sans, sub, Vector2(size.x * 0.5, y + 44), 32, Color(Ui.PAPER, 0.62), 0); if mark: Ui.disc(self, Vector2(size.x - 28, 28), 9, Ui.GOLD)
-	static func _box(d: bool) -> StyleBoxFlat: var b := StyleBoxFlat.new(); b.bg_color = Color(0.07, 0.05, 0.07, 0.72 if not d else 0.92); b.set_corner_radius_all(18); return b
+	static func _box(d: bool) -> StyleBoxFlat: var b := StyleBoxFlat.new(); b.bg_color = Color(0.115, 0.085, 0.10, 0.78 if not d else 0.95); b.set_corner_radius_all(18); b.set_border_width_all(2); b.border_color = Color(Ui.GOLD, 0.26); return b
 class Link extends Ui.Btn: ## a small page one seldom needs: words only
 	var mark := false
 	func _init(t_: String, fn: Callable, sz: Vector2) -> void: super(t_, fn, "small", sz, 40)
@@ -114,8 +144,8 @@ class Link extends Ui.Btn: ## a small page one seldom needs: words only
 func _tile(t: String, sub: String, pic: String, fn: Callable, kind := "plain", sz := Vector2(1080, 200)) -> Ui.Tile: return Ui.Tile.new(t, sub, pic, func() -> void: app.sfx.play("page"); fn.call(), kind, sz)
 func title(can_resume: bool) -> void:
 	map_at = NAN; var B: Dictionary = app.save.body
-	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); var f := Backdrop.new(0.0); f.calm = true; f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0; between = 900; split = 2
-	box.add_child(Title.new()); gap(640, true); air = box.get_child(-1)
+	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); var f := Backdrop.new(0.0); f.calm = true; f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0; between = 900; split = 2; uneven = true
+	box.add_child(Title.new()); f.over = box.get_child(-1); gap(640, true); air = box.get_child(-1)
 	var mg: Dictionary = B.get("march", {}); var sub := Tx.t("mr_sub") if mg.is_empty() else Tx.t("mr_step", [mini(int(mg.row) + 1, mg.road.size()), mg.road.size()])
 	box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_run", app.resume_saved, "main", Vector2(1076, 190)) if can_resume else _tile(Tx.t("mr_title"), sub, "ic_run", app.go_march, "main", Vector2(1076, 190)))
 	var on := func(k: String, t: String) -> String: return Tx.t(t) if B.get(k, "") == "" else Tx.t("po_on")
