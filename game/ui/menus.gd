@@ -120,7 +120,7 @@ func road() -> void:
 	var st := _tile(Tx.t("stand"), Tx.t("stand_best_s", app.save.best_kills("E01")) if app.may_enter("E01") else Tx.t("stand_need"), "ic_stand", app.go_preview.bind("E01"), "plain", sz); st.disabled = not app.may_enter("E01"); r.add_child(st); r.add_child(_tile(Tx.t("camp"), Tx.t("camp_sub"), "ic_camp", app.go_camp, "plain", sz));
 	box.add_child(_btn(Tx.t("back"), app.go_march, "plain", Vector2(420, 126), 54))
 # ---------------------------------------------------------------- the march (PG-REQ-410 to 412)
-var guide_by := "yun"; var march_tier := 0
+var guide_by := "yun"; var march_tier := 0; var march_gear := []
 func march_page(D: Dictionary, st: Dictionary, kept: String, pick: int) -> void:
 	if st.is_empty(): _march_lords(D); return
 	if st.phase == "win" or st.phase == "lose": _march_end(D, st); return
@@ -154,8 +154,11 @@ func _march_lords(D: Dictionary) -> void: ## who leads
 		if i == 3: r = _row(18)
 		i += 1; var shut := not Route.open(D, w, best); r.add_child(RouteUi.Lord.new(w, w == guide_by, shut, func() -> void: app.sfx.play("deny" if shut else "place"); guide_by = guide_by if shut else w; _march_lords(D), int(D.route.need[w])))
 	box.add_child(Ui.label(Tx.t("feat_%s_d" % guide_by), 38, Ui.PAPER)); var tops: Callable = app.march_tops(); box.add_child(RouteUi.Army.new(D, ([{"u": "o_" + guide_by, "n": 99, "xp": 0}] + (D.route.men[guide_by] as Array).map(func(u: String) -> Dictionary: return {"u": u, "n": 99, "xp": 0})), tops))
+	var gold := int(app.war.s.gold); var g := _row(16); var bill: int = march_gear.reduce(func(a: int, k: String) -> int: return a + int(D.route.gear[k].cost), 0); if bill > gold: march_gear = []; bill = 0
+	for k: String in D.route.gear: g.add_child(RouteUi.Gear.new(k, D.route.gear[k], k in march_gear, not k in march_gear and bill + int(D.route.gear[k].cost) > gold, func() -> void: app.sfx.play("place"); (march_gear.erase(k) if k in march_gear else march_gear.append(k)); _march_lords(D)))
+	box.add_child(Ui.label(Tx.t("mg_purse", [gold, bill]), 36, Ui.GOLD if bill > 0 else Ui.MUTED))
 	if most > 1: var h := _row(20); var dn := _btn("－", func() -> void: march_tier -= 1; _march_lords(D), "small", Vector2(130, 110), 60); dn.disabled = march_tier <= 1; h.add_child(dn); var tl := Ui.label(Tx.t("tier_n", march_tier), 46, Ui.GOLD, true); tl.custom_minimum_size.x = 360; h.add_child(tl); var up := _btn("＋", func() -> void: march_tier += 1; _march_lords(D), "small", Vector2(130, 110), 60); up.disabled = march_tier >= most; h.add_child(up)
-	var q := _row(20); q.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 150), 56)); q.add_child(_btn(Tx.t("mr_begin"), func() -> void: app.march_begin(guide_by, march_tier), "main", Vector2(560, 150), 68)); q.add_child(_btn(Tx.t("road"), app.go_road, "plain", Vector2(300, 150), 50))
+	var q := _row(20); q.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 150), 56)); q.add_child(_btn(Tx.t("mr_begin"), func() -> void: app.march_begin(guide_by, march_tier, march_gear); march_gear = [], "main", Vector2(560, 150), 68)); q.add_child(_btn(Tx.t("road"), app.go_road, "plain", Vector2(300, 150), 50))
 func _march_end(D: Dictionary, st: Dictionary) -> void:
 	var win: bool = st.phase == "win"; _new(0.0, 26); _backdrop(0.72); back = app.march_drop; var l := Ui.label(Tx.t("mr_end_" + ("win" if win else "lose")), 150, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l)
 	if win: l.add_child(Glory.new())
@@ -337,7 +340,7 @@ func merits(tab: String) -> void:
 	var p := Ui.Plate.new(Vector2(1080, 220), Color(Ui.GOLD, 0.7)); box.add_child(p); _pic(RANK_PICS[r], Rect2(30, 14, 192, 192), p); _put(Ui.label(Tx.t("rank_%d" % r), 72, Ui.GOLD, true, HORIZONTAL_ALIGNMENT_LEFT), Vector2(256, 26), p)
 	_put(Ui.label(Tx.t("rank_next", [int(Merits.RANKS[r + 1]) - h, Tx.t("rank_%d" % (r + 1))]) if r + 1 < Merits.RANKS.size() else Tx.t("rank_top"), 40, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT), Vector2(258, 132), p); var pu := Purse.new(int(app.war.s.gold)); pu.position = Vector2(770, 10); pu.size = Vector2(300, 112); p.add_child(pu)
 	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 12); box.add_child(hb)
-	for k: String in ["day"] + Merits.LIST.keys(): hb.add_child(_btn(Tx.t("m_tab_" + k), merits.bind(k), "main" if k == tab else "plain", Vector2(170, 112), 42))
+	for k: String in ["day"] + Merits.LIST.keys(): hb.add_child(_btn(Tx.t("m_tab_" + k), merits.bind(k), "main" if k == tab else "plain", Vector2(128, 112), 40))
 	split = box.get_child_count()
 	if tab == "day":
 		for i in 3: var o: Array = Merits.ORDERS[int(B.orders.pick[i])]; _merit(Tx.t("o_" + o[0], int(o[1])), Merits.done(B, i), int(o[1]), Merits.PAY, Merits.ended(B, i), app.obey.bind(i))

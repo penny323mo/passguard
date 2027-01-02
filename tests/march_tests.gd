@@ -55,8 +55,12 @@ func _init() -> void:
 			Route.take(M, st, row % 3, tops); if st.army.size() > 8 or st.army.any(func(a: Dictionary) -> bool: return int(a.n) > tops.call(a.u)): bad = "army %s" % str(st.army)
 			if row == 7 and st.phase != "win": bad = "end"
 	ok("REQ-410-the-road", same and seen.size() == M.stops.size() and bad == "", bad + str(seen.keys()))
+	var g := Route.begin(M, "yun", 1, 5); var paid := Route.equip(M, g, ["band", "herbs", "old"], 600); ok("REQ-415-only-what-he-can-pay", paid == 550 and g.army.size() == 7 and g.relics == ["herbs"] and int(g.army[1].xp) == 0, str(paid))
+	var sv := {"march_best": {"rows": 8, "wins": 1, "by": {"yun": 1}}, "free_won": {"n": 3, "iron_0": 300.0}, "saga": {"S1": {"feats": ["a", "b"]}}}; Merits.field(sv, "march", true, 30); Merits.field(sv, "camp", false, 12)
+	ok("REQ-414-merits", Merits.count(sv, "kills") == 42 and Merits.count(sv, "won") == 1 and Merits.count(sv, "march_won") == 1 and Merits.count(sv, "camp_won") == 0 and Merits.count(sv, "frees") == 1 and Merits.count(sv, "sfeats") == 2 and Merits.claim(sv, "mrow8") == 250 and Merits.claim(sv, "mrow8") == 0)
 	var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text.json")).zh; var miss := []; for id: String in M.stops:
 		for k: String in ["ml_" + id, "ml_%s_d" % id, "mt_" + M.stops[id].task, "mt_%s_d" % M.stops[id].task]: if not T.has(k): miss.append(k)
 		for b: Dictionary in M.stops[id].beats: for a: Array in b.do: if a[0] == "say" and not T.has(a[2]) or a[0] == "goal" and not T.has(a[1]): miss.append(a)
 	for r: String in M.relics: if not T.has("mx_" + r) or not T.has("mx_%s_d" % r): miss.append(r)
+	for t_: String in ["march", "camp"]: for m: Array in Merits.LIST[t_]: if not T.has("m_" + m[1]): miss.append(m[1])
 	ok("REQ-411-words", miss.is_empty(), str(miss)); quit()

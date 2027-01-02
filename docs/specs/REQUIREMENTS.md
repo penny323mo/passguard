@@ -331,6 +331,8 @@
 | PG-REQ-411 | march_tests：REQ-411；march.test.mjs | 勝後三選一：補兵、新隊伍或寶物 | MARCH.md | UNVERIFIED |
 | PG-REQ-412 | march.test.mjs | 關閉網頁後回到同一處；走得越遠開放越多主將，走完開放更高階 | MARCH.md | UNVERIFIED |
 | PG-REQ-413 | app_tests；march.test.mjs | 主頁「遠征」直接進入新模式；十八城、征途、今日征途、死守及軍營收入「舊戰役」，存檔不變；六種任務各有兩張地圖 | MARCH.md | UNVERIFIED |
+| PG-REQ-414 | march_tests：REQ-414 | 功勳及每日軍令計入新遠征、自創戰營、逐鹿天下及演義戰役；已領取的不會再發 | MARCH.md | UNVERIFIED |
+| PG-REQ-415 | march_tests：REQ-415 | 出發前可用金幣添置軍備（槍兵、草藥、老兵）；金幣不足不可買，已付的才會得到 | MARCH.md | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |

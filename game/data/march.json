@@ -444,7 +444,8 @@
 		"need": {"yun": 0, "yu": 0, "fei": 0, "zhong": 3, "ning": 5, "liao": 8},
 		"arms": ["spear", "shield", "bow", "horse"],
 		"best": ["ironwall", "wolfrider", "repeater", "engine"],
-		"best_from": 4
+		"best_from": 4,
+		"gear": {"band": {"cost": 200, "squad": "spear", "pic": "card_light"}, "herbs": {"cost": 350, "relic": "herbs", "pic": "g_cup"}, "old": {"cost": 500, "xp": 2, "pic": "g_blade"}}
 	},
 	"relics": {
 		"mail": {"pic": "g_mail", "gift": {"mail": 0.16}},

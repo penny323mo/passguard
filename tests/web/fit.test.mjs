@@ -10,6 +10,7 @@ const only = process.env.ONLY; for (const [name, W, full, short, glass = [W, ful
   if (short) await p.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   if (short) await p.evaluateOnNewDocument((w, h) => { Object.defineProperty(screen, 'width', { get: () => w }); Object.defineProperty(screen, 'height', { get: () => h }); Object.defineProperty(window, 'outerHeight', { get: () => h }); }, ...glass);
   const st = () => p.evaluate(() => PG.state ? JSON.parse(PG.state) : {}), press = async k => {
+    if ((k === '遠征' || k === '舊戰役') && ((await st()).buttons || {})['出征']) return; // already among the old battles
     let q = ((await st()).buttons || {})[k]; // on a screen turned on its side the map is pulled by the finger until the city is in reach
     for (let i = 0; q && W > H * 1.2 && /^[ABC]\d\d$/.test(k) && (q[1] < .2 || q[1] > .75) && i < 6; i++) { const up = q[1] > .75, x = W * .5, y0 = H * (up ? .7 : .3), y1 = H * (up ? .3 : .7); await p.touchscreen.touchStart(x, y0); for (let n = 1; n <= 8; n++) { await p.touchscreen.touchMove(x, y0 + (y1 - y0) * n / 8); await wait(30); } await p.touchscreen.touchEnd(); await wait(300); const was = q[1]; q = ((await st()).buttons || {})[k]; if (!q) return ok(`${name} drag to ${k}`, false, 'left the map'); if (Math.abs(q[1] - was) < .01) break; }
     if (!q) return ok(`${name} button ${k}`, false, 'missing'); await p.touchscreen.tap(q[0] * W, q[1] * H); await wait(700); };

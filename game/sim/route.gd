@@ -15,6 +15,14 @@ static func begin(D: Dictionary, lord: String, tier: int, seed_: int) -> Diction
 		var pay := _pick(st, ["men", "squad", "relic"], n); st.road.append(range(l.size()).map(func(i: int) -> Dictionary: return {"id": l[i], "pay": pay[i], "elite": false})); old = tasks
 		if row >= 2 and _roll(st) < 0.6: st.road[-1][int(_roll(st) * l.size()) % l.size()].elite = true
 	return st
+static func equip(D: Dictionary, st: Dictionary, gear: Array, purse: int) -> int: ## what is bought before they set out (PG-REQ-415); gives back what it cost
+	var paid := 0
+	for k: String in gear:
+		var G: Dictionary = D.route.gear[k]; if paid + int(G.cost) > purse: continue
+		paid += int(G.cost); if G.has("squad"): st.army.append({"u": G.squad, "n": 99, "xp": 0})
+		if G.has("relic") and not G.relic in st.relics: st.relics.append(G.relic)
+		if G.has("xp"): for a: Dictionary in st.army: a.xp += int(G.xp)
+	return paid
 static func full(D: Dictionary, conf: Dictionary, officers: Dictionary, u: String) -> int: ## how many a squad has when nobody is missing
 	if not u.begins_with("o_"): return int(conf.units[u].n)
 	var w := u.substr(2); return int(D.lords[w].get("n", officers[w].n)) + 1

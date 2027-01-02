@@ -157,7 +157,7 @@ func go_free_war(setup: Dictionary, from := "") -> void:
 	if c == null: save.body.erase("free"); _store(); go_free(); return # begun under older rules
 	_menu(); show_bot = null; low = 0.0; menus.close(); remove_child(env); field = FreeWar.new(self, c as Saga) if c is Saga else CampWar.new(self, c); add_child(field)
 func free_won(c: Camp, won: bool) -> void: ## what is remembered of it
-	var o: Dictionary = save.body.get("free_won", {}); var k := "%s_%d" % [c.players[0].faction, int(c.setup.players[1].level)] + ("" if c.players.size() == 2 else "_%d" % c.players.size()); o["n"] = int(o.get("n", 0)) + 1; if won: o[k] = minf(float(o.get(k, 99999.0)), c.clock())
+	Merits.field(save.body, "camp", won, c.kills); var o: Dictionary = save.body.get("free_won", {}); var k := "%s_%d" % [c.players[0].faction, int(c.setup.players[1].level)] + ("" if c.players.size() == 2 else "_%d" % c.players.size()); o["n"] = int(o.get("n", 0)) + 1; if won: o[k] = minf(float(o.get(k, 99999.0)), c.clock())
 	save.body.free_won = o; _store()
 # ------------------------------------------------------------ the grand map: sim/grand.gd, view/grand_war.gd (PG-REQ-399 to 401)
 func go_grand(pick := "") -> void: _menu(); get_viewport().disable_3d = true; menus.grand_page(Grand.data(), save.body.get("grand", {}), String(save.body.get("grand_on", "")), pick)
@@ -169,13 +169,13 @@ func go_grand_war(city: String, from := "") -> void:
 	if c == null: save.body.erase("grand_on"); _store(); go_grand(); return
 	_menu(); show_bot = null; low = 0.0; menus.close(); remove_child(env); field = GrandWar.new(self, c); add_child(field)
 func grand_told(c: Camp, won: bool) -> void: ## written down at once, so that closing the page does not undo a defeat
-	save.body.erase("grand_on"); var st: Dictionary = save.body.grand; Grand.settle(Grand.data(), st, c.setup.grand, won); if Grand.end(st) == "win": save.body.grand_won = mini(int(save.body.get("grand_won", 9999)), int(st.season))
+	Merits.field(save.body, "camp", won, c.kills); save.body.erase("grand_on"); var st: Dictionary = save.body.grand; Grand.settle(Grand.data(), st, c.setup.grand, won); if Grand.end(st) == "win": save.body.grand_won = mini(int(save.body.get("grand_won", 9999)), int(st.season))
 	_store()
 # ------------------------------------------------------------ the march: sim/route.gd, sim/march.gd, view/march_war.gd (PG-REQ-407 to 412)
 func go_march(pick := 0) -> void: _menu(); get_viewport().disable_3d = true; menus.march_page(March.stops(), save.body.get("march", {}), String(save.body.get("march_on", "")), pick)
 func march_tops() -> Callable: var D := March.stops(); var C := _free_conf(); var O: Dictionary = Saga.data().officers; return func(u: String) -> int: return Route.full(D, C, O, u)
-func march_begin(lord: String, tier: int) -> void:
-	var tops := march_tops(); save.body.erase("march_on"); var st := Route.begin(March.stops(), lord, tier, randi()); for a: Dictionary in st.army: a.n = mini(int(a.n), int(tops.call(a.u)))
+func march_begin(lord: String, tier: int, gear: Array) -> void:
+	var tops := march_tops(); save.body.erase("march_on"); var D := March.stops(); var st := Route.begin(D, lord, tier, randi()); war.s.gold = int(war.s.gold) - Route.equip(D, st, gear, int(war.s.gold)); for a: Dictionary in st.army: a.n = mini(int(a.n), int(tops.call(a.u)))
 	save.body.march = st; _store(); go_march()
 func march_drop() -> void: save.body.erase("march"); save.body.erase("march_on"); _store(); go_march()
 func march_take(k: int) -> void: Route.take(March.stops(), save.body.march, k, march_tops()); _store(); go_march()
@@ -185,7 +185,7 @@ func go_march_war(col: int, from := "") -> void:
 	if c == null: var node: Dictionary = st.road[int(st.row)][col]; c = March.start(_realm_conf(), _free_conf(), node.id, st.army, Route.hard(D, st, node), 1, {"col": col, "relics": st.relics})
 	_menu(); show_bot = null; low = 0.0; menus.close(); remove_child(env); field = MarchWar.new(self, c); add_child(field)
 func march_told(c: March, won: bool) -> void: ## written down at once, so that closing the page undoes no loss
-	save.body.erase("march_on"); var st: Dictionary = save.body.march; Route.settle(March.stops(), st, c.tally(), won, int(c.setup.col), march_tops(), c.kills); var b: Dictionary = save.body.get("march_best", {}); b["rows"] = maxi(int(b.get("rows", 0)), int(st.row))
+	Merits.field(save.body, "march", won, c.kills); save.body.erase("march_on"); var st: Dictionary = save.body.march; Route.settle(March.stops(), st, c.tally(), won, int(c.setup.col), march_tops(), c.kills); var b: Dictionary = save.body.get("march_best", {}); b["rows"] = maxi(int(b.get("rows", 0)), int(st.row))
 	if st.phase == "win": b["wins"] = int(b.get("wins", 0)) + 1; b["tier"] = maxi(int(b.get("tier", 1)), mini(6, int(st.tier) + 1)); b["by"] = b.get("by", {}); b.by[st.lord] = maxi(int(b.by.get(st.lord, 0)), int(st.tier))
 	save.body.march_best = b; _store()
 # ------------------------------------------------------------ the campaign of the Three Kingdoms: sim/saga.gd, view/saga_war.gd (PG-REQ-371 to 375)
@@ -202,7 +202,7 @@ func go_saga_mark(id: String) -> void: ## from the last scene he reached (PG-REQ
 	if c == null: save.body.erase("saga_mark"); go_saga_war(id); return
 	c.rested(); go_saga_war(id, c.freeze())
 func saga_told(c: Saga, won: bool) -> void: ## the best of what was done in each chapter
-	save.body.erase("saga_on"); var o: Dictionary = save.body.get("saga", {})
+	Merits.field(save.body, "camp", won, c.kills); save.body.erase("saga_on"); var o: Dictionary = save.body.get("saga", {})
 	if won: save.body.erase("saga_mark")
 	if won: var was: Dictionary = o.get(c.chap, {}); o[c.chap] = {"feats": _merged(was.get("feats", []), c), "best": minf(float(was.get("best", 99999.0)), c.clock())}
 	save.body.saga = o; _store()

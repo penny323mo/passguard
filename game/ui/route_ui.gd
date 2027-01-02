@@ -63,3 +63,8 @@ class Offer extends Ui.Btn: ## one of three
 		head = Tx.t("mx_" + String(o[1])) if o[0] != "squad" else Tx.t("fu_" + String(o[1])); var d := Ui.label(Tx.t("mx_%s_d" % o[1]) if o[0] != "squad" else Tx.t("mu_" + String(o[1])), 38, Ui.PAPER, false, HORIZONTAL_ALIGNMENT_LEFT); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.position = Vector2(250, 108); d.custom_minimum_size = Vector2(750, 90); add_child(d)
 	func _draw() -> void:
 		var o := Vector2(0, 5 if is_pressed() else 0); Ui.frame(self, "fr_plain", Rect2(o, size), Color(1.1, 1.1, 1.15)); Ui.disc(self, o + Vector2(130, 108), 86, Color("8a642a")); Ui.disc(self, o + Vector2(130, 108), 81, Color("1c2536")); draw_texture_rect(pic, Rect2(o + Vector2(130 - 74, 108 - 74), Vector2(148, 148)), false); draw_string(Ui.serif, o + Vector2(250, 84), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 62, Ui.GOLD)
+class Gear extends Ui.Btn: ## what gold buys before they set out
+	var id: String; var G: Dictionary; var on: bool
+	func _init(k: String, g: Dictionary, chosen: bool, dear: bool, f: Callable) -> void: super("", f, "gear", Vector2(330, 150), 40); name = "gear_" + k; id = k; G = g; on = chosen; disabled = dear
+	func _draw() -> void:
+		Ui.frame(self, "fr_main" if on else "fr_plain", Rect2(Vector2.ZERO, size), Color(0.5, 0.5, 0.55) if disabled else Color.WHITE); draw_texture_rect(Ui.art(G.pic), Rect2(16, 27, 96, 96), false, Color(0.5, 0.5, 0.5) if disabled else Color.WHITE); draw_string(Ui.serif, Vector2(122, 70), Tx.t("mg_" + id), HORIZONTAL_ALIGNMENT_LEFT, 200, 42, Ui.MUTED if disabled else Ui.PAPER); draw_string(Ui.sans, Vector2(122, 116), Tx.t("mg_cost", int(G.cost)), HORIZONTAL_ALIGNMENT_LEFT, 200, 34, Ui.MUTED if disabled else Ui.GOLD)
