@@ -56,4 +56,12 @@ func _init() -> void:
 		for n9 in 3: if pc.threat.get("by", "") == "wolf": came += 1
 		for n9 in 3: pc.threat = {}; Grand.rest(D, pc); if pc.threat.get("by", "") == "wolf": came += 1
 	ok("REQ-434-the-peace-is-kept", came == 0, str(came)); var br := Grand.begin(D, "ember", 9); Grand.plan(D, br, "peace", "changan"); ok("REQ-434-one-at-a-time", not Grand.may_plan(D, br, "peace", "xuchang") and Grand.truce(br, "wolf") == 4); br.threat = {}; br.own.changan = "wolf"; Grand.settle(D, br, "changan", false); ok("REQ-434-broken-by-the-sword", Grand.truce(br, "wolf") == 0)
+	var seen9 := 0; var wrong9 := 0
+	for sd in 40:
+		var dg := Grand.begin(D, "ember", sd * 131 + 5)
+		for n9 in 8:
+			dg.threat = {}; Grand.rest(D, dg); for c9: String in dg.get("dug", []): seen9 += 1; if dg.own[c9] in ["", "ember"]: wrong9 += 1
+	ok("REQ-435-they-dig-in", seen9 > 20 and wrong9 == 0, "%d %d" % [seen9, wrong9])
+	var d5 := Grand.begin(D, "ember", 9); d5["dug"] = ["changan"]; var b5 := Grand.battle(D, d5, "changan"); var g5 := Saga.new(bal, conf.duplicate(true), b5); ok("REQ-435-stronger", b5.players[1].towers == 4 and b5.players[1].men.has("shield") and g5.halls_of(1, "tower").size() == 4)
+	ok("REQ-435-sown-apart", Grand.plan(D, d5, "sow", "changan") and not Grand.dug(d5, "changan"))
 	print("GRAND failed ", bad); quit(int(bad > 0))

@@ -852,7 +852,7 @@ func grand_page(D: Dictionary, st: Dictionary, kept: String, pick: String) -> vo
 		box.add_child(Ui.label(Tx.t("gm_" + over), 110, Color("f7dc94") if over == "win" else Color("e08a78"), true)); _said(Tx.t("gm_%s_d" % over)); box.add_child(_btn(Tx.t("gm_anew"), app.grand_drop, "main", Vector2(700, 150), 60)); box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 120), 52)); return
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_grand_war.bind("", kept), "main", Vector2(900, 160)))
 	elif pick == "":
-		for e: Array in (st.news as Array).slice(-4): box.add_child(Ui.label(Tx.t("gn_" + String(e[0]), [Tx.t("gp_" + String(e[1])), Tx.t("gc_" + String(e[2]))] if e[0] in ["took", "fell"] else Tx.t("gp_" + String(e[1])) if e[0] == "did_peace" else Tx.t("gc_" + String(e[2]))) if not e[0] in ["did_farm", "did_draft"] else Tx.t("gn_" + String(e[0])), 38, Ui.PAPER))
+		for e: Array in (st.news as Array).slice(-4): box.add_child(Ui.label(Tx.t("gn_" + String(e[0]), [Tx.t("gp_" + String(e[1])), Tx.t("gc_" + String(e[2]))] if e[0] in ["took", "fell", "dug"] else Tx.t("gp_" + String(e[1])) if e[0] == "did_peace" else Tx.t("gc_" + String(e[2]))) if not e[0] in ["did_farm", "did_draft"] else Tx.t("gn_" + String(e[0])), 38, Ui.PAPER))
 		_said(Tx.t("gm_choose")); var has := ["farm", "draft"].filter(func(w: String) -> bool: return Grand.stored(st, w) > 0); if not has.is_empty(): box.add_child(Ui.label("　".join(has.map(func(w: String) -> String: return Tx.t("gs_has_" + w, Grand.stored(st, w)))), 40, Ui.GOLD))
 		box.add_child(Ui.label(Tx.t("gs_or"), 38, Ui.MUTED))
 		for w: String in ["farm", "draft"]: if Grand.may_plan(D, st, w): box.add_child(_tile(Tx.t("gs_" + w), Tx.t("gs_%s_d" % w), PLANS[w], app.grand_plan.bind(w), "plain", Vector2(840, 150)))
@@ -864,7 +864,8 @@ func grand_page(D: Dictionary, st: Dictionary, kept: String, pick: String) -> vo
 		if guard: _said(Tx.t("gm_threat", Tx.t("gp_" + String(st.threat.by)))); box.add_child(Ui.label(Tx.t("gm_lit_ours"), 38, Ui.GOLD)); box.add_child(_btn(Tx.t("gm_guard"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
 		elif Grand.may_march(D, st, pick):
 			if Grand.last(st, pick): _said(Tx.t("gm_last"))
-			if Grand.worn(st, pick) > 0: _said(Tx.t("gm_worn"))
+			if Grand.dug(st, pick): _said(Tx.t("gs_dug"))
+			elif Grand.worn(st, pick) > 0: _said(Tx.t("gm_worn"))
 			box.add_child(Ui.label(Tx.t("fc_" + Grand.people(D, st, pick)) + "　" + Tx.t("fc_l%d" % Grand.level(D, st, pick)), 42, Ui.MUTED)); box.add_child(Ui.label(Tx.t("gm_lit_free" if his == "" else "gm_lit_his"), 38, Ui.GOLD)); box.add_child(_btn(Tx.t("gm_march"), app.go_grand_war.bind(pick), "main", Vector2(700, 160), 66))
 			for w: String in ["sow", "peace"]: if Grand.may_plan(D, st, w, pick): box.add_child(_tile(Tx.t("gs_" + w, Tx.t("gp_" + his)) if w == "peace" else Tx.t("gs_" + w), Tx.t("gs_%s_d" % w), PLANS[w], app.grand_plan.bind(w, pick), "plain", Vector2(840, 156)))
 			if Grand.truce(st, his) > 0: box.add_child(Ui.label(Tx.t("gs_kept", Grand.truce(st, his)), 38, Ui.GOLD))

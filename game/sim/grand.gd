@@ -26,14 +26,19 @@ static func battle(D: Dictionary, st: Dictionary, c: String) -> Dictionary: ## t
 	if guard: us["men"] += D.rules.men; us["towers"] = 2 + (int(D.rules.plans.towers) if walled(st, c) else 0); foe["men"] = D.rules.men + ["spear"]; foe["add"] = [200, 100, 60]
 	elif st.own[c] == "": foe["bare"] = true
 	elif st.seat[st.own[c]] == c: foe["men"] = D.rules.men; foe["towers"] = 2; foe["add"] = [200, 150, 80]
+	if not guard and dug(st, c): foe["towers"] = int(foe.get("towers", 0)) + 2; foe["men"] = foe.get("men", []) + ["shield"]
 	var s := {"saga": Saga.FREE, "size": G.size, "seed": int(G.seed), "lie": G.lie, "players": [us, {"faction": st.me, "team": 0, "level": 2, "men": D.rules.men}, foe, {"faction": foe.faction, "team": 1, "level": 0}] if last(st, c) else [us, foe], "grand": c, "posts": true, "give": D.rules.give[G.goods], "lit": 0 if guard else -1 if st.own[c] == "" else 2 if last(st, c) else 1}; if guard: s["hold"] = int(D.rules.hold)
 	return s
 static func _take(D: Dictionary, st: Dictionary, c: String, p: String) -> void:
 	var old: String = st.own[c]; st.own[c] = p; if st.has("worn"): st.worn.erase(c)
 	if st.has("forts"): st.forts.erase(c)
+	if st.has("dug"): st.dug.erase(c)
 	st.news = st.news.filter(func(e: Array) -> bool: return e[0] != "took" or e[2] != c); st.news.append(["took", p, c]); if st.seat.get(old, "") != c: return
 	var left := held(st, old); if old == st.me and not left.is_empty(): st.seat[old] = left[0]; return
-	st.seat.erase(old); st.news.append(["fell", old, c]); for o: String in left: st.own[o] = ""
+	st.seat.erase(old); st.news.append(["fell", old, c])
+	for o: String in left:
+		st.own[o] = ""
+		if st.has("dug"): st.dug.erase(o) # nobody is left to man it
 static func settle(D: Dictionary, st: Dictionary, c: String, won: bool) -> void: ## a battle of ours is over
 	var guard: bool = st.threat.get("city", "") == c; st.news = []; st.wins += int(won); st.erase("ready")
 	if not guard and st.has("truce"): st.truce.erase(st.own[c]) # whoever strikes first has broken it
@@ -56,7 +61,7 @@ static func may_plan(D: Dictionary, st: Dictionary, what: String, c := "") -> bo
 	match what:
 		"farm", "draft": return stored(st, what) < int(D.rules.plans.most)
 		"wall": return st.own.get(c, "") == st.me and not walled(st, c)
-		"sow": return may_march(D, st, c) and st.own[c] != "" and level(D, st, c) > 0
+		"sow": return may_march(D, st, c) and st.own[c] != "" and (level(D, st, c) > 0 or dug(st, c))
 		"peace": return st.seat.has(st.own.get(c, "")) and st.own[c] != st.me and truce(st, st.own[c]) == 0 and st.seat.size() > 2 and st.seat.keys().all(func(p: String) -> bool: return truce(st, p) == 0)
 	return false
 static func plan(D: Dictionary, st: Dictionary, what: String, c := "") -> bool:
@@ -70,16 +75,23 @@ static func plan(D: Dictionary, st: Dictionary, what: String, c := "") -> bool:
 			st.forts.append(c)
 		"sow":
 			if not st.has("worn"): st["worn"] = {}
-			st.worn[c] = worn(st, c) + 1
+			st.worn[c] = worn(st, c) + 1; if st.has("dug"): st.dug.erase(c)
 		"peace":
 			if not st.has("truce"): st["truce"] = {}
 			st.truce[st.own[c]] = int(st.season) + 1 + int(D.rules.plans.truce)
 	st.news = [["did_" + what, st.own.get(c, ""), c]]; season(D, st); return true
 static func rest(D: Dictionary, st: Dictionary) -> void: if st.threat.is_empty(): st.news = []; season(D, st)
+static func dug(st: Dictionary, c: String) -> bool: return c in st.get("dug", [])
+static func _dig(D: Dictionary, st: Dictionary, p: String) -> void: ## a lord who keeps quiet strengthens one city on our border, one at a time (PG-REQ-435)
+	if int(st.season) < int(D.rules.threat_from) or truce(st, p) > 0 or held(st, p).any(func(c: String) -> bool: return dug(st, c)): return
+	var l := held(st, p).filter(func(c: String) -> bool: return beside(D, c).any(func(o: String) -> bool: return st.own[o] == st.me)); if l.is_empty(): return
+	var c: String = l[int(_roll(st) * l.size()) % l.size()]; if not st.has("dug"): st["dug"] = []
+	st.dug.append(c); st.news.append(["dug", p, c])
 static func season(D: Dictionary, st: Dictionary) -> void: ## the others move: each may fall upon one city beside its own
 	st.season += 1
 	for p: String in st.seat.keys():
-		if p == st.me or not st.seat.has(p) or _roll(st) > float(D.rules.bold): continue
+		if p == st.me or not st.seat.has(p): continue
+		if _roll(st) > float(D.rules.bold): _dig(D, st, p); continue
 		var l := []; for c: String in held(st, p): for o: String in beside(D, c): if st.own[o] != p and not o in l: l.append(o)
 		if l.is_empty(): continue
 		var t: String = l[int(_roll(st) * l.size()) % l.size()]; var his: String = st.own[t]
