@@ -6,6 +6,6 @@ const p = await b.newPage(); await p.setViewport({ width: 402, height: 874, devi
 await p.evaluateOnNewDocument(() => { window.__rows = []; if (location.search.includes('half=1')) { const r = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => r(() => r(f)); } let g; Object.defineProperty(window, 'PG', { get: () => g, set: v => { g = v; const t = v.tick; if (t) v.tick = function (r) { window.__rows.push(r); return t.apply(this, arguments); }; }, configurable: true }); });
 await p.goto(url + '?probe=1&all=1&dpr=' + dsf + extra); await p.waitForFunction('window.__ready===true', { timeout: 90000 });
 const st = () => p.evaluate(() => JSON.parse(PG.state)), wait = ms => new Promise(r => setTimeout(r, ms)), press = async k => { const q = (await st()).buttons[k]; await p.touchscreen.tap(q[0] * 402, q[1] * 874); await wait(900); };
-for (const k of ['遠征', '出征', 'B01', '迎戰']) await press(k); await wait(+secs * 1000);
+for (const k of ['遠征', '舊戰役', '出征', 'B01', '迎戰']) await press(k); await wait(+secs * 1000);
 console.log('canvas', await p.evaluate(() => [canvas.width, canvas.height])); for (const r of await p.evaluate(() => window.__rows)) { const o = JSON.parse(r); console.log(JSON.stringify(Object.fromEntries(Object.entries(o).filter(([k]) => /fps|p50|scale|clock|live/.test(k))))); }
 await b.close(); rmSync(prof, { recursive: true, force: true });

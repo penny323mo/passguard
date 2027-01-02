@@ -102,7 +102,7 @@ func title(can_resume: bool) -> void:
 	top.add_child(_btn(Tx.t("book"), book.bind(false), "small", Vector2(190, 112), 42)); top.add_child(_btn(Tx.t("records"), app.go_replays, "small", Vector2(230, 112), 40)); top.add_child(_btn(Tx.t("settings"), app.go_settings, "small", Vector2(190, 112), 42))
 	box.add_child(Title.new()); gap(640, true); air = box.get_child(-1)
 	if can_resume: box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.resume_saved, "main"))
-	box.add_child(_tile(Tx.t("road"), Tx.t("map_raid", Tx.t("at_" + w.s.raid)) if w.s.raid != "" else Tx.t("road_sub") if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_road))
+	var mg: Dictionary = app.save.body.get("march", {}); var ml := _tile(Tx.t("mr_title"), Tx.t("mr_sub") if mg.is_empty() else Tx.t("mr_step", [mini(int(mg.row) + 1, mg.road.size()), mg.road.size()]), "ic_run", app.go_march); ml.mark = Tx.t("fc_new") if mg.is_empty() and not app.save.body.has("march_best") else ""; box.add_child(ml)
 	var rl := _tile(Tx.t("realm"), Tx.t("realm_sub" if app.save.body.get("realm", "") == "" else "resume_sub"), "ic_realm", app.go_realms); rl.mark = Tx.t("r_new") if not app.save.body.get("realm_seen", false) else ""; box.add_child(rl)
 	var fl := _tile(Tx.t("free"), Tx.t("free_sub" if app.save.body.get("free", "") == "" else "resume_sub"), "hall_keep_iron", app.go_free); fl.mark = Tx.t("fc_new") if app.save.body.get("free_won", {}).is_empty() else ""; box.add_child(fl)
 	var gr := _tile(Tx.t("grand"), Tx.t("grand_sub") if not app.save.body.has("grand") else Tx.t("gm_season", int(app.save.body.grand.season)), "g_flag", app.go_grand); gr.mark = Tx.t("fc_new") if not app.save.body.has("grand") and not app.save.body.has("grand_won") else ""; box.add_child(gr)
@@ -113,19 +113,18 @@ func title(can_resume: bool) -> void:
 
 # ---------------------------------------------------------------- the two old modes under one roof (PG-REQ-406, docs/specs/MARCH.md)
 func road() -> void:
-	_new(0.0, 24); _backdrop(0.5); back = app.go_title; var w: Campaign = app.war; var R: Dictionary = app.save.body.runs; _head(Tx.t("road")); split = 2
-	var mg: Dictionary = app.save.body.get("march", {}); var mt_ := _tile(Tx.t("mr_title"), Tx.t("mr_sub") if mg.is_empty() else Tx.t("mr_step", [mini(int(mg.row) + 1, mg.road.size()), mg.road.size()]), "g_flag", app.go_march, "main"); mt_.mark = Tx.t("fc_new") if mg.is_empty() and not app.save.body.has("march_best") else ""; box.add_child(mt_)
-	box.add_child(_tile(Tx.t("play"), Tx.t("play_sub", [w.s.held.size(), Campaign.MAP.size()]) if w.s.raid == "" else Tx.t("map_raid", Tx.t("at_" + w.s.raid)), "ic_war", app.go_map))
+	_new(0.0, 24); _backdrop(0.5); back = app.go_march; var w: Campaign = app.war; var R: Dictionary = app.save.body.runs; _head(Tx.t("road")); split = 2
+	box.add_child(_tile(Tx.t("play"), Tx.t("play_sub", [w.s.held.size(), Campaign.MAP.size()]) if w.s.raid == "" else Tx.t("map_raid", Tx.t("at_" + w.s.raid)), "ic_war", app.go_map, "main"))
 	box.add_child(_tile(Tx.t("road_run"), Tx.t("run_sub", int(R.tier)) if app.run == null else Tx.t("run_on", [int(app.run.s.row) + 1, Expedition.ROWS]), "ic_run", app.go_run))
 	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 18); box.add_child(r); var sz := Vector2(258, 300); var d := _tile(Tx.t("daily"), Tx.t("daily_done" if R.daily == app.today() else "daily_sub"), "ic_event", app.daily_run, "plain", sz); d.disabled = R.daily == app.today() or app.run != null and app.run.s.daily == ""; r.add_child(d)
 	var st := _tile(Tx.t("stand"), Tx.t("stand_best_s", app.save.best_kills("E01")) if app.may_enter("E01") else Tx.t("stand_need"), "ic_stand", app.go_preview.bind("E01"), "plain", sz); st.disabled = not app.may_enter("E01"); r.add_child(st); r.add_child(_tile(Tx.t("camp"), Tx.t("camp_sub"), "ic_camp", app.go_camp, "plain", sz));
-	box.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(420, 126), 54))
+	box.add_child(_btn(Tx.t("back"), app.go_march, "plain", Vector2(420, 126), 54))
 # ---------------------------------------------------------------- the march (PG-REQ-410 to 412)
 var guide_by := "yun"; var march_tier := 0
 func march_page(D: Dictionary, st: Dictionary, kept: String, pick: int) -> void:
 	if st.is_empty(): _march_lords(D); return
 	if st.phase == "win" or st.phase == "lose": _march_end(D, st); return
-	var wide := get_viewport_rect().size.x > get_viewport_rect().size.y; var tops: Callable = app.march_tops(); _new(0.0, 16); _backdrop(0.78); back = app.go_road
+	var wide := get_viewport_rect().size.x > get_viewport_rect().size.y; var tops: Callable = app.march_tops(); _new(0.0, 16); _backdrop(0.78); back = app.go_title
 	if st.phase == "spoils":
 		_head(Tx.t("mr_won")); _march_news(st); box.add_child(RouteUi.Army.new(D, st.army, tops)); split = box.get_child_count(); box.add_child(Ui.label(Tx.t("mr_choose"), 50, Ui.GOLD, true))
 		for k in st.offers.size(): box.add_child(RouteUi.Offer.new(k, st.offers[k], D, func() -> void: app.sfx.play("merge"); app.march_take(k)))
@@ -138,7 +137,7 @@ func march_page(D: Dictionary, st: Dictionary, kept: String, pick: int) -> void:
 		box.add_child(Ui.label(Tx.t("mt_" + String(D.stops[node.id].task)) + "　" + Tx.t("ml_" + String(node.id)), 74, Color("f7dc94"), true)); var r := _row(34); r.add_child(RouteUi.Ground.new(D, node.id, 600.0 if wide else 440.0)); var v := VBoxContainer.new(); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", 14); r.add_child(v)
 		for l: Array in [[Tx.t("mt_%s_d" % D.stops[node.id].task), Ui.PAPER], [Tx.t("ml_%s_d" % node.id), Ui.PAPER], [Tx.t("mp_" + String(node.pay)), Ui.GOLD]] + ([[Tx.t("mr_elite"), Color("f0886a")]] if node.elite else []): var q := Ui.label(l[0], 40, l[1], false, HORIZONTAL_ALIGNMENT_LEFT); q.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; q.custom_minimum_size.x = 540; v.add_child(q)
 		box.add_child(_btn(Tx.t("mr_go"), app.go_march_war.bind(col), "main", Vector2(700, 160), 70))
-	var f := _row(16); f.add_child(_btn(Tx.t("back"), app.go_road, "plain", Vector2(300, 116), 50)); f.add_child(_btn(Tx.t("mr_drop"), _march_sure, "plain", Vector2(340, 116), 46))
+	var f := _row(16); f.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 116), 50)); f.add_child(_btn(Tx.t("mr_drop"), _march_sure, "plain", Vector2(300, 116), 46)); f.add_child(_btn(Tx.t("road"), app.go_road, "plain", Vector2(300, 116), 46))
 func _march_news(st: Dictionary) -> void:
 	var w: Dictionary = st.news; var l := [Tx.t("mr_lost", int(w.get("lost", 0)))]; if not w.get("gone", []).is_empty(): l.append(Tx.t("mr_gone", "、".join(w.gone.map(RouteUi.name_of))))
 	if not w.get("new", []).is_empty(): l.append(Tx.t("mr_new", "、".join(w.new.map(RouteUi.name_of))))
@@ -150,13 +149,13 @@ func _march_relics(D: Dictionary, st: Dictionary) -> void:
 func _march_sure() -> void: _new(0.0, 30); _backdrop(0.72); back = app.go_march; _head(Tx.t("mr_drop")); _said(Tx.t("mr_sure")); box.add_child(_btn(Tx.t("mr_drop"), app.march_drop, "plain", Vector2(700, 140), 56)); box.add_child(_btn(Tx.t("back"), app.go_march, "main", Vector2(700, 150), 60))
 func _march_lords(D: Dictionary) -> void: ## who leads
 	var best: Dictionary = app.save.body.get("march_best", {}); var most := int(best.get("tier", 1)); march_tier = clampi(most if march_tier == 0 else march_tier, 1, most); if not Route.open(D, guide_by, best): guide_by = "yun"
-	_new(0.0, 18); _backdrop(0.66); back = app.go_road; _head(Tx.t("mr_title")); _said(Tx.t("mr_intro")); var wide := get_viewport_rect().size.x > get_viewport_rect().size.y; split = box.get_child_count(); var r := _row(18); var i := 0
+	_new(0.0, 18); _backdrop(0.66); back = app.go_title; _head(Tx.t("mr_title")); _said(Tx.t("mr_intro")); var wide := get_viewport_rect().size.x > get_viewport_rect().size.y; split = box.get_child_count(); var r := _row(18); var i := 0
 	for w: String in D.lords:
 		if i == 3: r = _row(18)
 		i += 1; var shut := not Route.open(D, w, best); r.add_child(RouteUi.Lord.new(w, w == guide_by, shut, func() -> void: app.sfx.play("deny" if shut else "place"); guide_by = guide_by if shut else w; _march_lords(D), int(D.route.need[w])))
 	box.add_child(Ui.label(Tx.t("feat_%s_d" % guide_by), 38, Ui.PAPER)); var tops: Callable = app.march_tops(); box.add_child(RouteUi.Army.new(D, ([{"u": "o_" + guide_by, "n": 99, "xp": 0}] + (D.route.men[guide_by] as Array).map(func(u: String) -> Dictionary: return {"u": u, "n": 99, "xp": 0})), tops))
 	if most > 1: var h := _row(20); var dn := _btn("－", func() -> void: march_tier -= 1; _march_lords(D), "small", Vector2(130, 110), 60); dn.disabled = march_tier <= 1; h.add_child(dn); var tl := Ui.label(Tx.t("tier_n", march_tier), 46, Ui.GOLD, true); tl.custom_minimum_size.x = 360; h.add_child(tl); var up := _btn("＋", func() -> void: march_tier += 1; _march_lords(D), "small", Vector2(130, 110), 60); up.disabled = march_tier >= most; h.add_child(up)
-	var q := _row(20); q.add_child(_btn(Tx.t("back"), app.go_road, "plain", Vector2(300, 150), 56)); q.add_child(_btn(Tx.t("mr_begin"), func() -> void: app.march_begin(guide_by, march_tier), "main", Vector2(640, 150), 68))
+	var q := _row(20); q.add_child(_btn(Tx.t("back"), app.go_title, "plain", Vector2(300, 150), 56)); q.add_child(_btn(Tx.t("mr_begin"), func() -> void: app.march_begin(guide_by, march_tier), "main", Vector2(560, 150), 68)); q.add_child(_btn(Tx.t("road"), app.go_road, "plain", Vector2(300, 150), 50))
 func _march_end(D: Dictionary, st: Dictionary) -> void:
 	var win: bool = st.phase == "win"; _new(0.0, 26); _backdrop(0.72); back = app.march_drop; var l := Ui.label(Tx.t("mr_end_" + ("win" if win else "lose")), 150, Color("f7dc94") if win else Color("e08a78"), true); l.add_theme_constant_override("outline_size", 24); l.add_theme_color_override("font_outline_color", Color("2a0f0c")); box.add_child(l)
 	if win: l.add_child(Glory.new())

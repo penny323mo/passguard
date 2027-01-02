@@ -323,13 +323,14 @@
 | PG-REQ-403 | camp_tests REQ-403；free.test.mjs war | 自創戰營可選戰爭迷霧：視野外的敵軍及未發現的建築不顯示、不能點選；已探索範圍隨存檔保留 | FREE-CAMP.md | UNVERIFIED |
 | PG-REQ-404 | camp_tests REQ-404；free.test.mjs war | 自創戰營升時代所選的地標在地圖上落成；屹立時才有長期加成，被攻陷即失去，可重建；隨存檔保留 | FREE-CAMP.md | UNVERIFIED |
 | PG-REQ-405 | camp_tests REQ-405；free.test.mjs war（PICK=大河；CITY=jiangling） | 自創戰營可選「大河」：河道分隔各方，所有起點可經橋互通，兩方時必須過橋；橋上不可起建築 | FREE-CAMP.md | UNVERIFIED |
-| PG-REQ-406 | app_tests（road 頁）；瀏覽器四種尺寸 | 主頁只有一個「遠征」入口，內有出征、征途、今日遠征、死守及軍營；舊存檔的城池、黃金及未完的一程不受影響 | MARCH.md | UNVERIFIED |
-| PG-REQ-407 | march_tests：REQ-407 | 長征：帶入場的每隊人數、階級、主將傷勢及寶物照上一站；中途離開可接續 | MARCH.md | UNVERIFIED |
+| PG-REQ-406 | app_tests（road 頁）；瀏覽器四種尺寸 | 主頁只有一個「遠征」入口，內有出征、征途、今日征途、死守及軍營；舊存檔的城池、黃金及未完的一程不受影響 | MARCH.md | UNVERIFIED |
+| PG-REQ-407 | march_tests：REQ-407 | 遠征：帶入場的每隊人數、階級、主將傷勢及寶物照上一站；中途離開可接續 | MARCH.md | UNVERIFIED |
 | PG-REQ-408 | march_tests：REQ-408；瀏覽器 | 六種任務（守隘、破寨、劫糧、救援、突圍、斬將）及決戰，各有固定開放地圖，目標一直在畫面上 | MARCH.md | UNVERIFIED |
 | PG-REQ-409 | march_tests：REQ-409 | 戰後結算：陣亡者不回來，全隊陣亡即失去該隊，生還者得歷練升階，主將只會受傷 | MARCH.md | UNVERIFIED |
 | PG-REQ-410 | march_tests：REQ-410；march.test.mjs | 八站路線，每站二至三條岔路；出戰前看到地形、任務、強度及戰利品 | MARCH.md | UNVERIFIED |
 | PG-REQ-411 | march_tests：REQ-411；march.test.mjs | 勝後三選一：補兵、新隊伍或寶物 | MARCH.md | UNVERIFIED |
 | PG-REQ-412 | march.test.mjs | 關閉網頁後回到同一處；走得越遠開放越多主將，走完開放更高階 | MARCH.md | UNVERIFIED |
+| PG-REQ-413 | app_tests；march.test.mjs | 主頁「遠征」直接進入新模式；十八城、征途、今日征途、死守及軍營收入「舊戰役」，存檔不變；六種任務各有兩張地圖 | MARCH.md | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |
