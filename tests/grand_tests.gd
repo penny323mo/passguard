@@ -29,6 +29,11 @@ func _init() -> void:
 			var far: Array = g.map.path(g.map.starts[0], g.map.starts[1])
 			if g.out != Camp.Out.RUN or g.halls_of(0, "keep").is_empty() or g.halls_of(1, "keep").is_empty() or g.squads_of(0).is_empty() or far.is_empty() or guard and g.halls_of(0, "tower").size() != 2: fine = false; why += c + str(guard) + " "
 	ok("REQ-400-every-ground", fine, why)
+	var f := Grand.begin(D, "iron", 3); f.seat.erase("wolf"); f.seat.erase("jiang"); var fb := Grand.battle(D, f, "chengdu"); var fg := Saga.new(bal, conf.duplicate(true), fb); for i in 180: fg.step()
+	ok("REQ-402-four-armies", fb.players.size() == 4 and fg.ally(0, 1) and fg.ally(2, 3) and not fg.ally(0, 2) and fg.out == Camp.Out.RUN and Grand.battle(D, f, "hanzhong").players.size() == 2 and range(4).all(func(p: int) -> bool: return not fg.halls_of(p, "keep").is_empty()))
+	for c: String in ["luoyang", "xiapi", "xiangyang", "tianshui"]: f.own[c] = "iron"
+	ok("REQ-402-more-cities-more-men", Grand.battle(D, f, "hanzhong").players[0].men == ["spear"] and Grand.battle(D, Grand.begin(D, "iron", 3), "xiapi").players[0].men.is_empty(), str(Grand.held(f, "iron").size()))
+	var w1 := Grand.begin(D, "ember", 9); var l0 := Grand.level(D, w1, "changan"); Grand.settle(D, w1, "changan", false); ok("REQ-402-worn-down", l0 == 1 and (w1.own.changan != "wolf" or Grand.level(D, w1, "changan") == 0))
 	t0.threat = {"city": "luoyang", "by": "wolf"}; var h := Saga.new(bal, conf.duplicate(true), Grand.battle(D, t0, "luoyang")); h.brains[1] = null; for i in 60 * 200: h.step()
 	var k := Camp.thaw(h.freeze(), bal, conf.duplicate(true)) as Saga; ok("REQ-400-kept", k != null and k.setup.grand == "luoyang" and k.out == Camp.Out.RUN); k.brains[1] = null; for i in 60 * 221: k.step()
 	ok("REQ-400-held-long-enough", k.out == Camp.Out.WIN and k.clock() < 422.0, str(k.clock()))

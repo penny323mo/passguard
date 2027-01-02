@@ -12,19 +12,24 @@ static func end(st: Dictionary) -> String: return "lose" if held(st, st.me).is_e
 static func _roll(st: Dictionary) -> float: st.rng = (int(st.rng) * 48271) % 0x7fffffff; return float(st.rng) / 0x7fffffff
 ## How strong those are who hold this city: 0 gentle, 1 even, 2 hard. It grows with what we hold ourselves.
 static func level(D: Dictionary, st: Dictionary, c: String) -> int:
-	var n := held(st, st.me).size(); if st.own[c] == "": return 0 if n < 8 else 1
-	return clampi((1 if n >= 5 else 0) + (1 if st.seat.get(st.own[c], "") == c else 0), 0, 2)
+	var n := held(st, st.me).size(); var v := (0 if n < 8 else 1) if st.own[c] == "" else maxi(1 if n >= 5 else 0, (2 if n >= 8 else 1) if st.seat.get(st.own[c], "") == c else 0)
+	return maxi(0, v - worn(st, c))
+static func worn(st: Dictionary, c: String) -> int: return int(st.get("worn", {}).get(c, 0)) ## how often we have bled them there in vain
 static func people(D: Dictionary, st: Dictionary, c: String) -> String: return st.own[c] if st.own[c] != "" else ["iron", "wolf", "jiang", "ember"][int(D.cities[c].seed) % 4] ## a city without a lord lives in the way of its neighbours
+static func levy(st: Dictionary) -> Array: return range(clampi((held(st, st.me).size() - 3) / 2, 0, 4)).map(func(k: int) -> String: return ["spear", "bow"][k % 2]) ## two more cities, one more squad that marches with us from the first day
+static func last(st: Dictionary, c: String) -> bool: return st.threat.is_empty() and st.seat.size() == 2 and st.own[c] != st.me and st.seat.get(st.own[c], "") == c ## the seat of the last rival: everybody comes to it
 static func battle(D: Dictionary, st: Dictionary, c: String) -> Dictionary: ## the free camp that decides this city
 	var G: Dictionary = D.cities[c]; var add := [0, 0, 0]; for o: String in held(st, st.me): for k in 3: add[k] += int(D.rules.goods[D.cities[o].goods][k])
 	var us := {"faction": st.me, "team": 0, "level": -1, "add": add}; var guard: bool = st.threat.get("city", "") == c; var foe := {"team": 1, "faction": st.threat.by if guard else people(D, st, c), "level": mini(2, 1 + int(held(st, st.me).size() >= 7)) if guard else level(D, st, c)}
-	if guard: us["men"] = D.rules.men; us["towers"] = 2; foe["men"] = D.rules.men + ["spear"]; foe["add"] = [200, 100, 60]
+	us["men"] = levy(st)
+	if guard: us["men"] += D.rules.men; us["towers"] = 2; foe["men"] = D.rules.men + ["spear"]; foe["add"] = [200, 100, 60]
 	elif st.own[c] == "": foe["bare"] = true
 	elif st.seat[st.own[c]] == c: foe["men"] = D.rules.men; foe["towers"] = 2; foe["add"] = [200, 150, 80]
-	var s := {"saga": Saga.FREE, "size": G.size, "seed": int(G.seed), "lie": G.lie, "players": [us, foe], "grand": c}; if guard: s["hold"] = int(D.rules.hold)
+	var s := {"saga": Saga.FREE, "size": G.size, "seed": int(G.seed), "lie": G.lie, "players": [us, {"faction": st.me, "team": 0, "level": 2, "men": D.rules.men}, foe, {"faction": foe.faction, "team": 1, "level": 0}] if last(st, c) else [us, foe], "grand": c}; if guard: s["hold"] = int(D.rules.hold)
 	return s
 static func _take(D: Dictionary, st: Dictionary, c: String, p: String) -> void:
-	var old: String = st.own[c]; st.own[c] = p; st.news = st.news.filter(func(e: Array) -> bool: return e[0] != "took" or e[2] != c); st.news.append(["took", p, c]); if st.seat.get(old, "") != c: return
+	var old: String = st.own[c]; st.own[c] = p; if st.has("worn"): st.worn.erase(c)
+	st.news = st.news.filter(func(e: Array) -> bool: return e[0] != "took" or e[2] != c); st.news.append(["took", p, c]); if st.seat.get(old, "") != c: return
 	var left := held(st, old); if old == st.me and not left.is_empty(): st.seat[old] = left[0]; return
 	st.seat.erase(old); st.news.append(["fell", old, c]); for o: String in left: st.own[o] = ""
 static func settle(D: Dictionary, st: Dictionary, c: String, won: bool) -> void: ## a battle of ours is over
@@ -35,7 +40,9 @@ static func settle(D: Dictionary, st: Dictionary, c: String, won: bool) -> void:
 		else: _take(D, st, c, by)
 	else:
 		if won: _take(D, st, c, st.me)
-		else: st.news.append(["back", st.me, c])
+		else:
+			st.news.append(["back", st.me, c]); if not st.has("worn"): st["worn"] = {}
+			st.worn[c] = worn(st, c) + 1
 		season(D, st)
 static func rest(D: Dictionary, st: Dictionary) -> void: if st.threat.is_empty(): st.news = []; season(D, st)
 static func season(D: Dictionary, st: Dictionary) -> void: ## the others move: each may fall upon one city beside its own

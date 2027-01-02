@@ -319,6 +319,7 @@
 | PG-REQ-399 | grand_tests REQ-399；grand.test.mjs | 逐鹿天下：十六城、四方勢力、每季用兵一次；失都即瓦解；四位主公都可以一統；長期休養會失城 | GRAND-MAP.md | UNVERIFIED |
 | PG-REQ-400 | grand_tests REQ-400；grand.test.mjs | 十六城攻守都有固定戰場而且可以打；守城撐滿七分鐘即勝 | GRAND-MAP.md | UNVERIFIED |
 | PG-REQ-401 | grand.test.mjs REQ-401 | 戰鬥中途離開可接續，戰果及形勢重開網頁後仍在 | GRAND-MAP.md | UNVERIFIED |
+| PG-REQ-402 | grand_tests REQ-402；free.test.mjs CITY=late | 最後一個對手的都城為四軍決戰，各有盟友 | GRAND-MAP.md | UNVERIFIED |
 | PG-REQ-343 | realm_tests REQ-343 | 較高級敵將的採集地被劫時，抽調最近的一至兩隊回防，賊去後歸隊；頭兩章除外；玩家可藉此引開其前線兵力 | Owner：「戰場空間感要大先有戰術」 | UNVERIFIED |
 | PG-REQ-342 | realm_tests REQ-342 | 劫糧：兩名以上士兵佔住對方採集地而附近沒有對方士兵時，每秒搬走對方 3 份該類物資；雙方同規則；第一關除外 | Owner：「繼續開發新玩法」 | UNVERIFIED |
 | PG-REQ-341 | arena_tests REQ-193；五種螢幕形狀影圖 | 爭霸玩法頁分四頁（戰局、戰場、兵種、地標），每頁最多八行大字；戰後頁橫向時分兩欄 | Owner：「所有模式、所有畫面、所有位置都唔好遮住，亦都唔好浪費空間」 | UNVERIFIED |
