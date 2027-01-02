@@ -29,7 +29,7 @@ func flee(c: March) -> void: all(c, Vector2(c.S.chapters[c.chap].exit[0], c.S.ch
 func slay(c: March) -> void: all(c, c.at_of(c.S.chapters[c.chap].foes[0]) if c.here(c.S.chapters[c.chap].foes[0]) else Vector2(4, 50))
 func last(c: March) -> void:
 	if c.left_of("yuan_gate") > 1: for h: Dictionary in c.halls: if h.get("tag", "") == "yuan_gate": for id: int in c.squads_of(0): if c.squads[id].aim < 0 and not c.squads[id].has("siege"): c.storm(id, h)
-	if c.left_of("yuan_gate") <= 1: all(c, c.at_of("bu") if c.here("bu") else Vector2(0, 76))
+	if c.left_of("yuan_gate") <= 1: all(c, c.at_of(c.S.chapters[c.chap].foes[0]) if c.here(c.S.chapters[c.chap].foes[0]) else Vector2(0, 76))
 func _init() -> void:
 	var M := March.stops(); var plans := {"hold": hold, "loot": loot, "storm": storm, "rescue": rescue, "break": flee, "slay": slay, "last": last}
 	var hard := OS.get_cmdline_user_args(); for h: float in ([-0.3] if hard.is_empty() else [-0.3, 0.0]): for id: String in M.stops:

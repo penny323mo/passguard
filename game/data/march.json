@@ -385,6 +385,30 @@
 				{"id": "end", "when": {"slain": "en"}, "do": [["win"]]}
 			]
 		},
+		"F2": {
+			"task": "last",
+			"face": [0, 1],
+			"foes": ["miao"],
+			"officers": {"miao": {"hp": 1400, "n": 7, "flee": 0.15, "home": [0, 88]}},
+			"land": {"shape": [88, 98], "starts": [[0, 11], [0, 86]], "hills": [[-22, 46, 7, 13, 3.8, [[-60, 22], [120, 20]]], [22, 50, 7, 13, 3.8, [[-120, 22], [60, 20]]], [0, 72, 5, 10, 3.0, [[-90, 24]]]], "crags": [[0, 42, 3.6], [-40, 66, 4.5], [40, 30, 4.5], [-40, 26, 4.5]], "woods": [[-22, 20, 5], [22, 18, 5], [-2, 56, 3.4], [38, 70, 4.5], [-26, 80, 4.5], [26, 84, 4]], "water": [[6, 27, 2.4]], "clear": [[0, 20, 6], [-8, 34, 4.5], [9, 35, 4.5], [-7, 60, 4.5], [8, 61, 4.5], [0, 86, 7], [-15, 72, 4], [15, 73, 4]], "nodes": [], "reeds": [[-11, 40, 3], [10, 42, 3], [-34, 36, 3], [35, 42, 3], [-20, 64, 3], [20, 67, 3], [4, 52, 2.8]], "props": [["hall_prop_wreck", -5, 31, 40, 0], ["hall_prop_ruin", 32, 60, 0, 1.6]]},
+			"camp": [["keep", 0, 9, "camp", 3600], ["house", -6, 9], ["house", 6, 9], ["tower", 0, 18]],
+			"pass": [["keep", 0, 90, "hall", 99000], ["house", -7, 90], ["house", 7, 90], ["barracks", 13, 84]],
+			"walls": [],
+			"men": [[1, "bow", -22, 46], [1, "shield", -20, 40], [1, "bow", 22, 50], [1, "spear", 20, 44], [1, "miao", -30, 62, "round", 30, 64], [1, "horse", -33, 64, "round", 27, 66], [1, "spear", 0, 72], [1, "shield", 0, 80]],
+			"beats": [{"id": "open", "when": {"after": 1}, "do": [["men", 0, "horse", -4, 17], ["men", 0, "bow", 4, 17], ["say", "tan", "m_west_a"], ["say", "miao", "m_west_b"], ["goal", "m_g_last", 0, 60]]}, {"id": "raid", "when": {"after": 60}, "do": [["say", "tan", "m_west_c"], ["men", 1, "horse", -40, 48, "hunt"]]}, {"id": "raid2", "when": {"after": 120}, "do": [["men", 1, "horse", 40, 48, "hunt"]]}, {"id": "out", "when": {"after": 170}, "do": [["say", "miao", "m_west_d"], ["hunt", "miao"]]}, {"id": "more", "when": {"after": 260}, "do": [["men", 1, "shield", 0, 82, "hunt"], ["men", 1, "horse", -3, 84, "hunt"], ["men", 1, "bow", 3, 84, "hunt"]]}, {"id": "end", "when": {"slain": "miao"}, "do": [["win"]]}, {"id": "end2", "when": {"fled": "miao"}, "do": [["win"]]}]
+		},
+		"F3": {
+			"task": "last",
+			"face": [0, 1],
+			"foes": ["zhou"],
+			"officers": {"zhou": {"hp": 1750, "n": 8, "flee": 0.15, "home": [4, 90]}},
+			"land": {"shape": [86, 100], "starts": [[0, 12], [4, 88]], "rivers": [{"d": 50, "thick": 8, "bend": 2, "bridge": -4}], "hills": [[18, 68, 6, 12, 3.4, [[-90, 24], [90, 22]]]], "crags": [[-38, 70, 4.5], [38, 32, 4.5], [-16, 70, 3.4]], "woods": [[-24, 20, 5], [22, 20, 5], [10, 34, 3.4], [-32, 36, 3.6], [36, 66, 4], [-26, 84, 5]], "water": [], "clear": [[-4, 41, 5], [-4, 59, 5.5], [30, 50, 4.6], [30, 41, 4.5], [30, 59, 4.5], [-30, 50, 4.2], [-30, 43, 4], [-30, 58, 4.2], [0, 22, 6], [4, 80, 6]], "nodes": [], "reeds": [[-12, 42, 3], [6, 42, 3], [24, 42, 3], [36, 44, 3], [-24, 62, 3], [-36, 58, 3], [4, 66, 3], [24, 80, 3]], "props": [["hall_prop_bridge", -4, 50, 0, 0], ["hall_prop_wreck", 3, 37, 50, 0]]},
+			"camp": [["keep", 0, 9, "camp", 3600], ["house", -6, 9], ["house", 6, 9], ["tower", -5, 19]],
+			"pass": [["keep", 4, 92, "hall", 99000], ["house", -3, 92], ["house", 11, 92], ["tower", 3, 61]],
+			"walls": [],
+			"men": [[1, "bow", -10, 58], [1, "bow", -1, 58], [1, "shield", -4, 56], [1, "bow", 18, 68], [1, "spear", 28, 60], [1, "zhou", 4, 80], [1, "shield", 0, 76], [1, "spear", 4, 73], [1, "spear", -28, 61]],
+			"beats": [{"id": "open", "when": {"after": 1}, "do": [["men", 0, "shield", -4, 18], ["men", 0, "spear", 4, 18], ["say", "tan", "m_river_a"], ["say", "zhou", "m_river_b"], ["goal", "m_g_last", 4, 80]]}, {"id": "land", "when": {"after": 80}, "do": [["say", "tan", "m_river_c"], ["men", 1, "spear", -38, 38, "hunt"], ["men", 1, "bow", -38, 35, "hunt"]]}, {"id": "land2", "when": {"after": 150}, "do": [["men", 1, "spear", 38, 38, "hunt"], ["men", 1, "horse", 38, 35, "hunt"]]}, {"id": "out", "when": {"after": 220}, "do": [["say", "zhou", "m_river_d"], ["hunt", "zhou"]]}, {"id": "more", "when": {"after": 290}, "do": [["men", 1, "shield", 4, 84, "hunt"], ["men", 1, "bow", 7, 84, "hunt"], ["men", 1, "spear", 1, 84, "hunt"]]}, {"id": "end", "when": {"slain": "zhou"}, "do": [["win"]]}, {"id": "end2", "when": {"fled": "zhou"}, "do": [["win"]]}]
+		},
 		"F1": {
 			"task": "last",
 			"face": [0, 1],
