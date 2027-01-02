@@ -117,7 +117,7 @@ func title(can_resume: bool) -> void:
 	_new(0.0, 16, BoxContainer.ALIGNMENT_BEGIN); var f := Backdrop.new(0.0); f.calm = true; f.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(f); move_child(f, 0); (get_child(1) as ColorRect).color.a = 0.0; between = 900; split = 2
 	box.add_child(Title.new()); gap(640, true); air = box.get_child(-1)
 	var mg: Dictionary = B.get("march", {}); var sub := Tx.t("mr_sub") if mg.is_empty() else Tx.t("mr_step", [mini(int(mg.row) + 1, mg.road.size()), mg.road.size()])
-	box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.resume_saved, "main", Vector2(1076, 190)) if can_resume else _tile(Tx.t("mr_title"), sub, "ic_run", app.go_march, "main", Vector2(1076, 190)))
+	box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_run", app.resume_saved, "main", Vector2(1076, 190)) if can_resume else _tile(Tx.t("mr_title"), sub, "ic_run", app.go_march, "main", Vector2(1076, 190)))
 	var on := func(k: String, t: String) -> String: return Tx.t(t) if B.get(k, "") == "" else Tx.t("po_on")
 	var rows := [[["saga", on.call("saga_on", "po_saga"), app.go_saga, B.get("saga", {}).is_empty()], ["free", on.call("free", "po_free"), app.go_free, B.get("free_won", {}).is_empty()], ["grand", Tx.t("po_grand") if not B.has("grand") else Tx.t("gm_season", int(B.grand.season)), app.go_grand, not B.has("grand") and not B.has("grand_won")]],
 		[["realm", on.call("realm", "po_realm"), app.go_realms, not B.get("realm_seen", false)], ["tale", Tx.t("po_tale"), app.go_tales, B.get("tales", {}).is_empty()]]]
@@ -757,7 +757,9 @@ func free_go(C: Dictionary) -> void:
 func saga_page(D: Dictionary, kept: String, id: String) -> void: ## the chapters, each with what may be earned in it
 	_new(0.0, 22); var bd := Dusk.new(id); bd.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(bd); move_child(bd, 0); (get_child(1) as ColorRect).color.a = 0.0; back = app.go_title; _head(Tx.t("saga")); var done: Dictionary = app.save.body.get("saga", {})
 	if kept != "": box.add_child(_tile(Tx.t("resume_battle"), Tx.t("resume_sub"), "ic_boss", app.go_saga_war.bind("", kept), "main", Vector2(1080, 160)))
-	var r0 := _row(18); for c: String in D.chapters: r0.add_child(_btn(("★ " if done.has(c) else "") + Tx.t("saga_" + c), app.go_saga.bind(c), "main" if c == id else "plain", Vector2(330, 112), 52))
+	var n := 0; var r0: HBoxContainer; for c: String in D.chapters:
+		if n % 3 == 0: r0 = _row(18) # three to a row: six abreast made the whole page small
+		n += 1; r0.add_child(_btn(("★ " if done.has(c) else "") + Tx.t("saga_" + c), app.go_saga.bind(c), "main" if c == id else "plain", Vector2(340, 112), 52))
 	box.add_child(Ui.label(Tx.t("saga_%s_h" % id), 46, Ui.GOLD, true)); box.add_child(Ui.label(Tx.t("saga_" + id), 120, Color("f7dc94"), true)); var r := _row(14)
 	for w: String in D.chapters[id].cast: r.add_child(Who.new(w, w in D.chapters[id].foes))
 	var d := Ui.label(Tx.t("saga_%s_d" % id), 42, Ui.PAPER); d.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY; d.custom_minimum_size.x = 1040; d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(d); split = box.get_child_count(); _feats(D.chapters[id].feats, done.get(id, {}).get("feats", []))
